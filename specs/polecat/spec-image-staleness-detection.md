@@ -15,14 +15,16 @@ repository and supplied by the installer.
 
 ## The failure mode
 
-A container image that carries the framework plugins -- a crew container -- gets its plugin payload -- skills, hooks, agents, MCP wrappers -- **baked into the image at build time**, while the code under test is
-**bind-mounted at launch** (`/workspace`). These are two different delivery paths,
-and only one of them updates when a file is edited. A polecat container carries no
-framework plugins ([polecat-system.md](polecat-system.md), Guarantee 5), so it has
-no plugin payload to go stale.
+A container's plugin payload -- skills, hooks, agents, MCP wrappers -- is **baked
+into the image at build time** ([polecat-system.md](polecat-system.md),
+Guarantee 5), or for a crew dev-ref run **installed from one ref as the container
+starts** ([tmux-interactive-driving.md](tmux-interactive-driving.md), "Dev-loop"),
+while the code under test is **checked out at launch** (`/workspace`). These are
+two different delivery paths, and only one of them follows the branch under test.
 
-So an operator who edits plugin code and dispatches without `make docker-build`
-runs the _old_ plugins against the _new_ workspace. The stale code usually
+So an operator who tests plugin code on a container running the baked release, or
+a dev ref other than the one under test, runs the _old_ plugins against the _new_
+workspace. The stale code usually
 executes without error, produces a plausible result, and the field test is graded
 a pass. That is a silent false green: the change under test never ran, and nothing
 in the output says so.
@@ -36,13 +38,14 @@ The detector's whole job is to make that state legible before the run starts.
    code. Hard refusal would break legitimate scenarios: verifying backwards
    compatibility, benchmarking against a frozen release baseline, and running
    offline when a rebuild is unavailable.
-2. **Remote-sourced images are not false-stale.** `Dockerfile` builds from two
-   sources selected by `AOPS_DIST_SOURCE`: `local` copies this checkout's `dist/`
-   (`make docker-build`), `remote` clones the published `dist` branch from
-   `AOPS_REPO_URL` at `AOPS_DIST_REF` (CI). A `remote` image is _designed_ to lag
-   local unreleased commits, so a detector that treats all difference as staleness
-   fires on every CI image. Remote images are identified as a release baseline, not
-   flagged.
+2. **Release payloads are not false-stale.** A payload is either a published
+   release (the baked image) or a build of one ref of this repository (a crew
+   dev-ref install). A release is _designed_ to lag unreleased commits, so a
+   detector that treats all difference as staleness fires on every release
+   image; releases are identified as a release baseline, not flagged. The
+   `local` / `remote` values below name these two sources. Today `build/build.py`
+   records `dist_source` from `AOPS_DIST_SOURCE`, defaulting to `local`, and
+   nothing sets `remote`, so the field does not yet tell them apart.
 3. **No log-grepping.** The version and staleness state are legible on the host
    CLI, in the in-container `SessionStart` banner, and in `run.json`. No operator
    or reviewer should need to grep JSONL to learn what plugin version executed.
@@ -52,8 +55,9 @@ The detector's whole job is to make that state legible before the run starts.
 Comparison has to be instantaneous at dispatch, so provenance is stamped at build
 time rather than inspected inside a container.
 
-`build/build.py` writes `.aops-image-metadata.json` into the dist root; the
-`Dockerfile` copies it to `/home/worker/.aops-image-metadata.json`:
+`build/build.py` writes `.aops-image-metadata.json` into the dist root, and each
+plugin's version carries the build commit (`<version>+g<short-sha>`, from
+`build/version.py`):
 
 ```json
 {
@@ -74,8 +78,10 @@ time rather than inspected inside a container.
 }
 ```
 
-The same facts are attached as image labels, which is what the host reads without
-starting a container:
+Target state, not yet built: for a baked payload, the installer's image build
+attaches the same facts as image labels, which is what the host would read
+without starting a container (the installer's image carries no such labels
+today):
 
 ```dockerfile
 LABEL org.opencontainers.image.revision="${AOPS_BUILD_COMMIT}" \
@@ -85,9 +91,9 @@ LABEL org.opencontainers.image.revision="${AOPS_BUILD_COMMIT}" \
       aops.build_dirty="${AOPS_BUILD_DIRTY}"
 ```
 
-`make docker-build` and the CI `build-extension.yml` supply
-`AOPS_BUILD_COMMIT=$(git rev-parse HEAD)` and `AOPS_BUILD_DIRTY` from
-`git status --porcelain`.
+The image build would supply `AOPS_BUILD_COMMIT` (the built commit) and
+`AOPS_BUILD_DIRTY`. What shows provenance today, for either source, is the
+installed plugins' versions.
 
 ## Evaluation
 
@@ -159,8 +165,8 @@ the image is missing a release checkpoint the workspace has already reached:
    SHAs genuinely differ.
 
 Whether a detected mismatch should hard-fail or auto-rebuild rather than warn,
-and why a successful `make docker-build` can be immediately followed by a
-stale-warning launch, are separate, open concerns about this same detector;
+and why a fresh image build can be immediately followed by a stale-warning
+launch, are separate, open concerns about this same detector;
 neither is resolved by the release-baseline comparison described here.
 
 ## Surfacing
@@ -212,7 +218,7 @@ process's own environment rather than on argv): `AOPS_IMAGE_PROVENANCE` (the ful
 record as JSON),
 `AOPS_IMAGE_STALE` (`0`/`1`), `AOPS_IMAGE_PLUGINS_VERSION`, and -- only when stale -- `AOPS_IMAGE_STALENESS_WARNING`.
 
-`plugins/ida/hooks/handlers.py` reads them, and appends the version to the session
+`plugins/crew/hooks/handlers.py` reads them, and appends the version to the session
 metadata line:
 
 ```text

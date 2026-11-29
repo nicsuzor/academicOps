@@ -26,7 +26,7 @@ under `plugins/`, mirroring the table in `ARCHITECTURE.md`.
 | `make build` | Assembles `dist/` for every plugin, clients (Claude, agy, openclaw) and channels (cowork, openclaw). |
 | `make install-dev` | `build`, then registers `dist/` as the local `aops` marketplace and installs every plugin from it (`aops@aops`). |
 | `make uninstall-dev` | Removes the local marketplace and its installs, then restores the released `academicOps` marketplace. |
-| `make install` | Registers `nicsuzor/academicOps@main` as the `academicOps` marketplace and installs every plugin from it. |
+| `make install` | Removes the local `aops` and `academicOps` marketplaces and their installs; the release is then installed from the claude.ai organisation catalog in the app. |
 | `make test` | `uv run pytest tests/` (runs unit tests, excluding `slow` and `integration`). |
 | `make test-integration` | `uv run pytest -m integration tests/` (runs tests marked `integration`). |
 | `make test-all` | `uv run pytest -m "" tests/` (runs all tests). |
@@ -34,10 +34,9 @@ under `plugins/`, mirroring the table in `ARCHITECTURE.md`.
 | `make format` | `ruff format .` + `dprint fmt`. |
 | `make clean` | Removes `dist/`. |
 | `make clean-plugins` | Prunes stale plugin caches and Cowork packages via `scripts/clean_plugins.py`. |
-| `make docker` | Alias for `make docker-build`. |
-| `make docker-build` | `make build`, then `docker build --build-arg AOPS_DIST_SOURCE=local` from this checkout's own `dist/`. |
-| `make docker-shell` | `docker-build`, then an interactive shell in the image. |
-| `make docker-push` | Pushes the built image to `ghcr.io/nicsuzor/aops-crew`. |
+
+The container image is not built here; the installer supplies it
+([ARCHITECTURE.md](ARCHITECTURE.md), "Containers").
 
 `aops` (dev, local-directory source) and `academicOps` (release, GitHub-source)
 are separate marketplace names specifically so one install can never silently
@@ -77,9 +76,10 @@ directory in place, so the cache only ever reflects whatever the last
 There is no automatic refresh on `git pull`, `git merge`, or `git checkout`.
 `make install-dev` is run by hand to rebuild `dist/` and refresh the local
 plugin cache whenever plugin definitions, instructions, or dependencies change.
-In a crew container, plugin content is baked into the image at build time
-(`Dockerfile`, `AOPS_DIST_SOURCE`), and rebuilding the image is the refresh path.
-A `polecat` container carries no plugins.
+In a container, plugin content is the release baked into the image at build
+time, and rebuilding the image is the refresh path. A crew container can instead
+run a development ref's build, installed as it starts
+([tmux-interactive-driving.md](polecat/tmux-interactive-driving.md), "Dev-loop").
 
 ## 2. Release path (`dev` → `main` → publish)
 
@@ -138,8 +138,11 @@ or reopened pull request whose base branch is `main` to target `dev` (excluding 
 Because `pull_request_target` workflows resolve from the default branch, `scripts/publish-dist-to-main.sh`
 copies the workflow file onto `main` on every publish.
 
-A manual rebuild against a specific commit: push a prerelease tag at that
-commit -- e.g. `git tag v<next>-rc.1 <sha> && git push origin v<next>-rc.1`.
+A manual release of a specific commit: push a prerelease tag at that commit --
+e.g. `git tag v<next>-rc.1 <sha> && git push origin v<next>-rc.1`. This publishes
+to `main`, which auto-updating hosts take at their next session start, so it is
+never a way to test unreleased work; that is the crew dev-ref run
+([tmux-interactive-driving.md](polecat/tmux-interactive-driving.md), "Dev-loop").
 
 ## 3. Common breakage modes
 

@@ -13,8 +13,9 @@ tags: [spec, polecat, architecture]
 Polecat runs one agent CLI invocation inside an isolated Docker container, on an
 isolated git clone, so dispatched work never touches the caller's own checkout or
 host credentials. It is a single command -- `polecat run` -- not a task-claiming
-service. A polecat container has strictly limited permissions: it installs no
-framework plugins and has no PKB access. The worker receives the full task as its
+service. A polecat container has strictly limited permissions: it runs only the
+framework build baked into its image (Guarantee 5) and holds only the forwarded
+credentials (Guarantee 2). The worker receives the full task as its
 prompt, in an `agy` session calibrated to task complexity and importance, and does
 the work in its one repository. Task lifecycle is the polecat service's job: as
 each container is reaped, it writes the completed task to the PKB, with the
@@ -132,10 +133,17 @@ The container launcher (`scripts/polecat`) and worker image are maintained outsi
    never written as `done`.
 4. **No registry drift.** `run` never pulls the image; it fails loudly if the
    named image isn't already present locally.
-5. **No framework plugins.** The image carries no framework plugins and no mount
-   registers a marketplace, so no framework skill, agent or hook runs in a
-   polecat.
-6. **Instructions come from the prompt and the workspace.** The full task
+5. **One baked framework build.** The image installs one released build of the
+   framework plugins, read-only, for each client. For `agy`, the workers'
+   default, every plugin except those meant only for crew containers is
+   installed in its plugin directory and loads in every session. For
+   `claude`, the plugins sit in a plugin seed and managed settings enable them
+   for every session; plugins meant only for crew containers or for a channel
+   session are in the seed but not enabled in a worker. No mount registers a
+   marketplace, and a worker never takes another build: running a development
+   build is a crew-container step
+   ([tmux-interactive-driving.md](tmux-interactive-driving.md), "Dev-loop").
+6. **Instructions come from the plugins, the prompt and the workspace.** The full task
    arrives as the prompt. Project skills, `CLAUDE.md` and project
    rules reach the agent from the mounted workspace, and `rules_dir` mounts a host
    rule directory; the workspace clone tracks the host repo's `HEAD`, so a
