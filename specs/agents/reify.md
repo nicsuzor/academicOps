@@ -78,7 +78,7 @@ When a class of task has an independent review process reified onto the task gra
 1. **The work task**: Completes the deliverable, opens the draft PR (`gh pr create --draft`) or records the PKB artifact, ticks met acceptance criteria with primary evidence, and releases with one completion status: **`done`** (never `review`).
 2. **The review task** (`needs: [<work_task_id>]`): Unblocks when the work task is `done`, runs the independent proportionate review, posts verdicts to the PR thread, marks the draft PR ready (`gh pr ready`), and releases `done` on pass or `failed` on fail.
 
-Unreviewed task classes (routine documentation, notes, trivial chores, and low-risk internal bugfixes) yield only the work task, which releases as `done`. Outside the work-task + review-task pair for reviewed classes, separate tasks are split ONLY when a workflow explicitly mandates:
+Unreviewed task classes (routine documentation, notes, and trivial chores) yield only the work task, which releases as `done`. Outside the work-task + review-task pair for reviewed classes, separate tasks are split ONLY when a workflow explicitly mandates:
 
 1. A different repository (strictly one task per repository);
 2. A different time or external wait condition;

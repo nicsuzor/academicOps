@@ -81,13 +81,13 @@ def _load_automode_entries(dist_root: Path) -> dict[str, list[str]]:
         except (json.JSONDecodeError, OSError) as e:
             raise InstallError(f"cannot read {json_path}: {e}") from e
 
-        if not isinstance(raw, dict):
+        if not isinstance(raw, dict) or not isinstance(raw.get("autoMode"), dict):
             raise InstallError(
-                f"{json_path}: malformed auto-mode.json: expected JSON object, "
-                f"got {type(raw).__name__}"
+                f"{json_path}: malformed auto-mode.json: expected "
+                f'{{"autoMode": {{...}}}}, got {type(raw).__name__}'
             )
 
-        for section, entries in raw.items():
+        for section, entries in raw["autoMode"].items():
             if section not in AUTOMODE_SECTIONS:
                 raise InstallError(
                     f"{json_path}: unknown autoMode section {section!r} "
@@ -105,11 +105,10 @@ def _load_automode_entries(dist_root: Path) -> dict[str, list[str]]:
                     raise InstallError(
                         f"{json_path}: section {section!r}[{idx}] must be a non-empty string"
                     )
+                # The build ships the sentinel so the file works as a
+                # managed-settings drop-in; this merge places its own.
                 if entry == DEFAULTS_SENTINEL:
-                    raise InstallError(
-                        f"{json_path}: section {section!r}[{idx}] must not include "
-                        f'"{DEFAULTS_SENTINEL}" (the installer manages sentinel placement)'
-                    )
+                    continue
                 if entry not in section_seen:
                     section_seen.add(entry)
                     section_list.append(entry)

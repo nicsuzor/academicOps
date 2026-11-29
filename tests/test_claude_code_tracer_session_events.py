@@ -94,8 +94,12 @@ def _hex(span_id: int) -> str:
 # --- Tool span input and output: redaction and size cap ----------------------
 
 
-def test_tool_span_input_and_output_redact_secrets(monkeypatch):
-    monkeypatch.setenv("GH_TOKEN", SECRET)
+@pytest.mark.parametrize(
+    "var",
+    ["GH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTIGRAVITY_CSRF_TOKEN", "DISPATCHER_MCP_TOKEN_ID"],
+)
+def test_tool_span_input_and_output_redact_secrets(monkeypatch, var):
+    monkeypatch.setenv(var, SECRET)
     rec = cct._build_tool_span_record(
         tool_name="Bash",
         tool_input={"command": f"curl -H 'Authorization: {SECRET}' https://x"},

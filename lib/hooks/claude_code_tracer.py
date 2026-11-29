@@ -1418,15 +1418,11 @@ _MAX_ATTR_BYTES = int(os.environ.get("OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT", "
 def _redact_secrets(value: Any) -> str:
     s = json.dumps(value) if not isinstance(value, str) else value
 
-    secrets = [
-        os.environ.get("GH_TOKEN"),
-        os.environ.get("GITHUB_TOKEN"),
-        os.environ.get("AOPS_BOT_GH_TOKEN"),
-        os.environ.get("CF_ACCESS_CLIENT_ID"),
-        os.environ.get("CF_ACCESS_CLIENT_SECRET"),
-    ]
+    # Match by name shape, not a list of known names, so a credential the
+    # container injects later is masked without a redactor change (#3586).
+    secrets = [os.environ.get("CF_ACCESS_CLIENT_ID")]
     for k, v in os.environ.items():
-        if (k.endswith("_API_KEY") or k.endswith("_TOKEN_SECRET")) and v:
+        if k.endswith(("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET")) and v:
             secrets.append(v)
 
     for secret in secrets:

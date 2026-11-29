@@ -1935,8 +1935,12 @@ _AGY_PAYLOADS = json.loads(
 
 
 @pytest.fixture
-def agy_ida(monkeypatch):
-    """The gated agent's identity, supplied the one way normalize() reads it on agy."""
+def agy_ida(monkeypatch, tmp_path):
+    """The gated agent's identity, supplied the one way normalize() reads it on agy.
+
+    No /proc, so a real agy ancestor of the test run (a worker under
+    `agy --agent james`) cannot override it (#3651, #3656)."""
+    monkeypatch.setattr(dispatch, "_PROC_ROOT", tmp_path / "no-proc")
     monkeypatch.delenv("CLAUDE_AGENT_NAME", raising=False)
     monkeypatch.delenv("AGY_AGENT_NAME", raising=False)
     monkeypatch.setenv("AOPS_AGENT_NAME", "ida")

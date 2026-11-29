@@ -1185,8 +1185,10 @@ def test_crew_auto_mode_manifest_emitted_for_claude_only(tmp_path):
     )
     claude_auto_mode = dist_root / "crew-claude" / "auto-mode.json"
     assert claude_auto_mode.is_file()
-    data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))
-    assert data["allow"]
-    assert data["soft_deny"]
-    assert data["hard_deny"]
+    data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
+    # A settings fragment usable as a managed-settings.d drop-in: every
+    # section keeps Claude Code's built-in rules via "$defaults".
+    for section in ("allow", "soft_deny", "hard_deny"):
+        assert data[section][0] == "$defaults"
+        assert len(data[section]) > 1
     assert not (dist_root / "crew-agy" / "auto-mode.json").exists()
