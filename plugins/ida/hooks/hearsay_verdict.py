@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record a premise-check verdict, emit its OpenTelemetry span, and disarm the gate.
+"""Record a hearsay verdict, emit its OpenTelemetry span, and disarm the gate.
 
 A verdict is one token (PASS, AMENDED, REVISE, FAIL) and a non-empty natural-language
 reason. The reason may come from a file or stdin so that free text stays off
@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from premise_check_gate import (
+from hearsay_gate import (
     _canonical_agent_id,
     _normalized_body_hash,
     _safe_token,
@@ -36,11 +36,11 @@ from premise_check_gate import (
     mint_verification_id,
 )
 
-_GATE_MINTED_ID_RE = re.compile(r"^(?:claim-[0-9a-f]{8}(?:-|$)|toolu_)", re.IGNORECASE)
+_GATE_MINTED_ID_RE = re.compile(r"^(?:report-[0-9a-f]{8}(?:-|$)|toolu_)", re.IGNORECASE)
 
 
 def is_gate_minted_id(identifier: str) -> bool:
-    """True for gate-generated claim-<8hex> or tool_use_id claim identifiers."""
+    """True for gate-generated report-<8hex> or tool_use_id report identifiers."""
     return bool(_GATE_MINTED_ID_RE.match((identifier or "").strip()))
 
 
@@ -53,7 +53,7 @@ _TASK_ID_RE = re.compile(
     r"|^(?:engine-)?task-\d+$",
     re.IGNORECASE,
 )
-_NON_TASK_PREFIXES = ("claim-", "verdict-", "report-", "toolu_")
+_NON_TASK_PREFIXES = ("verdict-", "report-", "toolu_")
 _KNOWN_NON_TASK_IDS = {"ns", "default", "academicops", "aops"}
 
 
@@ -105,11 +105,11 @@ def _export_tool_span(
         config = tracer_mod.discover_config()
     if config is None:
         err_msg = (
-            "ERROR: Premise-check verdict cannot be recorded: OpenTelemetry tracing unconfigured (no endpoint). "
+            "ERROR: Hearsay verdict cannot be recorded: OpenTelemetry tracing unconfigured (no endpoint). "
             "Gate remains armed."
         )
         print(err_msg, file=sys.stderr)
-        raise RuntimeError("premise_check_verdict: tracing is not configured (no OTel endpoint)")
+        raise RuntimeError("hearsay_verdict: tracing is not configured (no OTel endpoint)")
 
     now_ns = time.time_ns()
     trace_id = tracer_mod._new_trace_id()
@@ -164,7 +164,7 @@ def _export_tool_span(
     record["attributes"]["service.name"] = "aops-verdict-hooks"
     record["attributes"]["aops.surface"] = surface
     if resolved_agent_id:
-        record["attributes"]["premise_check.recipient_agent_id"] = resolved_agent_id
+        record["attributes"]["hearsay.recipient_agent_id"] = resolved_agent_id
 
     username = os.environ.get("USER") or os.environ.get("USERNAME") or None
     export_kwargs: dict[str, Any] = {
@@ -183,24 +183,24 @@ def _export_tool_span(
         exported = tracer_mod._build_and_export_spans(**export_kwargs)
     except Exception as exc:
         err_msg = (
-            f"ERROR: Premise-check verdict cannot be recorded: OpenTelemetry export failed ({exc!r}). "
+            f"ERROR: Hearsay verdict cannot be recorded: OpenTelemetry export failed ({exc!r}). "
             "Gate remains armed."
         )
         print(err_msg, file=sys.stderr)
-        raise RuntimeError(f"premise_check_verdict: OTel span export failed: {exc!r}") from exc
+        raise RuntimeError(f"hearsay_verdict: OTel span export failed: {exc!r}") from exc
     if exported is not True:
         err_msg = (
-            "ERROR: Premise-check verdict cannot be recorded: OpenTelemetry span export was not acknowledged. "
+            "ERROR: Hearsay verdict cannot be recorded: OpenTelemetry span export was not acknowledged. "
             "Gate remains armed."
         )
         print(err_msg, file=sys.stderr)
-        raise RuntimeError("premise_check_verdict: OTel span export failed")
+        raise RuntimeError("hearsay_verdict: OTel span export failed")
 
 
 def emit_verdict_span(
     tracer_mod: Any,
     session_id: str,
-    claim_id: str,
+    report_id: str,
     verdict: str,
     reason: str,
     verification_id: str = "",
@@ -214,7 +214,7 @@ def emit_verdict_span(
     Returns True when the OTLP exporter reported SUCCESS for the span; raises
     RuntimeError when tracing is unconfigured or the export was not acknowledged.
     """
-    tool_input: dict[str, Any] = {"claim_id": claim_id, "verdict": verdict, "reason": reason}
+    tool_input: dict[str, Any] = {"report_id": report_id, "verdict": verdict, "reason": reason}
     if title:
         tool_input["title"] = title
     tool_response: dict[str, Any] = {"status": "recorded"}
@@ -222,20 +222,20 @@ def emit_verdict_span(
         tool_response["verification_id"] = verification_id
 
     attrs: dict[str, Any] = {
-        "premise_check.claim_id": claim_id,
-        "premise_check.verdict": verdict,
-        "premise_check.reason_text": tracer_mod._truncate(reason),
+        "hearsay.report_id": report_id,
+        "hearsay.verdict": verdict,
+        "hearsay.reason_text": tracer_mod._truncate(reason),
     }
     if verification_id:
-        attrs["premise_check.verification_id"] = verification_id
+        attrs["hearsay.verification_id"] = verification_id
     if title:
-        attrs["premise_check.title"] = title
+        attrs["hearsay.title"] = title
     attrs.update(attributes or {})
 
     _export_tool_span(
         tracer_mod,
         session_id,
-        "premise_check_verdict",
+        "hearsay_verdict",
         tool_input,
         tool_response,
         attrs,
@@ -248,25 +248,25 @@ def emit_verdict_span(
 def emit_override_span(
     tracer_mod: Any,
     session_id: str,
-    claim_id: str,
+    report_id: str,
     tool: str,
     event: str,
     variable: str,
     override_count: int,
 ) -> bool:
-    """Ship one ``premise_check_override`` span; raises like ``emit_verdict_span``."""
+    """Ship one ``hearsay_override`` span; raises like ``emit_verdict_span``."""
     attrs = {
-        "premise_check.claim_id": claim_id,
-        "premise_check.override_var": variable,
-        "premise_check.override_tool": tool,
-        "premise_check.override_event": event,
-        "premise_check.override_count": override_count,
+        "hearsay.report_id": report_id,
+        "hearsay.override_var": variable,
+        "hearsay.override_tool": tool,
+        "hearsay.override_event": event,
+        "hearsay.override_count": override_count,
     }
     _export_tool_span(
         tracer_mod,
         session_id,
-        "premise_check_override",
-        {"claim_id": claim_id, "tool": tool, "event": event, "variable": variable},
+        "hearsay_override",
+        {"report_id": report_id, "tool": tool, "event": event, "variable": variable},
         {"status": "passed"},
         attrs,
         None,
@@ -277,7 +277,7 @@ def emit_override_span(
 def emit_hearsay_span(
     tracer_mod: Any,
     session_id: str,
-    claim_id: str,
+    report_id: str,
     event: str,
     judged_ref: str | None = None,
     attributes: dict[str, Any] | None = None,
@@ -286,14 +286,14 @@ def emit_hearsay_span(
 ) -> bool:
     """Ship one TOOL span for this hearsay check via claude_code_tracer's pipeline."""
     attrs: dict[str, Any] = {
-        "hearsay.claim_id": claim_id,
+        "hearsay.report_id": report_id,
         "hearsay.event": event,
         "hearsay.status": "armed",
-        "premise_check.claim_id": claim_id,
+        "hearsay.report_id": report_id,
     }
     if judged_ref:
         attrs["hearsay.judged_ref"] = judged_ref
-        attrs["premise_check.judged_ref"] = judged_ref
+        attrs["hearsay.judged_ref"] = judged_ref
     if attributes:
         attrs.update(attributes)
 
@@ -301,7 +301,7 @@ def emit_hearsay_span(
         tracer_mod,
         session_id,
         "hearsay_check",
-        {"claim_id": claim_id, "event": event},
+        {"report_id": report_id, "event": event},
         {"status": "armed"},
         attrs,
         config,
@@ -329,19 +329,18 @@ def _judged_matches_stored(jf_text: str, stored_text: str) -> bool:
 
 def record_verdict(
     session_id: str = "",
-    claim_id: str = "",
+    report_id: str = "",
     verdict: str = "",
     reason: str = "",
     title: str | None = None,
     tracer_mod: Any | None = None,
     machine: bool = False,
-    no_claim: bool = False,
     judged_file: str | Path | None = None,
     judged_text: str | None = None,
     agent_id: str | None = None,
 ) -> dict[str, Any]:
-    """Validate, emit the span, and disarm the premise check."""
-    cid = (claim_id or "").strip()
+    """Validate, emit the span, and disarm the hearsay gate."""
+    cid = (report_id or "").strip()
     if not cid:
         raise ValueError("a verdict needs a report id; got none")
 
@@ -354,36 +353,36 @@ def record_verdict(
 
     target_agent = _canonical_agent_id(session_id, agent_id)
     armed = is_armed(session_id, agent_id=target_agent)
-    is_task_claim = is_task_id(cid)
+    is_task_report = is_task_id(cid)
     state = get_state(session_id, agent_id=target_agent)
     judged_map = state.get("judged") or {}
-    disarmed_map = state.get("disarmed_claims") or {}
-    expected_id = state.get("claim_id")
-    valid_ids = state.get("claim_ids") or ([expected_id] if expected_id else [])
+    disarmed_map = state.get("disarmed_reports") or {}
+    expected_id = state.get("report_id")
+    valid_ids = state.get("report_ids") or ([expected_id] if expected_id else [])
 
-    # Check if this claim belongs to a DIFFERENT active agent slot in this session
+    # Check if this report belongs to a DIFFERENT active agent slot in this session
     foreign_owner = find_armed_owner(session_id, cid, exclude_agent=target_agent)
     if foreign_owner is not None and cid not in valid_ids:
         caller_label = target_agent or "main"
         raise ValueError(
-            f"claim {cid!r} is armed for agent {foreign_owner!r}, not {caller_label!r}"
+            f"report {cid!r} is armed for agent {foreign_owner!r}, not {caller_label!r}"
         )
 
     is_active_in_slot = armed and (cid == expected_id or cid in valid_ids)
     if not is_active_in_slot:
-        if not is_task_claim and cid in disarmed_map:
+        if not is_task_report and cid in disarmed_map:
             prev_verdict = (disarmed_map.get(cid) or {}).get("verdict") or "recorded"
             raise ValueError(
-                f"claim {cid!r} is already disarmed in gate state (last verdict: {prev_verdict}); not armed"
+                f"report {cid!r} is already disarmed in gate state (last verdict: {prev_verdict}); not armed"
             )
         if not armed:
-            if not is_task_claim and (judged_file is None or is_gate_minted_id(cid)):
+            if not is_task_report and (judged_file is None or is_gate_minted_id(cid)):
                 raise ValueError(
-                    f"no premise check is currently armed for session {session_id!r}"
+                    f"no hearsay gate is currently armed for session {session_id!r}"
                     + (f" (agent {target_agent!r})" if target_agent else "")
                 )
         else:
-            if not is_task_claim and (judged_file is None or is_gate_minted_id(cid)):
+            if not is_task_report and (judged_file is None or is_gate_minted_id(cid)):
                 raise ValueError(
                     f"unknown or mismatched report id {cid!r}; gate is armed for {expected_id!r}"
                 )
@@ -403,22 +402,21 @@ def record_verdict(
         judged_ref = str(judged_file)
     elif judged_text is None:
         judged_text, judged_ref = get_judged(session_id, cid, agent_id=target_agent)
-        if is_task_claim and not judged_ref:
+        if is_task_report and not judged_ref:
             judged_ref = cid
     else:
-        judged_ref = cid if is_task_claim else ""
+        judged_ref = cid if is_task_report else ""
 
     attributes: dict[str, Any] = {
-        "premise_check.no_claim": bool(no_claim),
-        "premise_check.judged_ref": judged_ref or "",
-        "premise_check.judged_text_sha256": (
+        "hearsay.judged_ref": judged_ref or "",
+        "hearsay.judged_text_sha256": (
             hashlib.sha256(judged_text.encode("utf-8")).hexdigest()
             if judged_text is not None
             else ""
         ),
     }
     if machine:
-        attributes["premise_check.machine"] = True
+        attributes["hearsay.machine"] = True
 
     clean_title = (title or "").strip() or None
     verification_id = mint_verification_id(cid, token, reason, title=clean_title)
@@ -445,21 +443,19 @@ def record_verdict(
         reason,
         verification_id=verification_id,
         title=clean_title,
-        machine=bool(attributes.get("premise_check.machine")),
-        no_claim=bool(no_claim),
+        machine=bool(attributes.get("hearsay.machine")),
         agent_id=target_agent,
     )
 
     result: dict[str, Any] = {
         "ok": True,
         "verification_id": verification_id,
-        "claim_id": cid,
+        "report_id": cid,
         "verdict": token,
         "reason": reason,
         "span_emitted": True,
         "disarmed": True,
-        "no_claim": bool(attributes.get("premise_check.no_claim")),
-        "machine": bool(attributes.get("premise_check.machine")),
+        "machine": bool(attributes.get("hearsay.machine")),
     }
     if clean_title:
         result["title"] = clean_title
@@ -472,7 +468,7 @@ def _read_reason(path: str) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
-def resolve_session_id(session_arg: str = "", claim_id: str = "", agent_id: str = "") -> str:
+def resolve_session_id(session_arg: str = "", report_id: str = "", agent_id: str = "") -> str:
     """Resolve active session ID from CLI arg, environment, or on-disk session state."""
     if session_arg and session_arg.strip():
         return session_arg.strip()
@@ -501,7 +497,7 @@ def resolve_session_id(session_arg: str = "", claim_id: str = "", agent_id: str 
             pass
 
     state_dir = _state_dir()
-    if state_dir.is_dir() and claim_id:
+    if state_dir.is_dir() and report_id:
         canon_agent = _canonical_agent_id("", agent_id)
         if canon_agent:
             suffix = f".agent-{_safe_token(canon_agent, 'agent')}.json"
@@ -517,15 +513,15 @@ def resolve_session_id(session_arg: str = "", claim_id: str = "", agent_id: str 
             data = json.loads(sfile.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
                 raise ValueError(f"corrupt gate state in {sfile}: expected JSON object")
-            cid = data.get("claim_id")
-            cids = data.get("claim_ids") or []
+            cid = data.get("report_id")
+            cids = data.get("report_ids") or []
             judged = data.get("judged") or {}
             last_verdict = data.get("last_verdict") or {}
             if (
-                claim_id == cid
-                or claim_id in cids
-                or claim_id in judged
-                or claim_id == last_verdict.get("claim_id")
+                report_id == cid
+                or report_id in cids
+                or report_id in judged
+                or report_id == last_verdict.get("report_id")
             ):
                 explicit_sid = str(data.get("session_id") or "").strip()
                 if explicit_sid:
@@ -540,19 +536,18 @@ def resolve_session_id(session_arg: str = "", claim_id: str = "", agent_id: str 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="premise_check_verdict.py",
-        description="Record a premise-check verdict and disarm the premise check.",
+        prog="hearsay_verdict.py",
+        description="Record a hearsay verdict and disarm the hearsay gate.",
     )
     # Support both direct flags and optional 'verdict' subcommand
     if argv and argv[0] == "verdict":
         argv = argv[1:]
 
     parser.add_argument(
-        "--claim",
         "--report",
-        dest="claim",
+        dest="report",
         required=True,
-        help="Identifier or short description of the claim or report.",
+        help="Report id the gate printed when it armed.",
     )
     parser.add_argument(
         "--verdict",
@@ -578,12 +573,6 @@ def main(argv: list[str] | None = None) -> int:
         help="Read the reason from this file, or from stdin when '-'.",
     )
     parser.add_argument(
-        "--no-claim",
-        action="store_true",
-        default=False,
-        help="Mark this verdict as covering a claim-free notice or armed direction brief (sets premise_check.no_claim=true).",
-    )
-    parser.add_argument(
         "--session",
         default=os.environ.get("AOPS_SESSION_ID", ""),
         help="Session id. Defaults to $AOPS_SESSION_ID.",
@@ -598,24 +587,24 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
 
-    session_id = resolve_session_id(args.session, args.claim, args.agent_id)
+    session_id = resolve_session_id(args.session, args.report, args.agent_id)
     if not session_id:
         print(
-            "premise_check_verdict: no session id ($AOPS_SESSION_ID unset, --session not given, and no session state available)",
+            "hearsay_verdict: no session id ($AOPS_SESSION_ID unset, --session not given, and no session state available)",
             file=sys.stderr,
         )
         return 1
 
     if not args.verdict:
         print(
-            "premise_check_verdict: error: the following arguments are required: --verdict",
+            "hearsay_verdict: error: the following arguments are required: --verdict",
             file=sys.stderr,
         )
         return 2
 
     if not args.reason and not args.reason_file:
         print(
-            "premise_check_verdict: error: one of --reason or --reason-file is required",
+            "hearsay_verdict: error: one of --reason or --reason-file is required",
             file=sys.stderr,
         )
         return 2
@@ -624,16 +613,15 @@ def main(argv: list[str] | None = None) -> int:
         text = args.reason if args.reason is not None else _read_reason(args.reason_file)
         result = record_verdict(
             session_id=session_id,
-            claim_id=args.claim,
+            report_id=args.report,
             verdict=args.verdict,
             reason=text,
             title=args.title,
-            no_claim=args.no_claim,
             judged_file=args.judged_file,
             agent_id=args.agent_id or None,
         )
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
-        print(f"premise_check_verdict: {exc}", file=sys.stderr)
+        print(f"hearsay_verdict: {exc}", file=sys.stderr)
         return 1
 
     print(json.dumps(result))

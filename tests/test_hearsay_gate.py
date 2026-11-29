@@ -8,9 +8,9 @@ Covers:
    carrying the token and the reason, and disarms the gate.
 3. A failed span emission (unconfigured tracer or unacknowledged export)
    fails the verdict call and leaves the gate armed.
-4. premise_check_handler refuses the next dispatch, message or stop while
+4. hearsay_handler refuses the next dispatch, message or stop while
    armed, allows it once disarmed, and respects mode=warn/off and overrides.
-5. premise_check_arm arms only for the gated agents (ida, sara), and only on
+5. hearsay_arm arms only for the gated agents (ida, sara), and only on
    an incoming peer or worker report -- never on the agent's own outgoing tool
    calls, subagent dispatches included, and never on the user's own messages.
 """
@@ -37,14 +37,13 @@ _POLICY = tomllib.loads((_REPO_ROOT / "tests" / "policy.toml").read_text(encodin
 
 import dispatch
 import hearsay_gate as hg
-import premise_check_gate as pcg
-import premise_check_verdict as pcv
+import hearsay_verdict as hv
 
 
-def _pass_reason(claim_id: str) -> str:
+def _pass_reason(report_id: str) -> str:
     """A natural-language PASS reason for an armed claim."""
     return (
-        f"PASS {claim_id}: the cited evidence supports the conclusion directly "
+        f"PASS {report_id}: the cited evidence supports the conclusion directly "
         "and answers the stated ask."
     )
 
@@ -75,9 +74,9 @@ def _load_plugin_module(name: str, path: Path):
 
 @pytest.fixture(autouse=True)
 def _isolate_state(tmp_path, monkeypatch):
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate_state"))
-    monkeypatch.delenv("PREMISE_CHECK_GATE_MODE", raising=False)
-    monkeypatch.delenv("PREMISE_CHECK_GATE_OVERRIDE", raising=False)
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
+    monkeypatch.delenv("HEARSAY_MODE", raising=False)
+    monkeypatch.delenv("HEARSAY_OVERRIDE", raising=False)
     monkeypatch.delenv("AOP_FORCE", raising=False)
     monkeypatch.delenv("AOP_OVERRIDE", raising=False)
     monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
@@ -151,17 +150,17 @@ class _StubTracer:
 @pytest.mark.parametrize("token", ["PASS", "AMENDED", "REVISE", "FAIL"])
 def test_record_verdict_accepts_each_token_with_reason_and_disarms(token):
     session_id = f"sess-{token}"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
     tracer = _StubTracer(config={"endpoint": "http://x"})
 
     reason = (
-        _pass_reason("claim-1")
+        _pass_reason("report-1")
         if token == "PASS"
         else "The cited diff supports each claim; the conclusion answers the ask."
     )
-    result = pcv.record_verdict(
+    result = hv.record_verdict(
         session_id=session_id,
-        claim_id="claim-1",
+        report_id="report-1",
         verdict=token,
         reason=reason,
         tracer_mod=tracer,
@@ -171,21 +170,21 @@ def test_record_verdict_accepts_each_token_with_reason_and_disarms(token):
     assert result["verdict"] == token
     assert result["disarmed"] is True
     attrs = tracer.exported[0]["spans"][0]["attributes"]
-    assert attrs["premise_check.verdict"] == token
-    assert attrs["premise_check.reason_text"] == reason
-    assert attrs["premise_check.claim_id"] == "claim-1"
-    assert pcg.is_armed(session_id) is False
-    last = pcg.get_state(session_id)["last_verdict"]
+    assert attrs["hearsay.verdict"] == token
+    assert attrs["hearsay.reason_text"] == reason
+    assert attrs["hearsay.report_id"] == "report-1"
+    assert hg.is_armed(session_id) is False
+    last = hg.get_state(session_id)["last_verdict"]
     assert last["verdict"] == token
     assert last["reason"] == reason
 
 
 def test_record_verdict_normalises_token_case():
     session_id = "sess-case"
-    pcg.arm(session_id, claim_id="claim-1")
-    result = pcv.record_verdict(
+    hg.arm(session_id, report_id="report-1")
+    result = hv.record_verdict(
         session_id=session_id,
-        claim_id="claim-1",
+        report_id="report-1",
         verdict="revise",
         reason="r",
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
@@ -195,32 +194,32 @@ def test_record_verdict_normalises_token_case():
 
 def test_record_verdict_rejects_unknown_token_and_stays_armed():
     session_id = "sess-bad-token"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
 
     with pytest.raises(ValueError, match="PASS, AMENDED, REVISE, FAIL"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-1",
+            report_id="report-1",
             verdict="Looks fine to me",
             reason="r",
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_record_verdict_rejects_empty_reason_and_stays_armed():
     session_id = "sess-no-reason"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
 
     with pytest.raises(ValueError, match="reason"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-1",
+            report_id="report-1",
             verdict="PASS",
             reason="   ",
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_cli_reads_reason_from_stdin(monkeypatch, capsys):
@@ -229,37 +228,37 @@ def test_cli_reads_reason_from_stdin(monkeypatch, capsys):
     import json
 
     session_id = "sess-cli-stdin"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
-    reason = _pass_reason("claim-1")
+    reason = _pass_reason("report-1")
     monkeypatch.setattr("sys.stdin", io.StringIO(reason))
 
-    rc = pcv.main(
-        ["--report", "claim-1", "--verdict", "PASS", "--reason-file", "-", "--session", session_id]
+    rc = hv.main(
+        ["--report", "report-1", "--verdict", "PASS", "--reason-file", "-", "--session", session_id]
     )
 
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
     assert out["verdict"] == "PASS"
-    assert pcg.get_state(session_id)["last_verdict"]["reason"] == reason
-    assert pcg.is_armed(session_id) is False
+    assert hg.get_state(session_id)["last_verdict"]["reason"] == reason
+    assert hg.is_armed(session_id) is False
 
 
 def test_cli_reads_reason_from_file(tmp_path, monkeypatch):
     session_id = "sess-cli-file"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
     reason_file = tmp_path / "reason.txt"
     reason_file.write_text("Claims follow from the cited evidence.\n", encoding="utf-8")
 
-    rc = pcv.main(
+    rc = hv.main(
         [
             "--report",
-            "claim-1",
+            "report-1",
             "--verdict",
             "FAIL",
             "--reason-file",
@@ -270,23 +269,23 @@ def test_cli_reads_reason_from_file(tmp_path, monkeypatch):
     )
 
     assert rc == 0
-    last = pcg.get_state(session_id)["last_verdict"]
+    last = hg.get_state(session_id)["last_verdict"]
     assert last["verdict"] == "FAIL"
     assert last["reason"] == "Claims follow from the cited evidence."
 
 
 def test_cli_rejects_free_text_as_the_verdict(monkeypatch):
     session_id = "sess-cli-bad"
-    pcg.arm(session_id, claim_id="claim-1")
+    hg.arm(session_id, report_id="report-1")
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
 
     with pytest.raises(SystemExit):
-        pcv.main(
+        hv.main(
             [
                 "--report",
-                "claim-1",
+                "report-1",
                 "--verdict",
                 "it is fine",
                 "--reason",
@@ -295,34 +294,34 @@ def test_cli_rejects_free_text_as_the_verdict(monkeypatch):
                 session_id,
             ]
         )
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_record_verdict_refuses_wrong_report_id_and_stays_armed():
     session_id = "sess-wrong-id"
     report_id = "report-expected-123"
-    pcg.arm(session_id, claim_id=report_id)
-    assert pcg.is_armed(session_id) is True
+    hg.arm(session_id, report_id=report_id)
+    assert hg.is_armed(session_id) is True
 
     with pytest.raises(ValueError, match="unknown or mismatched report id 'report-wrong-999'"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="report-wrong-999",
+            report_id="report-wrong-999",
             verdict="PASS",
             reason="Logic holds.",
             tracer_mod=_StubTracer(config=None),
         )
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_record_verdict_refuses_when_not_armed():
     session_id = "sess-not-armed"
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
-    with pytest.raises(ValueError, match="no premise check is currently armed"):
-        pcv.record_verdict(
+    with pytest.raises(ValueError, match="no hearsay gate is currently armed"):
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="report-123",
+            report_id="report-123",
             verdict="PASS",
             reason="Logic holds.",
             tracer_mod=_StubTracer(config=None),
@@ -332,12 +331,12 @@ def test_record_verdict_refuses_when_not_armed():
 def test_cli_refuses_wrong_report_id_and_exits_one(capsys, monkeypatch):
     session_id = "sess-cli-wrong"
     report_id = "report-real-123"
-    pcg.arm(session_id, claim_id=report_id)
+    hg.arm(session_id, report_id=report_id)
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
 
-    rc = pcv.main(
+    rc = hv.main(
         [
             "--report",
             "report-wrong-456",
@@ -352,16 +351,16 @@ def test_cli_refuses_wrong_report_id_and_exits_one(capsys, monkeypatch):
     assert rc == 1
     err = capsys.readouterr().err
     assert "unknown or mismatched report id 'report-wrong-456'" in err
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_cli_refuses_unknown_report_id_when_not_armed(capsys, monkeypatch):
     session_id = "sess-cli-not-armed"
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
 
-    rc = pcv.main(
+    rc = hv.main(
         [
             "--report",
             "report-unknown",
@@ -375,7 +374,7 @@ def test_cli_refuses_unknown_report_id_when_not_armed(capsys, monkeypatch):
     )
     assert rc == 1
     err = capsys.readouterr().err
-    assert "no premise check is currently armed" in err
+    assert "no hearsay gate is currently armed" in err
 
 
 # ---------------------------------------------------------------------------
@@ -385,86 +384,86 @@ def test_cli_refuses_unknown_report_id_when_not_armed(capsys, monkeypatch):
 
 def test_record_verdict_fails_and_stays_armed_when_tracer_unconfigured():
     session_id = "sess-unconfigured"
-    pcg.arm(session_id, claim_id="claim-3")
+    hg.arm(session_id, report_id="report-3")
 
     tracer = _StubTracer(config=None)
 
     with pytest.raises(RuntimeError, match="tracing is not configured"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-3",
+            report_id="report-3",
             verdict="PASS",
-            reason=_pass_reason("claim-3"),
+            reason=_pass_reason("report-3"),
             tracer_mod=tracer,
         )
 
     assert tracer.exported == []
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_record_verdict_fails_and_stays_armed_on_unacknowledged_export():
     session_id = "sess-export-failed"
-    pcg.arm(session_id, claim_id="claim-4")
+    hg.arm(session_id, report_id="report-4")
 
     tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=False)
 
     with pytest.raises(RuntimeError, match="span export failed"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-4",
+            report_id="report-4",
             verdict="PASS",
-            reason=_pass_reason("claim-4"),
+            reason=_pass_reason("report-4"),
             tracer_mod=tracer,
         )
 
     assert len(tracer.exported) == 1
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_cli_verdict_fails_and_stays_armed_when_span_emission_fails(monkeypatch):
     session_id = "sess-cli-span-fail"
-    pcg.arm(session_id, claim_id="claim-cli-fail")
+    hg.arm(session_id, report_id="report-cli-fail")
     tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=False)
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
 
-    rc = pcv.main(
+    rc = hv.main(
         [
             "--report",
-            "claim-cli-fail",
+            "report-cli-fail",
             "--verdict",
             "PASS",
             "--reason",
-            _pass_reason("claim-cli-fail"),
+            _pass_reason("report-cli-fail"),
             "--session",
             session_id,
         ]
     )
 
     assert rc != 0
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_cli_verdict_succeeds_and_disarms_when_span_emission_succeeds(monkeypatch):
     session_id = "sess-cli-span-success"
-    pcg.arm(session_id, claim_id="claim-cli-success")
+    hg.arm(session_id, report_id="report-cli-success")
     tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=True)
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
 
-    rc = pcv.main(
+    rc = hv.main(
         [
             "--report",
-            "claim-cli-success",
+            "report-cli-success",
             "--verdict",
             "PASS",
             "--reason",
-            _pass_reason("claim-cli-success"),
+            _pass_reason("report-cli-success"),
             "--session",
             session_id,
         ]
     )
 
     assert rc == 0
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 # ---------------------------------------------------------------------------
@@ -484,25 +483,25 @@ def _agent_dispatch_ctx(session_id: str, agent_type: str = "ida:ida") -> dispatc
 
 def test_handler_refuses_next_dispatch_while_armed_default_mode():
     session_id = "sess-gate-1"
-    pcg.arm(session_id, claim_id="claim-4")
+    hg.arm(session_id, report_id="report-4")
 
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None
     assert res.kind == dispatch.Kind.REFUSE
-    assert "claim-4" in res.inject_text
+    assert "report-4" in res.inject_text
 
 
 def test_handler_allows_dispatch_once_disarmed():
     session_id = "sess-gate-2"
-    pcg.arm(session_id, claim_id="claim-5")
-    pcg.disarm(session_id, "claim-5", "PASS", "r")
+    hg.arm(session_id, report_id="report-5")
+    hg.disarm(session_id, "report-5", "PASS", "r")
 
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 def test_handler_ignores_non_gated_tool():
     session_id = "sess-gate-3"
-    pcg.arm(session_id, claim_id="claim-6")
+    hg.arm(session_id, report_id="report-6")
 
     ctx = dispatch.HookContext(
         client="claude",
@@ -511,43 +510,43 @@ def test_handler_ignores_non_gated_tool():
         session_id=session_id,
         agent_type="ida:ida",
     )
-    assert pcg.premise_check_handler(ctx) is None
+    assert hg.hearsay_handler(ctx) is None
 
 
 def test_handler_holds_regardless_of_agent_type():
     session_id = "sess-gate-4"
-    pcg.arm(session_id, claim_id="claim-7")
+    hg.arm(session_id, report_id="report-7")
 
     ctx = _agent_dispatch_ctx(session_id, agent_type="aops:james")
-    res = pcg.premise_check_handler(ctx)
+    res = hg.hearsay_handler(ctx)
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
 
 def test_handler_mode_off(monkeypatch):
     session_id = "sess-gate-5"
-    pcg.arm(session_id, claim_id="claim-8")
-    monkeypatch.setenv("PREMISE_CHECK_GATE_MODE", "off")
+    hg.arm(session_id, report_id="report-8")
+    monkeypatch.setenv("HEARSAY_MODE", "off")
 
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 def test_handler_mode_warn(monkeypatch):
     session_id = "sess-gate-6"
-    pcg.arm(session_id, claim_id="claim-9")
-    monkeypatch.setenv("PREMISE_CHECK_GATE_MODE", "warn")
+    hg.arm(session_id, report_id="report-9")
+    monkeypatch.setenv("HEARSAY_MODE", "warn")
 
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None
     assert res.kind == dispatch.Kind.ADVISE
 
 
-@pytest.mark.parametrize("var", ["PREMISE_CHECK_GATE_OVERRIDE", "AOP_FORCE", "AOP_OVERRIDE"])
+@pytest.mark.parametrize("var", ["HEARSAY_OVERRIDE", "AOP_FORCE", "AOP_OVERRIDE"])
 def test_handler_override(monkeypatch, var):
     session_id = "sess-gate-7"
-    pcg.arm(session_id, claim_id="claim-10")
+    hg.arm(session_id, report_id="report-10")
     monkeypatch.setenv(var, "1")
 
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 @pytest.mark.parametrize(
@@ -569,7 +568,7 @@ def test_handler_override(monkeypatch, var):
 )
 def test_handler_refuses_channel_reply_tools_while_armed(tool):
     session_id = f"sess-chan-block-{tool}"
-    pcg.arm(session_id, claim_id="claim-chan-1")
+    hg.arm(session_id, report_id="report-chan-1")
     ctx = dispatch.HookContext(
         client="claude",
         event="PreToolUse",
@@ -577,10 +576,10 @@ def test_handler_refuses_channel_reply_tools_while_armed(tool):
         session_id=session_id,
         agent_type="ida:ida",
     )
-    res = pcg.premise_check_handler(ctx)
+    res = hg.hearsay_handler(ctx)
     assert res is not None, f"expected refusal for {tool} while armed"
     assert res.kind == dispatch.Kind.REFUSE
-    assert "claim-chan-1" in res.inject_text
+    assert "report-chan-1" in res.inject_text
 
 
 # ---------------------------------------------------------------------------
@@ -615,10 +614,10 @@ def test_outgoing_post_tool_use_leaves_check_disarmed(tool, tool_input):
     )
     handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
     handlers.post_tool(ctx)
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_arm(ctx) is None
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_arm(ctx) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 @pytest.mark.parametrize("tool,tool_input", _FOREGROUND_DISPATCH_CALLS)
@@ -638,12 +637,12 @@ def test_foreground_post_tool_use_arms_check(tool, tool_input):
     handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
     res = handlers.post_tool(ctx)
     assert res is not None
-    assert pcg.is_armed(session_id) is True
-    res_arm = pcg.premise_check_arm(ctx)
+    assert hg.is_armed(session_id) is True
+    res_arm = hg.hearsay_arm(ctx)
     assert res_arm is not None
     assert res_arm.kind == dispatch.Kind.ADVISE
-    assert _POLICY["premise_check"]["armed_indicator"] in res_arm.inject_text
-    refuse_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert _POLICY["hearsay"]["armed_indicator"] in res_arm.inject_text
+    refuse_res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
 
 
@@ -657,9 +656,9 @@ def test_outgoing_post_tool_batch_leaves_check_disarmed(tool, tool_input):
         agent_type="ida:ida",
         tool_calls=({"tool_name": tool, "tool_input": tool_input},),
     )
-    assert pcg.premise_check_arm(ctx) is None
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_arm(ctx) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 # ---------------------------------------------------------------------------
@@ -731,7 +730,7 @@ def test_spawn_ack_leaves_gate_unarmed_and_actions_proceed(ack):
     handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
 
     assert handlers.post_tool(_post_tool_ctx(session_id, tool_input, tool_response)) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     for tool in ("Agent", "AskUserQuestion"):
         ctx = dispatch.HookContext(
@@ -776,9 +775,9 @@ _HANDBACK_POINTER = (
 )
 def test_notification_without_a_report_leaves_gate_unarmed(prompt):
     session_id = f"sess-noreport-{abs(hash(prompt))}"
-    assert pcg.premise_check_arm(_prompt_ctx(session_id, prompt)) is None
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_arm(_prompt_ctx(session_id, prompt)) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 _ARRIVING_REPORTS = {
@@ -824,12 +823,12 @@ def test_arriving_report_or_direction_arms_gate(kind):
         handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
         handlers.post_tool(_post_tool_ctx(session_id, tool_input, payload))
     else:
-        assert pcg.premise_check_arm(_prompt_ctx(session_id, payload)) is not None
-    assert pcg.is_armed(session_id) is True
-    claim_id = claim or pcg.get_state(session_id)["claim_id"]
-    judged_text, _ = pcg.get_judged(session_id, claim_id)
+        assert hg.hearsay_arm(_prompt_ctx(session_id, payload)) is not None
+    assert hg.is_armed(session_id) is True
+    report_id = claim or hg.get_state(session_id)["report_id"]
+    judged_text, _ = hg.get_judged(session_id, report_id)
     assert "the mini app loads" in judged_text.lower()
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
 
@@ -839,26 +838,26 @@ def test_spawn_while_claim_pending_keeps_that_claim_and_its_verdict_records():
         f'<teammate-message teammate_id="sara" id="why-mini-app">report'
         f"{_SAMPLE_VALID_BLOCK}</teammate-message>"
     )
-    pcg.premise_check_arm(_prompt_ctx(session_id, report))
-    assert pcg.get_state(session_id)["claim_ids"] == ["why-mini-app"]
+    hg.hearsay_arm(_prompt_ctx(session_id, report))
+    assert hg.get_state(session_id)["report_ids"] == ["why-mini-app"]
 
     handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
     tool_input, tool_response = _SPAWN_ACKS["async_launched_by_default"]
     handlers.post_tool(_post_tool_ctx(session_id, tool_input, tool_response))
 
-    state = pcg.get_state(session_id)
-    assert state["claim_id"] == "why-mini-app"
-    assert state["claim_ids"] == ["why-mini-app"]
+    state = hg.get_state(session_id)
+    assert state["report_id"] == "why-mini-app"
+    assert state["report_ids"] == ["why-mini-app"]
 
-    result = pcv.record_verdict(
+    result = hv.record_verdict(
         session_id=session_id,
-        claim_id="why-mini-app",
+        report_id="why-mini-app",
         verdict="PASS",
         reason=_pass_reason("why-mini-app"),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
     assert result["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 # ---------------------------------------------------------------------------
@@ -874,26 +873,26 @@ def test_end_to_end_claim_blocks_next_dispatch_until_verdicted():
         session_id,
         f'<task-notification id="researched-X"><result>worker finished{_SAMPLE_VALID_BLOCK}</result></task-notification>',
     )
-    arm_res = pcg.premise_check_arm(report_ctx)
+    arm_res = hg.hearsay_arm(report_ctx)
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
     # Dispatching another subagent before the verdict is refused.
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # The verdict script runs and disarms the check.
-    pcv.record_verdict(
+    hv.record_verdict(
         session_id=session_id,
-        claim_id="researched-X",
+        report_id="researched-X",
         verdict="PASS",
         reason=_pass_reason("researched-X"),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
 
     # Now the dispatch is permitted.
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 # ---------------------------------------------------------------------------
@@ -922,11 +921,11 @@ def _prompt_ctx(session_id: str, prompt: str, agent_type: str = "ida:ida") -> di
 )
 def test_arm_handler_arms_on_peer_report(prompt):
     session_id = f"sess-peer-{abs(hash(prompt))}"
-    res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    res = hg.hearsay_arm(_prompt_ctx(session_id, prompt))
     assert res is not None
-    assert pcg.is_armed(session_id) is True
-    assert _POLICY["premise_check"]["direction_checklist_indicator"] in res.inject_text
-    refuse_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert hg.is_armed(session_id) is True
+    assert _POLICY["hearsay"]["direction_checklist_indicator"] in res.inject_text
+    refuse_res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
 
 
@@ -1017,18 +1016,18 @@ def _agy_turn_ctx(tmp_path: Path, session_id: str, turn_start: str) -> dispatch.
 def test_agy_wake_without_report_leaves_gate_unarmed(tmp_path: Path, wake):
     session_id = f"sess-agy-wake-{wake}"
     ctx = _agy_turn_ctx(tmp_path, session_id, _AGY_WAKES_WITHOUT_REPORT[wake])
-    assert pcg.premise_check_arm(ctx) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.hearsay_arm(ctx) is None
+    assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.parametrize("arrival", sorted(_AGY_ARRIVALS))
 def test_agy_report_or_direction_arms_check(tmp_path: Path, arrival):
     session_id = f"sess-agy-arrival-{arrival}"
     ctx = _agy_turn_ctx(tmp_path, session_id, _AGY_ARRIVALS[arrival])
-    assert pcg.premise_check_arm(ctx) is not None
-    assert pcg.is_armed(session_id) is True
-    claim_id = pcg.get_state(session_id)["claim_id"]
-    judged_text, _ = pcg.get_judged(session_id, claim_id)
+    assert hg.hearsay_arm(ctx) is not None
+    assert hg.is_armed(session_id) is True
+    report_id = hg.get_state(session_id)["report_id"]
+    judged_text, _ = hg.get_judged(session_id, report_id)
     assert "the mini app loads" in judged_text
 
 
@@ -1084,11 +1083,11 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
     )
 
     # Must capture Report 1 on the exact turn it arrives
-    res1 = pcg.premise_check_arm(ctx1)
+    res1 = hg.hearsay_arm(ctx1)
     assert res1 is not None
-    assert pcg.is_armed(session_id) is True
-    claim_id_1 = pcg.get_state(session_id)["claim_id"]
-    judged_text_1, _ = pcg.get_judged(session_id, claim_id_1)
+    assert hg.is_armed(session_id) is True
+    report_id_1 = hg.get_state(session_id)["report_id"]
+    judged_text_1, _ = hg.get_judged(session_id, report_id_1)
     assert "Fix delivered" in judged_text_1
     assert "Verified" in judged_text_1
 
@@ -1119,10 +1118,10 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
     )
 
     # Idle notice must be ignored as a non-claim lifecycle event, not arming a false blockless gate
-    assert pcg.premise_check_arm(ctx2) is None
+    assert hg.hearsay_arm(ctx2) is None
     # Report 1 remains the armed claim
-    state2 = pcg.get_state(session_id)
-    assert state2.get("claim_id") == claim_id_1  # Report 1 remains the armed claim
+    state2 = hg.get_state(session_id)
+    assert state2.get("report_id") == report_id_1  # Report 1 remains the armed claim
 
 
 def test_agy_system_message_does_not_rearm_after_verdict_disarms_on_later_invocations(
@@ -1132,7 +1131,7 @@ def test_agy_system_message_does_not_rearm_after_verdict_disarms_on_later_invoca
     import handlers
 
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
     monkeypatch.setattr(
         hg, "claude_code_tracer", _StubTracer(config={"endpoint": "http://x"}), raising=False
@@ -1163,10 +1162,10 @@ def test_agy_system_message_does_not_rearm_after_verdict_disarms_on_later_invoca
     assert arm_res is not None
     assert hg.is_armed(session_id) is True
 
-    claim_id = hg.get_state(session_id)["claim_id"]
-    pcv.record_verdict(
+    report_id = hg.get_state(session_id)["report_id"]
+    hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="REVISE",
         reason="Valid: (1) fails #missing -- no argument supplied",
     )
@@ -1208,56 +1207,32 @@ def test_claude_peer_report_without_invocation_num_still_arms_after_agy_guard():
 
 def test_prose_report_arms_uniformly_and_accepts_pass_with_natural_language_reason(monkeypatch):
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+        hv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
     )
     session_id = "sess-prose-report"
     prompt = '<cross-session-message from="twin-a">PR #12 is merged; CI green on main.</cross-session-message>'
     ctx = _prompt_ctx(session_id, prompt)
-    claim_id = pcg._derive_claim_id(ctx)
-    res = pcg.premise_check_arm(ctx)
+    report_id = hg._derive_report_id(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
     assert "no argument block supplied" not in res.inject_text
     assert "--verdict <PASS|AMENDED|REVISE|FAIL>" in res.inject_text
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
     # The gate refuses dispatch while armed awaiting verdict
-    dispatch_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    dispatch_res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert dispatch_res is not None and dispatch_res.kind == dispatch.Kind.REFUSE
 
     # Recording PASS with a natural-language reason clears the gate without mechanical block checks
-    result = pcv.record_verdict(
+    result = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
         reason="The prose report states the merge and green CI cleanly; reasoning holds.",
     )
     assert result["ok"] is True
     assert result["verdict"] == "PASS"
-    assert pcg.is_armed(session_id) is False
-
-
-def test_null_form_clears_gate_with_no_agent_action():
-    session_id = "sess-null-form"
-    prompt = (
-        '<cross-session-message from="twin-a">\n'
-        "```argdown\n"
-        "===\n"
-        "asks: none\n"
-        "===\n\n"
-        "[no claim]\n"
-        "```\n"
-        "</cross-session-message>"
-    )
-    ctx = _prompt_ctx(session_id, prompt)
-    res = pcg.premise_check_arm(ctx)
-    assert res is None
-    assert pcg.is_armed(session_id) is False
-    state = pcg.get_state(session_id)
-    last_v = state.get("last_verdict")
-    assert isinstance(last_v, dict)
-    assert last_v.get("verdict") == "no-claim"
-    assert last_v.get("reason") == "null form"
-    assert last_v.get("no_claim") is True
+    assert hg.is_armed(session_id) is False
 
 
 def test_full_argument_with_asks_none_does_not_pass_as_null_form():
@@ -1276,13 +1251,13 @@ def test_full_argument_with_asks_none_does_not_pass_as_null_form():
         "</cross-session-message>"
     )
     ctx = _prompt_ctx(session_id, prompt)
-    res = pcg.premise_check_arm(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_claim_none_does_not_pass_as_null_form():
-    session_id = "sess-claim-none"
+    session_id = "sess-report-none"
     prompt = (
         '<cross-session-message from="twin-a">\n'
         "```argdown\n"
@@ -1291,21 +1266,20 @@ def test_claim_none_does_not_pass_as_null_form():
         "</cross-session-message>"
     )
     ctx = _prompt_ctx(session_id, prompt)
-    res = pcg.premise_check_arm(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
-def test_standalone_no_claim_auto_disarms_while_quoted_or_mixed_prose_arms():
-    """Standalone canonical [no claim] auto-disarms; substantive prose quoting or ending with [no claim] still arms."""
-    # 1. Standalone bare [no claim] notice auto-disarms
+def test_no_claim_messages_arm_like_any_report():
+    """A bare or fenced [no claim] message gets no exemption: it arms like any other report."""
+    # 1. Bare [no claim] arms
     sess_null = "sess-bare-no-claim"
     prompt_null = '<cross-session-message from="twin-a">\n[no claim]\n</cross-session-message>'
-    assert pcg.premise_check_arm(_prompt_ctx(sess_null, prompt_null)) is None
-    assert pcg.is_armed(sess_null) is False
-    assert pcg.get_state(sess_null)["last_verdict"]["verdict"] == "no-claim"
+    assert hg.hearsay_arm(_prompt_ctx(sess_null, prompt_null)) is not None
+    assert hg.is_armed(sess_null) is True
 
-    # 2. Standalone fenced argdown [no claim] without frontmatter also auto-disarms
+    # 2. Fenced argdown [no claim] arms
     sess_fenced = "sess-fenced-no-claim"
     prompt_fenced = (
         '<cross-session-message from="twin-a">\n'
@@ -1314,9 +1288,8 @@ def test_standalone_no_claim_auto_disarms_while_quoted_or_mixed_prose_arms():
         "```\n"
         "</cross-session-message>"
     )
-    assert pcg.premise_check_arm(_prompt_ctx(sess_fenced, prompt_fenced)) is None
-    assert pcg.is_armed(sess_fenced) is False
-    assert pcg.get_state(sess_fenced)["last_verdict"]["verdict"] == "no-claim"
+    assert hg.hearsay_arm(_prompt_ctx(sess_fenced, prompt_fenced)) is not None
+    assert hg.is_armed(sess_fenced) is True
 
     # 3. Substantive report quoting an illustrative fenced argdown [no claim] block STILL arms the gate
     sess_quoted_mid = "sess-quoted-block-mid"
@@ -1332,8 +1305,8 @@ def test_standalone_no_claim_auto_disarms_while_quoted_or_mixed_prose_arms():
         "Therefore the documentation matches the gate behavior.\n"
         "</cross-session-message>"
     )
-    assert pcg.premise_check_arm(_prompt_ctx(sess_quoted_mid, prompt_quoted_mid)) is not None
-    assert pcg.is_armed(sess_quoted_mid) is True
+    assert hg.hearsay_arm(_prompt_ctx(sess_quoted_mid, prompt_quoted_mid)) is not None
+    assert hg.is_armed(sess_quoted_mid) is True
 
     # 4. Substantive report ending with a fenced argdown [no claim] block STILL arms the gate
     sess_quoted_end = "sess-quoted-block-end"
@@ -1348,18 +1321,18 @@ def test_standalone_no_claim_auto_disarms_while_quoted_or_mixed_prose_arms():
         "```\n"
         "</cross-session-message>"
     )
-    assert pcg.premise_check_arm(_prompt_ctx(sess_quoted_end, prompt_quoted_end)) is not None
-    assert pcg.is_armed(sess_quoted_end) is True
+    assert hg.hearsay_arm(_prompt_ctx(sess_quoted_end, prompt_quoted_end)) is not None
+    assert hg.is_armed(sess_quoted_end) is True
 
     # 5. Substantive prose mentioning [no claim] mid-sentence or on the last line STILL arms the gate
     for tag, body in (
         ("mid", "This report discusses [no claim] notices and concludes the gate still works."),
         ("trailing", "Deployed to production and verified green.\n\n[no claim]"),
     ):
-        sess = f"sess-prose-no-claim-{tag}"
+        sess = f"sess-prose-no-report-{tag}"
         prompt_prose = f'<cross-session-message from="twin-a">\n{body}\n</cross-session-message>'
-        assert pcg.premise_check_arm(_prompt_ctx(sess, prompt_prose)) is not None
-        assert pcg.is_armed(sess) is True
+        assert hg.hearsay_arm(_prompt_ctx(sess, prompt_prose)) is not None
+        assert hg.is_armed(sess) is True
 
 
 @pytest.mark.parametrize(
@@ -1372,8 +1345,8 @@ def test_standalone_no_claim_auto_disarms_while_quoted_or_mixed_prose_arms():
 )
 def test_arm_handler_arms_on_wrapped_peer_report(prompt):
     session_id = f"sess-mid-peer-{abs(hash(prompt))}"
-    pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
-    assert pcg.is_armed(session_id) is True
+    hg.hearsay_arm(_prompt_ctx(session_id, prompt))
+    assert hg.is_armed(session_id) is True
 
 
 def test_teammate_message_idle_notification_arms_gate_and_records_verdict():
@@ -1404,29 +1377,29 @@ answers:
         f'<teammate-message teammate_id="resilience-ideas" color="green">\n{payload}\n</teammate-message>\n\n'
         "This came from another Claude session — not typed by your user, but very likely working on their behalf."
     )
-    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    arm_res = hg.hearsay_arm(_prompt_ctx(session_id, prompt))
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
-    claim_id = pcg.get_state(session_id)["claim_id"]
-    assert claim_id.startswith("claim-")
+    report_id = hg.get_state(session_id)["report_id"]
+    assert report_id.startswith("report-")
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=_pass_reason(claim_id),
+        reason=_pass_reason(report_id),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_teammate_message_send_message_arms_gate_and_records_verdict():
@@ -1448,27 +1421,27 @@ answers:
         f'<teammate-message id="worker-report-1" teammate_id="worker" color="blue" summary="Task finished">\n{report_text}\n</teammate-message>\n\n'
         "This came from another Claude session — not typed by your user, but very likely working on their behalf."
     )
-    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    arm_res = hg.hearsay_arm(_prompt_ctx(session_id, prompt))
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
-    assert pcg.get_state(session_id)["claim_id"] == "worker-report-1"
+    assert hg.is_armed(session_id) is True
+    assert hg.get_state(session_id)["report_id"] == "worker-report-1"
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id="worker-report-1",
+        report_id="worker-report-1",
         verdict="PASS",
         reason=_pass_reason("worker-report-1"),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.parametrize(
@@ -1486,71 +1459,71 @@ answers:
 )
 def test_arm_handler_ignores_the_users_own_messages(prompt):
     session_id = f"sess-user-{abs(hash(prompt))}"
-    pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
-    assert pcg.is_armed(session_id) is False
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    hg.hearsay_arm(_prompt_ctx(session_id, prompt))
+    assert hg.is_armed(session_id) is False
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
 
 
 def test_users_message_does_not_disarm_a_pending_check():
     session_id = "sess-user-pending"
-    pcg.arm(session_id, claim_id="claim-11")
-    pcg.premise_check_arm(_prompt_ctx(session_id, "what's the status?"))
-    assert pcg.is_armed(session_id) is True
+    hg.arm(session_id, report_id="report-11")
+    hg.hearsay_arm(_prompt_ctx(session_id, "what's the status?"))
+    assert hg.is_armed(session_id) is True
 
 
 @pytest.mark.parametrize("agent_type", ["sara:sara", "sara"])
 def test_sara_is_gated_like_ida(agent_type):
     session_id = f"sess-{agent_type}"
-    pcg.premise_check_arm(
+    hg.hearsay_arm(
         _prompt_ctx(
             session_id,
             "<cross-session-message>report\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</cross-session-message>",
             agent_type,
         )
     )
-    assert pcg.is_armed(session_id) is True
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type=agent_type))
+    assert hg.is_armed(session_id) is True
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id, agent_type=agent_type))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
 
 # ---------------------------------------------------------------------------
-# Prompt note and block message: concise 2-line pointers naming claim_id and
+# Prompt note and block message: concise 2-line pointers naming report_id and
 # the premise-check skill, with no pre-filled PASS
 # ---------------------------------------------------------------------------
 
 
-def test_derive_claim_id_generates_short_id_without_message_text():
+def test_derive_report_id_generates_short_id_without_message_text():
     ctx1 = _prompt_ctx(
         "s1", '<cross-session-message from="twin-a">PR #12 is merged.</cross-session-message>'
     )
-    claim1 = pcg._derive_claim_id(ctx1)
+    claim1 = hg._derive_report_id(ctx1)
     # Must carry no message text, only a short id
     assert "PR #12 is merged." not in claim1
     assert "twin-a" not in claim1
-    assert claim1.startswith("claim-")
-    assert pcg.is_valid_id(claim1)
+    assert claim1.startswith("report-")
+    assert hg.is_valid_id(claim1)
 
     ctx2 = _prompt_ctx("s2", '<teammate-message teammate_id="worker">done</teammate-message>')
-    claim2 = pcg._derive_claim_id(ctx2)
+    claim2 = hg._derive_report_id(ctx2)
     assert "done" not in claim2
     assert "worker" not in claim2
-    assert claim2.startswith("claim-")
-    assert pcg.is_valid_id(claim2)
+    assert claim2.startswith("report-")
+    assert hg.is_valid_id(claim2)
 
     ctx3 = _prompt_ctx(
         "s3", "\n  <task-notification>\n<result>worker finished</result>\n</task-notification>"
     )
-    claim3 = pcg._derive_claim_id(ctx3)
+    claim3 = hg._derive_report_id(ctx3)
     assert "worker finished" not in claim3
-    assert claim3.startswith("claim-")
-    assert pcg.is_valid_id(claim3)
+    assert claim3.startswith("report-")
+    assert hg.is_valid_id(claim3)
 
     # Explicit id attribute on peer envelope is respected
     ctx4 = _prompt_ctx(
         "s4",
         '<cross-session-message from="twin-a" id="rep-explicit-42">PR #12 is merged.</cross-session-message>',
     )
-    claim4 = pcg._derive_claim_id(ctx4)
+    claim4 = hg._derive_report_id(ctx4)
     assert claim4 == "rep-explicit-42"
 
     # Optional title on peer envelope is incorporated as slug
@@ -1558,10 +1531,10 @@ def test_derive_claim_id_generates_short_id_without_message_text():
         "s5",
         '<cross-session-message from="twin-a" title="Deploy Migration">Done</cross-session-message>',
     )
-    claim5 = pcg._derive_claim_id(ctx5)
-    assert claim5.startswith("claim-")
+    claim5 = hg._derive_report_id(ctx5)
+    assert claim5.startswith("report-")
     assert claim5.endswith("-deploy-migration")
-    assert pcg.is_valid_id(claim5)
+    assert hg.is_valid_id(claim5)
 
 
 def test_arm_handler_returns_two_line_prompt_note_and_no_message_text():
@@ -1572,16 +1545,16 @@ def test_arm_handler_returns_two_line_prompt_note_and_no_message_text():
         "</cross-session-message>"
     )
     ctx = _prompt_ctx(session_id, prompt)
-    claim_id = pcg._derive_claim_id(ctx)
-    res = pcg.premise_check_arm(ctx)
+    report_id = hg._derive_report_id(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
     assert res.kind == dispatch.Kind.ADVISE
     assert len(res.inject_text.splitlines()) <= 2
     assert res.user_text is None
-    assert claim_id in res.inject_text
+    assert report_id in res.inject_text
     assert "premise-check" in res.inject_text
     assert "PR #12 is merged." not in res.inject_text
-    cmd = pcg.format_verdict_command(claim_id, ctx.hooks_dir, session_id)
+    cmd = hg.format_verdict_command(report_id, ctx.hooks_dir, session_id)
     assert res.inject_text.splitlines()[1] == cmd
     assert "--verdict <PASS|AMENDED|REVISE|FAIL>" in res.inject_text
     assert "--verdict PASS" not in res.inject_text
@@ -1589,8 +1562,8 @@ def test_arm_handler_returns_two_line_prompt_note_and_no_message_text():
 
 def test_stop_block_message_is_two_lines_pointing_to_skill():
     session_id = "sess-stop-elements"
-    claim = "claim-e5f6a7b8"
-    pcg.arm(session_id, claim_id=claim)
+    claim = "report-e5f6a7b8"
+    hg.arm(session_id, report_id=claim)
 
     stop_ctx = dispatch.HookContext(
         client="claude",
@@ -1598,53 +1571,53 @@ def test_stop_block_message_is_two_lines_pointing_to_skill():
         session_id=session_id,
         agent_type="ida:ida",
     )
-    res = pcg.premise_check_handler(stop_ctx)
+    res = hg.hearsay_handler(stop_ctx)
     assert res is not None
     assert res.kind == dispatch.Kind.BLOCK
     assert len(res.inject_text.splitlines()) == 2
     assert res.user_text is None
     assert claim in res.inject_text
     assert "premise-check" in res.inject_text
-    cmd = pcg.format_verdict_command(claim, stop_ctx.hooks_dir, session_id)
+    cmd = hg.format_verdict_command(claim, stop_ctx.hooks_dir, session_id)
     assert res.inject_text.splitlines()[1] == cmd
     assert "--verdict PASS" not in res.inject_text
 
 
 def test_resolve_verdict_script_with_empty_or_relative_hooks_dir_resolves_absolute_existing_file():
-    script_default = pcg.resolve_verdict_script(Path())
+    script_default = hg.resolve_verdict_script(Path())
     assert script_default.is_absolute()
     assert script_default.is_file()
 
-    script_none = pcg.resolve_verdict_script(None)
+    script_none = hg.resolve_verdict_script(None)
     assert script_none.is_absolute()
     assert script_none.is_file()
 
 
 # ---------------------------------------------------------------------------
-# Separate short IDs in shared format for claims and verifications
+# Separate short IDs in shared format for reports and verifications
 # ---------------------------------------------------------------------------
 
 
 def test_id_format_helpers():
     # build_id produces <kind>-<hash>[-<title>]
-    cid = pcg.build_id("claim", "test content")
-    assert pcg.is_valid_id(cid)
-    parsed = pcg.parse_id(cid)
-    assert parsed["kind"] == "claim"
+    cid = hg.build_id("report", "test content")
+    assert hg.is_valid_id(cid)
+    parsed = hg.parse_id(cid)
+    assert parsed["kind"] == "report"
     assert len(parsed["hash"]) == 8
     assert parsed["title"] is None
 
     # build_id with title slugifies title
-    cid_titled = pcg.build_id("claim", "test content", title="My Feature: Auth Gate!")
-    assert pcg.is_valid_id(cid_titled)
-    parsed_titled = pcg.parse_id(cid_titled)
-    assert parsed_titled["kind"] == "claim"
+    cid_titled = hg.build_id("report", "test content", title="My Feature: Auth Gate!")
+    assert hg.is_valid_id(cid_titled)
+    parsed_titled = hg.parse_id(cid_titled)
+    assert parsed_titled["kind"] == "report"
     assert parsed_titled["title"] == "my-feature-auth-gate"
 
     # mint_verification_id produces verdict-<hash>[-<title>] distinct from claim id
-    vid = pcg.mint_verification_id(cid, "PASS", "valid logic", title="review-ok")
-    assert pcg.is_valid_id(vid)
-    parsed_vid = pcg.parse_id(vid)
+    vid = hg.mint_verification_id(cid, "PASS", "valid logic", title="review-ok")
+    assert hg.is_valid_id(vid)
+    parsed_vid = hg.parse_id(vid)
     assert parsed_vid["kind"] == "verdict"
     assert parsed_vid["title"] == "review-ok"
     assert vid != cid
@@ -1652,15 +1625,15 @@ def test_id_format_helpers():
 
 def test_record_verdict_returns_distinct_verification_id():
     session_id = "sess-distinct-id"
-    claim_id = "claim-1a2b3c4d-pr-diff"
-    pcg.arm(session_id, claim_id=claim_id)
+    report_id = "report-1a2b3c4d-pr-diff"
+    hg.arm(session_id, report_id=report_id)
     tracer = _StubTracer(config={"endpoint": "http://x"})
 
-    result = pcv.record_verdict(
+    result = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=_pass_reason(claim_id),
+        reason=_pass_reason(report_id),
         title="logic-pass",
         tracer_mod=tracer,
     )
@@ -1668,34 +1641,34 @@ def test_record_verdict_returns_distinct_verification_id():
     assert result["ok"] is True
     verification_id = result["verification_id"]
     assert verification_id is not None
-    assert verification_id != claim_id
-    assert pcg.is_valid_id(verification_id)
-    parsed = pcg.parse_id(verification_id)
+    assert verification_id != report_id
+    assert hg.is_valid_id(verification_id)
+    parsed = hg.parse_id(verification_id)
     assert parsed["kind"] == "verdict"
     assert parsed["title"] == "logic-pass"
 
-    # Gate state records verification_id alongside claim_id
-    last = pcg.get_state(session_id)["last_verdict"]
+    # Gate state records verification_id alongside report_id
+    last = hg.get_state(session_id)["last_verdict"]
     assert last["verification_id"] == verification_id
-    assert last["claim_id"] == claim_id
+    assert last["report_id"] == report_id
     assert last["title"] == "logic-pass"
 
     # Span record carries verification_id
     attrs = tracer.exported[0]["spans"][0]["attributes"]
-    assert attrs["premise_check.verification_id"] == verification_id
-    assert attrs["premise_check.title"] == "logic-pass"
+    assert attrs["hearsay.verification_id"] == verification_id
+    assert attrs["hearsay.title"] == "logic-pass"
 
 
-def test_verified_outgoing_message_id_accepted_as_incoming_claim_id_upstream():
+def test_verified_outgoing_message_id_accepted_as_incoming_report_id_upstream():
     downstream_session = "sess-downstream"
     upstream_session = "sess-upstream"
 
     # 1. Downstream receives a claim and records a verdict
-    downstream_claim = "claim-a1b2c3d4"
-    pcg.arm(downstream_session, claim_id=downstream_claim)
-    downstream_result = pcv.record_verdict(
+    downstream_claim = "report-a1b2c3d4"
+    hg.arm(downstream_session, report_id=downstream_claim)
+    downstream_result = hv.record_verdict(
         session_id=downstream_session,
-        claim_id=downstream_claim,
+        report_id=downstream_claim,
         verdict="PASS",
         reason=_pass_reason(downstream_claim),
         title="worker-done",
@@ -1712,37 +1685,37 @@ def test_verified_outgoing_message_id_accepted_as_incoming_claim_id_upstream():
         "</cross-session-message>"
     )
 
-    # 3. Upstream receives this prompt; hook extracts verification_id as incoming claim_id
+    # 3. Upstream receives this prompt; hook extracts verification_id as incoming report_id
     upstream_ctx = _prompt_ctx(upstream_session, outgoing_msg)
-    extracted_claim_id = pcg._derive_claim_id(upstream_ctx)
-    assert extracted_claim_id == verification_id
+    extracted_report_id = hg._derive_report_id(upstream_ctx)
+    assert extracted_report_id == verification_id
 
     # 4. Upstream hook arms with this claim id
-    arm_res = pcg.premise_check_arm(upstream_ctx)
+    arm_res = hg.hearsay_arm(upstream_ctx)
     assert arm_res is not None
-    assert pcg.is_armed(upstream_session) is True
-    assert pcg.get_state(upstream_session)["claim_id"] == verification_id
+    assert hg.is_armed(upstream_session) is True
+    assert hg.get_state(upstream_session)["report_id"] == verification_id
 
-    # 5. Upstream records its own verdict referencing the incoming verification ID as claim_id
-    upstream_result = pcv.record_verdict(
+    # 5. Upstream records its own verdict referencing the incoming verification ID as report_id
+    upstream_result = hv.record_verdict(
         session_id=upstream_session,
-        claim_id=verification_id,
+        report_id=verification_id,
         verdict="PASS",
         reason=_pass_reason(verification_id),
         title="supervisor-accept",
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
     assert upstream_result["ok"] is True
-    assert upstream_result["claim_id"] == verification_id
+    assert upstream_result["report_id"] == verification_id
     upstream_verification_id = upstream_result["verification_id"]
     assert upstream_verification_id != verification_id
-    assert pcg.is_valid_id(upstream_verification_id)
-    assert pcg.is_armed(upstream_session) is False
+    assert hg.is_valid_id(upstream_verification_id)
+    assert hg.is_armed(upstream_session) is False
 
 
 def test_format_verdict_command_prints_absolute_paths():
-    cmd = pcg.format_verdict_command(
-        claim_id="claim-abs-paths", hooks_dir=_HOOKS_DIR, session_id="sess-abs-paths"
+    cmd = hg.format_verdict_command(
+        report_id="report-abs-paths", hooks_dir=_HOOKS_DIR, session_id="sess-abs-paths"
     )
     tokens = shlex.split(cmd)
     script_tokens = [t for t in tokens if t.endswith("verdict.py")]
@@ -1816,10 +1789,10 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         build_dir = dist_root / f"ida-{client}"
         hooks_dir = build_dir / "hooks"
         session_id = f"sess-run-{client}"
-        claim_id = f"claim-{client}-123"
+        report_id = f"report-{client}-123"
 
-        cmd = pcg.format_verdict_command(
-            claim_id=claim_id, hooks_dir=hooks_dir, session_id=session_id
+        cmd = hg.format_verdict_command(
+            report_id=report_id, hooks_dir=hooks_dir, session_id=session_id
         )
         tokens = shlex.split(cmd)
 
@@ -1841,7 +1814,7 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         outside_dir.mkdir(parents=True, exist_ok=True)
 
         # 1. Test running help from outside cwd
-        help_cmd = [*tokens[: tokens.index("--claim")], "--help"]
+        help_cmd = [*tokens[: tokens.index("--report")], "--help"]
         res_help = subprocess.run(
             help_cmd,
             cwd=outside_dir,
@@ -1851,15 +1824,15 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         assert res_help.returncode == 0, (
             f"{client} failed --help from outside dir:\n{res_help.stderr}"
         )
-        assert "usage: premise_check_verdict.py" in res_help.stdout
+        assert "usage: hearsay_verdict.py" in res_help.stdout
 
         # 2. Test running a real verdict from outside cwd
-        pcg.arm(session_id, claim_id=claim_id)
-        assert pcg.is_armed(session_id) is True
+        hg.arm(session_id, report_id=report_id)
+        assert hg.is_armed(session_id) is True
 
         stub_dir = _make_stub_tracer_dir(tmp_path)
         reason_file = tmp_path / f"reason-{client}.txt"
-        reason_file.write_text(_pass_reason(claim_id), encoding="utf-8")
+        reason_file.write_text(_pass_reason(report_id), encoding="utf-8")
         run_tokens = shlex.split(
             cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS").replace(
                 "<path>", shlex.quote(str(reason_file))
@@ -1872,7 +1845,7 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
             text=True,
             env={
                 **os.environ,
-                "AOPS_PREMISE_GATE_DIR": str(gate_dir),
+                "AOPS_HEARSAY_DIR": str(gate_dir),
                 "PYTHONPATH": f"{stub_dir}:{hooks_dir}",
             },
         )
@@ -1883,7 +1856,7 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         assert '"ok": true' in res_verdict.stdout
 
         # Verify gate was disarmed
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.integration
@@ -1904,16 +1877,16 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
 
     gate_dir = tmp_path / "gate_state_rel"
     gate_dir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(gate_dir))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(gate_dir))
 
     build_dir = dist_root / "ida-claude"
     session_id = "sess-rel-hooks"
-    claim_id = "claim-rel-hooks"
+    report_id = "report-rel-hooks"
 
     # When cwd is the plugin root and hooks_dir is relative (e.g. Path("hooks"))
     monkeypatch.chdir(build_dir)
-    cmd = pcg.format_verdict_command(
-        claim_id=claim_id, hooks_dir=Path("hooks"), session_id=session_id
+    cmd = hg.format_verdict_command(
+        report_id=report_id, hooks_dir=Path("hooks"), session_id=session_id
     )
     tokens = shlex.split(cmd)
 
@@ -1926,11 +1899,11 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
     # Outside cwd execution
     outside_dir = tmp_path / "outside-rel-test"
     outside_dir.mkdir(parents=True, exist_ok=True)
-    pcg.arm(session_id, claim_id=claim_id)
+    hg.arm(session_id, report_id=report_id)
 
     stub_dir = _make_stub_tracer_dir(tmp_path)
     reason_file = tmp_path / "reason-rel.txt"
-    reason_file.write_text(_pass_reason(claim_id), encoding="utf-8")
+    reason_file.write_text(_pass_reason(report_id), encoding="utf-8")
     run_tokens = shlex.split(
         cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS").replace(
             "<path>", shlex.quote(str(reason_file))
@@ -1943,13 +1916,13 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
         text=True,
         env={
             **os.environ,
-            "AOPS_PREMISE_GATE_DIR": str(gate_dir),
+            "AOPS_HEARSAY_DIR": str(gate_dir),
             "PYTHONPATH": f"{stub_dir}:{build_dir / 'hooks'}",
         },
     )
     assert res.returncode == 0, f"execution failed:\n{res.stderr}"
     assert "PASS" in res.stdout
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 # ---------------------------------------------------------------------------
@@ -1973,15 +1946,15 @@ def test_agy_invoke_subagent_is_a_gated_tool_on_pre_tool_use(agy_ida):
     ctx = dispatch.normalize(
         "agy", "PreToolUse", _AGY_PAYLOADS["pre_tool_invoke_subagent"], _HOOKS_DIR
     )
-    assert pcg._is_blocked_tool(ctx.tool) is True
+    assert hg._is_blocked_tool(ctx.tool) is True
 
 
 @pytest.mark.parametrize("payload", ["post_tool_invoke_subagent", "post_tool_wait"])
 def test_agy_dispatch_receipt_and_wait_do_not_arm(agy_ida, payload):
     ctx = dispatch.normalize("agy", "PostToolUse", _AGY_PAYLOADS[payload], _HOOKS_DIR)
     assert ctx.agent_type == "ida"
-    assert pcg.premise_check_arm(ctx) is None
-    assert pcg.is_armed(ctx.session_id) is False
+    assert hg.hearsay_arm(ctx) is None
+    assert hg.is_armed(ctx.session_id) is False
 
 
 # ---------------------------------------------------------------------------
@@ -2002,7 +1975,7 @@ answers:
 -- rule --
 (2) Outcome verified
 ```"""
-    reason = f"PASS {{claim_id}}: work completed per spec and verified for {ask_id}."
+    reason = f"PASS {{report_id}}: work completed per spec and verified for {ask_id}."
     return report_text, reason
 
 
@@ -2010,64 +1983,64 @@ def test_teammate_message_to_teammate_arms_gate_and_records_verdict():
     session_id = "sess-teammate-recv"
     report_text, reason_tmpl = _valid_report_argdown("tg-404")
     prompt = (
-        '<teammate-message id="claim-teammate-404" teammate_id="worker">\n'
+        '<teammate-message id="report-teammate-404" teammate_id="worker">\n'
         f"{report_text}\n"
         "</teammate-message>"
     )
     # The receiving agent is a teammate, not ida or sara
     ctx = _prompt_ctx(session_id, prompt, agent_type="researcher-worker")
-    arm_res = pcg.premise_check_arm(ctx)
+    arm_res = hg.hearsay_arm(ctx)
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="researcher-worker"))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id, agent_type="researcher-worker"))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id="claim-teammate-404",
+        report_id="report-teammate-404",
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id="claim-teammate-404"),
+        reason=reason_tmpl.format(report_id="report-teammate-404"),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_report_to_in_session_subagent_arms_gate_and_records_verdict():
     session_id = "sess-subagent-recv"
     report_text, reason_tmpl = _valid_report_argdown("tg-406")
     prompt = (
-        '<cross-session-message id="claim-subagent-406" from="peer-a">\n'
+        '<cross-session-message id="report-subagent-406" from="peer-a">\n'
         f"{report_text}\n"
         "</cross-session-message>"
     )
     # The receiving agent is an in-session subagent
     ctx = _prompt_ctx(session_id, prompt, agent_type="general-purpose")
-    arm_res = pcg.premise_check_arm(ctx)
+    arm_res = hg.hearsay_arm(ctx)
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="general-purpose"))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id, agent_type="general-purpose"))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id="claim-subagent-406",
+        report_id="report-subagent-406",
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id="claim-subagent-406"),
+        reason=reason_tmpl.format(report_id="report-subagent-406"),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_foreground_subagent_return_to_teammate_arms_gate_and_records_verdict():
@@ -2088,22 +2061,22 @@ def test_foreground_subagent_return_to_teammate_arms_gate_and_records_verdict():
             "tool_use_id": "toolu_fg_return",
         },
     )
-    arm_res = pcg.premise_check_arm(ctx)
+    arm_res = hg.hearsay_arm(ctx)
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
-    claim_id = pcg.get_state(session_id)["claim_id"]
+    assert hg.is_armed(session_id) is True
+    report_id = hg.get_state(session_id)["report_id"]
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=claim_id),
+        reason=reason_tmpl.format(report_id=report_id),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_task_notification_return_arms_gate_and_no_result_leaves_unarmed():
@@ -2112,37 +2085,37 @@ def test_task_notification_return_arms_gate_and_no_result_leaves_unarmed():
     # 1. Task notification with a <result> arms the gate
     session_armed = "sess-tn-result"
     prompt_armed = (
-        '<task-notification id="claim-task-1">\n'
+        '<task-notification id="report-task-1">\n'
         f"<result>\n{report_text}\n</result>\n"
         "</task-notification>"
     )
     ctx_armed = _prompt_ctx(session_armed, prompt_armed, agent_type="worker")
-    arm_res = pcg.premise_check_arm(ctx_armed)
+    arm_res = hg.hearsay_arm(ctx_armed)
     assert arm_res is not None
-    assert pcg.is_armed(session_armed) is True
+    assert hg.is_armed(session_armed) is True
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_armed,
-        claim_id="claim-task-1",
+        report_id="report-task-1",
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id="claim-task-1"),
+        reason=reason_tmpl.format(report_id="report-task-1"),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_armed) is False
+    assert hg.is_armed(session_armed) is False
 
     # 2. Task notification without a <result> (e.g. background command finished) leaves gate unarmed
     session_unarmed = "sess-tn-no-result"
     prompt_unarmed = (
-        '<task-notification id="claim-task-2">\n'
+        '<task-notification id="report-task-2">\n'
         "background bash command exited with code 0\n"
         "</task-notification>"
     )
     ctx_unarmed = _prompt_ctx(session_unarmed, prompt_unarmed, agent_type="worker")
-    assert pcg.premise_check_arm(ctx_unarmed) is None
-    assert pcg.is_armed(session_unarmed) is False
+    assert hg.hearsay_arm(ctx_unarmed) is None
+    assert hg.is_armed(session_unarmed) is False
 
 
 def test_teammate_message_idle_notification_arms_gate_and_records_verdict_for_non_default_agent():
@@ -2162,29 +2135,29 @@ def test_teammate_message_idle_notification_arms_gate_and_records_verdict_for_no
         f'<teammate-message teammate_id="resilience-ideas" color="green">\n{payload}\n</teammate-message>\n\n'
         "This came from another Claude session — not typed by your user, but very likely working on their behalf."
     )
-    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt, agent_type="teammate-checker"))
+    arm_res = hg.hearsay_arm(_prompt_ctx(session_id, prompt, agent_type="teammate-checker"))
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
-    claim_id = pcg.get_state(session_id)["claim_id"]
-    assert claim_id.startswith("claim-")
+    report_id = hg.get_state(session_id)["report_id"]
+    assert report_id.startswith("report-")
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="teammate-checker"))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id, agent_type="teammate-checker"))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=claim_id),
+        reason=reason_tmpl.format(report_id=report_id),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_teammate_message_send_message_arms_gate_and_records_verdict_for_non_default_agent():
@@ -2195,27 +2168,27 @@ def test_teammate_message_send_message_arms_gate_and_records_verdict_for_non_def
         f'<teammate-message id="worker-report-1" teammate_id="worker" color="blue" summary="Task finished">\n{report_text}\n</teammate-message>\n\n'
         "This came from another Claude session — not typed by your user, but very likely working on their behalf."
     )
-    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt, agent_type="subagent-lead"))
+    arm_res = hg.hearsay_arm(_prompt_ctx(session_id, prompt, agent_type="subagent-lead"))
     assert arm_res is not None
-    assert pcg.is_armed(session_id) is True
-    assert pcg.get_state(session_id)["claim_id"] == "worker-report-1"
+    assert hg.is_armed(session_id) is True
+    assert hg.get_state(session_id)["report_id"] == "worker-report-1"
 
     # PreToolUse refuses dispatch while armed
-    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="subagent-lead"))
+    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id, agent_type="subagent-lead"))
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # Verdict records with verification id and disarms the gate
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id="worker-report-1",
+        report_id="worker-report-1",
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id="worker-report-1"),
+        reason=reason_tmpl.format(report_id="worker-report-1"),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
     assert verdict_res["verification_id"].startswith("verdict-")
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 _GLUED_RESULT_EXAMPLE = (
@@ -2262,31 +2235,31 @@ def test_issue_3181_verdict_pass_on_glued_task_notification_succeeds():
         "</task-notification>"
     )
     ctx = _prompt_ctx(session_id, glued_prompt)
-    res = pcg.premise_check_arm(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
-    assert pcg.is_armed(session_id) is True
-    claim_id = pcg.get_state(session_id)["claim_id"]
+    assert hg.is_armed(session_id) is True
+    report_id = hg.get_state(session_id)["report_id"]
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    verdict_res = pcv.record_verdict(
+    verdict_res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=claim_id),
+        reason=reason_tmpl.format(report_id=report_id),
         tracer_mod=tracer,
     )
     assert verdict_res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_issue_3182_task_notification_unwraps_result_in_judged_text():
     """Issue #3182: Gate unwraps <result> body from <task-notification> as judged text."""
     session_id = "sess-issue-3182"
     ctx = _prompt_ctx(session_id, _GLUED_RESULT_EXAMPLE)
-    res = pcg.premise_check_arm(ctx)
+    res = hg.hearsay_arm(ctx)
     assert res is not None
-    claim_id = pcg.get_state(session_id)["claim_id"]
-    judged_text, _ = pcg.get_judged(session_id, claim_id)
+    report_id = hg.get_state(session_id)["report_id"]
+    judged_text, _ = hg.get_judged(session_id, report_id)
     assert judged_text is not None
     assert not judged_text.startswith("<task-notification")
     assert "<usage>" not in judged_text
@@ -2321,8 +2294,8 @@ def test_format_verdict_command_resolves_symlinked_skill_path_and_includes_sessi
     # Even if AOPS_SESSION_ID is set in the hook environment,
     # the formatted command must resolve --project to real_plugin_dir and include --session <session_id>
     monkeypatch.setenv("AOPS_SESSION_ID", "env-session-id")
-    cmd = pcg.format_verdict_command(
-        claim_id="claim-symlink-test",
+    cmd = hg.format_verdict_command(
+        report_id="report-symlink-test",
         hooks_dir=symlinked_skill,
         session_id="target-session-xyz",
     )
@@ -2470,67 +2443,67 @@ def test_concurrent_agent_ids_isolate_gate_slots_and_prevent_cross_blocking_or_c
     # Root receives a report -> only Root is armed and blocked
     root_prompt = _prompt_ctx(
         session_id,
-        f'<agent-message from="worker-1" id="claim-root-101">{report_root}</agent-message>',
+        f'<agent-message from="worker-1" id="report-root-101">{report_root}</agent-message>',
     )
     assert handlers.user_prompt_submit(root_prompt) is not None
-    assert pcg.is_armed(session_id) is True
-    assert pcg.is_armed(session_id, agent_id="sub-a") is False
+    assert hg.is_armed(session_id) is True
+    assert hg.is_armed(session_id, agent_id="sub-a") is False
 
     # Concurrent subagent sub-a is NOT blocked by Root's armed slot
-    assert pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-a")) is None
+    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-a")) is None
     assert (
-        pcg.premise_check_handler(
+        hg.hearsay_handler(
             _agent_dispatch_ctx_for(session_id, agent_id="sub-a", tool="SendMessage")
         )
         is None
     )
     # Root IS still blocked
-    root_blk = pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, agent_id=""))
+    root_blk = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id=""))
     assert root_blk is not None and root_blk.kind == dispatch.Kind.REFUSE
 
     # Sub-b arms an identically titled claim in parallel
-    pcg.arm(
+    hg.arm(
         session_id,
-        claim_id="Audit module",
+        report_id="Audit module",
         judged_text=report_sub_b,
         judged_ref="toolu_b",
         agent_id="sub-b",
     )
-    pcg.arm(
+    hg.arm(
         session_id,
-        claim_id="Audit module",
+        report_id="Audit module",
         judged_text=report_root,
         judged_ref="toolu_root",
         agent_id="",
     )
-    assert pcg.is_armed(session_id, agent_id="sub-b") is True
-    assert pcg.is_armed(session_id, agent_id="sub-a") is False
+    assert hg.is_armed(session_id, agent_id="sub-b") is True
+    assert hg.is_armed(session_id, agent_id="sub-a") is False
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
     # Omitting --agent NEVER matches or consumes sub-b's pending slot; must only see Root
     with pytest.raises(ValueError, match="unknown or mismatched|not armed"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-only-on-sub-b",
+            report_id="report-only-on-sub-b",
             verdict="PASS",
-            reason=reason_root.format(claim_id="claim-only-on-sub-b"),
+            reason=reason_root.format(report_id="report-only-on-sub-b"),
             tracer_mod=tracer,
         )
 
     # Disarming sub-b's "Audit module" leaves Root's "Audit module" judged file and slot intact
-    res_b = pcv.record_verdict(
+    res_b = hv.record_verdict(
         session_id=session_id,
-        claim_id="Audit module",
+        report_id="Audit module",
         verdict="PASS",
-        reason=reason_sub_b.format(claim_id="Audit module"),
+        reason=reason_sub_b.format(report_id="Audit module"),
         tracer_mod=tracer,
         agent_id="sub-b",
     )
     assert res_b["ok"] is True
-    assert pcg.is_armed(session_id, agent_id="sub-b") is False
-    root_judged, _ = pcg.get_judged(session_id, "Audit module")
+    assert hg.is_armed(session_id, agent_id="sub-b") is False
+    root_judged, _ = hg.get_judged(session_id, "Audit module")
     assert root_judged is not None and "ask-root" in root_judged
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_resolve_session_id_ignores_agent_suffix_and_parents_file(monkeypatch):
@@ -2539,21 +2512,21 @@ def test_resolve_session_id_ignores_agent_suffix_and_parents_file(monkeypatch):
     sub_id = "sub-alpha-99"
     report_text, reason_tmpl = _valid_report_argdown("ask-resolve")
 
-    pcg.arm(
+    hg.arm(
         session_id,
-        claim_id="claim-sub-resolve",
+        report_id="report-sub-resolve",
         judged_text=report_text,
         judged_ref="toolu_res",
         agent_id=sub_id,
     )
     # Write a coordination sidecar too, which must be ignored
-    parents_file = pcg._state_dir() / f"{session_id}.parents.json"
+    parents_file = hg._state_dir() / f"{session_id}.parents.json"
     parents_file.write_text(json.dumps({"subagent_parents": {sub_id: ""}}), encoding="utf-8")
 
     monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
-    resolved = pcv.resolve_session_id("", "claim-sub-resolve", agent_id=sub_id)
+    resolved = hv.resolve_session_id("", "report-sub-resolve", agent_id=sub_id)
     assert resolved == session_id
 
 
@@ -2561,23 +2534,23 @@ def test_block_message_identifies_this_agent_and_keeps_two_line_contract():
     """hearsay_blocked keeps <=2 lines, armed indicator prefix, and emits --agent when scoped."""
     session_id = "sess-blk-agent"
     sub_id = "sub-coord-1"
-    claim_id = "claim-sub-blk"
-    pcg.arm(session_id, claim_id=claim_id, judged_text="pending", agent_id=sub_id)
+    report_id = "report-sub-blk"
+    hg.arm(session_id, report_id=report_id, judged_text="pending", agent_id=sub_id)
 
     ctx = _agent_dispatch_ctx_for(session_id, agent_id=sub_id)
-    res = pcg.premise_check_handler(ctx)
+    res = hg.hearsay_handler(ctx)
     assert res is not None and res.kind == dispatch.Kind.REFUSE
     lines = res.inject_text.splitlines()
     assert len(lines) == 2
-    assert lines[0].startswith(_POLICY["premise_check"]["armed_indicator"])
-    assert claim_id in lines[0]
+    assert lines[0].startswith(_POLICY["hearsay"]["armed_indicator"])
+    assert report_id in lines[0]
     assert f"--agent {sub_id}" in lines[1]
-    assert lines[1] == pcg.format_verdict_command(
-        claim_id, ctx.hooks_dir, session_id, agent_id=sub_id
+    assert lines[1] == hg.format_verdict_command(
+        report_id, ctx.hooks_dir, session_id, agent_id=sub_id
     )
     assert res.user_text is None
     assert (
-        pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-other")) is None
+        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-other")) is None
     )
 
 
@@ -2594,7 +2567,7 @@ def test_agent_post_tool_completion_metadata_without_report_body_does_not_arm_me
     )
     res = handlers.post_tool(ctx)
     assert res is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_and_passes():
@@ -2620,7 +2593,7 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
             "tool_input": {"description": "FG check"},
         },
     )
-    assert pcg.premise_check_handler(pre_ctx) is None
+    assert hg.hearsay_handler(pre_ctx) is None
 
     # 2. Child executes SubagentHandback before caller's PostToolUse(Agent) returns
     hb_ctx = _post_tool_ctx_for(
@@ -2647,25 +2620,25 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
     )
     ret_res = handlers.post_tool(ret_ctx)
     assert ret_res is not None
-    assert pcg.is_armed(session_id, agent_id=caller_id) is True
+    assert hg.is_armed(session_id, agent_id=caller_id) is True
 
-    state = pcg.get_state(session_id, agent_id=caller_id)
-    claim_id = state["claim_id"]
+    state = hg.get_state(session_id, agent_id=caller_id)
+    report_id = state["report_id"]
     assert f"--agent {caller_id}" in ret_res.inject_text
-    stored_text, _ = pcg.get_judged(session_id, claim_id, agent_id=caller_id)
+    stored_text, _ = hg.get_judged(session_id, report_id, agent_id=caller_id)
     assert stored_text is not None and "```argdown" in stored_text
     assert '"status": "completed"' not in stored_text
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=claim_id),
+        reason=reason_tmpl.format(report_id=report_id),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         agent_id=caller_id,
     )
     assert res["ok"] is True
-    assert pcg.is_armed(session_id, agent_id=caller_id) is False
+    assert hg.is_armed(session_id, agent_id=caller_id) is False
 
 
 def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same_description():
@@ -2715,24 +2688,24 @@ def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same
     )
     arm_res = handlers.post_tool_batch(batch_ctx)
     assert arm_res is not None
-    state = pcg.get_state(session_id)
-    assert len(state["claim_ids"]) == 3
-    for cid in state["claim_ids"]:
+    state = hg.get_state(session_id)
+    assert len(state["report_ids"]) == 3
+    for cid in state["report_ids"]:
         assert cid in arm_res.inject_text
     assert arm_res.user_text is None
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    for cid, tmpl in zip(state["claim_ids"], (tmpl1, tmpl2, tmpl3), strict=True):
-        assert pcg.is_armed(session_id) is True
-        res = pcv.record_verdict(
+    for cid, tmpl in zip(state["report_ids"], (tmpl1, tmpl2, tmpl3), strict=True):
+        assert hg.is_armed(session_id) is True
+        res = hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=tmpl.format(claim_id=cid),
+            reason=tmpl.format(report_id=cid),
             tracer_mod=tracer,
         )
         assert res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_post_tool_use_then_post_tool_batch_deduplicates_already_armed_calls(monkeypatch):
@@ -2774,7 +2747,7 @@ def test_post_tool_use_then_post_tool_batch_deduplicates_already_armed_calls(mon
     )
     # Second arrival on PostToolBatch must neither double-arm nor emit a second trace
     batch_res = handlers.post_tool_batch(batch_ctx)
-    assert len(pcg.get_state(session_id)["claim_ids"]) == 1
+    assert len(hg.get_state(session_id)["report_ids"]) == 1
     assert len(spans) == 1
     assert batch_res is None
 
@@ -2796,24 +2769,24 @@ def test_user_prompt_submit_multiple_envelopes_arms_all_and_skips_code_fences():
         "</agent-message>\n"
         f'<agent-message from="a222">\n{rep2}\n</agent-message>'
     )
-    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    arm_res = hg.hearsay_arm(_prompt_ctx(session_id, prompt))
     assert arm_res is not None
-    state = pcg.get_state(session_id)
-    assert len(state["claim_ids"]) == 2
-    assert state["claim_ids"][0] in arm_res.inject_text
-    assert state["claim_ids"][1] in arm_res.inject_text
+    state = hg.get_state(session_id)
+    assert len(state["report_ids"]) == 2
+    assert state["report_ids"][0] in arm_res.inject_text
+    assert state["report_ids"][1] in arm_res.inject_text
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    for cid, tmpl in zip(state["claim_ids"], (tmpl1, tmpl2), strict=True):
-        res = pcv.record_verdict(
+    for cid, tmpl in zip(state["report_ids"], (tmpl1, tmpl2), strict=True):
+        res = hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=tmpl.format(claim_id=cid),
+            reason=tmpl.format(report_id=cid),
             tracer_mod=tracer,
         )
         assert res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoordinator():
@@ -2848,10 +2821,10 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         tool_use_id="toolu_hb1",
     )
     assert handlers.post_tool(hb1_ctx) is None
-    assert pcg.is_armed(session_id) is False
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is True
+    assert hg.is_armed(session_id) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is True
 
-    # 3. SubagentStart waking sub_coord includes honesty.md + --agent + armed claim_id
+    # 3. SubagentStart waking sub_coord includes honesty.md + --agent + armed report_id
     wake_ctx = dispatch.HookContext(
         client="claude",
         event="SubagentStart",
@@ -2863,19 +2836,19 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
     )
     wake_res = handlers.subagent_start(wake_ctx)
     assert wake_res is not None
-    cid1 = pcg.get_state(session_id, agent_id=sub_coord)["claim_id"]
+    cid1 = hg.get_state(session_id, agent_id=sub_coord)["report_id"]
     assert cid1 in wake_res.inject_text
     assert f"--agent {sub_coord}" in wake_res.inject_text
 
     # 4. PreToolUse(SubagentHandback) on armed sub_coord MUST refuse upward relay
-    relay_refuse = pcg.premise_check_handler(
+    relay_refuse = hg.hearsay_handler(
         _agent_dispatch_ctx_for(session_id, agent_id=sub_coord, tool="SubagentHandback")
     )
     assert relay_refuse is not None and relay_refuse.kind == dispatch.Kind.REFUSE
 
     # Unarmed child executing SubagentHandback proceeds freely
     assert (
-        pcg.premise_check_handler(
+        hg.hearsay_handler(
             _agent_dispatch_ctx_for(session_id, agent_id="unrelated-leaf", tool="SubagentHandback")
         )
         is None
@@ -2883,17 +2856,17 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
 
     # 5. Subcoordinator judges rep1 PASS -> unblocked
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    res1 = pcv.record_verdict(
+    res1 = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid1,
+        report_id=cid1,
         verdict="PASS",
-        reason=tmpl1.format(claim_id=cid1),
+        reason=tmpl1.format(report_id=cid1),
         tracer_mod=tracer,
         agent_id=sub_coord,
     )
     assert res1["ok"] is True
     assert (
-        pcg.premise_check_handler(
+        hg.hearsay_handler(
             _agent_dispatch_ctx_for(session_id, agent_id=sub_coord, tool="SubagentHandback")
         )
         is None
@@ -2912,7 +2885,7 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         tool_use_id="toolu_resume",
     )
     assert handlers.post_tool(resume_ctx) is None
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is False
 
     hb2_ctx = _post_tool_ctx_for(
         session_id,
@@ -2923,8 +2896,8 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         tool_use_id="toolu_hb2",
     )
     assert handlers.post_tool(hb2_ctx) is None
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is True
-    relay_refuse2 = pcg.premise_check_handler(
+    assert hg.is_armed(session_id, agent_id=sub_coord) is True
+    relay_refuse2 = hg.hearsay_handler(
         _agent_dispatch_ctx_for(session_id, agent_id=sub_coord, tool="SubagentHandback")
     )
     assert relay_refuse2 is not None and relay_refuse2.kind == dispatch.Kind.REFUSE
@@ -2979,12 +2952,12 @@ def test_child_send_message_to_stopped_subcoordinator_arms_target_without_invert
     assert handlers.post_tool(child_sm) is None
 
     # sub_coord MUST be armed; Root MUST stay unarmed
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is True
+    assert hg.is_armed(session_id) is False
 
     # Parent mapping of sub_coord MUST NOT be inverted to child_r
     parents = json.loads(
-        (pcg._state_dir() / f"{session_id}.parents.json").read_text(encoding="utf-8")
+        (hg._state_dir() / f"{session_id}.parents.json").read_text(encoding="utf-8")
     )
     assert parents["subagent_parents"].get(sub_coord) == ""
 
@@ -2998,14 +2971,14 @@ def test_child_send_message_to_stopped_subcoordinator_arms_target_without_invert
         tool_use_id="toolu_dir_sm",
     )
     assert handlers.post_tool(parent_dir) is None
-    assert pcg.is_armed(session_id, agent_id=child_r) is False
+    assert hg.is_armed(session_id, agent_id=child_r) is False
 
-    cid = pcg.get_state(session_id, agent_id=sub_coord)["claim_id"]
-    res = pcv.record_verdict(
+    cid = hg.get_state(session_id, agent_id=sub_coord)["report_id"]
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid,
+        report_id=cid,
         verdict="PASS",
-        reason=tmpl_child.format(claim_id=cid),
+        reason=tmpl_child.format(report_id=cid),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         agent_id=sub_coord,
     )
@@ -3049,7 +3022,7 @@ def test_subagent_handback_from_main_child_buffers_until_user_prompt_submit_and_
         )
         is None
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     assert traces == []
 
     # Root UserPromptSubmit delivers wrapped handback -> arms Root once and warns Root
@@ -3057,23 +3030,23 @@ def test_subagent_handback_from_main_child_buffers_until_user_prompt_submit_and_
         session_id,
         f'<agent-message from="{child_id}">\n[Subagent hand-back] Report:\n{report_text}\n</agent-message>',
     )
-    ups_res = pcg.premise_check_arm(ups_ctx)
+    ups_res = hg.hearsay_arm(ups_ctx)
     assert ups_res is not None
-    state = pcg.get_state(session_id)
-    assert len(state["claim_ids"]) == 1
-    cid_after_ups = state["claim_ids"][0]
+    state = hg.get_state(session_id)
+    assert len(state["report_ids"]) == 1
+    cid_after_ups = state["report_ids"][0]
     assert cid_after_ups in ups_res.inject_text
     assert len(traces) == 1
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid_after_ups,
+        report_id=cid_after_ups,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=cid_after_ups),
+        reason=reason_tmpl.format(report_id=cid_after_ups),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
     assert res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_teammate_spawned_without_agent_id_does_not_crash():
@@ -3088,7 +3061,7 @@ def test_teammate_spawned_without_agent_id_does_not_crash():
         tool_use_id="toolu_tm",
     )
     assert handlers.post_tool(ctx) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_foreground_subcoordinator_pre_dispatch_registers_known_subagent_for_child_sendmessage():
@@ -3127,20 +3100,20 @@ def test_foreground_subcoordinator_pre_dispatch_registers_known_subagent_for_chi
         tool_use_id="toolu_child_to_fg",
     )
     assert handlers.post_tool(sm_ctx) is None
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is True
+    assert hg.is_armed(session_id) is False
 
-    cid = pcg.get_state(session_id, agent_id=sub_coord)["claim_id"]
-    res = pcv.record_verdict(
+    cid = hg.get_state(session_id, agent_id=sub_coord)["report_id"]
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid,
+        report_id=cid,
         verdict="PASS",
-        reason=tmpl.format(claim_id=cid),
+        reason=tmpl.format(report_id=cid),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         agent_id=sub_coord,
     )
     assert res["ok"] is True
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is False
 
 
 def test_subagent_handback_lowercase_or_prefixed_tool_arms_caller():
@@ -3171,14 +3144,14 @@ def test_subagent_handback_lowercase_or_prefixed_tool_arms_caller():
         tool_use_id="toolu_hb_snake",
     )
     assert handlers.post_tool(hb_ctx) is None
-    assert pcg.is_armed(session_id, agent_id=caller_id) is True
+    assert hg.is_armed(session_id, agent_id=caller_id) is True
 
-    cid = pcg.get_state(session_id, agent_id=caller_id)["claim_id"]
-    res = pcv.record_verdict(
+    cid = hg.get_state(session_id, agent_id=caller_id)["report_id"]
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid,
+        report_id=cid,
         verdict="PASS",
-        reason=tmpl.format(claim_id=cid),
+        reason=tmpl.format(report_id=cid),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         agent_id=caller_id,
     )
@@ -3188,23 +3161,23 @@ def test_subagent_handback_lowercase_or_prefixed_tool_arms_caller():
 def test_corrupt_parents_and_slot_files_fail_loudly():
     """Corrupt parents or state JSON fails loudly instead of silently resetting."""
     session_id = "sess-corrupt-fail-loud"
-    parents_path = pcg._parents_path(session_id)
+    parents_path = hg._parents_path(session_id)
     parents_path.parent.mkdir(parents=True, exist_ok=True)
     parents_path.write_text("{corrupt json", encoding="utf-8")
 
     with pytest.raises(json.JSONDecodeError):
-        pcg._load_parents(session_id)
+        hg._load_parents(session_id)
 
     parents_path.write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
     with pytest.raises(ValueError, match="corrupt parents metadata"):
-        pcg._load_parents(session_id)
+        hg._load_parents(session_id)
 
-    slot_path = pcg._state_path(session_id, agent_id="sub-bad")
+    slot_path = hg._state_path(session_id, agent_id="sub-bad")
     slot_path.write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
     with pytest.raises(ValueError, match="corrupt gate state"):
-        pcg.find_armed_owner(session_id, "claim-12345678")
+        hg.find_armed_owner(session_id, "report-12345678")
     with pytest.raises(ValueError, match="corrupt gate state"):
-        pcg.get_state(session_id, agent_id="sub-bad")
+        hg.get_state(session_id, agent_id="sub-bad")
 
 
 def test_corrupt_sidecar_and_missing_snapshot_fail_loudly(tmp_path: Path):
@@ -3226,17 +3199,17 @@ def test_corrupt_sidecar_and_missing_snapshot_fail_loudly(tmp_path: Path):
         raw={"agent_id": child_id, "transcript_path": str(transcript)},
     )
     with pytest.raises(json.JSONDecodeError):
-        pcg._lookup_sidecar_tool_use_id(ctx, child_id)
+        hg._lookup_sidecar_tool_use_id(ctx, child_id)
 
     sidecar.write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
     with pytest.raises(ValueError, match="corrupt sidecar metadata"):
-        pcg._lookup_sidecar_tool_use_id(ctx, child_id)
+        hg._lookup_sidecar_tool_use_id(ctx, child_id)
 
-    pcg.arm(session_id, claim_id="claim-missing-snap", judged_text="stored text")
-    for snap in Path(pcg._state_dir()).glob("*.judged.txt"):
+    hg.arm(session_id, report_id="report-missing-snap", judged_text="stored text")
+    for snap in Path(hg._state_dir()).glob("*.judged.txt"):
         snap.unlink()
     with pytest.raises(FileNotFoundError):
-        pcg.get_judged(session_id, "claim-missing-snap")
+        hg.get_judged(session_id, "report-missing-snap")
 
 
 # ---------------------------------------------------------------------------
@@ -3250,45 +3223,45 @@ def test_arm_on_subagent_result_stores_judged_text_and_tool_use_id():
         "s-arm-sub",
         f'<task-notification id="toolu_0XYZ"><result>{report_text}</result></task-notification>',
     )
-    assert pcg.premise_check_arm(ctx) is not None
-    claim_id = pcg.get_state("s-arm-sub")["claim_id"]
-    text, ref = pcg.get_judged("s-arm-sub", claim_id)
+    assert hg.hearsay_arm(ctx) is not None
+    report_id = hg.get_state("s-arm-sub")["report_id"]
+    text, ref = hg.get_judged("s-arm-sub", report_id)
     assert ref == "toolu_0XYZ"
     assert text is not None and report_text in text
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    pcv.record_verdict(
+    hv.record_verdict(
         session_id="s-arm-sub",
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=_pass_reason(claim_id),
+        reason=_pass_reason(report_id),
         tracer_mod=tracer,
     )
-    assert tracer.exported[0]["spans"][0]["attributes"]["premise_check.judged_ref"] == "toolu_0XYZ"
-    assert pcg.get_judged("s-arm-sub", claim_id) == (None, None)
+    assert tracer.exported[0]["spans"][0]["attributes"]["hearsay.judged_ref"] == "toolu_0XYZ"
+    assert hg.get_judged("s-arm-sub", report_id) == (None, None)
 
 
 def test_arm_on_peer_message_uses_the_envelope_id_as_judged_ref():
     report_text = "Peer checked deployment state and confirmed healthy."
     prompt = f'<cross-session-message from="twin" id="msg-42">{report_text}</cross-session-message>'
-    pcg.premise_check_arm(_prompt_ctx("s-arm-peer", prompt))
-    text, ref = pcg.get_judged("s-arm-peer", "msg-42")
+    hg.hearsay_arm(_prompt_ctx("s-arm-peer", prompt))
+    text, ref = hg.get_judged("s-arm-peer", "msg-42")
     assert ref == "msg-42"
     assert text is not None and report_text in text
 
 
 def test_get_judged_and_disarm_raise_when_stored_file_is_missing():
-    pcg.arm("s-gone", claim_id="CID", judged_text="stored body")
-    for path in Path(pcg._state_dir()).glob("*.judged.txt"):
+    hg.arm("s-gone", report_id="CID", judged_text="stored body")
+    for path in Path(hg._state_dir()).glob("*.judged.txt"):
         path.unlink()
     with pytest.raises(FileNotFoundError):
-        pcg.get_judged("s-gone", "CID")
+        hg.get_judged("s-gone", "CID")
 
-    pcg.arm("s-gone-2", claim_id="CID", judged_text="stored body")
-    for path in Path(pcg._state_dir()).glob("*.judged.txt"):
+    hg.arm("s-gone-2", report_id="CID", judged_text="stored body")
+    for path in Path(hg._state_dir()).glob("*.judged.txt"):
         path.unlink()
     with pytest.raises(FileNotFoundError):
-        pcg.disarm("s-gone-2", "CID", "REVISE", "r")
+        hg.disarm("s-gone-2", "CID", "REVISE", "r")
 
 
 def _task_body(with_verdict: bool = False, with_report: bool = True) -> str:
@@ -3319,11 +3292,11 @@ def _task_read_ctx(tool: str, body: str, task_id: str, shape: str, agent: str = 
 
 
 @pytest.mark.parametrize("shape", ["content_blocks", "dict", "json_text"])
-@pytest.mark.parametrize("tool", _POLICY["premise_check"]["task_read_tools"])
+@pytest.mark.parametrize("tool", _POLICY["hearsay"]["task_read_tools"])
 def test_task_read_with_unverdicted_report_does_not_arm_while_bypassed(tool, shape):
     ctx = _task_read_ctx(tool, _task_body(), "task_fixture_01", shape)
-    assert pcg.premise_check_arm(ctx) is None
-    assert pcg.is_armed(ctx.session_id) is False
+    assert hg.hearsay_arm(ctx) is None
+    assert hg.is_armed(ctx.session_id) is False
 
 
 @pytest.mark.parametrize("client", ["claude", "agy"])
@@ -3331,7 +3304,7 @@ def test_post_tool_entry_point_does_not_arm_on_task_read_while_bypassed(client):
     handlers = _load_plugin_module("ida_handlers_arm_task_read", _HOOKS_DIR / "handlers.py")
     record = {"id": "task_fixture_01", "body": _task_body()}
     raw = {
-        "tool_name": _POLICY["premise_check"]["task_read_tools"][0],
+        "tool_name": _POLICY["hearsay"]["task_read_tools"][0],
         "session_id": f"s-entry-{client}",
         "agent_type": "ida:ida",
         "tool_input": {"id": "task_fixture_01"},
@@ -3339,42 +3312,42 @@ def test_post_tool_entry_point_does_not_arm_on_task_read_while_bypassed(client):
     }
     ctx = dispatch.normalize(client, "PostToolUse", raw, _HOOKS_DIR)
     handlers.post_tool(ctx)
-    assert pcg.is_armed(f"s-entry-{client}") is False
+    assert hg.is_armed(f"s-entry-{client}") is False
 
 
-@pytest.mark.parametrize("var", _POLICY["premise_check"]["override_vars"])
+@pytest.mark.parametrize("var", _POLICY["hearsay"]["override_vars"])
 def test_override_passes_an_armed_gate_with_no_span_and_no_count(monkeypatch, var):
     session_id = f"s-ovr-{var}"
-    pcg.arm(session_id, claim_id="claim-ovr")
+    hg.arm(session_id, report_id="report-ovr")
     tracer = _StubTracer(
         config={"endpoint": "http://x"}, raises=OSError("an export attempt would raise")
     )
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
     monkeypatch.setenv(var, "1")
 
-    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
     assert tracer.exported == []
-    assert "override_count" not in pcg.get_state(session_id)
+    assert "override_count" not in hg.get_state(session_id)
 
 
 def test_override_on_a_disarmed_gate_is_not_counted(monkeypatch):
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
-    monkeypatch.setenv(_POLICY["premise_check"]["override_vars"][0], "1")
-    assert pcg.premise_check_handler(_agent_dispatch_ctx("s-ovr-idle")) is None
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setenv(_POLICY["hearsay"]["override_vars"][0], "1")
+    assert hg.hearsay_handler(_agent_dispatch_ctx("s-ovr-idle")) is None
     assert tracer.exported == []
-    assert "override_count" not in pcg.get_state("s-ovr-idle")
+    assert "override_count" not in hg.get_state("s-ovr-idle")
 
 
-def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarms(
+def test_armed_direction_brief_blocks_send_message_until_verdict_disarms(
     tmp_path: Path, monkeypatch
 ):
-    """Armed peer/agy direction briefs refuse send_message until verdict.py --no-claim (REVISE or PASS) disarms."""
+    """Armed peer/agy direction briefs refuse send_message until a REVISE or PASS verdict disarms."""
     tracer = _StubTracer(config={"endpoint": "http://x"})
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
 
     # 1. Armed agy [Message] direction brief missing required inputs (even with trailing [no claim] block):
-    #    gate arms -> send_message refused -> verdict.py --verdict REVISE --no-claim disarms -> send_message allowed.
+    #    gate arms -> send_message refused -> verdict.py --verdict REVISE disarms -> send_message allowed.
     sess_revise = "sess-dir-brief-revise"
     brief_missing_inputs = (
         "Review the pending spec changes and report back.\n\n"
@@ -3388,11 +3361,10 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
     revise_dir = tmp_path / "revise_case"
     revise_dir.mkdir(parents=True, exist_ok=True)
     agy_ctx = _agy_turn_ctx(revise_dir, sess_revise, _agy_message(_AGY_PEER, brief_missing_inputs))
-    arm_rev = pcg.premise_check_arm(agy_ctx)
+    arm_rev = hg.hearsay_arm(agy_ctx)
     assert arm_rev is not None
-    assert pcg.is_armed(sess_revise) is True
-    assert "--no-claim" in arm_rev.inject_text
-    claim_rev = pcg.get_state(sess_revise)["claim_id"]
+    assert hg.is_armed(sess_revise) is True
+    claim_rev = hg.get_state(sess_revise)["report_id"]
 
     send_rev_ctx = dispatch.HookContext(
         client="agy",
@@ -3401,7 +3373,7 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         session_id=sess_revise,
         agent_type="rbg:rbg",
     )
-    refused_rev = pcg.premise_check_handler(send_rev_ctx)
+    refused_rev = hg.hearsay_handler(send_rev_ctx)
     assert refused_rev is not None and refused_rev.kind == dispatch.Kind.REFUSE
 
     reason_rev = tmp_path / "revise_brief_reason.txt"
@@ -3409,13 +3381,12 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         "Turn-1 brief intake REVISE: target artifact path omitted from direction brief.",
         encoding="utf-8",
     )
-    rc_rev = pcv.main(
+    rc_rev = hv.main(
         [
-            "--claim",
+            "--report",
             claim_rev,
             "--verdict",
             "REVISE",
-            "--no-claim",
             "--reason-file",
             str(reason_rev),
             "--session",
@@ -3423,27 +3394,25 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         ]
     )
     assert rc_rev == 0
-    assert pcg.is_armed(sess_revise) is False
-    state_rev = pcg.get_state(sess_revise)["last_verdict"]
+    assert hg.is_armed(sess_revise) is False
+    state_rev = hg.get_state(sess_revise)["last_verdict"]
     assert state_rev["verdict"] == "REVISE"
-    assert state_rev["no_claim"] is True
     span_rev = tracer.exported[-1]["spans"][0]["attributes"]
-    assert span_rev["premise_check.verdict"] == "REVISE"
-    assert span_rev["premise_check.no_claim"] is True
-    assert pcg.premise_check_handler(send_rev_ctx) is None
+    assert span_rev["hearsay.verdict"] == "REVISE"
+    assert hg.hearsay_handler(send_rev_ctx) is None
 
     # 2. Armed Claude Code peer direction brief passing Turn-1 intake:
-    #    gate arms -> send_message refused -> verdict.py --verdict PASS --no-claim disarms -> send_message allowed.
+    #    gate arms -> send_message refused -> verdict.py --verdict PASS disarms -> send_message allowed.
     sess_pass = "sess-dir-brief-pass"
     peer_brief = (
         '<cross-session-message from="supervisor" id="brief-pass-1">\n'
         "## Ask\nReview `specs/enforcement/evidence-contract.md` on branch feat/demo.\n"
         "</cross-session-message>"
     )
-    arm_pass = pcg.premise_check_arm(_prompt_ctx(sess_pass, peer_brief, agent_type="rbg:rbg"))
+    arm_pass = hg.hearsay_arm(_prompt_ctx(sess_pass, peer_brief, agent_type="rbg:rbg"))
     assert arm_pass is not None
-    assert pcg.is_armed(sess_pass) is True
-    claim_pass = pcg.get_state(sess_pass)["claim_id"]
+    assert hg.is_armed(sess_pass) is True
+    claim_pass = hg.get_state(sess_pass)["report_id"]
     assert claim_pass == "brief-pass-1"
 
     send_pass_ctx = dispatch.HookContext(
@@ -3453,7 +3422,7 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         session_id=sess_pass,
         agent_type="rbg:rbg",
     )
-    refused_pass = pcg.premise_check_handler(send_pass_ctx)
+    refused_pass = hg.hearsay_handler(send_pass_ctx)
     assert refused_pass is not None and refused_pass.kind == dispatch.Kind.REFUSE
 
     reason_pass = tmp_path / "pass_brief_reason.txt"
@@ -3461,13 +3430,12 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         "Turn-1 direction brief intake PASS: target artifact and ask verified.",
         encoding="utf-8",
     )
-    rc_pass = pcv.main(
+    rc_pass = hv.main(
         [
-            "--claim",
+            "--report",
             claim_pass,
             "--verdict",
             "PASS",
-            "--no-claim",
             "--reason-file",
             str(reason_pass),
             "--session",
@@ -3475,23 +3443,21 @@ def test_armed_direction_brief_blocks_send_message_until_no_claim_verdict_disarm
         ]
     )
     assert rc_pass == 0
-    assert pcg.is_armed(sess_pass) is False
-    state_pass = pcg.get_state(sess_pass)["last_verdict"]
+    assert hg.is_armed(sess_pass) is False
+    state_pass = hg.get_state(sess_pass)["last_verdict"]
     assert state_pass["verdict"] == "PASS"
-    assert state_pass["no_claim"] is True
     span_pass = tracer.exported[-1]["spans"][0]["attributes"]
-    assert span_pass["premise_check.verdict"] == "PASS"
-    assert span_pass["premise_check.no_claim"] is True
-    assert pcg.premise_check_handler(send_pass_ctx) is None
+    assert span_pass["hearsay.verdict"] == "PASS"
+    assert hg.hearsay_handler(send_pass_ctx) is None
 
 
 def _claims_from_notice(result: dispatch.Result) -> list[str]:
-    """Extract --claim values from a hook notice/refusal Result's verdict commands."""
+    """Extract --report values from a hook notice/refusal Result's verdict commands."""
     claims: list[str] = []
     for line in result.inject_text.splitlines()[1:]:
         tokens = shlex.split(line)
-        if "--claim" in tokens:
-            claims.append(tokens[tokens.index("--claim") + 1])
+        if "--report" in tokens:
+            claims.append(tokens[tokens.index("--report") + 1])
     return claims
 
 
@@ -3574,52 +3540,49 @@ def test_indented_harness_wrapped_handback_dedups_both_orders_and_unblocks(
         assert handlers.post_tool(hb_ctx) is None
 
     notice_claims = _claims_from_notice(ups_res)
-    blk = pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
+    blk = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
     assert blk is not None and blk.kind == dispatch.Kind.REFUSE
     blocked_claims = _claims_from_notice(blk)
     assert len(notice_claims) == 1
     assert blocked_claims == notice_claims
     assert len(tracer.exported) == 1
-    claim_id = notice_claims[0]
+    report_id = notice_claims[0]
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=_pass_reason(claim_id),
+        reason=_pass_reason(report_id),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
     assert res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     assert (
-        pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
+        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
     )
 
 
-def test_indented_null_claim_agent_message_auto_disarms():
-    """Indented [no claim] wrapped in <agent-message> + [harness: ...] auto-disarms a matching claim."""
+def test_indented_no_claim_agent_message_does_not_disarm():
+    """A later [no claim] handback leaves an armed report armed; only a recorded verdict disarms."""
     import handlers
 
     session_id = "sess-indented-null"
     pre_arm = handlers.user_prompt_submit(
         _prompt_ctx(
             session_id,
-            '<cross-session-message from="worker-1" id="claim-null-target">Preliminary status report.</cross-session-message>',
+            '<cross-session-message from="worker-1" id="report-null-target">Preliminary status report.</cross-session-message>',
         )
     )
     assert pre_arm is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
     null_report = "```argdown\n===\nasks: none\n===\n\n[no claim]\n```"
     ups_ctx = _prompt_ctx(
         session_id,
-        _wrap_claude_handback("worker-1", null_report, envelope_id="claim-null-target"),
+        _wrap_claude_handback("worker-1", null_report, envelope_id="report-null-target"),
     )
-    assert handlers.user_prompt_submit(ups_ctx) is None
-    assert pcg.is_armed(session_id) is False
-    assert (
-        pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
-    )
+    handlers.user_prompt_submit(ups_ctx)
+    assert hg.is_armed(session_id) is True
 
 
 @pytest.mark.parametrize("first_channel", ["foreground_bridge", "prompt"])
@@ -3659,24 +3622,24 @@ def test_delayed_twin_arrival_after_verdict_disarm_does_not_rearm_or_block(first
 
     if first_channel == "foreground_bridge":
         handlers.post_tool(hb_ctx)
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
         fg_res = handlers.post_tool(fg_done_ctx)
         assert fg_res is not None
-        claim_id = _claims_from_notice(fg_res)[0]
+        report_id = _claims_from_notice(fg_res)[0]
     else:
         ups_res = handlers.user_prompt_submit(ups_ctx)
         assert ups_res is not None
-        claim_id = _claims_from_notice(ups_res)[0]
+        report_id = _claims_from_notice(ups_res)[0]
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
-        reason=reason_tmpl.format(claim_id=claim_id),
+        reason=reason_tmpl.format(report_id=report_id),
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
     assert res["ok"] is True
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     # Delayed twin arrival after disarm must neither notify nor re-arm
     if first_channel == "foreground_bridge":
@@ -3684,9 +3647,9 @@ def test_delayed_twin_arrival_after_verdict_disarm_does_not_rearm_or_block(first
     else:
         assert handlers.post_tool(hb_ctx) is None
 
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     assert (
-        pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
+        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
     )
 
 
@@ -3726,16 +3689,16 @@ def test_resumed_subagent_identical_body_arms_distinct_claim_after_verdict():
     assert len(cids1) == 1
     cid1 = cids1[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid1,
+            report_id=cid1,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid1),
+            reason=reason_tmpl.format(report_id=cid1),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     # Resume child cleanly via SendMessage
     handlers.post_tool(
@@ -3758,13 +3721,13 @@ def test_resumed_subagent_identical_body_arms_distinct_claim_after_verdict():
             tool_use_id="toolu_res_hb2",
         )
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     ups_res2 = handlers.user_prompt_submit(
         _prompt_ctx(session_id, _wrap_claude_handback(child_id, report_text))
     )
     assert ups_res2 is not None
-    assert pcg.is_armed(session_id) is True
-    blk2 = pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
+    assert hg.is_armed(session_id) is True
+    blk2 = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
     assert blk2 is not None
     cids2 = _claims_from_notice(blk2)
     assert len(cids2) == 1
@@ -3830,20 +3793,20 @@ def test_foreground_agent_text_dedups_silent_handback_and_notifies_once():
         )
         is None
     )
-    blk = pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
+    blk = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
     assert blk is not None and _claims_from_notice(blk) == [cid]
 
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid),
+            reason=reason_tmpl.format(report_id=cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_failed_subagent_handback_leaves_caller_unarmed_until_retry_succeeds():
@@ -3879,9 +3842,9 @@ def test_failed_subagent_handback_leaves_caller_unarmed_until_retry_succeeds():
         )
         is None
     )
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is False
+    assert hg.is_armed(session_id, agent_id=sub_coord) is False
     assert (
-        pcg.premise_check_handler(
+        hg.hearsay_handler(
             _agent_dispatch_ctx_for(session_id, agent_id=sub_coord, tool="SendMessage")
         )
         is None
@@ -3900,7 +3863,7 @@ def test_failed_subagent_handback_leaves_caller_unarmed_until_retry_succeeds():
         )
         is None
     )
-    assert pcg.is_armed(session_id, agent_id=sub_coord) is True
+    assert hg.is_armed(session_id, agent_id=sub_coord) is True
 
     # Root child: failed handback neither buffers nor arms; metadata-only completion stays unarmed
     handlers.post_tool(
@@ -3937,7 +3900,7 @@ def test_failed_subagent_handback_leaves_caller_unarmed_until_retry_succeeds():
         )
         is None
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_failed_sendmessage_does_not_arm_peer_subagent():
@@ -3973,7 +3936,7 @@ def test_failed_sendmessage_does_not_arm_peer_subagent():
         )
         is None
     )
-    assert pcg.is_armed(session_id, agent_id=target_id) is False
+    assert hg.is_armed(session_id, agent_id=target_id) is False
 
 
 def test_failed_sendmessage_does_not_supersede_prior_disarmed_claim():
@@ -3999,11 +3962,11 @@ def test_failed_sendmessage_does_not_supersede_prior_disarmed_claim():
     assert ups_first is not None
     cid1 = _claims_from_notice(ups_first)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid1,
+            report_id=cid1,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid1),
+            reason=reason_tmpl.format(report_id=cid1),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
@@ -4028,7 +3991,7 @@ def test_failed_sendmessage_does_not_supersede_prior_disarmed_claim():
         )
         is None
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_task_notification_waiting_pointer_leaves_gate_unarmed():
@@ -4044,7 +4007,7 @@ def test_task_notification_waiting_pointer_leaves_gate_unarmed():
         "</task-notification>"
     )
     assert handlers.user_prompt_submit(_prompt_ctx("sess-notif-wait", waiting_notif)) is None
-    assert pcg.is_armed("sess-notif-wait") is False
+    assert hg.is_armed("sess-notif-wait") is False
 
 
 def test_task_notification_long_sender_delivered_pointer_leaves_gate_unarmed():
@@ -4061,7 +4024,7 @@ def test_task_notification_long_sender_delivered_pointer_leaves_gate_unarmed():
         "</task-notification>"
     )
     assert handlers.user_prompt_submit(_prompt_ctx("sess-notif-long", long_delivered_notif)) is None
-    assert pcg.is_armed("sess-notif-long") is False
+    assert hg.is_armed("sess-notif-long") is False
 
 
 def test_agent_message_quoting_pointer_prose_still_arms_gate():
@@ -4076,7 +4039,7 @@ def test_agent_message_quoting_pointer_prose_still_arms_gate():
     quoted_msg = _wrap_claude_handback("child-reporter", quoted_report, with_harness_warning=False)
     res = handlers.user_prompt_submit(_prompt_ctx("sess-quote-pointer", quoted_msg))
     assert res is not None and len(_claims_from_notice(res)) == 1
-    assert pcg.is_armed("sess-quote-pointer") is True
+    assert hg.is_armed("sess-quote-pointer") is True
 
 
 def test_repeated_task_notification_same_sender_suppressed_until_resume():
@@ -4095,18 +4058,18 @@ def test_repeated_task_notification_same_sender_suppressed_until_resume():
     assert first_res is not None
     cid1 = _claims_from_notice(first_res)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid1,
+            report_id=cid1,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid1),
+            reason=reason_tmpl.format(report_id=cid1),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
 
     assert handlers.user_prompt_submit(_prompt_ctx(session_id, notif)) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     assert (
         handlers.post_tool(
@@ -4124,7 +4087,7 @@ def test_repeated_task_notification_same_sender_suppressed_until_resume():
     assert second_res is not None
     cids2 = _claims_from_notice(second_res)
     assert len(cids2) == 1 and cids2[0] != cid1
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_named_subagent_agent_message_dedups_with_handback_via_registered_name():
@@ -4165,16 +4128,16 @@ def test_named_subagent_agent_message_dedups_with_handback_via_registered_name()
     notice_cids = _claims_from_notice(ups_res)
     assert len(notice_cids) == 1
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=notice_cids[0],
+            report_id=notice_cids[0],
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=notice_cids[0]),
+            reason=reason_tmpl.format(report_id=notice_cids[0]),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_multi_claim_block_lists_all_pending_claims_and_policy_markers():
@@ -4212,14 +4175,14 @@ def test_multi_claim_block_lists_all_pending_claims_and_policy_markers():
         )
     )
     assert batch_res is not None
-    expected_label = "2 claims (Audit auth module, Verify hook routing)"
+    expected_label = "2 reports (Audit auth module, Verify hook routing)"
     assert expected_label in batch_res.inject_text
     assert batch_res.user_text is None
 
-    blk = pcg.premise_check_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
+    blk = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
     assert blk is not None and blk.kind == dispatch.Kind.REFUSE
     lines = blk.inject_text.splitlines()
-    assert lines[0].startswith(_POLICY["premise_check"]["armed_indicator"])
+    assert lines[0].startswith(_POLICY["hearsay"]["armed_indicator"])
     assert expected_label in lines[0]
     assert blk.user_text is None
     assert _claims_from_notice(blk) == ["Audit auth module", "Verify hook routing"]
@@ -4266,8 +4229,8 @@ def test_hearsay_handler_derives_action_desc_from_blocked_tool(
 ):
     """hearsay_handler describes the blocked tool action instead of hardcoding subagent dispatch."""
     session_id = f"sess-action-{event}-{tool or 'stop'}"
-    claim_id = "claim-act-01"
-    pcg.arm(session_id, claim_id=claim_id, judged_text="pending")
+    report_id = "report-act-01"
+    hg.arm(session_id, report_id=report_id, judged_text="pending")
 
     ctx = dispatch.HookContext(
         client="claude",
@@ -4277,7 +4240,7 @@ def test_hearsay_handler_derives_action_desc_from_blocked_tool(
         agent_type="ida:ida",
         hooks_dir=_HOOKS_DIR,
     )
-    res = pcg.premise_check_handler(ctx)
+    res = hg.hearsay_handler(ctx)
     assert res is not None
     expected_kind = dispatch.Kind.BLOCK if event == "Stop" else dispatch.Kind.REFUSE
     assert res.kind is expected_kind
@@ -4289,8 +4252,8 @@ def test_hearsay_handler_derives_action_desc_from_blocked_tool(
 def test_hearsay_handler_unknown_gated_tool_uses_generic_action_desc(monkeypatch):
     """Unmapped gated tools receive an explicit generic description, not subagent-dispatch text."""
     session_id = "sess-unknown-tool"
-    claim_id = "claim-unk-01"
-    pcg.arm(session_id, claim_id=claim_id, judged_text="pending")
+    report_id = "report-unk-01"
+    hg.arm(session_id, report_id=report_id, judged_text="pending")
 
     monkeypatch.setattr(hg, "_GATED_TOOLS", frozenset({*hg._GATED_TOOLS, "MysteryGatedTool"}))
     ctx = dispatch.HookContext(
@@ -4301,7 +4264,7 @@ def test_hearsay_handler_unknown_gated_tool_uses_generic_action_desc(monkeypatch
         agent_type="ida:ida",
         hooks_dir=_HOOKS_DIR,
     )
-    res = pcg.premise_check_handler(ctx)
+    res = hg.hearsay_handler(ctx)
     assert res is not None and res.kind is dispatch.Kind.REFUSE
     assert res.user_text is None
     assert "blocks performing this action;" in res.inject_text
@@ -4314,10 +4277,10 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
 ):
     """Multi-claim and warn-mode blocks derive tool action_desc and emit zero user_text."""
     session_id = "sess-multi-warn"
-    pcg.arm(session_id, claim_id="claim-m1", judged_text="report 1")
-    pcg.arm(session_id, claim_id="claim-m2", judged_text="report 2")
+    hg.arm(session_id, report_id="report-m1", judged_text="report 1")
+    hg.arm(session_id, report_id="report-m2", judged_text="report 2")
 
-    refuse_res = pcg.premise_check_handler(
+    refuse_res = hg.hearsay_handler(
         dispatch.HookContext(
             client="claude",
             event="PreToolUse",
@@ -4330,10 +4293,10 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
     assert refuse_res is not None and refuse_res.kind is dispatch.Kind.REFUSE
     assert refuse_res.user_text is None
     assert "blocks handing over the session;" in refuse_res.inject_text
-    assert "2 claims (claim-m1, claim-m2)" in refuse_res.inject_text
+    assert "2 reports (report-m1, report-m2)" in refuse_res.inject_text
 
-    monkeypatch.setenv("PREMISE_CHECK_GATE_MODE", "warn")
-    warn_res = pcg.premise_check_handler(
+    monkeypatch.setenv("HEARSAY_MODE", "warn")
+    warn_res = hg.hearsay_handler(
         dispatch.HookContext(
             client="claude",
             event="PreToolUse",
@@ -4352,7 +4315,7 @@ def test_subagent_start_gate_notice_is_agent_only_with_pending_claims():
     """SubagentStart gate reminder injects --agent hint and armed claims with zero user_text."""
     session_id = "sess-sub-start-agent-only"
     sub_id = "sub-agent-99"
-    pcg.arm(session_id, claim_id="claim-sub-1", judged_text="pending", agent_id=sub_id)
+    hg.arm(session_id, report_id="report-sub-1", judged_text="pending", agent_id=sub_id)
 
     ctx = dispatch.HookContext(
         client="claude",
@@ -4367,7 +4330,7 @@ def test_subagent_start_gate_notice_is_agent_only_with_pending_claims():
     assert res is not None and res.kind is dispatch.Kind.ADVISE
     assert res.user_text is None
     assert f"--agent {sub_id}" in res.inject_text
-    assert "claim-sub-1" in res.inject_text
+    assert "report-sub-1" in res.inject_text
 
 
 @pytest.mark.parametrize("arrival_order", ["normal_fg", "prompt_before_agent_ret"])
@@ -4474,51 +4437,51 @@ def test_root_foreground_agent_pointer_stub_waits_for_user_prompt_submit_and_arm
         assert handlers.post_tool(pt_agent_ctx) is None
         assert hg.should_arm_hearsay(batch_ctx) is False
         assert handlers.post_tool_batch(batch_ctx) is None
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
         assert traces == []
 
         ups_res = handlers.user_prompt_submit(ups_ctx)
         assert ups_res is not None
         assert len(traces) == 1
-        state = pcg.get_state(session_id)
-        assert len(state["claim_ids"]) == 1
-        cid = state["claim_ids"][0]
-        judged, _ = pcg.get_judged(session_id, cid)
+        state = hg.get_state(session_id)
+        assert len(state["report_ids"]) == 1
+        cid = state["report_ids"][0]
+        judged, _ = hg.get_judged(session_id, cid)
         assert judged is not None and "ask-fg-ptr" in judged and "not repeated here" not in judged
         assert (
-            pcv.record_verdict(
+            hv.record_verdict(
                 session_id=session_id,
-                claim_id=cid,
+                report_id=cid,
                 verdict="PASS",
-                reason=reason_tmpl.format(claim_id=cid),
+                reason=reason_tmpl.format(report_id=cid),
                 tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
             )["ok"]
             is True
         )
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
     else:
         ups_res = handlers.user_prompt_submit(ups_ctx)
         assert ups_res is not None
         assert len(traces) == 1
-        cid = pcg.get_state(session_id)["claim_ids"][0]
+        cid = hg.get_state(session_id)["report_ids"][0]
         assert handlers.post_tool(hb_ctx) is None
         assert handlers.post_tool(pt_agent_ctx) is None
         assert handlers.post_tool_batch(batch_ctx) is None
-        assert len(pcg.get_state(session_id)["claim_ids"]) == 1
+        assert len(hg.get_state(session_id)["report_ids"]) == 1
         assert (
-            pcv.record_verdict(
+            hv.record_verdict(
                 session_id=session_id,
-                claim_id=cid,
+                report_id=cid,
                 verdict="PASS",
-                reason=reason_tmpl.format(claim_id=cid),
+                reason=reason_tmpl.format(report_id=cid),
                 tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
             )["ok"]
             is True
         )
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
         # Late pointer stub arrival after verdict still leaves Root disarmed
         assert handlers.post_tool(pt_agent_ctx) is None
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.parametrize(
@@ -4631,25 +4594,25 @@ def test_subcoordinator_foreground_agent_pointer_stub_bridges_handback_report_on
         # Late SubagentHandback hook must dedup cleanly against the bridged report
         assert handlers.post_tool(hb_ctx) is None
 
-    state = pcg.get_state(session_id, agent_id=caller_id)
-    assert len(state["claim_ids"]) == 1
+    state = hg.get_state(session_id, agent_id=caller_id)
+    assert len(state["report_ids"]) == 1
     assert len(traces) == 1
-    cid = state["claim_ids"][0]
-    stored, _ = pcg.get_judged(session_id, cid, agent_id=caller_id)
+    cid = state["report_ids"][0]
+    stored, _ = hg.get_judged(session_id, cid, agent_id=caller_id)
     assert stored is not None and f"ask-sc-{case}" in stored and "not repeated here" not in stored
 
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid),
+            reason=reason_tmpl.format(report_id=cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
             agent_id=caller_id,
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id, agent_id=caller_id) is False
+    assert hg.is_armed(session_id, agent_id=caller_id) is False
 
 
 def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_still_arm():
@@ -4671,16 +4634,16 @@ def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_stil
     assert res_root is not None and len(_claims_from_notice(res_root)) == 1
     cid = _claims_from_notice(res_root)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=sess_root,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=reason_direct.format(claim_id=cid),
+            reason=reason_direct.format(report_id=cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(sess_root) is False
+    assert hg.is_armed(sess_root) is False
 
     # 2. Direct subcoordinator foreground return arms subcoordinator slot
     sess_sub = "sess-fg-direct-sub"
@@ -4698,8 +4661,8 @@ def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_stil
         )
     )
     assert res_sub is not None and "--agent sub-direct-caller" in res_sub.inject_text
-    assert pcg.is_armed(sess_sub, agent_id="sub-direct-caller") is True
-    assert pcg.is_armed(sess_sub) is False
+    assert hg.is_armed(sess_sub, agent_id="sub-direct-caller") is True
+    assert hg.is_armed(sess_sub) is False
 
     # 3. Two unnamed parallel foreground Agent calls returning identical prose still arm 2 distinct claims
     sess_par = "sess-fg-parallel-identical"
@@ -4733,8 +4696,8 @@ def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_stil
         )
     )
     assert batch_res is not None
-    state_par = pcg.get_state(sess_par)
-    assert len(state_par["claim_ids"]) == 2
+    state_par = hg.get_state(sess_par)
+    assert len(state_par["report_ids"]) == 2
 
 
 def test_async_child_subagent_handback_does_not_block_root_mid_turn_or_stop_before_delivery():
@@ -4776,7 +4739,7 @@ def test_async_child_subagent_handback_does_not_block_root_mid_turn_or_stop_befo
         is None
     )
 
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     for tool_name in ("Agent", "SendMessage", "telegram_reply"):
         tool_ctx = _agent_dispatch_ctx_for(
             session_id, agent_id="", tool=tool_name, agent_type=shared_type
@@ -4805,21 +4768,21 @@ def test_async_child_subagent_handback_does_not_block_root_mid_turn_or_stop_befo
         _prompt_ctx(session_id, notif_ptr, agent_type=shared_type)
     )
     assert ups_res is not None
-    assert len(pcg.get_state(session_id)["claim_ids"]) == 1
-    assert pcg.is_armed(session_id) is True
+    assert len(hg.get_state(session_id)["report_ids"]) == 1
+    assert hg.is_armed(session_id) is True
 
     cid = _claims_from_notice(ups_res)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid),
+            reason=reason_tmpl.format(report_id=cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_teammate_spawn_aliases_and_idle_notification_json_single_claim_and_no_false_arm():
@@ -4860,7 +4823,7 @@ def test_teammate_spawn_aliases_and_idle_notification_json_single_claim_and_no_f
         )
         assert hg.should_arm_hearsay(idle_ctx) is False
         assert handlers.user_prompt_submit(idle_ctx) is None
-        assert pcg.is_armed(session_id) is False
+        assert hg.is_armed(session_id) is False
 
     # Teammate sends report via <teammate-message>, then closes with SubagentHandback and idle_notification carrying result
     ups1 = handlers.user_prompt_submit(
@@ -4893,21 +4856,21 @@ def test_teammate_spawn_aliases_and_idle_notification_json_single_claim_and_no_f
     )
     assert hg.should_arm_hearsay(idle_with_res) is False
     assert handlers.user_prompt_submit(idle_with_res) is None
-    assert pcg.get_state(session_id)["claim_ids"] == [cid]
+    assert hg.get_state(session_id)["report_ids"] == [cid]
 
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid,
+            report_id=cid,
             verdict="PASS",
-            reason=reason_tmpl.format(claim_id=cid),
+            reason=reason_tmpl.format(report_id=cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     assert handlers.user_prompt_submit(idle_with_res) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def test_senderless_foreground_return_and_named_message_pair_in_both_orders_including_after_verdict():
@@ -4929,11 +4892,11 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
     assert fg_a is not None
     cid_a = _claims_from_notice(fg_a)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=sess_a,
-            claim_id=cid_a,
+            report_id=cid_a,
             verdict="PASS",
-            reason=reason_a.format(claim_id=cid_a),
+            reason=reason_a.format(report_id=cid_a),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
@@ -4943,7 +4906,7 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
     )
     assert hg.should_arm_hearsay(twin_ups_a) is False
     assert handlers.user_prompt_submit(twin_ups_a) is None
-    assert pcg.is_armed(sess_a) is False
+    assert hg.is_armed(sess_a) is False
 
     # Resume worker-x -> next identical-body delivery must arm fresh claim
     handlers.post_tool(
@@ -4983,11 +4946,11 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
     assert ups_b is not None
     cid_b = _claims_from_notice(ups_b)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=sess_b,
-            claim_id=cid_b,
+            report_id=cid_b,
             verdict="PASS",
-            reason=reason_b.format(claim_id=cid_b),
+            reason=reason_b.format(report_id=cid_b),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
@@ -5025,7 +4988,7 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
         )
         is None
     )
-    assert pcg.is_armed(sess_b) is False
+    assert hg.is_armed(sess_b) is False
 
 
 def test_root_foreground_sidecar_handback_bridges_on_metadata_return_without_losing_unrelated_child(
@@ -5100,7 +5063,7 @@ def test_root_foreground_sidecar_handback_bridges_on_metadata_return_without_los
             )
             is None
         )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     # 3. Unrelated peer UserPromptSubmit arrives and is judged -> must NOT drop fg_child's or bg_other's buffered handback
     peer_ups = handlers.user_prompt_submit(
@@ -5111,9 +5074,9 @@ def test_root_foreground_sidecar_handback_bridges_on_metadata_return_without_los
     )
     assert peer_ups is not None
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="peer-msg-1",
+            report_id="peer-msg-1",
             verdict="PASS",
             reason=_pass_reason("peer-msg-1"),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
@@ -5132,19 +5095,19 @@ def test_root_foreground_sidecar_handback_bridges_on_metadata_return_without_los
         )
     )
     assert fg_ret is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
     fg_cid = _claims_from_notice(fg_ret)[0]
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=fg_cid,
+            report_id=fg_cid,
             verdict="PASS",
-            reason=reason_fg.format(claim_id=fg_cid),
+            reason=reason_fg.format(report_id=fg_cid),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     # Delayed <agent-message> for already-judged fg_child stays suppressed, while bg_other still arms on delivery
     assert (
@@ -5157,7 +5120,7 @@ def test_root_foreground_sidecar_handback_bridges_on_metadata_return_without_los
         _prompt_ctx(session_id, _wrap_claude_handback(bg_other, rep_bg))
     )
     assert bg_ups is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
 
 def test_twin_sendmessage_then_mid_turn_subagent_handback_leaves_root_unblocked_until_second_delivery():
@@ -5203,16 +5166,16 @@ def test_twin_sendmessage_then_mid_turn_subagent_handback_leaves_root_unblocked_
 
     # 3. Root records PASS on cid1 -> outbound SendMessage and Stop in Turn 1 must proceed unblocked
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid1,
+            report_id=cid1,
             verdict="PASS",
-            reason=reason_sm.format(claim_id=cid1),
+            reason=reason_sm.format(report_id=cid1),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
     assert handlers.pre_tool(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None, (
         "Outbound SendMessage in Turn 1 must not be blocked by unseen SubagentHandback"
     )
@@ -5232,15 +5195,15 @@ def test_twin_sendmessage_then_mid_turn_subagent_handback_leaves_root_unblocked_
     assert ups2 is not None
     cid2 = _claims_from_notice(ups2)[0]
     assert cid2 != cid1
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
     assert (
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=cid2,
+            report_id=cid2,
             verdict="PASS",
-            reason=reason_hb.format(claim_id=cid2),
+            reason=reason_hb.format(report_id=cid2),
             tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
         )["ok"]
         is True
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False

@@ -1,1 +1,1 @@
-Write agent-to-agent messages in unfenced prose Argdown blocks only. Load `ida:premise-check`: state the ask upfront, source load-bearing premises with detail proportionate to what turns on them, and state warrants plainly (or bare `[no claim]` when claim-free).
+Write agent-to-agent messages in unfenced prose Argdown blocks only. Load `ida:premise-check`: state the ask upfront, source load-bearing premises with detail proportionate to what turns on them, and state warrants plainly. Report a routine action as one claim (`[wrote task]: I wrote results to note xyz123.`).

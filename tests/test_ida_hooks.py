@@ -351,10 +351,10 @@ def test_merge_combines_multiple_advisories():
     ],
 )
 def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected_query):
-    import premise_check_gate as pcg
+    import hearsay_gate as hg
 
     session_id = f"s-test-user-{abs(hash(prompt))}"
-    pcg.clear_state(session_id)
+    hg.clear_state(session_id)
 
     ctx = HookContext(
         client="claude",
@@ -381,8 +381,8 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
         assert hearsay_res is None
 
         # 3. Gate is not armed
-        handlers.premise_check_arm(ctx)
-        assert pcg.is_armed(session_id) is False
+        handlers.hearsay_arm(ctx)
+        assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.parametrize(
@@ -396,10 +396,10 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
     ],
 )
 def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
-    import premise_check_gate as pcg
+    import hearsay_gate as hg
 
     session_id = f"s-test-peer-{abs(hash(peer_prompt))}"
-    pcg.clear_state(session_id)
+    hg.clear_state(session_id)
 
     ctx = HookContext(
         client="claude",
@@ -427,8 +427,8 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
         assert hearsay_res.inject_text == expected_hearsay
 
         # 4. Gate arms
-        handlers.premise_check_arm(ctx)
-        assert pcg.is_armed(session_id) is True
+        handlers.hearsay_arm(ctx)
+        assert hg.is_armed(session_id) is True
 
 
 @pytest.mark.parametrize(
@@ -484,7 +484,7 @@ def test_dispatch_peer_report_carries_hearsay_reminder(
 ):
     """End-to-end dispatch: a peer report reaches the agent with the hearsay reminder."""
     env = dict(os.environ)
-    env["AOPS_PREMISE_GATE_DIR"] = str(tmp_path / "gate")
+    env["AOPS_HEARSAY_DIR"] = str(tmp_path / "gate")
     env["AOPS_SESSION_POINTER_DIR"] = str(tmp_path / "ptr")
     proc = subprocess.run(
         [sys.executable, str(staged_hooks / "dispatch.py"), client, wire_event],
@@ -524,7 +524,7 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     gate_dir = tmp_path / "gate"
     gate_dir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
-    env["AOPS_PREMISE_GATE_DIR"] = str(gate_dir)
+    env["AOPS_HEARSAY_DIR"] = str(gate_dir)
 
     sara_checkin_prompt = (
         '<cross-session-message from="uds:/tmp/cc-socks/118.sock" from-name="sara-1015-1338" from-mode="prompting">\n'
@@ -576,14 +576,14 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     data = json.loads(proc.stdout)
     assert "systemMessage" not in data
     additional_context = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "Premise-check gate armed by claim-59204fc6." in additional_context
+    assert "Hearsay gate armed by report-59204fc6." in additional_context
 
 
 @pytest.mark.integration
 def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_agy(
     staged_hooks: Path, tmp_path: Path
 ):
-    """Premise-check gate emits agent-only JSON without user-facing systemMessage across Claude Code and agy."""
+    """Hearsay gate emits agent-only JSON without user-facing systemMessage across Claude Code and agy."""
     import os
 
     gate_dir = tmp_path / "gate"
@@ -601,7 +601,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
     env.update(
         {
             "HOME": str(tmp_path),
-            "AOPS_PREMISE_GATE_DIR": str(gate_dir),
+            "AOPS_HEARSAY_DIR": str(gate_dir),
             "AOPS_SESSION_POINTER_DIR": str(ptr_dir),
             "AOPS_TRACER_STATE_DIR": str(tracer_dir),
         }
@@ -609,7 +609,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
 
     # 1. Claude Code UserPromptSubmit (arm) -> matches search_the_pkb shape (hookSpecificOutput, no systemMessage)
     claude_sid = "sess-parity-claude"
-    peer_prompt = '<cross-session-message from="twin-a" id="claim-parity-1">Checked.\n```argdown\n(1) p -- src\n-- w --\n(2) c\n```\n</cross-session-message>'
+    peer_prompt = '<cross-session-message from="twin-a" id="report-parity-1">Checked.\n```argdown\n(1) p -- src\n-- w --\n(2) c\n```\n</cross-session-message>'
     arm_proc = subprocess.run(
         [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "UserPromptSubmit"],
         input=json.dumps(
@@ -630,7 +630,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
     arm_data = json.loads(arm_proc.stdout)
     assert "systemMessage" not in arm_data
     assert arm_data["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
-    assert "claim-parity-1" in arm_data["hookSpecificOutput"]["additionalContext"]
+    assert "report-parity-1" in arm_data["hookSpecificOutput"]["additionalContext"]
 
     # 2. Claude Code PreToolUse (refuse Dump) -> permissionDecision deny, no systemMessage, tool-specific action_desc
     refuse_proc = subprocess.run(
@@ -718,7 +718,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
     agy_arm_data = json.loads(agy_arm.stdout)
     steps = agy_arm_data.get("injectSteps", [])
     assert steps and all("systemMessage" not in step for step in steps)
-    assert any("Premise-check gate armed by" in step.get("ephemeralMessage", "") for step in steps)
+    assert any("Hearsay gate armed by" in step.get("ephemeralMessage", "") for step in steps)
 
     # 5. agy PreToolUse (refuse AskUserQuestion) -> decision deny, zero systemMessage
     agy_refuse = subprocess.run(
@@ -1228,7 +1228,7 @@ def test_user_send_check_reminds_without_blocking_on_pre_tool_use(
     """H1 pre-send reminder returns Kind.ADVISE with all four draft checks and never blocks."""
     from dispatch import HookContext, Kind
 
-    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     ctx = HookContext(
         client="claude",
         event="PreToolUse",
@@ -1251,7 +1251,7 @@ def test_user_send_check_skips_non_user_facing_tools_and_other_events(
     """Non-user-facing tools and non-PreToolUse events emit no send-check reminder."""
     from dispatch import HookContext
 
-    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     for tool_name in ("send_message", "SendMessage", "read_file"):
         ctx = HookContext(
             client="claude",
@@ -1278,8 +1278,8 @@ def test_pre_tool_still_refuses_user_facing_tool_when_hearsay_gate_armed(
     """Armed hearsay gate still refuses user-facing tools before the H1 reminder runs."""
     from dispatch import HookContext, Kind
 
-    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
-    hearsay_gate.arm("s-send-check-armed", claim_id="claim-12345678")
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+    hearsay_gate.arm("s-send-check-armed", report_id="report-12345678")
     ctx = HookContext(
         client="claude",
         event="PreToolUse",
