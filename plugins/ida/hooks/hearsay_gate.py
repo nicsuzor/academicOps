@@ -67,23 +67,36 @@ _PEER_ENVELOPES = (
 # Tools that dispatch subagents
 _DISPATCH_TOOLS = ["Agent", "Task", "invoke_subagent"]
 
-# Tools that reach the user directly. Matched on the full name or the last
-# ``__`` segment, case-insensitively.
-_CHANNEL_REPLY_TOOLS = frozenset(
-    name.lower()
-    for name in (
-        "AskUserQuestion",
-        "AskQuestion",
-        "ask_user_question",
-        "ask_question",
-        "ask_user",
-        "reply",
-        "telegram_reply",
-        "telegram_send_message",
-        "discord_reply",
-        "discord_send_message",
-    )
-)
+# A tool reaches the user when its action (the last ``__`` segment, or a bare
+# name after an optional ``<surface>_`` prefix) starts with one of these verbs.
+# The verb, not the app, decides, so a new surface needs no code change.
+_USER_FACING_VERBS = ("send_", "post_", "reply", "ask_", "edit_message", "request_decision")
+_USER_PROMPT_TOOLS = frozenset({"askuserquestion", "askquestion"})
+
+# Agent-to-agent messaging that shares those verbs: bare names, and MCP servers
+# (matched within the server segment) whose sends go to another agent or session.
+_AGENT_MESSAGE_TOOLS = frozenset({"send_message", "sendmessage"})
+_AGENT_MESSAGE_SERVERS = ("services", "claude-code-remote")
+
+
+def is_user_facing_tool(tool_name: str) -> bool:
+    """True when a tool sends a message, question, or decision request to the user on any surface."""
+    name = (tool_name or "").strip().lower()
+    if name in _USER_PROMPT_TOOLS:
+        return True
+    if not name or name in _AGENT_MESSAGE_TOOLS:
+        return False
+    parts = name.split("__")
+    if len(parts) >= 3 and parts[0] == "mcp":
+        server, action = parts[1], parts[-1]
+        return not any(s in server for s in _AGENT_MESSAGE_SERVERS) and action.startswith(
+            _USER_FACING_VERBS
+        )
+    surface_stripped = name.split("_", 1)[-1]
+    return name.startswith(_USER_FACING_VERBS) or surface_stripped.startswith(_USER_FACING_VERBS)
+
+
+is_channel_reply_tool = is_user_facing_tool
 
 # Non-channel tools blocked while the check is armed
 _GATED_TOOLS = frozenset(
@@ -97,18 +110,6 @@ _GATED_TOOLS = frozenset(
         "dump",
     ]
 )
-
-
-def is_channel_reply_tool(tool_name: str) -> bool:
-    """True when a tool sends a message to the user over a channel or prompt."""
-    if not tool_name:
-        return False
-    tool_lower = tool_name.lower()
-    if tool_lower in _CHANNEL_REPLY_TOOLS or tool_lower.split("__")[-1] in _CHANNEL_REPLY_TOOLS:
-        return True
-    return ("telegram" in tool_lower or "discord" in tool_lower) and (
-        "reply" in tool_lower or "send" in tool_lower or "ask_user" in tool_lower
-    )
 
 
 def _is_blocked_tool(tool_name: str) -> bool:
