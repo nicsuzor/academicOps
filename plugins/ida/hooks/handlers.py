@@ -25,6 +25,7 @@ from hearsay_gate import (
     _is_subagent_conversation,
     hearsay_arm,
     hearsay_handler,
+    is_user_facing_tool,
     record_pre_dispatch,
     should_arm_hearsay,
     subagent_start_gate_notice,
@@ -201,13 +202,30 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     return _merge([_run_handler(step, ctx) for step in steps])
 
 
+def user_send_check(ctx: HookContext) -> Result | None:
+    """Remind the sender before any user-facing tool call on any surface."""
+    if ctx.event != "PreToolUse" or not is_user_facing_tool(ctx.tool):
+        return None
+    agent_msg, user_msg = load_message_pair(ctx.hooks_dir, "user_send_check")
+    if not agent_msg:
+        agent_msg = (
+            "Pre-send check on your draft to the user:\n"
+            "1. Does any line ask the user to check, confirm, review, or notice something "
+            "their rules already settle (never hand them work)?\n"
+            "2. Does any line contradict what the user has already been told in this thread "
+            "or on the record?"
+        )
+    return warn(agent_msg, user_msg)
+
+
 def pre_tool(ctx: HookContext) -> Result | None:
-    """Enforce hearsay gate on PreToolUse and record subagent dispatch."""
+    """Enforce hearsay gate on PreToolUse, remind on user-facing sends, and record subagent dispatch."""
     gate_res = _run_handler(hearsay_handler, ctx)
     if gate_res is not None and gate_res.kind == Kind.REFUSE:
         return gate_res
     record_pre_dispatch(ctx)
-    return gate_res
+    send_res = _run_handler(user_send_check, ctx)
+    return _merge([gate_res, send_res])
 
 
 def post_tool(ctx: HookContext) -> Result | None:

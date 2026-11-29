@@ -741,7 +741,11 @@ def test_spawn_ack_leaves_gate_unarmed_and_actions_proceed(ack):
             session_id=session_id,
             agent_type="ida:ida",
         )
-        assert handlers.pre_tool(ctx) is None, f"{tool} refused after a spawn ack"
+        pre_res = handlers.pre_tool(ctx)
+        assert pre_res is None or pre_res.kind is not dispatch.Kind.REFUSE, (
+            f"{tool} refused after a spawn ack"
+        )
+        assert handlers.hearsay_handler(ctx) is None
     stop_ctx = dispatch.HookContext(
         client="claude", event="Stop", session_id=session_id, agent_type="ida:ida"
     )
@@ -4767,14 +4771,12 @@ def test_async_child_subagent_handback_does_not_block_root_mid_turn_or_stop_befo
 
     assert pcg.is_armed(session_id) is False
     for tool_name in ("Agent", "SendMessage", "telegram_reply"):
-        assert (
-            handlers.pre_tool(
-                _agent_dispatch_ctx_for(
-                    session_id, agent_id="", tool=tool_name, agent_type=shared_type
-                )
-            )
-            is None
+        tool_ctx = _agent_dispatch_ctx_for(
+            session_id, agent_id="", tool=tool_name, agent_type=shared_type
         )
+        pre_res = handlers.pre_tool(tool_ctx)
+        assert pre_res is None or pre_res.kind is not dispatch.Kind.REFUSE
+        assert handlers.hearsay_handler(tool_ctx) is None
     stop_ctx = dispatch.HookContext(
         client="claude",
         event="Stop",

@@ -29,6 +29,8 @@ assert handlers_spec is not None and handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(handlers_spec)
 handlers_spec.loader.exec_module(handlers)
 
+import hearsay_gate  # type: ignore[import-not-found]
+
 CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 crew_spec = importlib.util.spec_from_file_location(
     "ida_tests_crew_handlers", CREW_HOOKS / "handlers.py"
@@ -1118,3 +1120,137 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
 
     monkeypatch.delenv("ANTIGRAVITY_CONVERSATION_ID")
     assert normalize("agy", "PreToolUse", agy_raw, IDA_HOOKS).session_id == "stdin-agy"
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "mcp__hearthbot__post_message",
+        "mcp__hearthbot__edit_message",
+        "mcp__hearthbot__request_decision",
+        "mcp__plugin_ida-telegram_telegram__reply",
+        "mcp__plugin_ida-telegram_telegram__send_message",
+        "mcp__plugin_ida-telegram_telegram__ask_user",
+        "mcp__discord__post_message",
+        "mcp__custom_surface__send_reply",
+        "telegram_reply",
+        "telegram_send_message",
+        "discord_reply",
+        "discord_send_message",
+        "AskUserQuestion",
+        "AskQuestion",
+        "ask_user_question",
+        "ask_question",
+        "ask_user",
+        "reply",
+    ],
+)
+def test_is_user_facing_tool_matches_surfaces_without_app_list(tool_name: str):
+    """Surface-neutral rule matches Claude project, Telegram, Discord, console, and new MCP surfaces."""
+    assert hearsay_gate.is_user_facing_tool(tool_name) is True
+    assert hearsay_gate.is_channel_reply_tool(tool_name) is True
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "",
+        "SendMessage",
+        "send_message",
+        "mcp__services__send_message",
+        "SubagentHandback",
+        "subagent_handback",
+        "invoke_subagent",
+        "Agent",
+        "Task",
+        "Dump",
+        "dump",
+        "pkb_create",
+        "run_command",
+        "read_file",
+        "mcp__plugin_ida-telegram_telegram__react",
+        "mcp__plugin_ida-telegram_telegram__download_attachment",
+    ],
+)
+def test_is_user_facing_tool_excludes_internal_and_agent_tools(tool_name: str):
+    """Inter-agent messaging, subagent dispatch, and non-send tools never trigger user send checks."""
+    assert hearsay_gate.is_user_facing_tool(tool_name) is False
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "mcp__hearthbot__post_message",
+        "mcp__hearthbot__edit_message",
+        "mcp__hearthbot__request_decision",
+        "mcp__plugin_ida-telegram_telegram__reply",
+        "AskUserQuestion",
+        "ask_question",
+    ],
+)
+def test_user_send_check_reminds_without_blocking_on_pre_tool_use(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, tool_name: str
+):
+    """H1 pre-send reminder returns Kind.ADVISE with both draft checks and never blocks."""
+    from dispatch import HookContext, Kind
+
+    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
+    ctx = HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool=tool_name,
+        session_id="s-send-check-1",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.pre_tool(ctx)
+    assert res is not None
+    assert res.kind is Kind.ADVISE
+    assert "check, confirm, review, or notice" in res.inject_text
+    assert "contradict" in res.inject_text
+
+
+def test_user_send_check_skips_non_user_facing_tools_and_other_events(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """Non-user-facing tools and non-PreToolUse events emit no send-check reminder."""
+    from dispatch import HookContext
+
+    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
+    for tool_name in ("send_message", "SendMessage", "read_file"):
+        ctx = HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool=tool_name,
+            session_id="s-send-check-2",
+            hooks_dir=IDA_HOOKS,
+        )
+        assert handlers.pre_tool(ctx) is None
+
+    post_ctx = HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool="mcp__hearthbot__post_message",
+        session_id="s-send-check-2",
+        hooks_dir=IDA_HOOKS,
+    )
+    assert handlers.user_send_check(post_ctx) is None
+
+
+def test_pre_tool_still_refuses_user_facing_tool_when_hearsay_gate_armed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """Armed hearsay gate still refuses user-facing tools before the H1 reminder runs."""
+    from dispatch import HookContext, Kind
+
+    monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
+    hearsay_gate.arm("s-send-check-armed", claim_id="claim-12345678")
+    ctx = HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool="mcp__hearthbot__post_message",
+        session_id="s-send-check-armed",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.pre_tool(ctx)
+    assert res is not None
+    assert res.kind is Kind.REFUSE
