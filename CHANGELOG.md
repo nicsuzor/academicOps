@@ -2,40 +2,36 @@
 
 ## [1.15.0](https://github.com/nicsuzor/academicOps/compare/v1.14.0...v1.15.0) (2026-11-29)
 
-
 ### Features
 
-* **ida:** add H1 pre-send reminder hook for surface-neutral user-facing tools ([#3781](https://github.com/nicsuzor/academicOps/issues/3781)) ([ee85a3c](https://github.com/nicsuzor/academicOps/commit/ee85a3c4685e997aed08b067e9686ebf821a7723))
-* **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([28e06fc](https://github.com/nicsuzor/academicOps/commit/28e06fca8232ded0877096910a9ba5bfeaaf8b39))
-* **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([c1e78c5](https://github.com/nicsuzor/academicOps/commit/c1e78c528df34c53dc72d18b0992edb0325cf36c))
-* **premise-check,review:** add AMENDED verifier status and review fix-in-place rule ([9d61341](https://github.com/nicsuzor/academicOps/commit/9d613411544051589979919ea767c9bf96f61b5b))
-* **premise-check,workflows,review:** combine [#3773](https://github.com/nicsuzor/academicOps/issues/3773)/[#3771](https://github.com/nicsuzor/academicOps/issues/3771)/[#3769](https://github.com/nicsuzor/academicOps/issues/3769), add AMENDED status, and authorize reviewer in-place fixes ([3d175fd](https://github.com/nicsuzor/academicOps/commit/3d175fd4fc93ceb51edaeb6228f257f31f5a1182))
-
+- **ida:** add H1 pre-send reminder hook for surface-neutral user-facing tools ([#3781](https://github.com/nicsuzor/academicOps/issues/3781)) ([ee85a3c](https://github.com/nicsuzor/academicOps/commit/ee85a3c4685e997aed08b067e9686ebf821a7723))
+- **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([28e06fc](https://github.com/nicsuzor/academicOps/commit/28e06fca8232ded0877096910a9ba5bfeaaf8b39))
+- **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([c1e78c5](https://github.com/nicsuzor/academicOps/commit/c1e78c528df34c53dc72d18b0992edb0325cf36c))
+- **premise-check,review:** add AMENDED verifier status and review fix-in-place rule ([9d61341](https://github.com/nicsuzor/academicOps/commit/9d613411544051589979919ea767c9bf96f61b5b))
+- **premise-check,workflows,review:** combine [#3773](https://github.com/nicsuzor/academicOps/issues/3773)/[#3771](https://github.com/nicsuzor/academicOps/issues/3771)/[#3769](https://github.com/nicsuzor/academicOps/issues/3769), add AMENDED status, and authorize reviewer in-place fixes ([3d175fd](https://github.com/nicsuzor/academicOps/commit/3d175fd4fc93ceb51edaeb6228f257f31f5a1182))
 
 ### Bug Fixes
 
-* **axioms:** no workaround, and the official route must end up working ([#3789](https://github.com/nicsuzor/academicOps/issues/3789)) ([0cac93f](https://github.com/nicsuzor/academicOps/commit/0cac93f3c288664054d070714960547f60e34b39))
-* **build:** ship auto-mode.json as a settings fragment a drop-in can load ([#3793](https://github.com/nicsuzor/academicOps/issues/3793)) ([994c88e](https://github.com/nicsuzor/academicOps/commit/994c88e65f5a6903d7f80186fe51a19ba7cd3c85))
-* **ida:** spawn subagents unnamed so their children can hand back ([#3794](https://github.com/nicsuzor/academicOps/issues/3794)) ([373d13d](https://github.com/nicsuzor/academicOps/commit/373d13d1ed56129c9fa23aeaaf8b3b91892a0b33))
-* **observability:** address compliance and strategic-fit review findings ([dab245d](https://github.com/nicsuzor/academicOps/commit/dab245d4ed419572108d0117e0f0329e2383e7d8))
-* **premise-check:** restore proportionality and bar substantive checking ([a7f5472](https://github.com/nicsuzor/academicOps/commit/a7f5472599389337cb78753ecf7faf6df29d1aab))
-* **premise-check:** say where --claim comes from, and that --no-claim still needs it ([#3792](https://github.com/nicsuzor/academicOps/issues/3792)) ([d17e8be](https://github.com/nicsuzor/academicOps/commit/d17e8beb9a9d388a6d1ffc3d50f61af41915da13))
-* **reify:** delivery and review scale with the risk of the repo and change ([#3791](https://github.com/nicsuzor/academicOps/issues/3791)) ([8fb6b53](https://github.com/nicsuzor/academicOps/commit/8fb6b5363560bc06605be2bfee448dc1f6b6ef10))
-* **review:** clarify proportionate axiom carve-out and improve scannability ([ef5129d](https://github.com/nicsuzor/academicOps/commit/ef5129d58cb34cab61869c6502456632e5e25b48))
-
+- **axioms:** no workaround, and the official route must end up working ([#3789](https://github.com/nicsuzor/academicOps/issues/3789)) ([0cac93f](https://github.com/nicsuzor/academicOps/commit/0cac93f3c288664054d070714960547f60e34b39))
+- **build:** ship auto-mode.json as a settings fragment a drop-in can load ([#3793](https://github.com/nicsuzor/academicOps/issues/3793)) ([994c88e](https://github.com/nicsuzor/academicOps/commit/994c88e65f5a6903d7f80186fe51a19ba7cd3c85))
+- **ida:** spawn subagents unnamed so their children can hand back ([#3794](https://github.com/nicsuzor/academicOps/issues/3794)) ([373d13d](https://github.com/nicsuzor/academicOps/commit/373d13d1ed56129c9fa23aeaaf8b3b91892a0b33))
+- **observability:** address compliance and strategic-fit review findings ([dab245d](https://github.com/nicsuzor/academicOps/commit/dab245d4ed419572108d0117e0f0329e2383e7d8))
+- **premise-check:** restore proportionality and bar substantive checking ([a7f5472](https://github.com/nicsuzor/academicOps/commit/a7f5472599389337cb78753ecf7faf6df29d1aab))
+- **premise-check:** say where --claim comes from, and that --no-claim still needs it ([#3792](https://github.com/nicsuzor/academicOps/issues/3792)) ([d17e8be](https://github.com/nicsuzor/academicOps/commit/d17e8beb9a9d388a6d1ffc3d50f61af41915da13))
+- **reify:** delivery and review scale with the risk of the repo and change ([#3791](https://github.com/nicsuzor/academicOps/issues/3791)) ([8fb6b53](https://github.com/nicsuzor/academicOps/commit/8fb6b5363560bc06605be2bfee448dc1f6b6ef10))
+- **review:** clarify proportionate axiom carve-out and improve scannability ([ef5129d](https://github.com/nicsuzor/academicOps/commit/ef5129d58cb34cab61869c6502456632e5e25b48))
 
 ### Code Refactoring
 
-* **crew,sara:** drop Ida's verification machinery from shared workflows ([c4d4dc4](https://github.com/nicsuzor/academicOps/commit/c4d4dc42ceb8e706fe69129105f7713b10d00f5f))
-* **crew,sara:** drop Ida's verification machinery from shared workflows, skills and agents ([c5abc71](https://github.com/nicsuzor/academicOps/commit/c5abc71402ea16c718f3407e85f0d0a3773dace6))
-* **plugins:** remove hardcoded review and routing decisions ([#3779](https://github.com/nicsuzor/academicOps/issues/3779)) ([48ec915](https://github.com/nicsuzor/academicOps/commit/48ec9152f11c995e0a1aa3b5addeb18ce547ba2b))
-* **workflows:** slim workflow library; no review, test or delivery ceremony in work tasks ([0524457](https://github.com/nicsuzor/academicOps/commit/052445750d77d755c1f3693c6baee19820df9550))
-
+- **crew,sara:** drop Ida's verification machinery from shared workflows ([c4d4dc4](https://github.com/nicsuzor/academicOps/commit/c4d4dc42ceb8e706fe69129105f7713b10d00f5f))
+- **crew,sara:** drop Ida's verification machinery from shared workflows, skills and agents ([c5abc71](https://github.com/nicsuzor/academicOps/commit/c5abc71402ea16c718f3407e85f0d0a3773dace6))
+- **plugins:** remove hardcoded review and routing decisions ([#3779](https://github.com/nicsuzor/academicOps/issues/3779)) ([48ec915](https://github.com/nicsuzor/academicOps/commit/48ec9152f11c995e0a1aa3b5addeb18ce547ba2b))
+- **workflows:** slim workflow library; no review, test or delivery ceremony in work tasks ([0524457](https://github.com/nicsuzor/academicOps/commit/052445750d77d755c1f3693c6baee19820df9550))
 
 ### Documentation
 
-* **polecat:** state the crew dev-ref test loop; drop stale image claims ([#3786](https://github.com/nicsuzor/academicOps/issues/3786)) ([1ab3ac1](https://github.com/nicsuzor/academicOps/commit/1ab3ac179f3d5f69ff121506e205d2ebb2806051))
-* **specs:** revise draft spec for in-session workflow execution ([#3778](https://github.com/nicsuzor/academicOps/issues/3778)) ([42c6f55](https://github.com/nicsuzor/academicOps/commit/42c6f5572396b3b69897fd975d61fdb43b8f6871))
+- **polecat:** state the crew dev-ref test loop; drop stale image claims ([#3786](https://github.com/nicsuzor/academicOps/issues/3786)) ([1ab3ac1](https://github.com/nicsuzor/academicOps/commit/1ab3ac179f3d5f69ff121506e205d2ebb2806051))
+- **specs:** revise draft spec for in-session workflow execution ([#3778](https://github.com/nicsuzor/academicOps/issues/3778)) ([42c6f55](https://github.com/nicsuzor/academicOps/commit/42c6f5572396b3b69897fd975d61fdb43b8f6871))
 
 ## [1.14.0](https://github.com/nicsuzor/academicOps/compare/v1.13.2...v1.14.0) (2026-11-28)
 
