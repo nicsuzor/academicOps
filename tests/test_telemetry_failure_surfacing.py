@@ -29,8 +29,8 @@ for p in (str(SCRIPTS_DIR), str(IDA_HOOKS)):
 import ci_otel_hooks
 import claude_code_tracer
 import dispatch
-import premise_check_gate
-import premise_check_verdict
+import hearsay_gate
+import hearsay_verdict
 
 # crew owns session setup and the telemetry diagnostic handler.
 _handlers_spec = importlib.util.spec_from_file_location(
@@ -48,7 +48,7 @@ def clean_env(monkeypatch, tmp_path):
     monkeypatch.setenv("AOPS_STATE_DIR", str(tmp_path / "aops_state"))
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer_state"))
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "pointer_dir"))
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate_state"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000/mcp")
     for var in (
         "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -345,53 +345,53 @@ def test_export_timeout_bounding():
 def test_verdict_tracing_required_fails_closed_on_unconfigured(monkeypatch, capsys):
     """AC-4.2: When unconfigured, recording verdict raises RuntimeError and leaves gate armed."""
     session_id = "sess-verdict-req"
-    claim_id = "claim-test-01"
+    report_id = "report-test-01"
 
-    premise_check_gate.arm(
+    hearsay_gate.arm(
         session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text="Sample judged text",
-        judged_ref=claim_id,
+        judged_ref=report_id,
     )
-    assert premise_check_gate.is_armed(session_id)
+    assert hearsay_gate.is_armed(session_id)
 
     reason = (
-        f"FAIL {claim_id}: the report's conclusion relies on an unverified assumption "
+        f"FAIL {report_id}: the report's conclusion relies on an unverified assumption "
         "without supporting evidence."
     )
 
     with pytest.raises(RuntimeError) as exc:
-        premise_check_verdict.record_verdict(
+        hearsay_verdict.record_verdict(
             session_id=session_id,
-            claim_id=claim_id,
+            report_id=report_id,
             verdict="FAIL",
             reason=reason,
         )
 
     assert "tracing is not configured" in str(exc.value)
     # Gate remains armed!
-    assert premise_check_gate.is_armed(session_id)
+    assert hearsay_gate.is_armed(session_id)
 
     captured = capsys.readouterr()
-    assert "ERROR: Premise-check verdict cannot be recorded" in captured.err
+    assert "ERROR: Hearsay verdict cannot be recorded" in captured.err
     assert "Gate remains armed" in captured.err
 
 
 def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
     """AC-4.2: When span export fails, recording verdict raises RuntimeError and leaves gate armed."""
     session_id = "sess-verdict-fail"
-    claim_id = "claim-test-02"
+    report_id = "report-test-02"
 
-    premise_check_gate.arm(
+    hearsay_gate.arm(
         session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text="Sample judged text",
-        judged_ref=claim_id,
+        judged_ref=report_id,
     )
-    assert premise_check_gate.is_armed(session_id)
+    assert hearsay_gate.is_armed(session_id)
 
     reason = (
-        f"FAIL {claim_id}: the cited run does not cover the stated scope; "
+        f"FAIL {report_id}: the cited run does not cover the stated scope; "
         "evidence does not support the claim."
     )
 
@@ -403,19 +403,19 @@ def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
         ),
     ):
         with pytest.raises(RuntimeError) as exc:
-            premise_check_verdict.record_verdict(
+            hearsay_verdict.record_verdict(
                 session_id=session_id,
-                claim_id=claim_id,
+                report_id=report_id,
                 verdict="FAIL",
                 reason=reason,
             )
 
     assert "OTel span export failed" in str(exc.value)
-    assert premise_check_gate.is_armed(session_id)
+    assert hearsay_gate.is_armed(session_id)
 
     captured = capsys.readouterr()
     assert (
-        "ERROR: Premise-check verdict cannot be recorded: OpenTelemetry span export was not acknowledged"
+        "ERROR: Hearsay verdict cannot be recorded: OpenTelemetry span export was not acknowledged"
         in captured.err
     )
     assert "Gate remains armed" in captured.err

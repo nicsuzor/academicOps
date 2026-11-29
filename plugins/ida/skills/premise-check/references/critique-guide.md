@@ -28,7 +28,7 @@ Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, an
 
 - **Proportional effort & materiality**: Scale checking depth, evidentiary detail, and verdict reasons to stakes (doing less on low-stakes, read-only, or cheaply redone work). Immaterial slips receive `PASS` with a brief non-blocking note omitted from relays.
 - **Unambiguous deterministic amendment (`AMENDED`)**: Where every defect is clearly fixable without ambiguity from what is already on the message (such as narrowing an overstated qualifier or scoping a claim to the subset already established in its own premises), accept with `AMENDED`, amend the claim directly so it is fully accurate, record the original defect and resulting amended claim in the reason, and relay the amended claim without remanding to the sender. Never invent facts or check outside sources to amend (closed-record bounds still hold); reserve `REVISE` for missing evidence, unruled rivals, or non-deterministic defects requiring sender judgment.
-- **Severability & partial relay**: Because `verdict.py` records one token per claim, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds (preventing rework on remand and allowing those independently verified parts to relay separately, while never relaying failed or remanded claims).
+- **Severability & partial relay**: Because `verdict.py` records one token per report, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds (preventing rework on remand and allowing those independently verified parts to relay separately, while never relaying failed or remanded claims).
 - **Closed record & suspected invention**: The record is the message under review and nothing outside it. Never rely on, consult, or test against anything outside the message (in-context state, prior unrelated turns, harness state/telemetry, tool logs, external sources, or other agents) to verify truth, confirm execution, or authenticate values, and never escalate receipt precision as an anti-fabrication proxy at any stakes level. Separately verify ask coverage against the originating ask and catch unexplained material contradictions across the same sender's own successive submissions on an unchanged claim in an active remand. Without a material facial defect, `PASS` on the message alone without commissioning ad-hoc fact-checkers (deliverable QA and `/learn` sit outside `premise-check`).
 - **Relaying senders pass remands down**: When a relaying sender receives an evidentiary `REVISE` or `FAIL`, it passes the remand down to the originating agent (or routes per the composed workflow if the sender exited or is discredited by facial contradiction) rather than opening primary sources itself.
 - **Standard of proof in all the circumstances**: Setting the standard of proof is always the principal's choice. Where unset, the writer applies (and justifies where non-obvious) a standard reasonable and appropriate in all the circumstances, and the checker judges whether the conclusion is supported without demanding certainty where none exists. Unjustified hand-waves (`"obvious"`, engine output as authority) fail on contested, non-obvious, or stakes-bearing conclusions; routine or obvious warrants pass without ceremony on low-stakes steps.
@@ -117,13 +117,13 @@ Templates below are for the `--reason` / `--reason-file` OTel record passed to `
 ### Example Low-Stakes / Read-Only PASS Reason (`--reason`)
 
 ```text
-PASS on claim-3b7e20c1 (ask task-19: list hooks referencing retry_delay). Judicial review on the message alone (zero substantive checking outside it): bounded grep locator and 2 matching file:line paths answer the read-only lookup directly; zero material defects. Relayable: hooks/retry.py:14 and hooks/pool.py:88 reference retry_delay.
+PASS on report-3b7e20c1 (ask task-19: list hooks referencing retry_delay). Judicial review on the message alone (zero substantive checking outside it): bounded grep locator and 2 matching file:line paths answer the read-only lookup directly; zero material defects. Relayable: hooks/retry.py:14 and hooks/pool.py:88 reference retry_delay.
 ```
 
 ### Example High-Stakes Multi-Layer PASS Reason (`--reason-file`)
 
 ```text
-PASS on claim-84a1c2e0 (asks task-42/AC1 and task-42/AC2).
+PASS on report-84a1c2e0 (asks task-42/AC1 and task-42/AC2).
 
 Judicial review passes on the message alone (zero substantive checking outside it):
 - Latency Pattern Isolation: Premises (1)-(4) quote trace windows, n=1,420 vs. n=1,388, p95/median splits, 429 isolation (89/89 > 1,500 ms), and unchanged partner quota; inference narrows the spike to 429 retries.
@@ -136,7 +136,7 @@ Relayable checked conclusions: worker/pool.py:34-48 (c81f4a2) caused the p95 429
 ### Example AMENDED Reason (`--reason` / `--reason-file`)
 
 ```text
-AMENDED on claim-5c2a81d0 (ask task-31/AC1: verify unit test suite status after refactor).
+AMENDED on report-5c2a81d0 (ask task-31/AC1: verify unit test suite status after refactor).
 
 Accepted with deterministic amendment on the message alone (zero substantive checking outside it):
 - Quantifier Drift: Conclusion states "all tests pass", whereas premise (1) quotes pytest running only tests/auth/ and tests/billing/ (48 passed).
@@ -149,7 +149,7 @@ Relayable amended conclusion: tests/auth/ and tests/billing/ pass (48 passed); o
 ### Example REVISE (Remand) Reason (`--reason-file`)
 
 ```text
-REVISE on claim-91d0f4a2 (ask task-55/AC1: confirm checkout migration 014 succeeded with zero customer impact).
+REVISE on report-91d0f4a2 (ask task-55/AC1: confirm checkout migration 014 succeeded with zero customer impact).
 
 Remanded to the originating agent on the message alone (zero substantive checking outside it):
 - Construct / Proxy Drift: Premises (1)-(2) quote only 0 app.log errors and HTTP 200 on /health, proving liveness rather than checkout integrity or customer impact.

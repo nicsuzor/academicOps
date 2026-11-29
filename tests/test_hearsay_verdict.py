@@ -1,4 +1,4 @@
-"""Tests for premise-check verdict recording, slot guards, and fail-closed OTel emission."""
+"""Tests for hearsay verdict recording, slot guards, and fail-closed OTel emission."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ if str(_HOOKS_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOKS_DIR))
 
 import hearsay_gate as hg
-import premise_check_verdict as pcv
+import hearsay_verdict as hv
 
 
 class _StubTracer:
@@ -88,7 +88,7 @@ def _configured_tracer(export_ok: bool = True, raises: BaseException | None = No
 
 @pytest.fixture(autouse=True)
 def _isolate_state(tmp_path, monkeypatch):
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate_state"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
     monkeypatch.setenv("AOPS_SESSION_ID", "test-verdict-session")
     yield
 
@@ -106,20 +106,20 @@ def test_task_record_handback_refusal_when_unarmed_reproduction():
         "but the cited premise only confirms static import."
     )
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=task_id,
+        report_id=task_id,
         verdict="REVISE",
         reason=reason,
         tracer_mod=tracer,
     )
     assert res["ok"] is True
-    assert res["claim_id"] == task_id
+    assert res["report_id"] == task_id
     assert res["verification_id"].startswith("verdict-")
 
 
 def test_task_record_handback_verdict_records_with_task_id_and_verification_id():
-    """Task-record handback verdict records task_id as claim_id and mints a verification_id."""
+    """Task-record handback verdict records task_id as report_id and mints a verification_id."""
     tracer = _configured_tracer()
     session_id = "supervisor-session-1"
     task_id = "task_fixture_02"
@@ -129,9 +129,9 @@ def test_task_record_handback_verdict_records_with_task_id_and_verification_id()
         "that AC1 was satisfied."
     )
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=task_id,
+        report_id=task_id,
         verdict="REVISE",
         reason=reason,
         title="task record check",
@@ -139,28 +139,28 @@ def test_task_record_handback_verdict_records_with_task_id_and_verification_id()
     )
 
     assert res["ok"] is True
-    assert res["claim_id"] == task_id
+    assert res["report_id"] == task_id
     assert res["verdict"] == "REVISE"
     assert res["verification_id"].startswith("verdict-")
     assert "task-record-check" in res["verification_id"]
     assert len(tracer.exported) == 1
     span = tracer.exported[0]["spans"][0]
-    assert span["attributes"]["premise_check.claim_id"] == task_id
-    assert span["attributes"]["premise_check.verification_id"] == res["verification_id"]
-    assert span["attributes"]["premise_check.verdict"] == "REVISE"
-    assert span["attributes"]["premise_check.reason_text"] == reason
+    assert span["attributes"]["hearsay.report_id"] == task_id
+    assert span["attributes"]["hearsay.verification_id"] == res["verification_id"]
+    assert span["attributes"]["hearsay.verdict"] == "REVISE"
+    assert span["attributes"]["hearsay.reason_text"] == reason
 
 
-def test_non_task_claim_refused_when_unarmed():
-    """Non-task claim ids refuse with 'no premise check is currently armed' when unarmed."""
+def test_non_task_report_refused_when_unarmed():
+    """Non-task claim ids refuse with 'no hearsay gate is currently armed' when unarmed."""
     tracer = _configured_tracer()
     session_id = "unarmed-non-task"
-    claim_id = "claim-12345678"
+    report_id = "report-12345678"
 
-    with pytest.raises(ValueError, match="no premise check is currently armed"):
-        pcv.record_verdict(
+    with pytest.raises(ValueError, match="no hearsay gate is currently armed"):
+        hv.record_verdict(
             session_id=session_id,
-            claim_id=claim_id,
+            report_id=report_id,
             verdict="REVISE",
             reason="some reason",
             tracer_mod=tracer,
@@ -197,19 +197,19 @@ def test_free_form_natural_language_reasons_accepted_and_emit_flat_span_attribut
     """Free-form natural-language reasons are accepted for PASS/AMENDED/REVISE/FAIL on prose reports."""
     tracer = _configured_tracer()
     session_id = f"sess-freeform-{verdict}"
-    claim_id = f"claim-free-{verdict.lower()}"
+    report_id = f"report-free-{verdict.lower()}"
     judged_text = "Natural-language report without any fenced argdown block."
 
     hg.arm(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text=judged_text,
         judged_ref="toolu_freeform",
     )
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict=verdict,
         reason=reason,
         tracer_mod=tracer,
@@ -218,92 +218,65 @@ def test_free_form_natural_language_reasons_accepted_and_emit_flat_span_attribut
     assert res["ok"] is True
     assert res["verdict"] == verdict
     assert res["disarmed"] is True
-    assert res["no_claim"] is False
+    assert "no_claim" not in res
     assert hg.is_armed(session_id) is False
 
     attrs = tracer.exported[0]["spans"][0]["attributes"]
-    assert attrs["premise_check.claim_id"] == claim_id
-    assert attrs["premise_check.verdict"] == verdict
-    assert attrs["premise_check.reason_text"] == reason
-    assert attrs["premise_check.verification_id"] == res["verification_id"]
-    assert attrs["premise_check.judged_ref"] == "toolu_freeform"
-    assert (
-        attrs["premise_check.judged_text_sha256"]
-        == hashlib.sha256(judged_text.encode()).hexdigest()
-    )
-    assert attrs["premise_check.no_claim"] is False
+    assert attrs["hearsay.report_id"] == report_id
+    assert attrs["hearsay.verdict"] == verdict
+    assert attrs["hearsay.reason_text"] == reason
+    assert attrs["hearsay.verification_id"] == res["verification_id"]
+    assert attrs["hearsay.judged_ref"] == "toolu_freeform"
+    assert attrs["hearsay.judged_text_sha256"] == hashlib.sha256(judged_text.encode()).hexdigest()
+    assert "hearsay.no_claim" not in attrs
 
     # No attribute is both a leaf and a dotted prefix (Phoenix nests dotted keys).
     keys = list(attrs)
     assert not [k for k in keys if any(o.startswith(k + ".") for o in keys)]
 
 
-def test_explicit_no_claim_flag_sets_no_claim_while_prose_words_do_not(monkeypatch, tmp_path: Path):
-    """--no-claim / no_claim=True sets premise_check.no_claim; prose mentioning 'no claim' without the flag does not."""
+def test_simple_claim_passes_with_one_line_reason_and_no_claim_flag_is_gone(
+    monkeypatch, tmp_path: Path
+):
+    """A routine one-claim report passes on a one-line reason; the retired --no-claim flag is refused."""
     tracer = _configured_tracer()
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
 
-    # 1. Explicit no_claim=True via record_verdict with ordinary natural-language reason
-    sess_flag = "sess-nc-explicit-flag"
-    hg.arm(sess_flag, claim_id="claim-nc-flag", judged_text="Acknowledged.", judged_ref="ref-1")
-    res_flag = pcv.record_verdict(
-        session_id=sess_flag,
-        claim_id="claim-nc-flag",
+    sess = "sess-simple-claim"
+    hg.arm(
+        sess,
+        report_id="report-simple",
+        judged_text="[wrote task]: I wrote results to note xyz123.",
+        judged_ref="ref-1",
+    )
+    res = hv.record_verdict(
+        session_id=sess,
+        report_id="report-simple",
         verdict="PASS",
-        reason="Routine coordination ping carrying no assertions to rely on.",
-        no_claim=True,
+        reason="Routine write reported plainly; nothing turns on it.",
         tracer_mod=tracer,
     )
-    assert res_flag["ok"] is True
-    assert res_flag["no_claim"] is True
-    assert hg.get_state(sess_flag)["last_verdict"]["no_claim"] is True
-    assert tracer.exported[0]["spans"][0]["attributes"]["premise_check.no_claim"] is True
+    assert res["ok"] is True
+    assert hg.is_armed(sess) is False
 
-    # 2. CLI --no-claim sets premise_check.no_claim=True cleanly
-    sess_cli = "sess-nc-cli-flag"
-    hg.arm(sess_cli, claim_id="claim-nc-cli", judged_text="Standing by.", judged_ref="ref-2")
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
-    reason_file = tmp_path / "nc_reason.txt"
-    reason_file.write_text("Status acknowledgement only.", encoding="utf-8")
-    rc = pcv.main(
-        [
-            "--claim",
-            "claim-nc-cli",
-            "--verdict",
-            "PASS",
-            "--no-claim",
-            "--reason-file",
-            str(reason_file),
-            "--session",
-            sess_cli,
-        ]
-    )
-    assert rc == 0
-    assert hg.get_state(sess_cli)["last_verdict"]["no_claim"] is True
-    assert tracer.exported[1]["spans"][0]["attributes"]["premise_check.no_claim"] is True
-
-    # 3. Prose containing "no claim" or "[no claim]" WITHOUT --no-claim stays no_claim=False
-    for idx, prose_reason in enumerate(
-        (
-            "no claim: acknowledgement with no assertions to rely on",
-            "[no claim] routine coordination ping",
-            "Judged: claim-nc; no claim -- status acknowledgment only",
-        ),
-        start=1,
-    ):
-        sess_prose = f"sess-nc-prose-{idx}"
-        cid = f"claim-nc-prose-{idx}"
-        hg.arm(sess_prose, claim_id=cid, judged_text="Substantive report.", judged_ref=cid)
-        res_prose = pcv.record_verdict(
-            session_id=sess_prose,
-            claim_id=cid,
-            verdict="PASS",
-            reason=prose_reason,
-            tracer_mod=tracer,
+    hg.arm(sess, report_id="report-flag", judged_text="Standing by.", judged_ref="ref-2")
+    reason_file = tmp_path / "reason.txt"
+    reason_file.write_text("Acknowledgement.", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        hv.main(
+            [
+                "--report",
+                "report-flag",
+                "--verdict",
+                "PASS",
+                "--no-claim",
+                "--reason-file",
+                str(reason_file),
+                "--session",
+                sess,
+            ]
         )
-        assert res_prose["ok"] is True
-        assert res_prose["no_claim"] is False
-        assert "no_claim" not in hg.get_state(sess_prose)["last_verdict"]
-        assert tracer.exported[-1]["spans"][0]["attributes"]["premise_check.no_claim"] is False
+    assert hg.is_armed(sess) is True
 
 
 def test_unarmed_task_record_pass_records_without_gate_storage_and_hashes_judged_file(
@@ -314,9 +287,9 @@ def test_unarmed_task_record_pass_records_without_gate_storage_and_hashes_judged
     session_id = "sess-task-out-of-band"
     task_id = "task_fixture_03"
 
-    res_no_file = pcv.record_verdict(
+    res_no_file = hv.record_verdict(
         session_id=session_id,
-        claim_id=task_id,
+        report_id=task_id,
         verdict="PASS",
         reason="All stated task criteria follow from the recorded command outputs.",
         tracer_mod=tracer,
@@ -324,15 +297,15 @@ def test_unarmed_task_record_pass_records_without_gate_storage_and_hashes_judged
     assert res_no_file["ok"] is True
     assert res_no_file["verdict"] == "PASS"
     attrs_no_file = tracer.exported[0]["spans"][0]["attributes"]
-    assert attrs_no_file["premise_check.judged_text_sha256"] == ""
+    assert attrs_no_file["hearsay.judged_text_sha256"] == ""
 
     report_text = "Task handback prose: all checks passed cleanly."
     judged_file = tmp_path / "handback.md"
     judged_file.write_text(report_text, encoding="utf-8")
 
-    res_with_file = pcv.record_verdict(
+    res_with_file = hv.record_verdict(
         session_id=session_id,
-        claim_id=task_id,
+        report_id=task_id,
         verdict="PASS",
         reason="Reviewed full handback file; reasoning supports completion.",
         tracer_mod=tracer,
@@ -341,7 +314,7 @@ def test_unarmed_task_record_pass_records_without_gate_storage_and_hashes_judged
     assert res_with_file["ok"] is True
     attrs_with_file = tracer.exported[1]["spans"][0]["attributes"]
     assert (
-        attrs_with_file["premise_check.judged_text_sha256"]
+        attrs_with_file["hearsay.judged_text_sha256"]
         == hashlib.sha256(report_text.encode()).hexdigest()
     )
 
@@ -354,12 +327,12 @@ def test_unarmed_task_record_pass_records_without_gate_storage_and_hashes_judged
 def test_failed_export_records_no_verdict_and_stays_armed(tracer: _StubTracer):
     """Failed or raising OTel span export halts loudly, writes no last_verdict, and keeps gate armed."""
     session_id = "sess-span-fail-check"
-    hg.arm(session_id, claim_id="claim-fail-1", judged_text="Report prose.", judged_ref="ref-1")
+    hg.arm(session_id, report_id="report-fail-1", judged_text="Report prose.", judged_ref="ref-1")
 
     with pytest.raises(RuntimeError, match="span export failed"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-fail-1",
+            report_id="report-fail-1",
             verdict="PASS",
             reason="Reasoning holds from cited evidence.",
             tracer_mod=tracer,
@@ -371,17 +344,17 @@ def test_failed_export_records_no_verdict_and_stays_armed(tracer: _StubTracer):
 def test_cli_exits_non_zero_when_export_fails_and_stays_armed(monkeypatch, tmp_path: Path):
     """CLI exits non-zero and leaves gate armed when OTel export is unacknowledged."""
     session_id = "sess-cli-export-fail"
-    hg.arm(session_id, claim_id="claim-cli-fail-1", judged_text="Report prose.")
+    hg.arm(session_id, report_id="report-cli-fail-1", judged_text="Report prose.")
     monkeypatch.setattr(
-        pcv, "_import_claude_code_tracer", lambda: _configured_tracer(export_ok=False)
+        hv, "_import_claude_code_tracer", lambda: _configured_tracer(export_ok=False)
     )
     reason_file = tmp_path / "reason.txt"
     reason_file.write_text("Reasoning holds from cited evidence.", encoding="utf-8")
 
-    rc = pcv.main(
+    rc = hv.main(
         [
-            "--claim",
-            "claim-cli-fail-1",
+            "--report",
+            "report-cli-fail-1",
             "--verdict",
             "PASS",
             "--reason-file",
@@ -397,13 +370,13 @@ def test_cli_exits_non_zero_when_export_fails_and_stays_armed(monkeypatch, tmp_p
 def test_unconfigured_tracing_records_no_verdict():
     """Unconfigured OTel tracing raises RuntimeError and keeps gate armed."""
     session_id = "sess-unconf-check"
-    hg.arm(session_id, claim_id="claim-unconf-1", judged_text="Report prose.")
+    hg.arm(session_id, report_id="report-unconf-1", judged_text="Report prose.")
     tracer = _StubTracer(config=None)
 
     with pytest.raises(RuntimeError, match="tracing is not configured"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-unconf-1",
+            report_id="report-unconf-1",
             verdict="PASS",
             reason="Reasoning holds from cited evidence.",
             tracer_mod=tracer,
@@ -416,7 +389,7 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
     """verdict.py / record_verdict accepts --judged-file <path> and hashes it into the span."""
     tracer = _configured_tracer()
     session_id = "sess-judged-file-test"
-    claim_id = "report-from-file"
+    report_id = "report-from-file"
 
     report_content = (
         "# Specimen Handback Report\n\n"
@@ -429,9 +402,9 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
         "The report cites direct execution output confirming exit code 0; the conclusion holds."
     )
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="PASS",
         reason=reason,
         tracer_mod=tracer,
@@ -443,11 +416,11 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
 
     reason_file = tmp_path / "reason.txt"
     reason_file.write_text(reason, encoding="utf-8")
-    with patch.object(pcv, "_import_claude_code_tracer", return_value=tracer):
-        cli_rc = pcv.main(
+    with patch.object(hv, "_import_claude_code_tracer", return_value=tracer):
+        cli_rc = hv.main(
             [
-                "--claim",
-                claim_id,
+                "--report",
+                report_id,
                 "--verdict",
                 "PASS",
                 "--reason-file",
@@ -464,41 +437,41 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
 def test_verdict_resolves_session_from_gate_state_when_unspecified(tmp_path, monkeypatch):
     """AC2 (#3543, #2798): verdict.py resolves session ID across subshell invocations from gate state."""
     gate_dir = tmp_path / "subshell_gate"
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(gate_dir))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(gate_dir))
     monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
     monkeypatch.delenv("SESSION_ID", raising=False)
 
     session_id = "subshell-session-abc"
-    claim_id = "claim-subshell-123"
+    report_id = "report-subshell-123"
 
     hg.arm(
         session_id=session_id,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text="Result text",
-        judged_ref=claim_id,
+        judged_ref=report_id,
     )
     assert hg.is_armed(session_id) is True
 
     monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
     # When --session is not passed, resolve_session_id should find session_id from state
-    resolved = pcv.resolve_session_id("", claim_id)
+    resolved = hv.resolve_session_id("", report_id)
     assert resolved == session_id
 
     # And main() should resolve the session and record the verdict
     tracer = _configured_tracer()
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
     reason_file = tmp_path / "reason.txt"
     reason_file.write_text(
         "The report omits evidence for its main conclusion; revise to show supporting checks.",
         encoding="utf-8",
     )
 
-    code = pcv.main(
+    code = hv.main(
         [
-            "--claim",
-            claim_id,
+            "--report",
+            report_id,
             "--verdict",
             "REVISE",
             "--reason-file",
@@ -513,16 +486,16 @@ def test_verdict_resolves_session_from_gate_state_when_unspecified(tmp_path, mon
 def test_verdict_reports_clear_diagnostic_when_no_session_or_state(tmp_path, monkeypatch, capsys):
     """AC2 (#3543, #2798): verdict.py reports a clear diagnostic when neither --session nor session state is available."""
     gate_dir = tmp_path / "empty_gate"
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(gate_dir))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(gate_dir))
     monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
     monkeypatch.delenv("SESSION_ID", raising=False)
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
 
-    code = pcv.main(
+    code = hv.main(
         [
-            "--claim",
-            "claim-no-state",
+            "--report",
+            "report-no-state",
             "--verdict",
             "REVISE",
             "--reason",
@@ -580,18 +553,18 @@ def test_subagent_verdict_span_uses_root_phoenix_session_id_and_subagent_active_
 
     tracer._build_and_export_spans = capture_export
 
-    claim_id = "claim-subagent-1"
+    report_id = "report-subagent-1"
     hg.arm(
         session_id=sub_session,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text="report",
-        judged_ref=claim_id,
+        judged_ref=report_id,
     )
     reason = "The report's second inference leaves out a necessary condition; revise to address it."
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=sub_session,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="REVISE",
         reason=reason,
         tracer_mod=tracer,
@@ -623,20 +596,20 @@ def test_judged_file_rejects_disarmed_foreign_and_mismatched_claims_while_allowi
         return f"PASS {cid}: the observation supports the stated answer directly."
 
     # 1. Already-disarmed gate claim cannot be masked or re-recorded via --judged-file
-    hg.arm(session_id, claim_id="claim-11112222", judged_text=valid_report)
-    pcv.record_verdict(
+    hg.arm(session_id, report_id="report-11112222", judged_text=valid_report)
+    hv.record_verdict(
         session_id=session_id,
-        claim_id="claim-11112222",
+        report_id="report-11112222",
         verdict="REVISE",
         reason="Missing supporting check for the main conclusion; revise.",
         tracer_mod=tracer,
     )
     with pytest.raises(ValueError, match="already disarmed|not armed"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-11112222",
+            report_id="report-11112222",
             verdict="PASS",
-            reason=_pass_reason("claim-11112222"),
+            reason=_pass_reason("report-11112222"),
             tracer_mod=tracer,
             judged_file=str(same_file),
         )
@@ -644,16 +617,16 @@ def test_judged_file_rejects_disarmed_foreign_and_mismatched_claims_while_allowi
     # 2. Foreign-slot claim cannot be consumed via --judged-file from another agent or omitted --agent
     hg.arm(
         session_id,
-        claim_id="claim-33334444",
+        report_id="report-33334444",
         judged_text=valid_report,
         agent_id="sub-b",
     )
     with pytest.raises(ValueError, match="armed for.*sub-b|not.*sub-a|foreign|other agent"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-33334444",
+            report_id="report-33334444",
             verdict="PASS",
-            reason=_pass_reason("claim-33334444"),
+            reason=_pass_reason("report-33334444"),
             tracer_mod=tracer,
             judged_file=str(same_file),
             agent_id="sub-a",
@@ -662,40 +635,40 @@ def test_judged_file_rejects_disarmed_foreign_and_mismatched_claims_while_allowi
 
     # 3. Substituting a different file SHA against stored .judged.txt in the owning slot is refused
     with pytest.raises(ValueError, match="mismatch|does not match"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-33334444",
+            report_id="report-33334444",
             verdict="PASS",
-            reason=_pass_reason("claim-33334444"),
+            reason=_pass_reason("report-33334444"),
             tracer_mod=tracer,
             judged_file=str(other_file),
             agent_id="sub-b",
         )
 
-    # 4. Unarmed gate-minted claim-<8hex> ID cannot bypass arming via --judged-file
+    # 4. Unarmed gate-minted report-<8hex> ID cannot bypass arming via --judged-file
     with pytest.raises(ValueError, match="currently armed|not armed|unknown"):
-        pcv.record_verdict(
+        hv.record_verdict(
             session_id=session_id,
-            claim_id="claim-deadbeef",
+            report_id="report-deadbeef",
             verdict="PASS",
-            reason=_pass_reason("claim-deadbeef"),
+            reason=_pass_reason("report-deadbeef"),
             tracer_mod=tracer,
             judged_file=str(same_file),
         )
 
     # 5. Out-of-band task_id and report-* labels MUST still allow REVISE -> PASS via --judged-file
-    rev_task = pcv.record_verdict(
+    rev_task = hv.record_verdict(
         session_id=session_id,
-        claim_id="task_a1b2c3d4",
+        report_id="task_a1b2c3d4",
         verdict="REVISE",
         reason="Expand evidence for the task completion claim.",
         tracer_mod=tracer,
         judged_file=str(other_file),
     )
     assert rev_task["ok"] is True
-    pass_task = pcv.record_verdict(
+    pass_task = hv.record_verdict(
         session_id=session_id,
-        claim_id="task_a1b2c3d4",
+        report_id="task_a1b2c3d4",
         verdict="PASS",
         reason=_pass_reason("task_a1b2c3d4"),
         tracer_mod=tracer,
@@ -703,18 +676,18 @@ def test_judged_file_rejects_disarmed_foreign_and_mismatched_claims_while_allowi
     )
     assert pass_task["ok"] is True
 
-    rev_rep = pcv.record_verdict(
+    rev_rep = hv.record_verdict(
         session_id=session_id,
-        claim_id="report-out-of-band",
+        report_id="report-out-of-band",
         verdict="REVISE",
         reason="Expand evidence for the out-of-band report.",
         tracer_mod=tracer,
         judged_file=str(other_file),
     )
     assert rev_rep["ok"] is True
-    pass_rep = pcv.record_verdict(
+    pass_rep = hv.record_verdict(
         session_id=session_id,
-        claim_id="report-out-of-band",
+        report_id="report-out-of-band",
         verdict="PASS",
         reason=_pass_reason("report-out-of-band"),
         tracer_mod=tracer,
@@ -726,28 +699,28 @@ def test_judged_file_rejects_disarmed_foreign_and_mismatched_claims_while_allowi
 def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypatch, capsys):
     """CLI --agent/--recipient disarms strictly the targeted slot and refuses foreign --judged-file."""
     tracer = _configured_tracer()
-    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
     session_id = "sess-cli-agent"
     valid_report = "Direct observation (`v=1`) establishes the claim."
     hg.arm(
         session_id,
-        claim_id="claim-a1b2c3d4",
+        report_id="report-a1b2c3d4",
         judged_text=valid_report,
         agent_id="sub-x",
     )
     reason_file = tmp_path / "reason.txt"
     reason_file.write_text(
-        "PASS claim-a1b2c3d4: the cited observation supports the conclusion directly.\n",
+        "PASS report-a1b2c3d4: the cited observation supports the conclusion directly.\n",
         encoding="utf-8",
     )
     wrong_file = tmp_path / "wrong.md"
     wrong_file.write_text(valid_report.replace("v=1", "v=9"), encoding="utf-8")
 
     # Wrong --judged-file exits non-zero and leaves slot armed
-    rc_bad = pcv.main(
+    rc_bad = hv.main(
         [
-            "--claim",
-            "claim-a1b2c3d4",
+            "--report",
+            "report-a1b2c3d4",
             "--verdict",
             "PASS",
             "--reason-file",
@@ -765,10 +738,10 @@ def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypa
     assert hg.is_armed(session_id, agent_id="sub-x") is True
 
     # Correct --recipient (--agent alias) succeeds and disarms sub-x slot
-    rc_ok = pcv.main(
+    rc_ok = hv.main(
         [
-            "--claim",
-            "claim-a1b2c3d4",
+            "--report",
+            "report-a1b2c3d4",
             "--verdict",
             "PASS",
             "--reason-file",
@@ -811,18 +784,18 @@ def test_subagent_agent_flag_overrides_root_tracer_state_attribution(monkeypatch
 
     tracer._build_and_export_spans = capture_export
 
-    claim_id = "claim-sub-attr"
+    report_id = "report-sub-attr"
     hg.arm(
         session_id=root_session,
-        claim_id=claim_id,
+        report_id=report_id,
         judged_text="report",
-        judged_ref=claim_id,
+        judged_ref=report_id,
         agent_id=sub_agent,
     )
     reason = "The report does not justify the claimed condition; send back for revision."
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=root_session,
-        claim_id=claim_id,
+        report_id=report_id,
         verdict="REVISE",
         reason=reason,
         tracer_mod=tracer,
@@ -834,7 +807,7 @@ def test_subagent_agent_flag_overrides_root_tracer_state_attribution(monkeypatch
     assert call["session_id"] == root_session
     assert call["kwargs"].get("agent_id") == sub_agent
     assert call["kwargs"].get("parent_session_id") == root_session
-    assert call["spans"][0]["attributes"].get("premise_check.recipient_agent_id") == sub_agent
+    assert call["spans"][0]["attributes"].get("hearsay.recipient_agent_id") == sub_agent
 
 
 def test_resolve_session_id_raises_on_corrupt_slot_json(monkeypatch):
@@ -852,4 +825,4 @@ def test_resolve_session_id_raises_on_corrupt_slot_json(monkeypatch):
     corrupt_file.write_text("{corrupt json", encoding="utf-8")
 
     with pytest.raises(json.JSONDecodeError):
-        pcv.resolve_session_id("", "claim-any")
+        hv.resolve_session_id("", "report-any")

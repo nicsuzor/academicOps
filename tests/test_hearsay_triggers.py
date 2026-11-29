@@ -21,7 +21,7 @@ from dispatch import HookContext, Kind  # type: ignore[import-not-found]
 
 @pytest.fixture(autouse=True)
 def _isolate_gate_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
 
 _PEER_REPORT_VALID = (
@@ -82,10 +82,10 @@ def test_hearsay_gate_module_and_naming_compatibility():
     assert hasattr(handlers, "hearsay_handler")
 
     # Backward compatibility aliases
-    assert handlers.premise_check_arm is handlers.hearsay_arm
-    assert handlers.premise_check_handler is handlers.hearsay_handler
-    assert hearsay_gate.premise_check_arm is hearsay_gate.hearsay_arm
-    assert hearsay_gate.premise_check_handler is hearsay_gate.hearsay_handler
+    assert handlers.hearsay_arm is handlers.hearsay_arm
+    assert handlers.hearsay_handler is handlers.hearsay_handler
+    assert hearsay_gate.hearsay_arm is hearsay_gate.hearsay_arm
+    assert hearsay_gate.hearsay_handler is hearsay_gate.hearsay_handler
 
 
 @pytest.mark.parametrize(
@@ -186,7 +186,7 @@ def test_shared_trigger_predicate_prevents_reminder_and_arming_drift():
     assert handlers.honest_output(ctx_ptr) is None
     assert handlers.hearsay_arm(ctx_ptr) is None
 
-    # 4. Null form argument -> predicate False, reminders suppressed and gate not armed
+    # 4. A [no claim] message gets no exemption -> predicate True and gate arms
     ctx_null = HookContext(
         client="claude",
         event="UserPromptSubmit",
@@ -195,10 +195,8 @@ def test_shared_trigger_predicate_prevents_reminder_and_arming_drift():
         hooks_dir=IDA_HOOKS,
         raw={"prompt": _NULL_FORM_MSG},
     )
-    assert hearsay_gate.should_arm_hearsay(ctx_null) is False
-    assert handlers.rule_against_hearsay(ctx_null) is None
-    assert handlers.honest_output(ctx_null) is None
-    assert handlers.hearsay_arm(ctx_null) is None
+    assert hearsay_gate.should_arm_hearsay(ctx_null) is True
+    assert handlers.hearsay_arm(ctx_null) is not None
 
     # 5. User prompt -> predicate False, none fire
     ctx_user = HookContext(
@@ -255,11 +253,11 @@ def test_suppressed_premature_reminders_on_subagent_dispatch():
 def test_hearsay_arm_emits_otel_trace_on_incoming_message(tmp_path, monkeypatch):
     """AC5: Incoming messages arm hearsay checking and emit OTel trace without task file mutation."""
     import hearsay_gate  # type: ignore[import-not-found]
-    import premise_check_gate as pcg
+    import hearsay_gate as hg
 
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     session_id = "s-otel-trace-test"
-    pcg.clear_state(session_id)
+    hg.clear_state(session_id)
 
     ctx = HookContext(
         client="claude",
@@ -280,7 +278,7 @@ def test_hearsay_arm_emits_otel_trace_on_incoming_message(tmp_path, monkeypatch)
     ):
         res = handlers.hearsay_arm(ctx)
         assert res is not None
-        assert pcg.is_armed(session_id) is True
+        assert hg.is_armed(session_id) is True
         mock_emit.assert_called_once()
 
 
@@ -313,16 +311,16 @@ def test_honesty_fires_on_subagent_start_and_not_on_receiving_events():
     assert handlers.honest_output(ctx_init) is None
 
 
-def test_post_tool_hearsay_arm_handles_null_form_and_prose_reports_uniformly(tmp_path, monkeypatch):
-    """PostToolUse auto-disarms null-form notices (fenced or standalone [no claim]) and arms prose reports uniformly."""
+def test_post_tool_hearsay_arm_arms_no_claim_and_prose_reports_uniformly(tmp_path, monkeypatch):
+    """PostToolUse arms [no claim] notices (fenced or standalone) and prose reports alike."""
     import hearsay_gate
-    import premise_check_gate as pcg
+    import hearsay_gate as hg
 
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
-    # 1. PostToolUse with fenced null form clears gate with no-claim, should_arm_hearsay returns False
+    # 1. PostToolUse with fenced [no claim] arms
     session_null = "s-post-null"
-    pcg.clear_state(session_null)
+    hg.clear_state(session_null)
     ctx_post_null = HookContext(
         client="claude",
         event="PostToolUse",
@@ -343,16 +341,13 @@ def test_post_tool_hearsay_arm_handles_null_form_and_prose_reports_uniformly(tmp
             },
         },
     )
-    assert hearsay_gate.should_arm_hearsay(ctx_post_null) is False
-    res_null = handlers.hearsay_arm(ctx_post_null)
-    assert res_null is None
-    assert pcg.is_armed(session_null) is False
-    st_null = pcg.get_state(session_null)
-    assert st_null.get("last_verdict", {}).get("verdict") == "no-claim"
+    assert hearsay_gate.should_arm_hearsay(ctx_post_null) is True
+    assert handlers.hearsay_arm(ctx_post_null) is not None
+    assert hg.is_armed(session_null) is True
 
-    # 2. PostToolUse with standalone [no claim] body also auto-disarms
+    # 2. PostToolUse with standalone [no claim] body also arms
     session_bare_null = "s-post-bare-null"
-    pcg.clear_state(session_bare_null)
+    hg.clear_state(session_bare_null)
     ctx_post_bare_null = HookContext(
         client="claude",
         event="PostToolUse",
@@ -368,13 +363,13 @@ def test_post_tool_hearsay_arm_handles_null_form_and_prose_reports_uniformly(tmp
             },
         },
     )
-    assert hearsay_gate.should_arm_hearsay(ctx_post_bare_null) is False
-    assert handlers.hearsay_arm(ctx_post_bare_null) is None
-    assert pcg.is_armed(session_bare_null) is False
+    assert hearsay_gate.should_arm_hearsay(ctx_post_bare_null) is True
+    assert handlers.hearsay_arm(ctx_post_bare_null) is not None
+    assert hg.is_armed(session_bare_null) is True
 
     # 3. PostToolUse with natural-language prose report (no fenced block) arms uniformly
     session_prose = "s-post-prose"
-    pcg.clear_state(session_prose)
+    hg.clear_state(session_prose)
     ctx_post_prose = HookContext(
         client="claude",
         event="PostToolUse",
@@ -400,17 +395,17 @@ def test_post_tool_hearsay_arm_handles_null_form_and_prose_reports_uniformly(tmp
     assert res_prose is not None
     assert "--verdict <PASS|AMENDED|REVISE|FAIL>" in res_prose.inject_text
     assert "no argument block supplied" not in res_prose.inject_text
-    assert pcg.is_armed(session_prose) is True
+    assert hg.is_armed(session_prose) is True
 
 
 def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypatch):
     """agy SYSTEM_MESSAGE peer report triggers should_arm_hearsay/rule_against_hearsay/hearsay_arm only at invocationNum=0."""
     import hearsay_gate
-    import premise_check_gate as pcg
+    import hearsay_gate as hg
 
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     session_id = "s-agy-trigger-inv"
-    pcg.clear_state(session_id)
+    hg.clear_state(session_id)
 
     transcript = tmp_path / "transcript.jsonl"
     sys_msg = (
@@ -434,12 +429,12 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     assert hearsay_gate.should_arm_hearsay(ctx_0) is True
     assert handlers.rule_against_hearsay(ctx_0) is not None
     assert handlers.hearsay_arm(ctx_0) is not None
-    assert pcg.is_armed(session_id) is True
+    assert hg.is_armed(session_id) is True
 
-    pcg.disarm(
-        session_id, claim_id=pcg.get_state(session_id)["claim_id"], verdict="PASS", reason="ok"
+    hg.disarm(
+        session_id, report_id=hg.get_state(session_id)["report_id"], verdict="PASS", reason="ok"
     )
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
     ctx_1 = HookContext(
         client="agy",
@@ -453,7 +448,7 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     assert hearsay_gate.should_arm_hearsay(ctx_1) is False
     assert handlers.rule_against_hearsay(ctx_1) is None
     assert handlers.hearsay_arm(ctx_1) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def _claims_from_result(result) -> list[str]:
@@ -462,8 +457,8 @@ def _claims_from_result(result) -> list[str]:
     claims: list[str] = []
     for line in result.inject_text.splitlines()[1:]:
         tokens = shlex.split(line)
-        if "--claim" in tokens:
-            claims.append(tokens[tokens.index("--claim") + 1])
+        if "--report" in tokens:
+            claims.append(tokens[tokens.index("--report") + 1])
     return claims
 
 
@@ -557,8 +552,8 @@ def test_active_unnotified_handback_triggers_should_arm_hearsay_once():
 def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_reminder():
     """Judging a delivered foreground return suppresses a delayed <agent-message> twin, while unseen async SubagentHandback never pre-arms Root."""
     import hearsay_gate
-    import premise_check_gate as pcg
-    import premise_check_verdict as pcv
+    import hearsay_gate as hg
+    import hearsay_verdict as hv
 
     session_id = "s-trigger-post-verdict"
     child_id = "child-verdict-trigger"
@@ -654,9 +649,9 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
         def _build_and_export_spans(self, **_kwargs):
             return True
 
-    res = pcv.record_verdict(
+    res = hv.record_verdict(
         session_id=session_id,
-        claim_id=cid,
+        report_id=cid,
         verdict="PASS",
         reason=f"Formal PASS {cid}: direct observation warrants conclusion.",
         tracer_mod=_Tracer(),
@@ -680,7 +675,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
     assert hearsay_gate.should_arm_hearsay(ctx_ups) is False
     assert handlers.rule_against_hearsay(ctx_ups) is None
     assert handlers.hearsay_arm(ctx_ups) is None
-    assert pcg.is_armed(session_id) is False
+    assert hg.is_armed(session_id) is False
 
 
 def _thread_wake(body: str, *, sender: str = "agent", trigger: str = "true") -> str:
@@ -750,8 +745,8 @@ def test_non_report_wakes_do_not_arm(sender: str, trigger: str, reason: str):
     assert handlers.hearsay_arm(ctx) is None
 
 
-def test_null_claim_thread_report_does_not_arm():
-    """A thread's standalone [no claim] notice auto-disarms like any peer notice."""
+def test_no_claim_thread_report_arms():
+    """A thread's standalone [no claim] notice arms like any peer report."""
     import hearsay_gate  # type: ignore[import-not-found]
 
     ctx = HookContext(
@@ -762,7 +757,7 @@ def test_null_claim_thread_report_does_not_arm():
         hooks_dir=IDA_HOOKS,
         raw={"prompt": _thread_wake("[no claim]")},
     )
-    assert hearsay_gate.should_arm_hearsay(ctx) is False
+    assert hearsay_gate.should_arm_hearsay(ctx) is True
 
 
 def test_agy_peer_report_in_user_request_is_detected(tmp_path: Path):

@@ -34,9 +34,6 @@ from hearsay_gate import (
     is_peer_report as is_peer_report,
 )
 
-premise_check_arm = hearsay_arm
-premise_check_handler = hearsay_handler
-
 Handler = Callable[[HookContext], Result | None]
 
 log = logging.getLogger("aops.ida.handlers")
@@ -44,7 +41,7 @@ log = logging.getLogger("aops.ida.handlers")
 PREMISE_CHECK_POINTER = (
     "All agent-to-agent communication follows `premise-check` (`ida:premise-check`)."
     " Write inter-agent messages in unfenced prose Argdown blocks stating the ask upfront"
-    " and sourcing load-bearing premises proportionately (or bare `[no claim]` when claim-free)."
+    " and sourcing load-bearing premises proportionately; a routine action is one simple claim."
     " Run judicial review on the message alone -- zero substantive checking outside it --"
     " scaling effort and reasons to what turns on it, accepting unambiguous fixes directly with"
     " `AMENDED`, and remanding only remaining material defects."

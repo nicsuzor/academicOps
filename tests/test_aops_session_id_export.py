@@ -24,7 +24,7 @@ if str(IDA_HOOKS) not in sys.path:
     sys.path.insert(0, str(IDA_HOOKS))
 
 import dispatch
-import premise_check_gate as pcg
+import hearsay_gate as hg
 
 
 def _load_handlers(alias: str, hooks_dir: Path):
@@ -144,7 +144,7 @@ def _clean_env(tmp_path: Path) -> dict[str, str]:
         if not k.startswith(("OTEL_", "GENAI_ENGINE_", "AOPS_", "CLAUDE_"))
     }
     env["HOME"] = str(tmp_path)
-    env["AOPS_PREMISE_GATE_DIR"] = str(tmp_path / "gate")
+    env["AOPS_HEARSAY_DIR"] = str(tmp_path / "gate")
     return env
 
 
@@ -172,8 +172,8 @@ def test_verdict_script_records_without_session_flag(tmp_path):
     )
     assert start.returncode == 0, start.stderr
 
-    pcg.arm(SESSION, claim_id="r1")
-    assert pcg.is_armed(SESSION) is True
+    hg.arm(SESSION, report_id="r1")
+    assert hg.is_armed(SESSION) is True
 
     verdict = IDA / "skills" / "premise-check" / "scripts" / "verdict.py"
     bash_env = {k: v for k, v in env.items() if k != "CLAUDE_ENV_FILE"}
@@ -215,10 +215,10 @@ def test_verdict_script_records_without_session_flag(tmp_path):
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
     assert out["disarmed"] is True
-    assert pcg.is_armed(SESSION) is False
-    assert pcg.get_state(SESSION)["last_verdict"]["verdict"] == "REVISE"
+    assert hg.is_armed(SESSION) is False
+    assert hg.get_state(SESSION)["last_verdict"]["verdict"] == "REVISE"
 
 
 @pytest.fixture(autouse=True)
 def _gate_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))

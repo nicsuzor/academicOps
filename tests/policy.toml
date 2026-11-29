@@ -57,7 +57,7 @@ rule_against_hearsay_enabled = false
 # so the shipped-hooks equality check binds on this event.
 honest_output_enabled = true
 
-[premise_check]
+[hearsay]
 # PKB task-read tool names as they appear in Claude Code transcripts (read-bypassed;
 # reading a task record does not arm the hearsay gate).
 task_read_tools = [
@@ -68,10 +68,9 @@ task_read_tools = [
 ]
 # Variables that let an armed gate pass a blocked action; each use is counted.
 override_vars = [
-  "PREMISE_CHECK_OVERRIDE",
-  "PREMISE_CHECK_GATE_OVERRIDE",
+  "HEARSAY_OVERRIDE",
   "AOP_FORCE",
   "AOP_OVERRIDE",
 ]
-armed_indicator = "Premise-check gate armed by"
+armed_indicator = "Hearsay gate armed by"
 direction_checklist_indicator = "frozen acceptance checklist"
