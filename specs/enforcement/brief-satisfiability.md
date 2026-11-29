@@ -102,7 +102,7 @@ A coordinator issues a brief to a fire-and-forget dispatcher (`sara`):
 ### 3. Changed Run (Post-Change Behavior)
 
 - **Outbound brief**: Coordinator instructions restrict brief demands to dispatch confirmation (e.g. _"Dispatch the framework change tasks; report the dispatched task IDs and statuses"_).
-- **Intake guard (Defense-in-Depth)**: If an unconstrained brief arrives demanding a PR link, the dispatcher's Turn-1 intake check catches the unfulfillable demand, flags it to the supervisor as a clarification in a prose Argdown block without declining the task (disarming via `verdict.py --verdict PASS --no-claim` first if armed), and executes its dispatch role.
+- **Intake guard (Defense-in-Depth)**: If an unconstrained brief arrives demanding a PR link, the dispatcher's Turn-1 intake check catches the unfulfillable demand, flags it to the supervisor as a clarification in a prose Argdown block without declining the task (disarming via `verdict.py --report <id> --verdict PASS` first if armed), and executes its dispatch role.
 - **Inbound check (Fail-Safe)**: If an unfulfillable demand reaches execution and the dispatcher's conclusion validly proves why the PR link cannot exist at the dispatch stage, `premise-check` treats the ask as satisfied on the face of the record and records `PASS` with appealable reasons rather than `REVISE`.
 
 ## Open Questions
