@@ -4,7 +4,9 @@
 - manifest/hooks.json     -> hooks/hooks.json (the ONLY path Claude Code reads —
   a root-level hooks.json is silently ignored)
 - manifest/mcp.json       -> .mcp.json
-- manifest/auto-mode.json -> auto-mode.json (curated autoMode classifier rules)
+- manifest/auto-mode.json -> auto-mode.json (curated autoMode classifier rules,
+  as a settings fragment Claude Code reads as-is from a managed-settings.d
+  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
 - axioms with `trigger: always_on` -> axioms.jsonl and rules/*.md
 """
 
@@ -47,7 +49,12 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / ".mcp.json", json.loads(mcp_str))
 
     if manifests.get("auto-mode"):
-        _write_json(build_dir / "auto-mode.json", manifests["auto-mode"])
+        # "$defaults" first in every section: a section written without it
+        # replaces Claude Code's built-in rules instead of adding to them.
+        auto_mode = {
+            section: ["$defaults", *rules] for section, rules in manifests["auto-mode"].items()
+        }
+        _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
     _adapt_agents(build_dir)
 
