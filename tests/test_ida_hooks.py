@@ -1125,9 +1125,9 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
 @pytest.mark.parametrize(
     "tool_name",
     [
-        "mcp__hearthbot__post_message",
-        "mcp__hearthbot__edit_message",
-        "mcp__hearthbot__request_decision",
+        "mcp__chat__post_message",
+        "mcp__chat__edit_message",
+        "mcp__chat__request_decision",
         "mcp__plugin_ida-telegram_telegram__reply",
         "mcp__plugin_ida-telegram_telegram__send_message",
         "mcp__plugin_ida-telegram_telegram__ask_user",
@@ -1180,9 +1180,9 @@ def test_is_user_facing_tool_excludes_internal_and_agent_tools(tool_name: str):
 @pytest.mark.parametrize(
     "tool_name",
     [
-        "mcp__hearthbot__post_message",
-        "mcp__hearthbot__edit_message",
-        "mcp__hearthbot__request_decision",
+        "mcp__chat__post_message",
+        "mcp__chat__edit_message",
+        "mcp__chat__request_decision",
         "mcp__plugin_ida-telegram_telegram__reply",
         "AskUserQuestion",
         "ask_question",
@@ -1231,7 +1231,7 @@ def test_user_send_check_skips_non_user_facing_tools_and_other_events(
     post_ctx = HookContext(
         client="claude",
         event="PostToolUse",
-        tool="mcp__hearthbot__post_message",
+        tool="mcp__chat__post_message",
         session_id="s-send-check-2",
         hooks_dir=IDA_HOOKS,
     )
@@ -1249,7 +1249,7 @@ def test_pre_tool_still_refuses_user_facing_tool_when_hearsay_gate_armed(
     ctx = HookContext(
         client="claude",
         event="PreToolUse",
-        tool="mcp__hearthbot__post_message",
+        tool="mcp__chat__post_message",
         session_id="s-send-check-armed",
         hooks_dir=IDA_HOOKS,
     )

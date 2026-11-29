@@ -206,16 +206,7 @@ def user_send_check(ctx: HookContext) -> Result | None:
     """Remind the sender before any user-facing tool call on any surface."""
     if ctx.event != "PreToolUse" or not is_user_facing_tool(ctx.tool):
         return None
-    agent_msg, user_msg = load_message_pair(ctx.hooks_dir, "user_send_check")
-    if not agent_msg:
-        agent_msg = (
-            "Pre-send check on your draft to the user:\n"
-            "1. Does any line ask the user to check, confirm, review, or notice something "
-            "their rules already settle (never hand them work)?\n"
-            "2. Does any line contradict what the user has already been told in this thread "
-            "or on the record?"
-        )
-    return warn(agent_msg, user_msg)
+    return warn(*load_message_pair(ctx.hooks_dir, "user_send_check"))
 
 
 def pre_tool(ctx: HookContext) -> Result | None:
