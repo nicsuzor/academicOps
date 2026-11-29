@@ -1191,7 +1191,7 @@ def test_is_user_facing_tool_excludes_internal_and_agent_tools(tool_name: str):
 def test_user_send_check_reminds_without_blocking_on_pre_tool_use(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, tool_name: str
 ):
-    """H1 pre-send reminder returns Kind.ADVISE with both draft checks and never blocks."""
+    """H1 pre-send reminder returns Kind.ADVISE with all four draft checks and never blocks."""
     from dispatch import HookContext, Kind
 
     monkeypatch.setenv("AOPS_PREMISE_CHECK_DIR", str(tmp_path / "gate"))
@@ -1207,6 +1207,8 @@ def test_user_send_check_reminds_without_blocking_on_pre_tool_use(
     assert res.kind is Kind.ADVISE
     assert "check, confirm, review, or notice" in res.inject_text
     assert "contradict" in res.inject_text
+    assert "sets in motion" in res.inject_text
+    assert "supporting premises" in res.inject_text
 
 
 def test_user_send_check_skips_non_user_facing_tools_and_other_events(
