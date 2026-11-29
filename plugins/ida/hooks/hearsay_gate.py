@@ -2364,7 +2364,7 @@ def _format_notice_pair(
         if not agent_tmpl:
             agent_tmpl = (
                 "Premise-check gate armed by {claim_id}. Brief: check Turn-1 inputs, `## Ask`, "
-                "satisfiability; disarm via `verdict.py --no-claim` (`PASS` before frozen "
+                "satisfiability; disarm by running the command below with `--no-claim` (`PASS` before frozen "
                 "acceptance checklist; `REVISE` if clarifying). Report: load `ida:premise-check`, "
                 "run judicial review on the message alone (zero substantive checks; proportionate "
                 "depth, accept unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"

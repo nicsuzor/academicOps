@@ -45,7 +45,7 @@ For complex, multi-hop, or contested messages, read `references/critique-guide.m
 
 1. **Turn-1 intake**: Verify `## Ask` derivation (preserving user authorization without unrequested holds/choices) and required inputs, task IDs, and artifacts; request gaps in prose Argdown without declining.
 2. **Traces & satisfiability**: Query configured tracing tools when trace inspection is needed (never scrape local logs). Flag demands beyond your stopping point or unverified prescriptions outside `## Ask`, context, and objective in prose Argdown without declining, and execute your role.
-3. **Disarm & freeze**: Skip `verdict.py` if unarmed; if armed, disarm first via `verdict.py --no-claim` (`REVISE --no-claim` clarification-hold gate token pending inputs; `PASS --no-claim` when ready or flagging). Log verified deliverables as a frozen `## Acceptance` checklist before work where the composed workflow specifies.
+3. **Disarm & freeze**: Skip `verdict.py` if unarmed; if armed, disarm first with the gate's own command plus `--no-claim` (`REVISE --no-claim` clarification-hold gate token pending inputs; `PASS --no-claim` when ready or flagging). Log verified deliverables as a frozen `## Acceptance` checklist before work where the composed workflow specifies.
 
 ## Reviewing a Message (Active Critique Protocol)
 
@@ -74,4 +74,4 @@ Scale reason length to stakes, matching the message's actual lines (never pasted
 uv run --project <plugin-dir> python <plugin-dir>/skills/premise-check/scripts/verdict.py --session <session_id> --claim <claim_id> --verdict <PASS|AMENDED|REVISE|FAIL> (--reason "<brief note>" | --reason-file <path>) [--no-claim] [--agent <agent_id>] [--judged-file <path>]
 ```
 
-Resolve `<plugin-dir>` via `Path.resolve()`. Pass `--no-claim` with a brief reason for armed briefs or claim-free messages, `--session` if unset, `--agent <agent_id>` for subagent slots, and `--judged-file <path>` for out-of-band reports. Recording fails closed until OTel export succeeds.
+`<claim_id>` is the id the gate printed, in its arming notice or block message, which carry the full command to run, or the task ID for a task-record report; `--no-claim` marks the kind of verdict and still takes that id. Never pass an empty, placeholder, invented or probed id (a wrong one tried to read the armed id out of the error): that bypasses the gate, and auto mode refuses it. With neither, record nothing and carry on; a gate that is armed names its id when it holds your next restricted action. Resolve `<plugin-dir>` via `Path.resolve()`. Pass `--no-claim` with a brief reason for armed briefs or claim-free messages, `--session` if unset, `--agent <agent_id>` for subagent slots, and `--judged-file <path>` for out-of-band reports. Recording fails closed until OTel export succeeds.
