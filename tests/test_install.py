@@ -20,9 +20,12 @@ from build.install import (
 )
 
 
-def _write_automode_json(dist_root: Path, plugin: str, payload: object) -> None:
+def _write_automode_json(dist_root: Path, plugin: str, sections: dict) -> None:
+    """Write sections the way the build ships them: a settings fragment with
+    "$defaults" first in each section."""
     plugin_dir = dist_root / f"{plugin}-claude"
     plugin_dir.mkdir(parents=True, exist_ok=True)
+    payload = {"autoMode": {k: [DEFAULTS_SENTINEL, *v] for k, v in sections.items()}}
     (plugin_dir / "auto-mode.json").write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -303,11 +306,22 @@ def test_unknown_automode_section_is_hard_error(tmp_path):
         install_automode(dist_root, settings_path, state_path)
 
 
-def test_sentinel_inside_plugin_automode_json_is_hard_error(tmp_path):
+def test_shipped_sentinel_is_never_recorded_as_owned(tmp_path):
     dist_root, settings_path, state_path = _paths(tmp_path)
-    _write_automode_json(dist_root, "crew", {"soft_deny": [DEFAULTS_SENTINEL, SOFT_A]})
+    _write_automode_json(dist_root, "crew", {"soft_deny": [SOFT_A]})
 
-    with pytest.raises(InstallError, match=r"\$defaults"):
+    install_automode(dist_root, settings_path, state_path)
+
+    assert json.loads(state_path.read_text())["soft_deny"] == [SOFT_A]
+
+
+def test_automode_json_without_automode_key_is_hard_error(tmp_path):
+    dist_root, settings_path, state_path = _paths(tmp_path)
+    plugin_dir = dist_root / "crew-claude"
+    plugin_dir.mkdir(parents=True)
+    (plugin_dir / "auto-mode.json").write_text(json.dumps({"soft_deny": [SOFT_A]}))
+
+    with pytest.raises(InstallError, match="malformed"):
         install_automode(dist_root, settings_path, state_path)
 
 
