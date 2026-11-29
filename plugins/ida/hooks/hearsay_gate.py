@@ -82,18 +82,32 @@ _USER_PROMPT_ACTIONS = frozenset(
     }
 )
 
-_USER_MESSAGE_ACTIONS = frozenset(
+_USER_ACTION_PREFIXES = ("send_", "post_", "reply", "ask_", "edit_message")
+_USER_EXACT_ACTIONS = frozenset({"request_decision"})
+_KNOWN_USER_SURFACE_TOKENS = frozenset(
     {
-        *_USER_PROMPT_ACTIONS,
-        "send_message",
-        "post_message",
-        "edit_message",
-        "request_decision",
-        "send_reply",
-        "post_reply",
-        "reply_message",
+        "telegram",
+        "discord",
+        "slack",
+        "chat",
+        "hearthbot",
+        "matrix",
+        "signal",
+        "whatsapp",
+        "teams",
+        "imessage",
+        "console",
+        "user",
     }
 )
+
+
+def _is_user_action(action: str) -> bool:
+    return (
+        action in _USER_PROMPT_ACTIONS
+        or action in _USER_EXACT_ACTIONS
+        or action.startswith(_USER_ACTION_PREFIXES)
+    )
 
 
 def is_user_facing_tool(tool_name: str) -> bool:
@@ -106,13 +120,15 @@ def is_user_facing_tool(tool_name: str) -> bool:
     if action in _USER_PROMPT_ACTIONS:
         return True
     if len(parts) >= 3 and parts[0] == "mcp":
-        if parts[1] == "services" and action == "send_message":
-            return False
-        return action in _USER_MESSAGE_ACTIONS or any(
-            action.endswith(f"_{verb}") for verb in _USER_MESSAGE_ACTIONS
-        )
+        server = parts[1]
+        if action == "send_message":
+            return any(tok in server for tok in _KNOWN_USER_SURFACE_TOKENS)
+        return _is_user_action(action)
     if "_" in action:
-        return any(action.endswith(f"_{verb}") for verb in _USER_MESSAGE_ACTIONS)
+        surface, _, sub_action = action.partition("_")
+        if sub_action == "send_message":
+            return surface in _KNOWN_USER_SURFACE_TOKENS
+        return _is_user_action(sub_action)
     return False
 
 

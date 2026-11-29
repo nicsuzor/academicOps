@@ -1128,13 +1128,20 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
         "mcp__chat__post_message",
         "mcp__chat__edit_message",
         "mcp__chat__request_decision",
+        "mcp__hearthbot__post_message",
+        "mcp__hearthbot__post_widget",
         "mcp__plugin_ida-telegram_telegram__reply",
         "mcp__plugin_ida-telegram_telegram__send_message",
+        "mcp__plugin_ida-telegram_telegram__send_rich_message",
+        "mcp__plugin_ida-telegram_telegram__send_widget",
+        "mcp__plugin_ida-telegram_telegram__send_poll",
+        "mcp__plugin_ida-telegram_telegram__send_photo",
         "mcp__plugin_ida-telegram_telegram__ask_user",
         "mcp__discord__post_message",
         "mcp__custom_surface__send_reply",
         "telegram_reply",
         "telegram_send_message",
+        "telegram_send_rich_message",
         "discord_reply",
         "discord_send_message",
         "AskUserQuestion",
@@ -1149,6 +1156,7 @@ def test_is_user_facing_tool_matches_surfaces_without_app_list(tool_name: str):
     """Surface-neutral rule matches Claude project, Telegram, Discord, console, and new MCP surfaces."""
     assert hearsay_gate.is_user_facing_tool(tool_name) is True
     assert hearsay_gate.is_channel_reply_tool(tool_name) is True
+    assert hearsay_gate._is_blocked_tool(tool_name) is True
 
 
 @pytest.mark.parametrize(
@@ -1158,6 +1166,8 @@ def test_is_user_facing_tool_matches_surfaces_without_app_list(tool_name: str):
         "SendMessage",
         "send_message",
         "mcp__services__send_message",
+        "mcp__plugin_aops_services__send_message",
+        "mcp__claude-code-remote__send_message",
         "SubagentHandback",
         "subagent_handback",
         "invoke_subagent",
@@ -1174,6 +1184,22 @@ def test_is_user_facing_tool_matches_surfaces_without_app_list(tool_name: str):
 )
 def test_is_user_facing_tool_excludes_internal_and_agent_tools(tool_name: str):
     """Inter-agent messaging, subagent dispatch, and non-send tools never trigger user send checks."""
+    assert hearsay_gate.is_user_facing_tool(tool_name) is False
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "send_message",
+        "SendMessage",
+        "mcp__services__send_message",
+        "mcp__plugin_aops_services__send_message",
+        "mcp__claude-code-remote__send_message",
+    ],
+)
+def test_agent_to_agent_sends_remain_gated_without_user_reminder(tool_name: str):
+    """Agent-to-agent send_message tools stay gated by _GATED_TOOLS without user-send reminders."""
+    assert hearsay_gate._is_blocked_tool(tool_name) is True
     assert hearsay_gate.is_user_facing_tool(tool_name) is False
 
 
