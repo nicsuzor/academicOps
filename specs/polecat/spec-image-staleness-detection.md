@@ -38,12 +38,14 @@ The detector's whole job is to make that state legible before the run starts.
    code. Hard refusal would break legitimate scenarios: verifying backwards
    compatibility, benchmarking against a frozen release baseline, and running
    offline when a rebuild is unavailable.
-2. **Release payloads are not false-stale.** A payload has one of two sources,
-   recorded as `dist_source`: `local` is a build of one ref of this repository
-   (a crew dev-ref install), `remote` is a published release (the baked image).
-   A `remote` payload is _designed_ to lag unreleased commits, so a detector that
-   treats all difference as staleness fires on every release image. Release
-   payloads are identified as a release baseline, not flagged.
+2. **Release payloads are not false-stale.** A payload is either a published
+   release (the baked image) or a build of one ref of this repository (a crew
+   dev-ref install). A release is _designed_ to lag unreleased commits, so a
+   detector that treats all difference as staleness fires on every release
+   image; releases are identified as a release baseline, not flagged. The
+   `local` / `remote` values below name these two sources. Today `build/build.py`
+   records `dist_source` from `AOPS_DIST_SOURCE`, defaulting to `local`, and
+   nothing sets `remote`, so the field does not yet tell them apart.
 3. **No log-grepping.** The version and staleness state are legible on the host
    CLI, in the in-container `SessionStart` banner, and in `run.json`. No operator
    or reviewer should need to grep JSONL to learn what plugin version executed.
@@ -76,8 +78,10 @@ plugin's version carries the build commit (`<version>+g<short-sha>`, from
 }
 ```
 
-For a baked payload, the installer's image build attaches the same facts as image
-labels, which is what the host reads without starting a container:
+Target state, not yet built: for a baked payload, the installer's image build
+attaches the same facts as image labels, which is what the host would read
+without starting a container (the installer's image carries no such labels
+today):
 
 ```dockerfile
 LABEL org.opencontainers.image.revision="${AOPS_BUILD_COMMIT}" \
@@ -87,9 +91,9 @@ LABEL org.opencontainers.image.revision="${AOPS_BUILD_COMMIT}" \
       aops.build_dirty="${AOPS_BUILD_DIRTY}"
 ```
 
-The image build supplies `AOPS_BUILD_COMMIT` (the built commit) and
-`AOPS_BUILD_DIRTY`. A dev-ref payload installed at container start has no image
-label; its provenance is the installed plugins' versions.
+The image build would supply `AOPS_BUILD_COMMIT` (the built commit) and
+`AOPS_BUILD_DIRTY`. What shows provenance today, for either source, is the
+installed plugins' versions.
 
 ## Evaluation
 

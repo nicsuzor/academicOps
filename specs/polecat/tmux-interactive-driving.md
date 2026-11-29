@@ -253,7 +253,8 @@ The crew container's own `agy` session is the tester. It:
    recorded messages, sent one at a time and never written for the test.
 3. **Judges from records.** Each claimed fix is scored against a claim
    registered before the run, from the trace store and the inner sessions'
-   transcripts, with the same messages run on the release build as the control
+   transcripts. The control is the same messages run on the release build, in
+   a second crew container started without `AOPS_DEV_REF`
    ([`dogfood`](../../.agents/skills/dogfood/SKILL.md),
    [`field-test`](../../.agents/skills/field-test/SKILL.md)).
 4. **Reports on record.** It releases its graded report on its task.

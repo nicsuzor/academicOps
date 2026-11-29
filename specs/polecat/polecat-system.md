@@ -134,9 +134,12 @@ The container launcher (`scripts/polecat`) and worker image are maintained outsi
 4. **No registry drift.** `run` never pulls the image; it fails loudly if the
    named image isn't already present locally.
 5. **One baked framework build.** The image installs one released build of the
-   framework plugins, read-only, and enables it for every session through
-   managed settings; plugins meant only for crew containers or for a channel
-   session are installed but not enabled in a worker. No mount registers a
+   framework plugins, read-only, for each client. For `agy`, the workers'
+   default, every plugin except those meant only for crew containers is
+   installed in its plugin directory and loads in every session. For
+   `claude`, the plugins sit in a plugin seed and managed settings enable them
+   for every session; plugins meant only for crew containers or for a channel
+   session are in the seed but not enabled in a worker. No mount registers a
    marketplace, and a worker never takes another build: running a development
    build is a crew-container step
    ([tmux-interactive-driving.md](tmux-interactive-driving.md), "Dev-loop").

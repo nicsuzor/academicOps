@@ -35,14 +35,14 @@ Spawn independent shell agents in the background without polling or sleeping; wa
 
 ## Probes and Container Driving
 
-- Run probes once per client (`claude` and `agy`); one passing client does not verify the other.
+- Run probes once per client (`claude` and `agy`); one passing client does not verify the other. The crew dev-ref route runs unreleased work on `agy` only (Claude Code keeps the release there), so check the `claude` side of an unreleased change on a local `make install-dev` install, headless.
 - Re-run an `agy` failure without `--agent` first: pass without `--agent` isolates the fault to the agent definition's `tools:` list (silent starvation to ten tools vs hard error in `agy-cli.log`).
 - If running local headless probes, launching/driving/tearing down a tmux polecat container, auditing `$AOPS_SESSIONS` logs, or locating inside-container transcripts, read [references/container-recipes.md](references/container-recipes.md) before executing commands.
 - If diagnosing a failure from any step, read [references/gotchas.md](references/gotchas.md) before improvising a fix.
 
 ## Validate a Dev Change
 
-Walk these layers in order after changing `plugins/*/hooks`, `lib/`, or skills; stop at the first failure, run twice (once per client), and quote verbatim excerpts in your report:
+Walk these layers in order after changing `plugins/*/hooks`, `lib/`, or skills; stop at the first failure, run twice (once per client, each on its surface above), and quote verbatim excerpts in your report:
 
 1. **Pre-flight**: Confirm `_log_fire` and `_load_handlers` in `lib/hooks/dispatch.py` do not return early.
 2. **Payload freshness**: Verify every installed plugin's version ends in `+g<short-sha>` of the ref under test.
