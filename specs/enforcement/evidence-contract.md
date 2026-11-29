@@ -68,7 +68,7 @@ As the user, I want partial delivery, inability, and unreachability to be accept
 As the user, I want my directions to reach a worker as I gave them, so that an agent in the chain cannot add to what I asked.
 
 - Relayed directions cite the original ask and derive faithfully from it (by meaning and distinctions, not harmless rewording), demanding only what the recipient can hold when it stops. Dispatchers compose briefs from the ask and task record without inspecting primary sources.
-- Recipients verify Turn-1 inputs, derivation, and satisfiability before logging a frozen acceptance checklist, never declining handed work or scraping local JSONL logs (Arize Phoenix via `crew:phoenix` only).
+- Recipients verify Turn-1 inputs, derivation, and satisfiability before logging a frozen acceptance checklist, never declining handed work or scraping local JSONL logs (Arize Phoenix via `tools:phoenix` only).
 - On omitted required inputs, ask the supervisor in prose Argdown without declining (if armed, disarm first via `verdict.py --claim <id> --verdict REVISE --no-claim` with `--reason`/`--reason-file` as a gate-disarm clarification hold).
 - On unreachable demands or unverified prescriptions, flag them in prose Argdown without declining and execute the assigned role; disarm armed briefs via `verdict.py --claim <id> --verdict PASS --no-claim` with `--reason`/`--reason-file` (skip if unarmed).
 

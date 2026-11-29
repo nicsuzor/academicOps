@@ -117,14 +117,14 @@ The directory holds:
   functional defect, not an alternate valid state.
 - **The agent's own raw session transcript.** For `claude`/`shell`/`sleep` this
   path _is_ Claude Code's own `-<slugified-cwd>` session-state directory for
-  `cwd=/workspace` (`/home/worker/.claude/projects/-workspace`), so its native
+  `cwd=/workspace` (`$HOME/.claude/projects/-workspace` in the container), so its native
   `<session-uuid>.jsonl` lands here directly. For `agy` it is
   `agy-brain/<uuid>/.system_generated/logs/transcript.jsonl`, because `run()`
-  mounts `$SESSDIR/agy-brain` to `/home/worker/.gemini/antigravity-cli/brain`.
+  mounts `$SESSDIR/agy-brain` to the container's `$HOME/.gemini/antigravity-cli/brain`.
   `_transcript_paths()` reads both shapes, so `_seed_confirmed()` takes the same
   primary evidence whichever CLI ran the dispatch.
 - **`agy-cli.log`** -- `run()` passes agy `--log-file
-  /home/worker/.gemini/antigravity-cli/cli.log`, bind-mounted here.
+  $HOME/.gemini/antigravity-cli/cli.log`, bind-mounted here.
 - **`run.json`** -- the run record, including a `transcript` block naming which
   transcript the run persisted, its size, and how many landed. `found: false` also
   files a `degraded[]` entry: a run that recorded nothing must not read the same
@@ -229,58 +229,47 @@ them is what makes a supervisor take a worker at its word.
   container dies -- but that has not been established as a full replacement for a
   dedicated rescue mechanism.
 
-## Dev-loop: testing plugin source in a locally built image
+## Dev-loop: testing unreleased plugin source in a crew container
 
-Iterate on plugin source (`lib/`, `plugins/*/hooks`, `skills`, `commands`,
-`agents`) and test it inside a container built from this checkout, without
-touching whatever image a released `polecat run` would use. There is no live
-mount for plugin code: edit → `make docker-build` → relaunch.
+A worker runs only the release baked into its image
+([polecat-system.md](polecat-system.md), Guarantee 5), and a prerelease tag
+publishes to every auto-updating host, so neither tests unreleased work. A
+crew container started with `AOPS_DEV_REF=<branch, tag or commit>` in its
+environment builds that ref of this repository with its own build
+(`uv run python -m build.build`) and installs the resulting `agy` plugins in
+place of the release's, through the image's own install path, before any agent
+starts. The Claude Code plugin set stays the release, because its plugin
+registry is shared with other crew sessions. A worker refuses the variable. No
+image is built per ref, and nothing a host or another container runs changes.
 
-`-p aops` resolves via `<polecat_home>/local.yaml`'s `paths` map, so that entry
-must exist first:
+The crew container's own `agy` session is the tester. It:
 
-```bash
-CHECKOUT="$(git rev-parse --show-toplevel)"   # never $AOPS -- see Gotchas
-mkdir -p "$POLECAT_HOME"
-cat > "$POLECAT_HOME/local.yaml" <<EOF
-paths:
-  aops: $CHECKOUT
-EOF
-```
+1. **Proves the artifact.** Every installed plugin's version ends in
+   `+g<short-sha>` of the ref under test; a run on anything else is not scored.
+2. **Drives inner sessions turn by turn.** The first turn is
+   `agy --output-format stream-json --print "<message>"`; each later turn
+   resumes that conversation (`--conversation <id>`, the id from the first
+   turn's stream) with the next message. The messages are a real ask's
+   recorded messages, sent one at a time and never written for the test.
+3. **Judges from records.** Each claimed fix is scored against a claim
+   registered before the run, from the trace store and the inner sessions'
+   transcripts. The control is the same messages run on the release build, in
+   a second crew container started without `AOPS_DEV_REF`
+   ([`dogfood`](../../.agents/skills/dogfood/SKILL.md),
+   [`field-test`](../../.agents/skills/field-test/SKILL.md)).
+4. **Reports on record.** It releases its graded report on its task.
 
-`entrypoint.sh` refuses to start without a commit identity and a GitHub token, so
-a dev-probe session needs both -- though a real bot token is not required for a
-session that never pushes. An `agy` dev-loop session additionally needs
-`$GEMINI_CONFIG_DIR` set on the host, or it boots into an interactive Google OAuth
-wall instead of a ready prompt: `setup_staging()` stages agy's
-`antigravity-oauth-token` and `installation_id` from
-`$GEMINI_CONFIG_DIR/antigravity-cli/`, and unset, nothing is staged and agy has
-nothing to authenticate with. `claude` dev-loop sessions are unaffected.
+agy's print timeout bounds the tester's run, and the container exits when the
+tester does. An ask whose fix shows only through writes to shared state is not
+replayed this way, because the inner sessions write to the live knowledge base
+and repositories.
 
-```bash
-# Launch via the installer-supplied host launcher:
-POLECAT_IMAGE=polecat:latest \
-  polecat -d "$CHECKOUT" -s dev-probe -i -- claude -p "call pkb get_status()"
-```
-
-Drive it with the same tmux pattern above -- as a script handed to tmux, since
-those env assignments will not survive quoting inside an inline `new-session`
-argument.
-
-**Plugin structural check** (no tmux). A pure "what's installed" check needs
-neither commit identity nor token, so bypass the `ENTRYPOINT` rather than
-supplying placeholder credentials it has no use for:
-
-```bash
-docker run --rm --entrypoint sh "$POLECAT_IMAGE" -c 'claude plugin list'
-docker run --rm --entrypoint sh "$POLECAT_IMAGE" -c 'ls /home/worker/.gemini/antigravity-cli/plugins/'
-```
-
-Expect every plugin declared in `build/marketplace.toml` from both, each `claude
-plugin list` entry showing `Status: ✔ enabled`. This is not sufficient evidence of
-a healthy session: a plugin reported as installed is not proof its MCP servers or
-hooks are active for the running session. Corroborate with a functional check -- a
-real tool call, or a populated `polecat-session-hooks.jsonl`.
+**Plugin structural check.** In the running container,
+`ls "$HOME/.gemini/config/plugins"` shows the plugins installed for `agy`, and
+each one's manifest carries the ref's version. This is not sufficient evidence of a healthy
+session: a plugin reported as installed is not proof its MCP servers or hooks
+are active for the running session. Corroborate with a functional check -- a real
+tool call, or hook spans in the trace store.
 
 ## Artifacts
 
