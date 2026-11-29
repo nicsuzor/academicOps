@@ -18,6 +18,7 @@ Search open and completed tasks before composing and cite search findings: updat
 ## 2. Compose Workflows
 
 - **Compose the least that serves the ask**: Fast, small tasks are the default. Select only the templates the task's class needs and write only the steps the ask and those templates require. Never add an unrequested step, stage, check, test, review, approval, sign-off, summary, or delivery "for safety": the composed workflow decides what review, verification, delivery, and execution handoff apply.
+- **Process scales with risk**: Choose delivery and review from the risk of the repository and the change, as review effort scales to stakes. A small, easily undone change in a repository no outside audience sees takes the short path its own rules allow (edit, run its checks, commit to the default branch where it permits that), with no pull request, review task, or reviewer. Add a pull request or independent review only where the risk calls for it: executable code with consequences, a large or hard-to-undo change, an outside audience, or a rule that names one. A merge ruling says who may merge without the user; it never requires a pull request or review.
 - **Single-skill fast-path**: When a task's sole work is `invoke /<skill>`, skip template resolution and report ready.
 - **Three-tier resolution** (`Project > PKB > Universal`; higher tiers shadow completely, never merge across tiers):
   1. _Project_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix to get the shadowing slug; ignore foreign projects).
