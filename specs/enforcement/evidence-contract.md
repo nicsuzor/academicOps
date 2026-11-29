@@ -37,8 +37,8 @@ As the user, I want inter-agent messages written solely in unfenced prose Argdow
 As the user, I want every verdict to carry clear, appealable natural-language reasons I can audit against the report it judged, so that a `PASS`, `AMENDED`, `REVISE`, or `FAIL` demonstrates facial validity and authority rather than asserting a bare outcome.
 
 - Verdict reasons are self-contained natural-language records matched to the message's actual lines (no fixed line counts, regex keys, or pasted prior reasons) scaled to stakes: a brief note (`--reason` or `--reason-file`: claim/ask, why grounds suffice, what relays) suffices for low-stakes, read-only, cheaply redone, or duplicate `PASS`es; full per-premise, rival, standard-of-proof, compliance, and cure breakdowns apply to high-stakes, contested, multi-hop, or `REVISE`/`FAIL` verdicts.
-- A bare standalone `[no claim]` line (sole content, including closing settled stale remands) auto-disarms; armed direction briefs or claim-free messages clear via `verdict.py --verdict PASS --no-claim` (or `--verdict REVISE --no-claim` as a gate-disarm clarification hold) with a brief reason.
-- Each verdict mints a `verification_id` exported on its OpenTelemetry span alongside judged reference, judged text SHA-256 digest, `premise_check.no_claim`, and recorded reason.
+- Every message arms the gate; there is no exempt form. A routine action is reported as one simple claim (`[wrote task]: I wrote results to note xyz123.`) and passes on a one-line reason. Armed direction briefs clear via `verdict.py --verdict PASS` (or `--verdict REVISE` as a clarification hold) with a brief reason.
+- Each verdict mints a `verification_id` exported on its OpenTelemetry span alongside judged reference, judged text SHA-256 digest, and recorded reason.
 
 ### 4. Strength that survives every hop
 
@@ -69,8 +69,8 @@ As the user, I want my directions to reach a worker as I gave them, so that an a
 
 - Relayed directions cite the original ask and derive faithfully from it (by meaning and distinctions, not harmless rewording), demanding only what the recipient can hold when it stops. Dispatchers compose briefs from the ask and task record without inspecting primary sources.
 - Recipients verify Turn-1 inputs, derivation, and satisfiability before logging a frozen acceptance checklist, never declining handed work or scraping local JSONL logs (Arize Phoenix via `tools:phoenix` only).
-- On omitted required inputs, ask the supervisor in prose Argdown without declining (if armed, disarm first via `verdict.py --claim <id> --verdict REVISE --no-claim` with `--reason`/`--reason-file` as a gate-disarm clarification hold).
-- On unreachable demands or unverified prescriptions, flag them in prose Argdown without declining and execute the assigned role; disarm armed briefs via `verdict.py --claim <id> --verdict PASS --no-claim` with `--reason`/`--reason-file` (skip if unarmed).
+- On omitted required inputs, ask the supervisor in prose Argdown without declining (if armed, disarm first via `verdict.py --report <id> --verdict REVISE` with `--reason`/`--reason-file` as a clarification hold).
+- On unreachable demands or unverified prescriptions, flag them in prose Argdown without declining and execute the assigned role; disarm armed briefs via `verdict.py --report <id> --verdict PASS` with `--reason`/`--reason-file` (skip if unarmed).
 
 ### 8. Explanations are not reasons (hearsay)
 
@@ -86,12 +86,11 @@ As the user, I want diagnoses and evaluations to trace causes to runtime evidenc
 ```mermaid
 flowchart TD
     Ask(["User Ask"]) --> Brief["1. Brief & Turn-1 Intake<br/>(Derive, verify inputs & satisfiability)"]
-    Brief -->|Missing Inputs| BriefClarify["Ask Supervisor in Prose Argdown Without Declining<br/>(If armed: --verdict REVISE --no-claim hold token first)"]
-    Brief -->|Ready or Flag & Execute| BriefClear["Flag Unreachable/Prescriptions if Any & Disarm if Armed<br/>(--verdict PASS --no-claim) & Freeze Acceptance Checklist"]
+    Brief -->|Missing Inputs| BriefClarify["Ask Supervisor in Prose Argdown Without Declining<br/>(If armed: --verdict REVISE hold first)"]
+    Brief -->|Ready or Flag & Execute| BriefClear["Flag Unreachable/Prescriptions if Any & Disarm if Armed<br/>(--verdict PASS) & Freeze Acceptance Checklist"]
     BriefClear --> Author["2. Author Prose Argdown Message<br/>(Upfront ask/conclusion, proportionately sourced premises)"]
-    Author --> Gate{"3. Arrival Gate<br/>(Standalone [no claim]?)"}
-    Gate -->|Yes| AutoClear["Auto-Disarm<br/>(no-claim)"]
-    Gate -->|No| Hold["Hold Recipient Slot<br/>(session_id, agent_id)"]
+    Author --> Gate["3. Arrival Gate<br/>(every message arms)"]
+    Gate --> Hold["Hold Recipient Slot<br/>(session_id, agent_id)"]
     Hold --> Review["4. Judicial Review on Message Alone<br/>(Proportionate depth, zero substantive checks)"]
     Review -->|PASS / AMENDED / REVISE / FAIL| Record["5. verdict.py & OTel Span<br/>(Fail-closed export, disarm slot)"]
     Record -->|REVISE| Author
@@ -113,4 +112,4 @@ flowchart TD
 - **Pointer:** Inline locator a reader can open (`path:line`, commit SHA, command + exit code, span ID, PR/task ID, URL); commands count when deciding output or exit code is quoted inline.
 - **Ask ID:** Immutable identifier an ask travels under (`tg-<message id>`, `<task id>/AC<n>`).
 - **Message format:** Unfenced prose Argdown blocks with load-bearing premises proportionately sourced per [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md) (distinct from standalone `.argdown` files under [`argdown-toulmin`](../../plugins/ida/skills/argdown-toulmin/SKILL.md)).
-- **Task-record handback:** A worker's Argdown report under `## Report` on a task record, evaluated via `verdict.py` with task ID as `--claim` (`--judged-file` when out-of-band) and recorded under `## Premise-Check Verdict`.
+- **Task-record handback:** A worker's Argdown report under `## Report` on a task record, evaluated via `verdict.py` with task ID as `--report` (`--judged-file` when out-of-band) and recorded under `## Premise-Check Verdict`.

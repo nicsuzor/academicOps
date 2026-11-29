@@ -2549,9 +2549,7 @@ def test_block_message_identifies_this_agent_and_keeps_two_line_contract():
         report_id, ctx.hooks_dir, session_id, agent_id=sub_id
     )
     assert res.user_text is None
-    assert (
-        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-other")) is None
-    )
+    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id="sub-other")) is None
 
 
 def test_agent_post_tool_completion_metadata_without_report_body_does_not_arm_metadata_json():
@@ -3557,9 +3555,7 @@ def test_indented_harness_wrapped_handback_dedups_both_orders_and_unblocks(
     )
     assert res["ok"] is True
     assert hg.is_armed(session_id) is False
-    assert (
-        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
-    )
+    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
 
 
 def test_indented_no_claim_agent_message_does_not_disarm():
@@ -3648,9 +3644,7 @@ def test_delayed_twin_arrival_after_verdict_disarm_does_not_rearm_or_block(first
         assert handlers.post_tool(hb_ctx) is None
 
     assert hg.is_armed(session_id) is False
-    assert (
-        hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
-    )
+    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
 
 
 def test_resumed_subagent_identical_body_arms_distinct_claim_after_verdict():

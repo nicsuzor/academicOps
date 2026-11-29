@@ -2607,7 +2607,9 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 
     slot = _load_state(ctx.session_id, agent_id=canon_agent)
     if bool(slot.get("armed") or slot.get("pending")):
-        pending_cids = slot.get("report_ids") or ([slot["report_id"]] if slot.get("report_id") else [])
+        pending_cids = slot.get("report_ids") or (
+            [slot["report_id"]] if slot.get("report_id") else []
+        )
         items: list[tuple[str, str]] = []
         for cid in pending_cids:
             cmd = format_verdict_command(
@@ -2785,11 +2787,7 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if ctx.event == "PreToolUse" and not _is_blocked_tool(ctx.tool):
         return None
 
-    mode = (
-        os.environ.get("HEARSAY_MODE", "block")
-        .strip()
-        .lower()
-    )
+    mode = os.environ.get("HEARSAY_MODE", "block").strip().lower()
     if mode == "off":
         return None
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)

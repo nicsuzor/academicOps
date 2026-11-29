@@ -227,10 +227,7 @@ def test_free_form_natural_language_reasons_accepted_and_emit_flat_span_attribut
     assert attrs["hearsay.reason_text"] == reason
     assert attrs["hearsay.verification_id"] == res["verification_id"]
     assert attrs["hearsay.judged_ref"] == "toolu_freeform"
-    assert (
-        attrs["hearsay.judged_text_sha256"]
-        == hashlib.sha256(judged_text.encode()).hexdigest()
-    )
+    assert attrs["hearsay.judged_text_sha256"] == hashlib.sha256(judged_text.encode()).hexdigest()
     assert "hearsay.no_claim" not in attrs
 
     # No attribute is both a leaf and a dotted prefix (Phoenix nests dotted keys).

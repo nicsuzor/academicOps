@@ -289,10 +289,8 @@ def emit_hearsay_span(
         "hearsay.report_id": report_id,
         "hearsay.event": event,
         "hearsay.status": "armed",
-        "hearsay.report_id": report_id,
     }
     if judged_ref:
-        attrs["hearsay.judged_ref"] = judged_ref
         attrs["hearsay.judged_ref"] = judged_ref
     if attributes:
         attrs.update(attributes)

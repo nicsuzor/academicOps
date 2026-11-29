@@ -103,12 +103,12 @@ trace store in one batch.
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
 | `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py`, `plugins/ida/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Premise-check gate (ida)
+### Hearsay gate (ida)
 
 | Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
 | - | - | - | - | - | - | - |
-| `PREMISE_CHECK_GATE_MODE`, else `PREMISE_CHECK_MODE` | `plugins/ida/hooks/hearsay_gate.py` `hearsay_handler` | optional | optional | optional | optional | optional |
-| `AOPS_PREMISE_CHECK_DIR`, else `AOPS_PREMISE_GATE_DIR` -- gate state | `plugins/ida/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
+| `HEARSAY_MODE` | `plugins/ida/hooks/hearsay_gate.py` `hearsay_handler` | optional | optional | optional | optional | optional |
+| `AOPS_HEARSAY_DIR` -- gate state | `plugins/ida/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
 
 ### Telegram channel (ida-telegram)
 
