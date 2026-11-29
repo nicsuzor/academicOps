@@ -128,7 +128,7 @@ jobs:
       - name: Assert version coherence (stable tag only)
         # G2 — fail closed if the tag, the committed pyproject version, and the
         # release-please manifest disagree. Guards against a hand-pushed or
-        # release_as-overridden tag publishing a version that does not match the
+        # Release-As-overridden tag publishing a version that does not match the
         # committed source. Stable tags only: prereleases are hand-cut and not tracked
         # by the manifest; manual SHA builds have no tag.
         if: steps.ctx.outputs.release_type == 'stable' && startsWith(github.ref, 'refs/tags/')
