@@ -11,11 +11,7 @@ Inline keyboard options, Mini App Details layout, action-button events, shared r
 
 ## Mini App Details (`detail`) Layout
 
-The Mini App renders `detail` as a phone-width Markdown page:
-
-- Use a short `##` heading per topic, one idea per `-` bullet or short paragraph, and bold only for lead phrases.
-- Use `-` bullets (never emoji or `!` as bullet markers).
-- Never wrap the whole page or most of it in `>!` or `>`; reserve blockquotes only for short receipts inside a section.
+The Mini App renders `detail` as a phone-width Markdown page. Follow the Message Formatting Rule in [SKILL.md](../SKILL.md), using `##` headings per topic and reserving blockquotes (`>` / `>!`) for short receipts inside a section rather than wrapping the whole page.
 
 ## Message Action Button Events
 
@@ -25,7 +21,7 @@ Messages carrying action callback buttons (`logic_check`, `explain`, `reasons`, 
 | - | - | - |
 | `🧐 Check` | `logic_check` | Run `premise-check` judicial review on message alone (zero outside substantive checks); record/reply `PASS`/`AMENDED`/`REVISE`/`FAIL` with proportionate appealable reasons via `verdict.py`. |
 | `💡 Explain` | `explain` | Reply expanding that message with context, rationale, and evidence. |
-| `🧾` | `reasons` | Place verbatim Argdown argument blocks in `detail` labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
+| `🧾` | `reasons` | Place verbatim Argdown argument blocks in `detail` labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in chat following the Message Formatting Rule in [SKILL.md](../SKILL.md). |
 | `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. Call `close_thread` unless more on the topic is due soon; send no reply (`Selected: 🙏 Thanks ✅`). |
 | `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Available when `binary_decision: true`. Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
 
