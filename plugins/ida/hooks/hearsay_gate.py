@@ -67,69 +67,33 @@ _PEER_ENVELOPES = (
 # Tools that dispatch subagents
 _DISPATCH_TOOLS = ["Agent", "Task", "invoke_subagent"]
 
-# Console/client user-prompt actions (matched on the final ``__`` segment or bare name)
-# and surface-qualified messaging/decision actions (``mcp__<server>__<action>`` or
-# ``<surface>_<action>``). Bare ``send_message`` / ``SendMessage`` is inter-agent
-# messaging, never user-facing.
-_USER_PROMPT_ACTIONS = frozenset(
-    {
-        "askuserquestion",
-        "askquestion",
-        "ask_user_question",
-        "ask_question",
-        "ask_user",
-        "reply",
-    }
-)
+# A tool reaches the user when its action (the last ``__`` segment, or a bare
+# name after an optional ``<surface>_`` prefix) starts with one of these verbs.
+# The verb, not the app, decides, so a new surface needs no code change.
+_USER_FACING_VERBS = ("send_", "post_", "reply", "ask_", "edit_message", "request_decision")
+_USER_PROMPT_TOOLS = frozenset({"askuserquestion", "askquestion"})
 
-_USER_ACTION_PREFIXES = ("send_", "post_", "reply", "ask_", "edit_message")
-_USER_EXACT_ACTIONS = frozenset({"request_decision"})
-_KNOWN_USER_SURFACE_TOKENS = frozenset(
-    {
-        "telegram",
-        "discord",
-        "slack",
-        "chat",
-        "hearthbot",
-        "matrix",
-        "signal",
-        "whatsapp",
-        "teams",
-        "imessage",
-        "console",
-        "user",
-    }
-)
-
-
-def _is_user_action(action: str) -> bool:
-    return (
-        action in _USER_PROMPT_ACTIONS
-        or action in _USER_EXACT_ACTIONS
-        or action.startswith(_USER_ACTION_PREFIXES)
-    )
+# Agent-to-agent messaging that shares those verbs: bare names, and MCP servers
+# (matched within the server segment) whose sends go to another agent or session.
+_AGENT_MESSAGE_TOOLS = frozenset({"send_message", "sendmessage"})
+_AGENT_MESSAGE_SERVERS = ("services", "claude-code-remote")
 
 
 def is_user_facing_tool(tool_name: str) -> bool:
     """True when a tool sends a message, question, or decision request to the user on any surface."""
-    if not tool_name:
-        return False
-    tool_lower = tool_name.strip().lower()
-    parts = tool_lower.split("__")
-    action = parts[-1]
-    if action in _USER_PROMPT_ACTIONS:
+    name = (tool_name or "").strip().lower()
+    if name in _USER_PROMPT_TOOLS:
         return True
+    if not name or name in _AGENT_MESSAGE_TOOLS:
+        return False
+    parts = name.split("__")
     if len(parts) >= 3 and parts[0] == "mcp":
-        server = parts[1]
-        if action == "send_message":
-            return any(tok in server for tok in _KNOWN_USER_SURFACE_TOKENS)
-        return _is_user_action(action)
-    if "_" in action:
-        surface, _, sub_action = action.partition("_")
-        if sub_action == "send_message":
-            return surface in _KNOWN_USER_SURFACE_TOKENS
-        return _is_user_action(sub_action)
-    return False
+        server, action = parts[1], parts[-1]
+        return not any(s in server for s in _AGENT_MESSAGE_SERVERS) and action.startswith(
+            _USER_FACING_VERBS
+        )
+    surface_stripped = name.split("_", 1)[-1]
+    return name.startswith(_USER_FACING_VERBS) or surface_stripped.startswith(_USER_FACING_VERBS)
 
 
 is_channel_reply_tool = is_user_facing_tool
