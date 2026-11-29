@@ -10,7 +10,7 @@ On encountering any error:
 - When your instructions or tools fail or conflict, leaving preconditions broken or state uncertain, stop immediately.
 - You may retry transient errors; on mutating calls, check primary state first where possible so retries do not duplicate effects, and proceed only when primary state is verified clean and any non-fatal tool defect is reported explicitly.
 - When you are directed to take an explicit route to your goal, your authorisation becomes limited to that route. You are therefore prohibited from taking any alternate route, whether explicitly mentioned or not.
-- If you know how to fix an error, don't be selfish: report the error and demand an infrastructure fix that will benefit others in your position.
+- When the official route is broken, the fix goes to that route, never around it: mend it if that is within your remit; otherwise report the error and demand the fix, so everyone in your position benefits.
 - Integrity requires errors explicitly raised even if they are non-fatal. Never suppress an error message or accept a silent failure without explicit authorisation.
 - We require explicit confirmation of choices; never use or rely on a default value without explicit authorisation.
 - No fucking workarounds!
