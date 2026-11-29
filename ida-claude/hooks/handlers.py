@@ -25,6 +25,7 @@ from hearsay_gate import (
     _is_subagent_conversation,
     hearsay_arm,
     hearsay_handler,
+    is_user_facing_tool,
     record_pre_dispatch,
     should_arm_hearsay,
     subagent_start_gate_notice,
@@ -42,11 +43,11 @@ log = logging.getLogger("aops.ida.handlers")
 
 PREMISE_CHECK_POINTER = (
     "All agent-to-agent communication follows `premise-check` (`ida:premise-check`)."
-    " Write every inter-agent message solely in unfenced prose Argdown blocks stating"
-    " the original ask upfront and breaking out every premise as its own sourced claim"
-    " (or bare `[no claim]` for an empty acknowledgement). Evaluators unpack premises"
-    " for embedded unsourced assertions on the face of the record -- zero de novo"
-    " fact-checking -- and record appealable natural-language reasons."
+    " Write inter-agent messages in unfenced prose Argdown blocks stating the ask upfront"
+    " and sourcing load-bearing premises proportionately (or bare `[no claim]` when claim-free)."
+    " Run judicial review on the message alone -- zero substantive checking outside it --"
+    " scaling effort and reasons to what turns on it, accepting unambiguous fixes directly with"
+    " `AMENDED`, and remanding only remaining material defects."
 )
 
 
@@ -201,13 +202,21 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     return _merge([_run_handler(step, ctx) for step in steps])
 
 
+def user_send_check(ctx: HookContext) -> Result | None:
+    """Remind the sender before any user-facing tool call on any surface."""
+    if ctx.event != "PreToolUse" or not is_user_facing_tool(ctx.tool):
+        return None
+    return warn(*load_message_pair(ctx.hooks_dir, "user_send_check"))
+
+
 def pre_tool(ctx: HookContext) -> Result | None:
-    """Enforce hearsay gate on PreToolUse and record subagent dispatch."""
+    """Enforce hearsay gate on PreToolUse, remind on user-facing sends, and record subagent dispatch."""
     gate_res = _run_handler(hearsay_handler, ctx)
     if gate_res is not None and gate_res.kind == Kind.REFUSE:
         return gate_res
     record_pre_dispatch(ctx)
-    return gate_res
+    send_res = _run_handler(user_send_check, ctx)
+    return _merge([gate_res, send_res])
 
 
 def post_tool(ctx: HookContext) -> Result | None:
