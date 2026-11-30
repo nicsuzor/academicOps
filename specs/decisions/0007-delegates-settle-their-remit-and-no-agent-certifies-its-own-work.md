@@ -1,0 +1,35 @@
+# Delegates Settle Their Remit, and No Agent Certifies Its Own Work
+
+- Status: Accepted
+- Date: 2026-11-30
+- Decider: Nic (Claude project "AcademicOps framework", 2026-11-30 16:39, 16:40, 16:48, 16:52 and 16:53 Brisbane)
+
+## Context and Problem Statement
+
+Project threads brought Nic questions their own remit already settled ("Do you want me to put the cloud environment edit to you again?"), and turned refused tools into steps for him ("Merge #290, then run this in your nicwin shell"). Nic: "if you are asked to do something, it is in your authority, and if it is within your capabilities, you must do it." Threads also relayed workers' own accounts of their work as results: `premise-check` treated a worker's first-hand report as trusted testimony and put deliverable QA outside its scope, so a polecat's "fixed, tests pass" passed the gate and reached Nic unreviewed. Nic: "your threads are doing a shit job of actually checking hearsay handbacks", and the coordinator's job is "good, reviewed work coming out". He ruled that the fix belongs in the framework, for every coordinator and thread, not in one coordinator's local instructions ("this is a violation of the categorical imperative").
+
+Separately, the outgoing review gate told checkers to record against `outgoing-<id>`, an id the agent had to make up, while `premise-check` and the auto-mode rules forbid invented report ids. Auto mode intermittently refused `verdict.py` as undermining oversight, which deadlocked the gate.
+
+## Considered Options
+
+- Add the rules to the Prime coordinator's project instructions only (what the coordinator first did; rejected by Nic).
+- Put the rules in the axioms and `premise-check`, which every agent loads, and let the existing outgoing review gate enforce them on every message to Nic.
+- Add a new hook that scans outgoing messages for questions.
+
+## Decision Outcome
+
+Chosen option: the axioms plus `premise-check`, enforced by the existing outgoing review gate. A new hook would judge questions mechanically (`judgment-non-delegable`); the gate already puts every message to Nic in front of a checker, so the checker's rule is the lever.
+
+Deltas against what existed:
+
+1. **`exercise-authority`** (axiom): adds that delegation carries the delegator's authority over the outcome and names the review the output must pass; that questions go to the delegator, never past it to the user, who sees only Exceptions 1-4 and widenings of an agent's own permissions; and that a refused tool is a fault to report, never a step or decision for the user.
+2. **`explanations-not-reasons`** (axiom): adds "testimony is not certification": an agent's account of what it did is testimony, its verdict on its own work is self-assessment, and the judgment that work is done comes from an independent review.
+3. **`premise-check`**: the hearsay rule gains "Testimony is not certification" (a relayed "done" passes only with an independent review of the deliverable named as its source; otherwise `REVISE`, cured by commissioning that review), and review step 4 checks authority both ways (no _ultra vires_ and no abdicated question). The critique guide gains the Self-Certification and Abdicated Question defect classes. The gate's arming, blocked and send-check messages carry both checks.
+4. **`ida` agent**: "Command what you delegate": every brief hands over authority and names the review; the briefing agent answers settled questions itself and sends unreviewed "done" back for review.
+5. **Outgoing review gate**: the refusal now mints the report id (`outgoing-<first 12 hex of the text digest>`), saves the exact text beside the gate state, and prints the full `verdict.py` command with `--judged-file`, so no checker invents an id.
+
+### Consequences
+
+- Good, because every thread and coordinator gets the rules from the plugins, and every message to Nic is checked against them by the gate already in place.
+- Good, because a worker's "done" can no longer reach Nic without an independent review on the record.
+- Bad, because each relayed "done" now costs a review; the composed workflow sizes that review to the work's risk.
