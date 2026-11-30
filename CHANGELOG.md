@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.16.0](https://github.com/nicsuzor/academicOps/compare/v1.15.0...v1.16.0) (2026-11-30)
+
+### Features
+
+- **ida,ida-telegram:** carry generic and Telegram Ida rules into plugins ([#3803](https://github.com/nicsuzor/academicOps/issues/3803)) ([b323cca](https://github.com/nicsuzor/academicOps/commit/b323ccaf53b24dd509739522a301d14f1bb86e54))
+- **ida:** gate thread and coordinator traffic both ways; purpose-fit review test; assign framework filings ([#3808](https://github.com/nicsuzor/academicOps/issues/3808)) ([0a8a7b5](https://github.com/nicsuzor/academicOps/commit/0a8a7b53673f796881e99bf3a27ceaa742599bbf))
+
+### Bug Fixes
+
+- **argdown-toulmin:** validate with the installed argdown CLI, never install it in-session ([#3796](https://github.com/nicsuzor/academicOps/issues/3796)) ([67e16f2](https://github.com/nicsuzor/academicOps/commit/67e16f2e66c6ff794e4d976b9dd3eb77f9327f68))
+- carry the hearsay rule into handback writing and checking outside premise-check ([#3799](https://github.com/nicsuzor/academicOps/issues/3799)) ([6c82160](https://github.com/nicsuzor/academicOps/commit/6c8216018d88be0f3bd4d1a9525800968247e2c5))
+- five small fixes from the /learn backlog (labels, redaction, test isolation, review exemption, release_as) ([#3790](https://github.com/nicsuzor/academicOps/issues/3790)) ([b194cd9](https://github.com/nicsuzor/academicOps/commit/b194cd9ffbc89d73582b17e04dc8801bd7025334))
+- **ida:** premise-check verdict falls back to a local ledger when tracing is unconfigured ([#3807](https://github.com/nicsuzor/academicOps/issues/3807)) ([1f60c1d](https://github.com/nicsuzor/academicOps/commit/1f60c1d9adc78004b620013b1d1994ee71ba179b))
+- **tracer:** name the cause of an OTLP export failure on exporter 1.45 ([#3805](https://github.com/nicsuzor/academicOps/issues/3805)) ([dd10c6f](https://github.com/nicsuzor/academicOps/commit/dd10c6ff3e993cf36a7bfcce4bdd63897b751b50))
+
+### Code Refactoring
+
+- **ida:** one name for the gate (hearsay), report id instead of claim id, no [no claim] exemption ([#3795](https://github.com/nicsuzor/academicOps/issues/3795)) ([c7b71e2](https://github.com/nicsuzor/academicOps/commit/c7b71e2c4dd0d41195c3a51966d0d3d878499f53))
+
+### Documentation
+
+- **argdown:** unify Argdown grammar in argdown-toulmin and scope premise-check to hearsay and review ([#3806](https://github.com/nicsuzor/academicOps/issues/3806)) ([79bb1a9](https://github.com/nicsuzor/academicOps/commit/79bb1a9eb92955fbfa80ae71a033ce912d320a4d))
+- **crew:** /pull counts branch work as delivered only once origin shows the commit ([#3804](https://github.com/nicsuzor/academicOps/issues/3804)) ([66f65a2](https://github.com/nicsuzor/academicOps/commit/66f65a2e6fbfe18e1b14688312e08e105fa3c09d))
+- **ida:** a mid-level handback carries its basis, not its review procedure ([#3800](https://github.com/nicsuzor/academicOps/issues/3800)) ([bb6d25c](https://github.com/nicsuzor/academicOps/commit/bb6d25ccfefa0f091c5655b7354db50147f28507))
+- **ida:** adopt the names-then-record handback layout and typed verdict blocks ([#3802](https://github.com/nicsuzor/academicOps/issues/3802)) ([ea072cc](https://github.com/nicsuzor/academicOps/commit/ea072ccd4d0a31a609a99b954955a858215907c0))
+- **ida:** state the hearsay rule in the premise-check skill and the README ([#3798](https://github.com/nicsuzor/academicOps/issues/3798)) ([049d8ab](https://github.com/nicsuzor/academicOps/commit/049d8abcbd62a8750521e7ffc3080a8df856a0bb))
+
 ## [1.15.0](https://github.com/nicsuzor/academicOps/compare/v1.14.0...v1.15.0) (2026-11-29)
 
 ### Features
