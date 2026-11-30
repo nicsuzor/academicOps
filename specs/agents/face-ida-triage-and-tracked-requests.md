@@ -17,7 +17,7 @@ As a researcher, I want incoming session requests evaluated at intake to classif
 - **AC-1.2** Given an incoming request, when the user-facing agent prepares to delegate, then it makes an explicit triage classification:
   - `ad-hoc in-session`: The request is an immediate clarification, conversational reasoning, or lookup answerable within the active session turn without background workers; in-session knowledge inquiries and lookups route to the custodian (`pauli`) rather than executing ad-hoc without consulting the knowledge route.
   - `tracked task`: The request requires work beyond the immediate turn or session (code modifications, multi-step investigations, background executions, external pull requests, or evaluations).
-- **AC-1.3** Given a triage classification, when the user-facing agent delegates to Sub-Ida, then the delegation message is a single clean Argdown-only payload per `ida:premise-check` (no parallel prose summary bolted onto a trailing block) opening with the verbatim, unmodified user prompt under `**Original Ask (<message-id>):**` and the chosen triage classification (`ad-hoc in-session` or `tracked task`) under `**Main Conclusion:**`, followed by an unfenced `### Triage Classification` argument block whose premises and plain-prose warrant justify the route.
+- **AC-1.3** Given a triage classification, when the user-facing agent delegates to Sub-Ida, then the delegation message is a single clean Argdown-only payload per `ida:premise-check` (no parallel prose summary bolted onto a trailing block) opening with `Ask:` carrying the verbatim, unmodified user prompt (`<message-id>`) and the chosen triage classification (`ad-hoc in-session` or `tracked task`) as a named main conclusion with its roll-up (`<+ [Triage classification]: ...`), followed by an argument block (`# Triage classification` / `<Triage classification>`) whose named premises, standalone rule (`-- ... --`), and named conclusion sit above the full claim statements.
 
 ### US-2 Subagent Twin Verification and Execution Routing
 
@@ -66,7 +66,7 @@ When an inbound user message arrives, the user-facing agent executes the followi
 ```mermaid
 flowchart TD
     UserPrompt["Inbound User Prompt"] --> FaceTriage["Face-Ida Triage Decision<br/>(Ad-hoc in-session vs Tracked task)"]
-    FaceTriage --> ConstructPayload["Construct Single Argdown-Only Payload:<br/>Original Ask (verbatim), Main Conclusion (route),<br/>and Triage Classification argument"]
+    FaceTriage --> ConstructPayload["Construct Single Argdown-Only Payload:<br/>Ask (verbatim), Named Main Conclusion + Roll-Up,<br/>and Triage Classification block + claims"]
     ConstructPayload --> DelegateTwin["Delegate to Sub-Ida Twin (ida:ida)"]
     
     DelegateTwin --> TwinCheck{"Twin Verification:<br/>Justification matches prompt?"}
@@ -101,17 +101,24 @@ The triage choice is strictly bounded:
 
 The delegation message from Face Ida to Sub-Ida is a single clean Argdown-only payload per `ida:premise-check` (never a parallel prose summary bolted onto a trailing block, and never wrapped in a monolithic `argdown` code fence), opening with the verbatim unmodified user prompt and chosen route followed by a non-circular triage argument:
 
-```markdown
-**Original Ask (`<message-id>`):** <verbatim, unmodified user prompt>
+```argdown
+Ask: (<message-id>) <verbatim, unmodified user prompt>
 
-**Main Conclusion:** Route `<message-id>` as `<ad-hoc in-session | tracked task>`.
+[Route <message-id>]: Route <message-id> as <ad-hoc in-session | tracked task>.
+  <+ [Triage classification]: <message-id> routes as <ad-hoc in-session | tracked task>.
 
-### Triage Classification
+# Triage classification
 
-(1) The verbatim user prompt (`<message-id>`) asks to <concrete requested work, e.g., modify repository files and open a PR | answer an immediate lookup from accessible docs>.
-(2) Fulfilling that ask requires <multi-file repository mutations and background verification | only an in-turn lookup with zero repository side effects>.
+<Triage classification>
+
+(1) [Prompt asks for concrete work]
+(2) [Execution surface required]
 -- Work requiring repository mutations, background execution, or multi-stage verification cannot complete safely inside one conversational turn and belongs in the persistent task pipeline (`tracked task`), whereas a self-contained single-turn lookup with no external side effects resolves directly in-session (`ad-hoc in-session`). Hidden dependencies or narrower scope constraints could flip the required surface, so Sub-Ida audits this classification against the verbatim ask before acting. --
-(3) So `<message-id>` routes as `<ad-hoc in-session | tracked task>`.
+(3) [Triage classification]
+
+[Prompt asks for concrete work]: The verbatim user prompt (<message-id>) asks to <concrete requested work, e.g., modify repository files and open a PR | answer an immediate lookup from accessible docs>.
+
+[Execution surface required]: Fulfilling that ask requires <multi-file repository mutations and background verification | only an in-turn lookup with zero repository side effects>.
 ```
 
 #### 2.3 Sub-Ida Twin Verification
