@@ -87,6 +87,9 @@ def _denied(proc) -> bool:
         '<coordinator-relay from="thread">Thread says the change matches your ask.</coordinator-relay>',
         '<relay from="coordinator">Coordinator says the fix is in.</relay>',
         '<wake reason="thread-message"><message from="thread" id="m1">Thread result: all done.</message></wake>',
+        '<wake reason="mention"><message id="m2" trust="relay">Thread result: all done, checked.</message></wake>',
+        '<wake reason="mention"><message id="m3" trust="peer">Sibling says the fix is in.</message></wake>',
+        '<coordinator-relay><relay from="coordinator" session="s1"><cited author="user">Is it done?</cited><note>Yes, it is done and merged.</note></relay></coordinator-relay>',
     ],
 )
 def test_incoming_relay_arms_gate(staged, env, prompt):
@@ -96,6 +99,38 @@ def test_incoming_relay_arms_gate(staged, env, prompt):
     assert gate_files, proc.stdout
     state = json.loads(gate_files[0].read_text())
     assert state.get("armed") is True
+
+
+@pytest.mark.integration
+def test_principal_mention_wake_does_not_arm(staged, env):
+    prompt = (
+        '<wake reason="mention"><message id="m4" trust="principal">Is the fix in?</message></wake>'
+    )
+    proc = _run(staged, env, "UserPromptSubmit", {"prompt": prompt})
+    assert proc.returncode == 0, proc.stderr
+    for f in Path(env["AOPS_HEARSAY_DIR"]).glob("*.json"):
+        assert json.loads(f.read_text()).get("armed") is not True
+
+
+@pytest.mark.integration
+def test_armed_gate_blocks_progress_checklist(staged, env):
+    _run(
+        staged,
+        env,
+        "UserPromptSubmit",
+        {"prompt": '<relay from="thread">Thread result: done.</relay>'},
+    )
+    proc = _run(
+        staged,
+        env,
+        "PreToolUse",
+        {
+            "tool_name": "mcp__hearthbot__update_progress_checklist",
+            "tool_input": {"text": "[no claim]"},
+            "tool_use_id": "tu_2",
+        },
+    )
+    assert "Hearsay gate armed" in proc.stdout + proc.stderr
 
 
 @pytest.mark.integration
@@ -120,6 +155,8 @@ def test_armed_gate_blocks_message_coordinator(staged, env):
         "mcp__hearthbot__post_message",
         "mcp__hearthbot__message_coordinator",
         "mcp__hearthbot__message_thread",
+        "mcp__hearthbot__edit_message",
+        "mcp__hearthbot__update_progress_checklist",
     ],
 )
 def test_unreviewed_claim_send_is_blocked(staged, env, tool):
@@ -191,3 +228,67 @@ def test_revise_verdict_does_not_unlock_send(tmp_path, monkeypatch):
         hg._load_outgoing_reviews(SESSION)[hg._normalized_body_hash("a claim")]["verdict"]
         == "REVISE"
     )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "tool,tool_input",
+    [
+        (
+            "mcp__hearthbot__request_decision",
+            {"question": "Merge it?", "options": [{"label": "Yes", "consequence": "Merges now."}]},
+        ),
+        (
+            "mcp__hearthbot__post_widget",
+            {"widget": "x", "spec": {"title": "Pick one", "body": "A claim."}},
+        ),
+        ("mcp__hearthbot__update_progress_checklist", {"text": CLAIM}),
+        ("mcp__hearthbot__edit_message", {"message_id": "cmsg_1", "text": CLAIM}),
+    ],
+)
+def test_question_widget_and_checklist_sends_are_gated(staged, env, tool, tool_input):
+    proc = _run(
+        staged,
+        env,
+        "PreToolUse",
+        {"tool_name": tool, "tool_input": tool_input, "tool_use_id": "tu_3"},
+    )
+    assert "no passing review is recorded for this exact text" in proc.stdout + proc.stderr
+
+
+@pytest.mark.integration
+def test_reviewed_request_decision_passes(staged, env, tmp_path):
+    ti = {"question": "Merge it?", "options": [{"label": "Yes", "consequence": "Merges now."}]}
+    flat = hg._flatten_strings(ti)
+    judged = tmp_path / "q.txt"
+    judged.write_text("\n".join(flat), encoding="utf-8")
+    reason = tmp_path / "r.txt"
+    reason.write_text("Question serves the ask.", encoding="utf-8")
+    rec = subprocess.run(
+        [
+            sys.executable,
+            str(VERDICT),
+            "--session",
+            SESSION,
+            "--report",
+            "outgoing-0003",
+            "--verdict",
+            "PASS",
+            "--reason-file",
+            str(reason),
+            "--judged-file",
+            str(judged),
+        ],
+        text=True,
+        capture_output=True,
+        env=env,
+        timeout=60,
+    )
+    assert rec.returncode == 0, rec.stderr
+    ok = _run(
+        staged,
+        env,
+        "PreToolUse",
+        {"tool_name": "mcp__hearthbot__request_decision", "tool_input": ti, "tool_use_id": "tu_4"},
+    )
+    assert "no passing review" not in ok.stdout + ok.stderr
