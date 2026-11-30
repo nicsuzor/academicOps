@@ -1239,7 +1239,7 @@ def test_user_send_check_reminds_without_blocking_on_pre_tool_use(
     res = handlers.pre_tool(ctx)
     assert res is not None
     assert res.kind is Kind.ADVISE
-    assert "check, confirm, review, or notice" in res.inject_text
+    assert "yours to settle" in res.inject_text
     assert "contradict" in res.inject_text
     assert "sets in motion" in res.inject_text
     assert "supporting premises" in res.inject_text
