@@ -101,11 +101,11 @@ The triage choice is strictly bounded:
 
 The delegation message from Face Ida to Sub-Ida is a single clean Argdown-only payload per `ida:premise-check` (never a parallel prose summary bolted onto a trailing block, and never wrapped in a monolithic `argdown` code fence), opening with the verbatim unmodified user prompt and chosen route followed by a non-circular triage argument:
 
-```markdown
+```argdown
 Ask: (<message-id>) <verbatim, unmodified user prompt>
 
 [Route <message-id>]: Route <message-id> as <ad-hoc in-session | tracked task>.
-<+ [Triage classification]: <message-id> routes as <ad-hoc in-session | tracked task>.
+  <+ [Triage classification]: <message-id> routes as <ad-hoc in-session | tracked task>.
 
 # Triage classification
 

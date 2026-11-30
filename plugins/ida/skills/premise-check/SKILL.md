@@ -27,9 +27,9 @@ The check is formal, not substantive: it asks whether a message gives a basis fo
 
 **Every inter-agent message** consists **exclusively** of unfenced prose Argdown blocks, with zero prose outside blocks (internal scaffolding passes). Replies to the user and PR/issue outputs stay Markdown.
 
-1. **Ask and conclusion first**: Lead with `Ask: <original ask in full>` (with ask/task ID), then the main conclusion as a named statement (`[Main conclusion]: <bottom-line answer with earned qualifier>`). Under the main conclusion sits the roll-up: each block's conclusion stated once in full (`  <+ [Block conclusion]: <text>`).
+1. **Ask and conclusion first**: Lead with `Ask: <original ask in full>` (with ask/task ID), then the main conclusion as a named statement (`[Main conclusion]: <bottom-line answer with earned qualifier>`). Name every statement for what it says (`[Injection removed]`, never `[Claim 1]`). Directly under the main conclusion, indented, sits the roll-up: each block's conclusion stated once in full (`<+ [Block conclusion]: <text>`).
 2. **Blocks show names and the rule**: Group distinct questions into titled blocks (`# <Block Title>`, `<Argument Title>`). Each block shows only claim names (`(1) [Claim name]`), the rule on a line of its own (`-- ... --`), and the conclusion's name (`(N) [Block conclusion]`) -- never rules sharing a line with claims, and never a conclusion repeated after every claim.
-3. **The record sits under each block**: Under each block, write each claim in full (`[Claim name]: <text>`), and under a claim, each piece of named evidence it leans on (`  + [Evidence name]: <text>`). Named evidence can be shared between claims by name.
+3. **The record sits under each block**: Under each block, write each claim in full (`[Claim name]: <text>`), and directly under a claim, indented, each piece of named evidence it leans on (`+ [Evidence name]: <text>`). A second claim leaning on the same evidence repeats only its name (`+ [Evidence name]`).
    - **Record depth (hearsay rule applied to layout)**: Something is a node only if it asserts something -- a claim, another agent's or person's statement, or a quoted rule or value. A bare location (a file and line range, a command) only says where you looked, so it rides inside the claim sentence as a reference (e.g., `@[file]:lines`) and never gets a line of its own.
    - Put each independent load-bearing claim -- observed fact, first-hand account of what you did (`"I read..."`, `"I ran..."`, `"I checked..."`), rule/direction, relayed finding, assumption, or open question -- in its own named claim with inline or named-evidence basis (for what you did: what it touched, plus deciding output only where it carries the conclusion; for a relayed finding: who reported it and its report or `verdict-...` id; otherwise a bounded search or ruling), never pointing to unquoted prior briefs or opaque IDs. Include version or freshness only if staleness could change the decision (never micro-precision).
    - Never smuggle claims via clauses, parentheticals, appositives, or omnibus relays (`"The same checked report found X and Y"`); identifying a verified `verdict-...` without new claims passes. Prefer Argdown's own structure over home-made devices where it reads cleanly, and leave a blank line between consecutive top-level statements.
@@ -37,12 +37,11 @@ The check is formal, not substantive: it asks whether a message gives a basis fo
 5. **Single delivery & method pairing**: Await child runs and deliver once at your stopping point (no `"still working"` handbacks unless async tracking was requested; no duplicates once settled). Pair ask-specified methods, forms, mediums (canvas, diagram, map, code, spec), designs, or values beside what was done and note departures.
 6. **Simple reports stay simple**: A routine action you did yourself (a write, read, run, or stamp) is first-hand testimony: one named claim on one line, naming what it touched: `[wrote task]: I wrote results to note xyz123.` It needs no ask block, numbered premises, warrant, or quoted output. Relaying another agent's action, name who reported it and where (The Hearsay Rule). Every message makes a claim; when there is nothing to report, send nothing.
 
-```markdown
+```argdown
 Ask: (<ask_id>) <Original ask in full>
 
 [Main conclusion]: <Bottom-line answer with earned qualifier>
-
-<+ [Block conclusion]: <Conclusion of the block stated once in full>
+  <+ [Block conclusion]: <Conclusion of the block stated once in full>
 
 # <Block Title>
 
@@ -54,8 +53,7 @@ Ask: (<ask_id>) <Original ask in full>
 (3) [Block conclusion]
 
 [First claim]: <Load-bearing observation with locator inline, e.g. (@[file]:10-20).>
-
-- [Named evidence]: <Asserted statement, rule, or quoted value this claim leans on, if any.>
+  + [Named evidence]: <Asserted statement, rule, or quoted value this claim leans on, if any.>
 
 [Second claim]: <Second observation, bounded search, or rule with inline locator.>
 ```
@@ -91,16 +89,16 @@ For complex, contested, or multi-hop messages, read `references/critique-guide.m
 
 Scale reason length to stakes, matching the message's actual claims (never pasted): a brief note (`[Claim] #accepted` or one-line reason) via `--reason "<brief note>"` suffices on low-stakes, read-only, cheaply redone, or duplicate `PASS`es; use the full Argdown verdict block via `--reason-file <path>` for high-stakes, contested, multi-hop, `AMENDED`, `REVISE`, or `FAIL` verdicts.
 
-**Verdict format:** A short block stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Each objection is a named statement with its fix, pointing at what it attacks (`-> [Claim]` or `_> <Argument>`), tagged `#defeats` if the claim falls or `#weakens` if accepted as hedged (with the accepted wording). Every other claim is listed by name as accepted (`[Claim] #accepted`, separated by blank lines so `argdown` parses every bare reference) so a skipped claim never looks the same as an accepted one. Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
+**Verdict format:** A short block stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Each objection is a named statement with its fix, pointing at what it attacks on an indented line directly under it (`-> [Claim]` for a claim, `_> <Argument>` for the step from premises to conclusion), tagged `#defeats` if the claim falls or `#weakens` if accepted as hedged (with the accepted wording). Every other claim is listed by name as accepted (`[Claim] #accepted`, separated by blank lines so `argdown` parses every bare reference) so a skipped claim never looks the same as an accepted one. Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
 
-```markdown
+```argdown
 Verdict: REVISE
 
 [Objection name]: What fails on the record. Fix: exact cure or accepted wording. #defeats
--> [Targeted claim]
+  -> [Targeted claim]
 
 [Hedge name]: What the evidence leaves open. Accepted as "<hedged wording>". #weakens
-_> <Targeted argument>
+  _> <Targeted argument>
 
 [Accepted claim 1] #accepted
 

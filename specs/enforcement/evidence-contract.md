@@ -3,7 +3,7 @@ id: enforcement-evidence-contract
 title: The Evidence Contract
 type: spec
 status: ready
-decisions: [ADR-0003]
+decisions: [ADR-0003, ADR-0005]
 tags: [enforcement, verification, evidence-contract, premise-check]
 ---
 
