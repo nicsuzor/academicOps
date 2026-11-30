@@ -14,10 +14,10 @@ Use `send_rich_message`, `send_message_draft` (private chats), and `edit_message
 
 | Feature | Markdown Form | HTML Form | Notes |
 | :- | :- | :- | :- |
-| Headings | `# Title` .. `###### Title` | `<h1>` .. `<h6>` | Hierarchy in reports; prefer 1-3 levels on phone screens. |
+| Headings | `# Title` .. `###### Title` | `<h1>` .. `<h6>` | Section hierarchy. |
 | Collapsed receipts | `<details><summary>Proof</summary>\n...\n</details>` | `<details><summary>Proof</summary>...</details>` | Always collapsed initially. Put command outputs, quotes, and secondary checks here. |
 | Callout note | `<aside>Key caveat</aside>` | `<aside>Key caveat</aside>` | Subtle bordered callout for constraints, scope, or warnings. |
-| Native table | `<table bordered striped compact>...</table>` | `<table bordered striped compact><thead><tr><th>...</th></tr></thead><tbody>...</tbody></table>` | Real scrollable/aligned native grid; prefer compact `<= 4` columns for mobile width. |
+| Native table | `<table bordered striped compact>...</table>` | `<table bordered striped compact><thead><tr><th>...</th></tr></thead><tbody>...</tbody></table>` | Real scrollable/aligned native grid. |
 | Inline math | `$O(n \log n)$` | `<tg-math>O(n \log n)</tg-math>` | Inline formula rendering. |
 | Block math | `$$\sum_{i=1}^n x_i$$` | `<tg-math display="block">...</tg-math>` | Centered display equation. |
 | Spoiler | `\|\|hidden\|\|` | `<tg-spoiler>hidden</tg-spoiler>` | Click-to-reveal inline redaction. |

@@ -13,47 +13,36 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 - [references/rich-messages.md](references/rich-messages.md) -- headings, `<table bordered striped compact>`, `<aside>`, math, `<tg-map>`, `tg://<type>?id=...` `media`, `<tg-thinking>` drafts.
 - [references/widgets.md](references/widgets.md) -- Live Status trackers and custom HTML Widgets (`send_widget`, `edit_message_widget_data`, `answer_widget_query`).
 
+## Message Formatting Rule
+
+Prefer short -- the fewest lines that carry the message, well inside Telegram's limit; formatted length is fine, a wall of text never is. Format every message to the user as a Telegram Rich Message (`send_rich_message`, or `ask_user` for questions) using its Markdown, actually formatted every time:
+
+- **Bold first line:** Start with the direct answer or takeaway.
+- **Scannable `-` bullets:** Use `-` bullets with bold lead phrases, one idea and at most two short sentences each.
+- **Tables for comparisons:** Use a native `<table bordered striped compact>` whenever comparing items.
+- **Evidence in `<details>`:** Put supporting evidence and reasoning in a `<details>` block (`ask_user`'s `detail` field), never in the body and never dropped; keep only a failure's error text in the body.
+- **Prohibitions:** Never send bare paragraphs, hand-built HTML layouts, emoji or typed bullets, or link previews.
+
 ## Message-Kind Selection Matrix
 
 | Message Kind | Surface & Tool | Key Rules |
 | :- | :- | :- |
-| Casual / Ack (`1–3` lines) | `send_rich_message` or reaction-only | Short Rich Markdown; react only (`🫡`, `✍`, `🐳`, `🎉`) when no prose is needed. |
+| Casual / Ack | `send_rich_message` or reaction-only | Follow the [Message Formatting Rule](#message-formatting-rule); react only (`🫡`, `✍`, `🐳`, `🎉`) when no prose is needed. |
 | Streaming Draft (private) | `send_message_draft` | Reuse non-zero `draft_id`; pass `markdown`/`html`/`blocks` (`<tg-thinking>`, `can_stop: true`). Private chats only; finalize via `send_rich_message`. |
-| Answer / Analysis / Report | `send_rich_message` | Headline → bullets/tables → `<details>` receipts → `<footer>`. One major conclusion per message. |
+| Answer / Analysis / Report | `send_rich_message` | Follow the [Message Formatting Rule](#message-formatting-rule). One major conclusion per message. |
 | Question / Decision | `ask_user` (Rich Message default) | Option cards (`kind: "decision"`, `stakes`, `recommended`/`pros`/`cons`, `allow_defer`). Set `mini_app_only: true` if non-urgent, or `send_poll` for simple tallies without broker resumption. Async only. |
 | Live Multi-Step Status | `send_widget` + `edit_message_widget_data` | Send compact Profile-1 HTML once; stream `chat_data` (`<= 1,024 B`). Never spam follow-up status messages. |
 | Correction / Late Links | `edit_message` | Patch existing `markdown`/`html`/`blocks` to append PRs, branches, IDs, or outcomes instead of reposting. |
 
-## Rich Answer Skeleton
+## Delivery Rules
 
-Pass to `send_rich_message({ markdown, feedback_buttons?, buttons? })` (include `reply_to` and `quote_rich_texts` when replying > 2–3 turns back):
-
-```markdown
-**Headline: bottom-line takeaway**
-
-Concise 1-2 line context or direct answer.
-
-- **Key point:** Evidence or mechanism
-- **Next:** Concrete action or open check
-
-<details>
-  <summary>Evidence &amp; receipts</summary>
-  Verbatim quotes, command outputs, or checks.
-</details>
-
-<footer>Scope</footer>
-```
-
-## Presentation, Length & Delivery Rules
-
-- **Length & formatting:** Keep casual replies concise (`<= ~100` words). Structured reports on `send_rich_message` may use up to `32,768` characters, collapsing long receipts into `<details>`. Write functional summaries (how each change fixes its target) with zero prose walls.
-- **Mini App `detail` (`ask_user`):** Keep takeaways in chat; put deep context, long logs, and code in `detail` (rendered as phone-width Markdown: `##` per topic, one idea per `-` bullet or short paragraph, bold lead phrases only). Never wrap the entire `detail` page in `>!` or `>`--reserve quotes for short section receipts.
+- **Mini App `detail` (`ask_user`):** Keep takeaways in chat; put deep context, long logs, and code in `detail`. Never wrap the entire `detail` page in `>!` or `>`--reserve quotes for short section receipts.
 - **Identifiers, time & anchoring:** Gloss every task, PR, issue, commit, session, or message ID in plain language with a clickable URL when available. Use local 24-hour `HH:MM` time. Pass `reply_to` when referencing messages > 2–3 turns back or replying outside a forum thread.
-- **Routing & multi-bot hygiene:** Deliver once on the designated bot without echoing others. For off-Telegram requests, suppress progress updates and send only a 1–2 line completion summary. Route knowledge lookups and task/code dispatch as the composed workflow directs. Never block or assume user answers--continue other ready work or end the turn until broker resumption wakes you.
+- **Routing & multi-bot hygiene:** Deliver once on the designated bot without echoing others. For off-Telegram requests, suppress progress updates and send only a completion summary following the [Message Formatting Rule](#message-formatting-rule). Route knowledge lookups and task/code dispatch as the composed workflow directs. Never block or assume user answers--continue other ready work or end the turn until broker resumption wakes you.
 
 ## Decisions, Buttons & Widget Queries
 
-- **Self-contained decisions:** Present one decision per message with a 2-line context summary, reasoned recommendation first (`recommended: true` / `(Recommended)`), and proportionate `pros`/`cons`/`detail`.
+- **Self-contained decisions:** Present one decision per message with concise context, reasoned recommendation first (`recommended: true` / `(Recommended)`), and proportionate `pros`/`cons`/`detail`.
 - **Inline buttons:** Pass `buttons` (`{ label, callback_data | copy_text }`, 2D arrays / `button_layout` / `buttons_per_row`) or `<tg-button-row>` on `send_rich_message` for inline actions, and neither for plain notices.
 - **Action button events:**
   - `🧐 Check` (`logic_check`): Run `premise-check` on that message; reply `PASS`/`AMENDED`/`REVISE`/`FAIL` + reason.
