@@ -6,6 +6,8 @@ decision-makers: ["user"]
 
 # Gate Thread and Coordinator Traffic in Both Directions, and Record Untraced Verdicts
 
+> **Amended 2026-11-30 (Nic):** the Departure half (item 2, `outgoing_review_handler`) is removed because it deadlocked senders. Arrival and the held-while-armed tools stand. Messages an agent sends straight to the user are not mechanically enforced; instructions will cover them separately. The live test below applies to arrival only.
+
 ## Context and Problem Statement
 
 On 30 Nov the user found that a coordinator relayed a thread's report with no check, and said: "you either figure out a way to include 'thread-to-coordinator messages' in the hook, or you figure out a way to prevent yourself from doing any thinking directly and prevent your threads from sending anything back that hasn't been checked. I don't want to hear from ANYONE who hasn't gone through a review." Four gaps surfaced the same day:

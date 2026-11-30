@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-30
 - Decider: Nic (Claude project "AcademicOps framework", 2026-11-30 16:39, 16:40, 16:48, 16:52 and 16:53 Brisbane)
+- Amended: 2026-11-30 (Nic). The outgoing review gate is removed, so delta 5 is withdrawn and no hook enforces these rules on messages sent straight to the user. The rules in the axioms and `premise-check` stand.
 
 ## Context and Problem Statement
 

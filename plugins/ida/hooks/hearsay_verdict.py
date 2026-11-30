@@ -37,7 +37,6 @@ from hearsay_gate import (
     get_state,
     is_armed,
     mint_verification_id,
-    record_outgoing_review,
 )
 
 _GATE_MINTED_ID_RE = re.compile(r"^(?:report-[0-9a-f]{8}(?:-|$)|toolu_)", re.IGNORECASE)
@@ -497,9 +496,6 @@ def record_verdict(
         machine=bool(attributes.get("hearsay.machine")),
         agent_id=target_agent,
     )
-
-    if judged_text is not None:
-        record_outgoing_review(session_id, judged_text, token, cid)
 
     result: dict[str, Any] = {
         "ok": True,
