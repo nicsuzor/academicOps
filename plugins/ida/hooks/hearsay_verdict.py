@@ -7,8 +7,11 @@ the command line, where harness guards scan it. Substantive review of reports
 and reasons belongs to checking agents; this recorder enforces only gate slot
 integrity, token validity, non-empty reasons, and fail-closed OTel emission.
 
-A verdict is recorded only once its span is exported: an unconfigured tracer or
-an unacknowledged export raises, and the gate stays armed.
+A verdict is traced once its span is exported: an unacknowledged export raises,
+and the gate stays armed. When tracing is not configured at all (no endpoint),
+holding the gate would deadlock the checker into silence, so the verdict is
+appended to a local ledger instead, the gate disarms, and the result and stderr
+carry an explicit ``untraced`` flag.
 """
 
 from __future__ import annotations
@@ -74,6 +77,27 @@ def is_task_id(identifier: str) -> bool:
     return False
 
 
+class TracingUnconfigured(RuntimeError):
+    """No OTel endpoint is configured, so no span can be exported."""
+
+
+def untraced_ledger_path() -> Path:
+    """Durable fallback ledger for verdicts that could not be traced."""
+    return _state_dir() / "untraced_verdicts.jsonl"
+
+
+def _append_untraced_ledger(entry: dict[str, Any]) -> Path:
+    """Append one verdict record to the local ledger; raises OSError if it cannot land."""
+    path = untraced_ledger_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(entry, ensure_ascii=False, sort_keys=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    return path
+
+
 def _import_claude_code_tracer() -> Any:
     import claude_code_tracer  # type: ignore[import-not-found]
 
@@ -104,12 +128,7 @@ def _export_tool_span(
     if config is None:
         config = tracer_mod.discover_config()
     if config is None:
-        err_msg = (
-            "ERROR: Hearsay verdict cannot be recorded: OpenTelemetry tracing unconfigured (no endpoint). "
-            "Gate remains armed."
-        )
-        print(err_msg, file=sys.stderr)
-        raise RuntimeError("hearsay_verdict: tracing is not configured (no OTel endpoint)")
+        raise TracingUnconfigured("hearsay_verdict: tracing is not configured (no OTel endpoint)")
 
     now_ns = time.time_ns()
     trace_id = tracer_mod._new_trace_id()
@@ -422,17 +441,50 @@ def record_verdict(
     if tracer_mod is None:
         tracer_mod = _import_claude_code_tracer()
 
-    emit_verdict_span(
-        tracer_mod,
-        session_id,
-        cid,
-        token,
-        reason,
-        verification_id=verification_id,
-        title=clean_title,
-        attributes=attributes,
-        agent_id=target_agent or None,
-    )
+    untraced_path: Path | None = None
+    try:
+        emit_verdict_span(
+            tracer_mod,
+            session_id,
+            cid,
+            token,
+            reason,
+            verification_id=verification_id,
+            title=clean_title,
+            attributes=attributes,
+            agent_id=target_agent or None,
+        )
+    except TracingUnconfigured:
+        # No endpoint exists, so retrying cannot help and holding the gate would
+        # leave the checker unable to speak. Record durably, flag loudly, disarm.
+        try:
+            untraced_path = _append_untraced_ledger(
+                {
+                    "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                    "session_id": session_id,
+                    "agent_id": target_agent or "",
+                    "report_id": cid,
+                    "verdict": token,
+                    "reason": reason,
+                    "title": clean_title or "",
+                    "verification_id": verification_id,
+                    "judged_ref": judged_ref or "",
+                    "judged_text_sha256": attributes["hearsay.judged_text_sha256"],
+                    "untraced": True,
+                }
+            )
+        except OSError as exc:
+            print(
+                f"ERROR: Hearsay verdict cannot be recorded: tracing unconfigured and the local ledger is unwritable ({exc!r}). Gate remains armed.",
+                file=sys.stderr,
+            )
+            raise RuntimeError(f"hearsay_verdict: untraced ledger write failed: {exc!r}") from exc
+        print(
+            "WARNING: Hearsay verdict recorded UNTRACED: OpenTelemetry tracing is unconfigured "
+            f"(no endpoint). Verdict saved to {untraced_path}; gate disarmed. "
+            "Say in your report that this check is unlogged.",
+            file=sys.stderr,
+        )
 
     disarm(
         session_id,
@@ -451,10 +503,13 @@ def record_verdict(
         "report_id": cid,
         "verdict": token,
         "reason": reason,
-        "span_emitted": True,
+        "span_emitted": untraced_path is None,
+        "untraced": untraced_path is not None,
         "disarmed": True,
         "machine": bool(attributes.get("hearsay.machine")),
     }
+    if untraced_path is not None:
+        result["untraced_ledger"] = str(untraced_path)
     if clean_title:
         result["title"] = clean_title
     return result

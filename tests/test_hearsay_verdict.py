@@ -367,21 +367,48 @@ def test_cli_exits_non_zero_when_export_fails_and_stays_armed(monkeypatch, tmp_p
     assert hg.is_armed(session_id) is True
 
 
-def test_unconfigured_tracing_records_no_verdict():
-    """Unconfigured OTel tracing raises RuntimeError and keeps gate armed."""
+def test_unconfigured_tracing_records_untraced_and_disarms(tmp_path, monkeypatch, capsys):
+    """No OTel endpoint: verdict lands in the local ledger, gate disarms, result is flagged."""
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-unconf-check"
     hg.arm(session_id, report_id="report-unconf-1", judged_text="Report prose.")
     tracer = _StubTracer(config=None)
 
-    with pytest.raises(RuntimeError, match="tracing is not configured"):
+    result = hv.record_verdict(
+        session_id=session_id,
+        report_id="report-unconf-1",
+        verdict="PASS",
+        reason="Reasoning holds from cited evidence.",
+        tracer_mod=tracer,
+    )
+    assert tracer.exported == []
+    assert result["untraced"] is True
+    assert result["span_emitted"] is False
+    assert hg.is_armed(session_id) is False
+    ledger = tmp_path / "untraced_verdicts.jsonl"
+    assert result["untraced_ledger"] == str(ledger)
+    rows = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert rows[0]["report_id"] == "report-unconf-1"
+    assert rows[0]["verdict"] == "PASS"
+    assert rows[0]["reason"] == "Reasoning holds from cited evidence."
+    assert "UNTRACED" in capsys.readouterr().err
+
+
+def test_unconfigured_tracing_with_unwritable_ledger_keeps_gate_armed(tmp_path, monkeypatch):
+    """If even the ledger cannot be written, nothing was recorded: stay armed."""
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
+    session_id = "sess-unconf-nowrite"
+    hg.arm(session_id, report_id="report-unconf-2", judged_text="Report prose.")
+    monkeypatch.setattr(hv, "_append_untraced_ledger", lambda e: (_ for _ in ()).throw(OSError("ro")))
+
+    with pytest.raises(RuntimeError, match="ledger write failed"):
         hv.record_verdict(
             session_id=session_id,
-            report_id="report-unconf-1",
+            report_id="report-unconf-2",
             verdict="PASS",
-            reason="Reasoning holds from cited evidence.",
-            tracer_mod=tracer,
+            reason="Reasoning holds.",
+            tracer_mod=_StubTracer(config=None),
         )
-    assert tracer.exported == []
     assert hg.is_armed(session_id) is True
 
 
