@@ -784,3 +784,26 @@ def test_agy_peer_report_in_user_request_is_detected(tmp_path: Path):
         agent_type="ida:ida",
     )
     assert hearsay_gate.is_peer_report(ctx) is True
+
+
+@pytest.mark.parametrize("tag", ["coordinator-relay", "relay"])
+def test_coordinator_relay_envelope_arms_gate(tag):
+    """A project thread's direct message to the coordinator arrives in a relay envelope and arms the gate."""
+    import hearsay_gate  # type: ignore[import-not-found]
+
+    session_id = f"sess-relay-{tag}"
+    report = "Thread report: I changed the workflow as asked and it is in line with the ask."
+    prompt = f'<{tag} from="thread-1">\n{report}\n</{tag}>'
+    ctx = HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        agent_type="ida:ida",
+        session_id=session_id,
+        hooks_dir=IDA_HOOKS,
+        raw={"prompt": prompt},
+    )
+    assert hearsay_gate.is_peer_report(ctx) is True
+    assert hearsay_gate.should_arm_hearsay(ctx) is True
+    notice = handlers.hearsay_arm(ctx)
+    assert notice is not None and len(_claims_from_result(notice)) == 1
+    assert hearsay_gate.is_armed(session_id) is True
