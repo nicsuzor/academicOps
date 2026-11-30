@@ -26,6 +26,7 @@ from hearsay_gate import (
     hearsay_arm,
     hearsay_handler,
     is_user_facing_tool,
+    outgoing_review_handler,
     record_pre_dispatch,
     should_arm_hearsay,
     subagent_start_gate_notice,
@@ -211,9 +212,12 @@ def pre_tool(ctx: HookContext) -> Result | None:
     gate_res = _run_handler(hearsay_handler, ctx)
     if gate_res is not None and gate_res.kind == Kind.REFUSE:
         return gate_res
+    out_res = _run_handler(outgoing_review_handler, ctx)
+    if out_res is not None and out_res.kind == Kind.REFUSE:
+        return out_res
     record_pre_dispatch(ctx)
     send_res = _run_handler(user_send_check, ctx)
-    return _merge([gate_res, send_res])
+    return _merge([gate_res, out_res, send_res])
 
 
 def post_tool(ctx: HookContext) -> Result | None:

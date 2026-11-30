@@ -37,6 +37,7 @@ from hearsay_gate import (
     get_state,
     is_armed,
     mint_verification_id,
+    record_outgoing_review,
 )
 
 _GATE_MINTED_ID_RE = re.compile(r"^(?:report-[0-9a-f]{8}(?:-|$)|toolu_)", re.IGNORECASE)
@@ -332,7 +333,7 @@ def _judged_matches_stored(jf_text: str, stored_text: str) -> bool:
         return True
     # Also accept unwrapped inner text if stored_text carries an outer XML envelope
     stripped = re.sub(
-        r"^\s*<(?:cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b[^>]*>(.*?)</(?:cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)>\s*$",
+        r"^\s*<(?:cross-session-message|teammate-message|task-notification|subagent-handback|agent-message|coordinator-relay|relay)\b[^>]*>(.*?)</(?:cross-session-message|teammate-message|task-notification|subagent-handback|agent-message|coordinator-relay|relay)>\s*$",
         r"\1",
         stored_text,
         flags=re.DOTALL,
@@ -496,6 +497,9 @@ def record_verdict(
         machine=bool(attributes.get("hearsay.machine")),
         agent_id=target_agent,
     )
+
+    if judged_text is not None:
+        record_outgoing_review(session_id, judged_text, token, cid)
 
     result: dict[str, Any] = {
         "ok": True,
