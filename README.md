@@ -59,6 +59,17 @@ Every hook across the plugins is deterministic, lightweight, and single-purpose.
 
 The full event list per plugin is in [`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md).
 
+## The hearsay rule (`ida`)
+
+Agents check each other's reports the way a court treats evidence, not the way an auditor re-does the work. The check is formal: does the report give a basis for believing its claim, and are its grounds sufficient for its conclusion? It never re-investigates whether the facts are true. That distinction is why the feature is called the hearsay rule. It is a qualitative, non-mechanical assessment of logical validity and sufficiency, not a substantive review.
+
+- **First-hand testimony is trusted.** When an agent reports something it did itself, it was there: it saw the result and would know if it got an error. `[wrote task]: I wrote results to note xyz123.` passes in one line. The checker asks whether writing those results was _sufficient_ for the claim, and never puts the agent to proof of whether it double-checked. Agents are not adversarial witnesses. Demanding proof of their own acts is quality-assurance theatre, and it breeds a compliance culture.
+- **Hearsay must name its source.** An agent relaying a report cannot simply say "the results were written to note xyz123". That gives no basis for belief, so it is rejected. The relay says who made the claim and where: "all three components were reported written to notes xyz123 and xyz124 by subagents a and b", with a pointer to the handback holding the first-hand assertion.
+- **Accepted findings are not reopened.** A middle-layer agent that has checked its subagents' reports can say "I received assurance that subagents recorded the information on notes xyz123 and xyz124" without forwarding every handback below it. Having several layers of agents does not mean each reviewer re-opens the verdicts below it. As in an appeal court, the accepted record of fact stands unless there is clear evidence of procedural error.
+- **Tools don't testify.** Only agents form conclusions, so only agents are subject to the hearsay rule. No one asks how a tool knows what it did. That gives the chain of proof a natural end point: the agent that ran the tool and saw its result.
+
+The `ida` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write and check reports is in the [`premise-check` skill](plugins/ida/skills/premise-check/SKILL.md).
+
 ## Telemetry & OTEL Tracing Architecture
 
 academicOps uses Claude Code's native OpenTelemetry export, sent to an OTLP collector the installer supplies:
@@ -76,7 +87,7 @@ Install what you need -- plugins are separately installable and loosely coupled:
 
 | Plugin | Owns |
 | - | - |
-| `ida` | ida, the interactive face and the only agent that talks to you; the `premise-check` and `argdown-toulmin` skills; the hooks that hold an agent until it has checked a report it received. |
+| `ida` | ida, the interactive face and the only agent that talks to you; the `premise-check` and `argdown-toulmin` skills; the [hearsay rule](#the-hearsay-rule-ida) and the hooks that hold an agent until it has checked a report it received. |
 | `crew` | james, pauli, and marsha; the axioms; the working skills (intake, planning, reify, pull, review, memory); session setup, PKB prompt grounding, and tracing. |
 | `sara` | Polecat dispatch and nothing else: sara launches isolated containers on tasks that are ready to run. |
 | `tools` | Domain research skills (analyst, peer-review, pdf, diagram, and the rest). |

@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "The strategic face, and the only agent that speaks to the user.",
+      "description": "The strategic face, and the only agent that speaks to the user. Agents check each other's reports under a hearsay rule: first-hand testimony is trusted, relays name their source, and accepted findings are not reopened.",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -14,7 +14,8 @@
         "aops",
         "ida",
         "strategy",
-        "premise-check"
+        "premise-check",
+        "hearsay"
       ]
     },
     "claude": {},
