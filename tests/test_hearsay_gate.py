@@ -382,23 +382,25 @@ def test_cli_refuses_unknown_report_id_when_not_armed(capsys, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_record_verdict_fails_and_stays_armed_when_tracer_unconfigured():
+def test_record_verdict_untraced_and_disarms_when_tracer_unconfigured(tmp_path, monkeypatch):
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-unconfigured"
     hg.arm(session_id, report_id="report-3")
 
     tracer = _StubTracer(config=None)
 
-    with pytest.raises(RuntimeError, match="tracing is not configured"):
-        hv.record_verdict(
-            session_id=session_id,
-            report_id="report-3",
-            verdict="PASS",
-            reason=_pass_reason("report-3"),
-            tracer_mod=tracer,
-        )
+    result = hv.record_verdict(
+        session_id=session_id,
+        report_id="report-3",
+        verdict="PASS",
+        reason=_pass_reason("report-3"),
+        tracer_mod=tracer,
+    )
 
     assert tracer.exported == []
-    assert hg.is_armed(session_id) is True
+    assert result["untraced"] is True
+    assert hg.is_armed(session_id) is False
+    assert (tmp_path / "untraced_verdicts.jsonl").is_file()
 
 
 def test_record_verdict_fails_and_stays_armed_on_unacknowledged_export():

@@ -3,6 +3,6 @@
   "private": true,
   "description": "Academic Operations Framework",
   "dependencies": {
-    "@argdown/cli": "^2.0.0"
+    "@argdown/cli": "2.0.0"
   }
 }

@@ -48,7 +48,7 @@ jobs:
         run: uv run python -m build.build
 
       - name: Install @argdown/cli
-        run: npm install -g @argdown/cli
+        run: npm install -g "@argdown/cli@$(jq -r '.dependencies["@argdown/cli"]' package.json)"
 
       - name: Setup Test Environment
         run: |

@@ -342,8 +342,9 @@ def test_export_timeout_bounding():
 # ==============================================================================
 
 
-def test_verdict_tracing_required_fails_closed_on_unconfigured(monkeypatch, capsys):
-    """AC-4.2: When unconfigured, recording verdict raises RuntimeError and leaves gate armed."""
+def test_verdict_tracing_unconfigured_records_untraced_and_disarms(monkeypatch, capsys, tmp_path):
+    """AC-4.2: When unconfigured, the verdict goes to a local ledger, flagged untraced, and the gate disarms."""
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-verdict-req"
     report_id = "report-test-01"
 
@@ -355,26 +356,18 @@ def test_verdict_tracing_required_fails_closed_on_unconfigured(monkeypatch, caps
     )
     assert hearsay_gate.is_armed(session_id)
 
-    reason = (
-        f"FAIL {report_id}: the report's conclusion relies on an unverified assumption "
-        "without supporting evidence."
+    result = hearsay_verdict.record_verdict(
+        session_id=session_id,
+        report_id=report_id,
+        verdict="FAIL",
+        reason=f"FAIL {report_id}: the conclusion relies on an unverified assumption.",
     )
 
-    with pytest.raises(RuntimeError) as exc:
-        hearsay_verdict.record_verdict(
-            session_id=session_id,
-            report_id=report_id,
-            verdict="FAIL",
-            reason=reason,
-        )
-
-    assert "tracing is not configured" in str(exc.value)
-    # Gate remains armed!
-    assert hearsay_gate.is_armed(session_id)
-
-    captured = capsys.readouterr()
-    assert "ERROR: Hearsay verdict cannot be recorded" in captured.err
-    assert "Gate remains armed" in captured.err
+    assert result["untraced"] is True
+    assert result["span_emitted"] is False
+    assert not hearsay_gate.is_armed(session_id)
+    assert (tmp_path / "untraced_verdicts.jsonl").is_file()
+    assert "UNTRACED" in capsys.readouterr().err
 
 
 def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
@@ -419,3 +412,68 @@ def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
         in captured.err
     )
     assert "Gate remains armed" in captured.err
+
+
+class _FakeClientResult:
+    def __init__(self, success, status_code=None, reason=None, error=None):
+        self.success = success
+        self.status_code = status_code
+        self.reason = reason
+        self.error = error
+
+
+class _FakeHttpClient:
+    """Stands in for opentelemetry-exporter-otlp-proto-http 1.45's ``_OTLPHTTPClient``."""
+
+    def __init__(self, result):
+        self._result = result
+
+    def export(self, data):
+        return self._result
+
+
+class _FakeExporter145:
+    """A 1.45-style exporter: no ``_session``, a ``_client`` whose export returns a result."""
+
+    def __init__(self, result):
+        self._client = _FakeHttpClient(result)
+        self._failed = not result.success
+
+    def export(self, spans):
+        res = self._client.export(b"")
+        return SpanExportResult.SUCCESS if res.success else SpanExportResult.FAILURE
+
+
+def test_http_client_exporter_503_names_the_status(capsys):
+    """A 1.45-style exporter's failures still report their HTTP status, not a bare 'export failed'."""
+    endpoint = "https://collector.example.com/v1/traces"
+    target = _FakeExporter145(_FakeClientResult(False, 503, "Service Unavailable"))
+    exp = claude_code_tracer.ErrorReportingExporter(
+        target=target, config={"endpoint": endpoint}, session_id="sess-145-503"
+    )
+    assert exp.export([]) == SpanExportResult.FAILURE
+    err = capsys.readouterr().err
+    assert "collector server error HTTP 503" in err
+    assert "export failed\n" not in err
+
+
+def test_http_client_exporter_timeout_names_the_error(capsys):
+    """A 1.45-style exporter's transport error is named in the report."""
+    endpoint = "https://collector.example.com/v1/traces"
+    target = _FakeExporter145(_FakeClientResult(False, None, None, TimeoutError("read timed out")))
+    exp = claude_code_tracer.ErrorReportingExporter(
+        target=target, config={"endpoint": endpoint}, session_id="sess-145-timeout"
+    )
+    assert exp.export([]) == SpanExportResult.FAILURE
+    assert "(network error): TimeoutError" in capsys.readouterr().err
+
+
+def test_http_client_exporter_success_reports_nothing(capsys):
+    target = _FakeExporter145(_FakeClientResult(True, 200, "OK"))
+    exp = claude_code_tracer.ErrorReportingExporter(
+        target=target,
+        config={"endpoint": "https://c.example.com/v1/traces"},
+        session_id="sess-145-ok",
+    )
+    assert exp.export([]) == SpanExportResult.SUCCESS
+    assert capsys.readouterr().err == ""

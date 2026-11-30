@@ -56,13 +56,21 @@ def _now() -> str:
 # Envelopes the harness wraps around a report or direction from another agent. Anything
 # else arriving on UserPromptSubmit -- a channel message or a typed prompt -- is
 # the user's own message, which is an ask, not a claim to check.
-_PEER_ENVELOPES = (
-    "<cross-session-message",
-    "<teammate-message",
-    "<task-notification",
-    "<subagent-handback",
-    "<agent-message",
+#
+# ``coordinator-relay`` and ``relay`` are the envelopes a project thread's direct
+# message to the coordinator (hearthbot ``message_coordinator``) arrives in; they
+# carry another agent's report and so arm the gate like any other peer message.
+_PEER_TAG_NAMES = (
+    "cross-session-message",
+    "teammate-message",
+    "task-notification",
+    "subagent-handback",
+    "agent-message",
+    "coordinator-relay",
+    "relay",
 )
+_PEER_TAG_ALT = "|".join(_PEER_TAG_NAMES)
+_PEER_ENVELOPES = tuple(f"<{t}" for t in _PEER_TAG_NAMES)
 
 
 # Tools that dispatch subagents
@@ -109,6 +117,9 @@ _GATED_TOOLS = frozenset(
         "send_message",
         "subagent_handback",
         "dump",
+        "message_coordinator",
+        "message_thread",
+        "update_progress_checklist",
     ]
 )
 
@@ -313,7 +324,7 @@ _HARNESS_PATTERN_BANNER_RE = re.compile(
 
 
 _OUTER_PEER_ENVELOPE_RE = re.compile(
-    r"^\s*<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b[^>]*>(.*?)(?:</\1>\s*$|$)",
+    rf"^\s*<({_PEER_TAG_ALT})\b[^>]*>(.*?)(?:</\1>\s*$|$)",
     re.DOTALL,
 )
 
@@ -825,21 +836,39 @@ def _strip_peer_wrapper(text: str) -> str:
 # A Claude projects coordinator receives a thread session's report as a harness wake:
 # ``<wake reason="thread-activity">`` wrapping the triggering ``<message from="agent">``.
 # Human, system and quiet wakes carry no agent message and never match.
-_THREAD_WAKE_RE = re.compile(r"^<wake\b[^>]*\breason=[\"']thread-activity[\"']")
+_THREAD_WAKE_RE = re.compile(r"^<wake\b([^>]*)>")
+_WAKE_REASON_RE = re.compile(r"\breason=[\"']([^\"']*)[\"']")
 _WAKE_MESSAGE_RE = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.DOTALL)
 
 
 def thread_reports(text: str) -> list[tuple[str, str]]:
     """Return (attrs, body) for each triggering agent message in a thread-activity wake."""
     s = _strip_peer_wrapper(text or "").lstrip()
-    if not _THREAD_WAKE_RE.match(s):
+    wake_m = _THREAD_WAKE_RE.match(s)
+    if not wake_m:
         return []
     items: list[tuple[str, str]] = []
     for m in _WAKE_MESSAGE_RE.finditer(s):
         attrs = m.group(1)
-        if re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
+        from_agent = re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
             r'\btrigger=["\']true["\']', attrs
-        ):
+        )
+        reason_m = _WAKE_REASON_RE.search(wake_m.group(1))
+        reason = reason_m.group(1) if reason_m else ""
+        # A thread-message wake is a direct message from a thread or the coordinator.
+        from_sibling = reason == "thread-message" and re.search(
+            r'\bfrom=["\'](?:agent|thread|coordinator)["\']', attrs
+        )
+        # Whatever the wake's reason (e.g. "mention"), a message the harness marks
+        # trust="relay" or trust="peer" is another agent's report, not Nic's own words.
+        # Human and system messages never count, and in a thread-activity wake only the
+        # triggering agent message does (the others are context the wake carries).
+        marked_agent = (
+            reason != "thread-activity"
+            and re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs)
+            and not re.search(r'\bfrom=["\'](?:human|user|system)["\']', attrs)
+        )
+        if from_agent or from_sibling or marked_agent:
             body = html.unescape(m.group(2)).strip()
             if body:
                 items.append((attrs, body))
@@ -1007,7 +1036,7 @@ def _derive_report_id(ctx: HookContext) -> str:
             raw_env, _tag, attrs, _inner = envelopes[0]
             return _report_id_from_envelope(raw_env, attrs)
         match = re.match(
-            r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+            rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
             prompt,
             re.DOTALL,
         )
@@ -1267,16 +1296,7 @@ def carries_report(text: str) -> bool:
     return True
 
 
-_PEER_TAG_NAMES = (
-    "cross-session-message",
-    "teammate-message",
-    "task-notification",
-    "subagent-handback",
-    "agent-message",
-)
-_PEER_OPEN_RE = re.compile(
-    r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b([^>]*)>"
-)
+_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALT})\b([^>]*)>")
 
 
 def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
@@ -1347,6 +1367,8 @@ def _unpack_envelope(env_text: str, tag: str, attrs: str, inner: str) -> tuple[s
     return inner.strip("\r\n") if len(inner.strip()) and tag in (
         "agent-message",
         "subagent-handback",
+        "coordinator-relay",
+        "relay",
     ) else env_text, sender_id
 
 
@@ -1360,7 +1382,7 @@ def _extract_judged_text(prompt: str) -> str:
     """
     stripped = _strip_peer_wrapper(prompt)
     match = re.search(
-        r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+        rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
         stripped,
         re.DOTALL,
     )
@@ -1480,6 +1502,8 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                 "cross-session-message",
                 "agent-message",
                 "subagent-handback",
+                "coordinator-relay",
+                "relay",
             ):
                 judged_text = _extract_judged_text(text)
             cid = _report_id_from_envelope(env_text, attrs)
@@ -2780,6 +2804,124 @@ def _blocked_action_desc(ctx: HookContext) -> str:
     if is_channel_reply_tool(ctx.tool):
         return "sending a channel reply"
     return _BLOCKED_TOOL_ACTION_DESCS.get(base, "performing this action")
+
+
+# ---------------------------------------------------------------------------
+# Outgoing review gate: nothing carrying a claim leaves a thread unchecked.
+# ---------------------------------------------------------------------------
+
+# Hearthbot sends that carry text to the user, the coordinator or another thread.
+_OUTGOING_ACTIONS = frozenset(
+    {
+        "post_message",
+        "message_coordinator",
+        "message_thread",
+        "edit_message",
+        "update_progress_checklist",
+        "request_decision",
+        "post_widget",
+    }
+)
+_NO_CLAIM_RE = re.compile(r"^\s*\[no claim\]\s*$", re.IGNORECASE)
+_PASSING_VERDICTS = frozenset({"PASS", "AMENDED"})
+
+
+def is_outgoing_review_tool(tool_name: str) -> bool:
+    """True for a hearthbot post_message, message_coordinator or message_thread call."""
+    parts = (tool_name or "").strip().lower().split("__")
+    return (
+        len(parts) >= 3
+        and parts[0] == "mcp"
+        and "hearthbot" in parts[1]
+        and parts[-1] in _OUTGOING_ACTIONS
+    )
+
+
+def _flatten_strings(value: Any) -> list[str]:
+    """Every string in a tool input, depth first, in the input's own key order."""
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, dict):
+        return [t for v in value.values() for t in _flatten_strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [t for v in value for t in _flatten_strings(v)]
+    return []
+
+
+def _outgoing_text(ctx: HookContext) -> str:
+    """The text the review must cover: the message body, or for a question, widget or
+    checklist every string it shows Nic (question, options, checklist lines), newline-joined."""
+    ti = _tool_input(ctx)
+    for key in ("text", "message", "body"):
+        val = ti.get(key)
+        if isinstance(val, str) and val.strip():
+            return val
+    return "\n".join(_flatten_strings(ti))
+
+
+def _reviews_path(session_id: str) -> Path:
+    return _state_dir() / f"{_safe_token(session_id, 'session')}.outgoing-reviews.json"
+
+
+def _load_outgoing_reviews(session_id: str) -> dict[str, Any]:
+    path = _reviews_path(session_id)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def record_outgoing_review(session_id: str, text: str, verdict: str, report_id: str) -> None:
+    """Remember that exactly this text was reviewed, so the matching send may go out."""
+    if not session_id or not text or not text.strip():
+        return
+    with _session_file_lock(session_id):
+        reviews = _load_outgoing_reviews(session_id)
+        reviews[_normalized_body_hash(text)] = {
+            "verdict": verdict,
+            "report_id": report_id,
+            "reviewed_at": _now(),
+        }
+        _write_json_atomic(_reviews_path(session_id), reviews)
+
+
+def outgoing_review_handler(ctx: HookContext) -> Result | None:
+    """PreToolUse: refuse a hearthbot send that carries a claim no review was recorded for."""
+    if ctx.event != "PreToolUse" or not is_outgoing_review_tool(ctx.tool):
+        return None
+    mode = os.environ.get("HEARSAY_MODE", "block").strip().lower()
+    if mode == "off" or _active_override():
+        return None
+    text = _outgoing_text(ctx)
+    if not text or _NO_CLAIM_RE.match(text):
+        return None
+    sha = _normalized_body_hash(text)
+    entry = _load_outgoing_reviews(ctx.session_id).get(sha) if ctx.session_id else None
+    if isinstance(entry, dict) and entry.get("verdict") in _PASSING_VERDICTS:
+        return None
+    action = ctx.tool.split("__")[-1]
+    flattened = ""
+    if not any(isinstance(_tool_input(ctx).get(k), str) for k in ("text", "message", "body")):
+        flattened = (
+            "This call has no text field, so the review covers every string in it "
+            "(question, options, checklist lines) joined by newlines, in this order:\n"
+            f"{text}\n"
+        )
+    reason = (
+        f"Outgoing {action} blocked: no passing review is recorded for this exact text. "
+        f"{flattened}"
+        "Nothing leaves this thread unchecked. Save the exact text to a file, have a checking "
+        "agent load `ida:premise-check`, judge it, and record the verdict with "
+        "`verdict.py --report outgoing-<id> --verdict PASS --reason-file <reasons> "
+        "--judged-file <that file>`; then send the identical text. A message with no claim "
+        "(a bare acknowledgement) is sent as exactly `[no claim]`."
+    )
+    if mode == "warn":
+        return warn(reason)
+    return refuse(reason)
 
 
 def hearsay_handler(ctx: HookContext) -> Result | None:
