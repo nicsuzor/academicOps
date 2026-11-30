@@ -62,21 +62,7 @@ For complex, contested, or multi-hop messages, read `references/critique-guide.m
 
 Scale reason length to stakes, matching the message's actual claims (never pasted): a brief note (`[Claim] #accepted` or one-line reason) via `--reason "<brief note>"` suffices on low-stakes, read-only, cheaply redone, or duplicate `PASS`es; use the full Argdown verdict block via `--reason-file <path>` for high-stakes, contested, multi-hop, `AMENDED`, `REVISE`, or `FAIL` verdicts.
 
-**Verdict format:** A short block stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Each objection is a named statement with its fix, pointing at what it attacks on an indented line directly under it (`-> [Claim]` for a claim, `_> <Argument>` for the step from premises to conclusion), tagged `#defeats` if the claim falls or `#weakens` if accepted as hedged (with the accepted wording). Every other claim is listed by name as accepted (`[Claim] #accepted`, separated by blank lines) so a skipped claim never looks the same as an accepted one. Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
-
-```argdown
-Verdict: REVISE
-
-[Objection name]: What fails on the record. Fix: exact cure or accepted wording. #defeats
-  -> [Targeted claim]
-
-[Hedge name]: What the evidence leaves open. Accepted as "hedged wording". #weakens
-  _> <Targeted argument>
-
-[Accepted claim 1] #accepted
-
-[Accepted claim 2] #accepted
-```
+**Verdict format:** Follow the verdict-block syntax and template in `ida:argdown-toulmin` ("Relations and Verdicts"). A verdict is stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Tag an objection `#defeats` when the claim falls, or `#weakens` when it is accepted as hedged (with the accepted wording). Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
 
 ```bash
 uv run --project <plugin-dir> python <plugin-dir>/skills/premise-check/scripts/verdict.py --session <session_id> --report <report_id> --verdict <PASS|AMENDED|REVISE|FAIL> (--reason "<brief note>" | --reason-file <path>) [--agent <agent_id>] [--judged-file <path>]
