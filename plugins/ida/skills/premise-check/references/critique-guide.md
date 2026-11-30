@@ -1,6 +1,6 @@
 # Premise-Check Critique Guide
 
-Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, and appealable verdict reason templates for `ida:premise-check`.
+Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defects, and verdict reason examples for `ida:premise-check`. The handback and verdict grammar, with its worked examples, is in `ida:argdown-toulmin`.
 
 ## Defect Taxonomy (Plain-English Classes)
 
