@@ -65,6 +65,7 @@ For the verdict-block syntax and `REVISE` template, see `ida:argdown-toulmin` ("
 
 ```argdown
 Verdict: PASS
+Reason: The bounded grep over the named directory is the search the lookup asked for, and its matching paths answer it.
 
 [Bounded grep answers lookup] #accepted
 
@@ -75,6 +76,7 @@ Verdict: PASS
 
 ```argdown
 Verdict: AMENDED
+Reason: The quoted pytest runs carry a pass for the two directories they ran, not for the whole suite; narrowed to what they ran.
 
 [All-tests claim outruns tested directories]: Premises quote pytest running only tests/auth/ and tests/billing/ (48 passed), not the full suite. Accepted as "tests/auth/ and tests/billing/ pass (48 passed); remaining test directories unrun". #weakens
   -> [All unit tests pass]
