@@ -42,7 +42,7 @@ Chosen options: "Names then record" for every handback, from worker to final, an
 
 Why the others lost: rules sharing a line with claims and a conclusion after every claim were ruled out by the user as too dense and too repetitive; inline citations bury the claims a scanning reader wants; footnote markers link to their footnotes by convention only and drift far from the claim; a separate evidence list turns every location into a node and the map into a sprawl; a unified rewritten block has the checker rewriting the sender's first-hand testimony, so authorship of each claim is lost.
 
-Canonical instructions and worked exemplars: [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md) and its [`critique-guide`](../../plugins/ida/skills/premise-check/references/critique-guide.md); contract: [evidence-contract.md](../enforcement/evidence-contract.md).
+Canonical grammar and worked examples: [`argdown-toulmin`](../../plugins/ida/skills/argdown-toulmin/SKILL.md); hearsay rule and review: [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md) and its [`critique-guide`](../../plugins/ida/skills/premise-check/references/critique-guide.md); contract: [evidence-contract.md](../enforcement/evidence-contract.md).
 
 ### Consequences
 
