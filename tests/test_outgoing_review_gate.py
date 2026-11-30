@@ -171,7 +171,11 @@ def test_reviewed_exact_text_passes_and_edited_text_is_blocked(staged, env, tmp_
 
 
 def test_revise_verdict_does_not_unlock_send(tmp_path, monkeypatch):
-    for k in ("OTEL_EXPORTER_OTLP_ENDPOINT", "GENAI_ENGINE_TRACE_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"):
+    for k in (
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "GENAI_ENGINE_TRACE_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    ):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     draft = tmp_path / "d.txt"
@@ -183,4 +187,7 @@ def test_revise_verdict_does_not_unlock_send(tmp_path, monkeypatch):
         reason="Does not serve the ask.",
         judged_file=draft,
     )
-    assert hg._load_outgoing_reviews(SESSION)[hg._normalized_body_hash("a claim")]["verdict"] == "REVISE"
+    assert (
+        hg._load_outgoing_reviews(SESSION)[hg._normalized_body_hash("a claim")]["verdict"]
+        == "REVISE"
+    )

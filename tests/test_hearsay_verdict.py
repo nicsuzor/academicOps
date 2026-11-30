@@ -399,7 +399,9 @@ def test_unconfigured_tracing_with_unwritable_ledger_keeps_gate_armed(tmp_path, 
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-unconf-nowrite"
     hg.arm(session_id, report_id="report-unconf-2", judged_text="Report prose.")
-    monkeypatch.setattr(hv, "_append_untraced_ledger", lambda e: (_ for _ in ()).throw(OSError("ro")))
+    monkeypatch.setattr(
+        hv, "_append_untraced_ledger", lambda e: (_ for _ in ()).throw(OSError("ro"))
+    )
 
     with pytest.raises(RuntimeError, match="ledger write failed"):
         hv.record_verdict(

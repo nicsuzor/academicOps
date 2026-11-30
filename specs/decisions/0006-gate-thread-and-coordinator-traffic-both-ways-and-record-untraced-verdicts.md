@@ -34,7 +34,7 @@ Chosen option: arm on the new envelopes and gate outgoing hearthbot sends in the
 ### What a hook cannot do
 
 - The hook cannot judge whether a send "carries a claim". It matches on the exact text and treats everything but `[no claim]` as a claim, so a checker must record a review even for a short message.
-- The hook cannot stop a coordinator from *thinking* before a relay arrives; it can only hold sends and require a recorded review. A sender who skips the review is blocked at the send; a recipient who ignores an armed gate is blocked at dispatch, messaging and stop.
+- The hook cannot stop a coordinator from _thinking_ before a relay arrives; it can only hold sends and require a recorded review. A sender who skips the review is blocked at the send; a recipient who ignores an armed gate is blocked at dispatch, messaging and stop.
 - A review recorded by the same agent that wrote the text is not prevented by the hook. Independence of the checker rests on the workflow.
 - Filing fields (item 5) are an instruction, not a hook: the PKB creation tool is not on this plugin's hook path. The Ida deployment's own filing instruction, kept outside this repository, needs the same line.
 
