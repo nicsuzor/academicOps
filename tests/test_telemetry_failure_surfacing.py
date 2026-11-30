@@ -342,9 +342,7 @@ def test_export_timeout_bounding():
 # ==============================================================================
 
 
-def test_verdict_tracing_unconfigured_records_untraced_and_disarms(
-    monkeypatch, capsys, tmp_path
-):
+def test_verdict_tracing_unconfigured_records_untraced_and_disarms(monkeypatch, capsys, tmp_path):
     """AC-4.2: When unconfigured, the verdict goes to a local ledger, flagged untraced, and the gate disarms."""
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-verdict-req"
