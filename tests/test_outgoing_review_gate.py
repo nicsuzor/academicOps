@@ -292,3 +292,42 @@ def test_reviewed_request_decision_passes(staged, env, tmp_path):
         {"tool_name": "mcp__hearthbot__request_decision", "tool_input": ti, "tool_use_id": "tu_4"},
     )
     assert "no passing review" not in ok.stdout + ok.stderr
+
+
+@pytest.mark.integration
+def test_block_issues_report_id_and_runnable_command(staged, env, tmp_path):
+    """The refusal mints the report id and saves the draft, so the checker never invents an id."""
+    proc = _send(staged, env, "mcp__hearthbot__post_message", CLAIM)
+    out = proc.stdout + proc.stderr
+    expected_id = f"outgoing-{hg._normalized_body_hash(CLAIM)[:12]}"
+    assert expected_id in out, out
+    assert "outgoing-<id>" not in out
+    draft = Path(env["AOPS_HEARSAY_DIR"]) / f"{expected_id}.txt"
+    assert draft.read_text(encoding="utf-8") == CLAIM
+    assert "--judged-file" in out and str(draft) in out
+
+    reason = tmp_path / "reason.txt"
+    reason.write_text("Claim matches the ask; premises sourced.", encoding="utf-8")
+    rec = subprocess.run(
+        [
+            sys.executable,
+            str(VERDICT),
+            "--session",
+            SESSION,
+            "--report",
+            expected_id,
+            "--verdict",
+            "PASS",
+            "--reason-file",
+            str(reason),
+            "--judged-file",
+            str(draft),
+        ],
+        text=True,
+        capture_output=True,
+        env=env,
+        timeout=60,
+    )
+    assert rec.returncode == 0, rec.stderr
+    ok = _send(staged, env, "mcp__hearthbot__post_message", CLAIM)
+    assert "no passing review" not in ok.stdout + ok.stderr
