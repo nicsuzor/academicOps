@@ -1,6 +1,6 @@
 # Premise-Check Critique Guide
 
-Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, and appealable verdict reason templates for `ida:premise-check`.
+Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defects, and verdict reason examples for `ida:premise-check`. The handback and verdict grammar, with its worked examples, is in `ida:argdown-toulmin`.
 
 ## Defect Taxonomy (Plain-English Classes)
 
@@ -41,114 +41,12 @@ Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, an
 - **Exited-worker presentation rewrite**: If an exited worker leaves a complete primary record with rough presentation only, the receiver may restate it cleanly from that evidence; gaps or dropped asks route per the composed workflow.
 - **Unreachability by construction**: When an ask was unfulfillable at the reporter's stopping point and quoted facts validly prove unreachability, treat the ask as answered.
 
-## Worked Exemplar: Multi-Layer Diagnostic & Recommendation
+## Handback Structure & Multi-Hop Relays
 
-The main conclusion and its roll-up come first. Each block shows only claim names, its rule on a line of its own, and the conclusion name; full claims sit under each block, a quoted rule a claim leans on sits indented under that claim as named evidence, bare locations ride inside the claim sentence, and each block passes its Contrast Test:
+For the canonical shallow-handback grammar and worked example, see `ida:argdown-toulmin` ("Worked Examples -> Shallow Handback (`ida:premise-check`)"). Apply these `premise-check` rules when writing or reviewing complex handbacks:
 
-```argdown
-Ask: (task-42/AC1-AC2) (AC1) Diagnose the p95 latency jump in the notification worker after deploy c81f4a2; (AC2) recommend the lowest-risk fix.
-
-[429 retries caused p95 spike; revert concurrency and backoff]: The p95 spike (420 ms -> 4,850 ms) is isolated to HTTP 429 retries caused by raising worker\_concurrency (4 -> 16) and replacing jittered exponential backoff with fixed 0.5s retries in worker/pool.py:34-48 (subject to unobservable sub-minute partner burst limits). Reverting to worker\_concurrency = 4 and jittered backoff is the lowest-risk fix, pending staging load confirmation.
-  <+ [Spike isolated to 429 retries]: The p95 spike at c81f4a2 is isolated to HTTP 429 retry paths under an unchanged 60/min partner quota.
-  <+ [Pool change caused spike]: The worker/pool.py:34-48 concurrency and retry change (c81f4a2) is the primary cause of the p95 spike, qualified by unobservable sub-minute burst limits.
-  <+ [Revert and test in staging]: Revert worker/pool.py:34-48 to worker\_concurrency = 4 and jittered backoff, then run a staging load test to verify p95 < 500 ms.
-
-# Latency Pattern Isolation
-
-<Latency pattern isolation>
-
-(1) [Tail p95 jumped on c81f4a2]
-(2) [Median latency stayed flat]
-(3) [Slow spans hit HTTP 429]
-(4) [Partner quota unchanged]
--- A tail jump confined to HTTP 429 spans while median and non-429 p95 stay flat under an unchanged quota isolates contention/retry behavior rather than network degradation or quota cuts. An external traffic burst could also trip the limit; tested next. --
-(5) [Spike isolated to 429 retries]
-
-[Tail p95 jumped on c81f4a2]: Production traces for 2026-10-12 00:00-06:00 UTC (n = 1,420, commit c81f4a2) show p95 latency rose to 4,850 ms from 420 ms on baseline 2026-10-11 (n = 1,388, commit 9d0e11b).
-
-[Median latency stayed flat]: Across both windows (c81f4a2 vs. 9d0e11b), median latency stayed flat (190 ms vs. 185 ms).
-
-[Slow spans hit HTTP 429]: On 2026-10-12, 100% of spans exceeding 1,500 ms (n = 89) hit status = 429 before retrying; non-429 spans (n = 1,331) held p95 at 210 ms.
-
-[Partner quota unchanged]: Partner headers logged X-RateLimit-Limit: 60/min unchanged across both windows.
-
-# Root Cause Diagnosis and Rival Check
-
-<Root cause diagnosis and rival check>
-
-(1) [Spike isolated to 429 retries]
-(2) [Dispatch volume matched baseline]
-(3) [Concurrency raised in pool diff]
-(4) [Jittered backoff removed in pool diff]
-(5) [No other outbound dispatchers exist]
-(6) [Sub-minute burst telemetry absent]
--- Holding load and quota constant, quadrupling concurrency without backoff jitter creates synchronized retry storms that trip a 60/min limit. Traffic surge is ruled out by (2) and alternate dispatchers by (5); undocumented sub-minute burst throttling remains an unruled caveat from (6). --
-(7) [Pool change caused spike]
-
-[Dispatch volume matched baseline]: Dispatch volume on 2026-10-12 (1,420 jobs, peak 18/min) matched baseline 2026-10-11 (1,388 jobs, peak 19/min).
-
-[Concurrency raised in pool diff]: git diff 9d0e11b..c81f4a2 changed worker\_concurrency from 4 to 16 (@[worker/pool.py]:34-48).
-
-[Jittered backoff removed in pool diff]: The same diff replaced jittered exponential backoff with fixed 0.5s retry sleeps (@[worker/pool.py]:34-48).
-
-[No other outbound dispatchers exist]: Bounded search for 429, retry\_delay, and worker\_concurrency across worker/ found 0 other outbound dispatchers outside worker/pool.py.
-
-[Sub-minute burst telemetry absent]: Partner API headers expose only per-minute quotas and zero sub-minute burst telemetry (@[docs/partner-api.md]:22).
-
-# Lowest-Risk Remediation
-
-<Lowest-risk remediation>
-
-(1) [Baseline met SLA]
-(2) [Pool change caused spike]
-(3) [Service SLA limits concurrency]
-(4) [No client token bucket deployed]
--- Reverting to baseline settings that already met the SLA (<= 8 concurrency, 420 ms vs. 500 ms SLO) ends retry storms without new stateful infrastructure. A token bucket adds unnecessary rollout risk at 18/min peak; staging load confirmation remains needed post-revert. --
-(5) [Revert and test in staging]
-
-[Baseline met SLA]: Baseline 9d0e11b held p95 at 420 ms (n = 1,388, 2026-10-11).
-
-[Service SLA limits concurrency]: The service SLA requires p95 < 500 ms, jittered backoff on 429, and concurrency <= 8 unless a client-side token bucket is deployed.
-  + [Worker SLA policy]: "p95 < 500 ms; jittered backoff on 429; worker\_concurrency <= 8 without client token bucket" (@[docs/worker-sla.md]:14).
-
-[No client token bucket deployed]: Bounded search for token\_bucket and RateLimiter across worker/ returned 0 matches.
-```
-
-### Multi-Hop Coordinator Relay (Separate Sourced Claims, Zero Bundling)
-
-Where the relayed findings are what the conclusion turns on, each sits in its own named claim with its source (`verdict-84a1c2e0`) -- never bundled into an omnibus sentence. For a routine result, one line at the level of the accepted conclusion suffices (`[Results recorded]: I received assurance that subagents recorded the information on notes xyz123, xyz124 (verdict-84a1c2e0).`), and no checker above reopens the accepted findings without clear evidence of procedural error:
-
-```argdown
-Ask: (req-12) Report the notification latency spike cause and recommended fix.
-
-[Revert worker/pool.py concurrency and backoff]: Synchronized HTTP 429 retries from worker/pool.py:34-48 (c81f4a2) caused the p95 spike (420 ms -> 4,850 ms); reverting to worker\_concurrency = 4 and jittered backoff is the lowest-risk fix (pending staging verification vs. 500 ms SLO; sub-minute burst limits unobservable).
-  <+ [Revert verified with caveats]: Revert worker/pool.py:34-48 to worker\_concurrency = 4 and jittered backoff, then verify p95 < 500 ms in staging, noting the sub-minute throttle caveat.
-
-# Relayed Diagnostic Findings
-
-<Relayed diagnostic findings>
-
-(1) [Traces isolated 429 retries]
-(2) [Pool diff raised concurrency and fixed backoff]
-(3) [No other dispatchers or token buckets]
-(4) [Service SLA mandates <= 8 concurrency]
-(5) [Sub-minute burst throttling unobservable]
-(6) [No rule violations disclosed]
--- Verified child claims with individual primary locators, verdict ID, and qualifiers relay upward without substantive checking outside the message when each distinct source stands separately and caveats travel intact. (1)-(6) preserve each source, zero breaches, the sub-minute caveat (5), and pending staging confirmation (4). --
-(7) [Revert verified with caveats]
-
-[Traces isolated 429 retries]: Production traces (2026-10-12, n = 1,420, verdict-84a1c2e0 PASS) isolated all > 1,500 ms spans (n = 89; p95 4,850 ms vs. 420 ms baseline) to HTTP 429 retries under flat peak load (18/min vs. 19/min) and 60/min quota.
-
-[Pool diff raised concurrency and fixed backoff]: git diff 9d0e11b..c81f4a2 on worker/pool.py:34-48 (verdict-84a1c2e0 PASS) raised worker\_concurrency (4 -> 16) and replaced jittered backoff with fixed 0.5s retries.
-
-[No other dispatchers or token buckets]: Bounded grep across worker/ (verdict-84a1c2e0 PASS) returned 0 other dispatchers or token buckets.
-
-[Service SLA mandates <= 8 concurrency]: docs/worker-sla.md:14 (verdict-84a1c2e0 PASS) mandates p95 < 500 ms, jittered backoff, and concurrency <= 8 without a token bucket.
-
-[Sub-minute burst throttling unobservable]: docs/partner-api.md:22 (verdict-84a1c2e0 PASS) exposes only per-minute quota headers, leaving sub-minute burst throttling unobservable.
-
-[No rule violations disclosed]: verdict-84a1c2e0 (PASS) disclosed zero rule violations.
-```
+- **Epistemic layering**: Separate observation/method, diagnosis, and remediation into distinct blocks (each with its own `-- ... --` rule) so each layer passes its Contrast Test.
+- **Multi-hop coordinator relay (zero bundling)**: Where relayed findings are what the conclusion turns on, put each distinct source in its own named claim with its primary locator, `verdict-<id>`, and caveats intact -- never bundled into an omnibus sentence. For a routine result, one line at the level of the accepted conclusion suffices (`[Results recorded]: I received assurance that subagents recorded the information on notes xyz123, xyz124 (verdict-84a1c2e0).`), and no checker above reopens accepted findings without clear evidence of procedural error.
 
 ## Realistic Subtle Defects & Minimal Remand Cures
 
@@ -161,7 +59,7 @@ Ask: (req-12) Report the notification latency spike cause and recommended fix.
 
 ## Appealable Administrative-Law Verdict Reasons
 
-Verdict blocks below are stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording). Consecutive `#accepted` bare references require a blank line between them so `argdown` parses every entry.
+For the verdict-block syntax and `REVISE` template, see `ida:argdown-toulmin` ("Relations and Verdicts"). Verdict blocks are stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording). Consecutive `#accepted` bare references require a blank line between them so `argdown` parses every entry.
 
 ### Example Low-Stakes / Read-Only PASS Verdict (`--reason`)
 
@@ -171,42 +69,6 @@ Verdict: PASS
 [Bounded grep answers lookup] #accepted
 
 [Matching paths cited] #accepted
-```
-
-### Example High-Stakes Multi-Layer PASS Verdict (`--reason-file`)
-
-```argdown
-Verdict: PASS
-
-[Tail p95 jumped on c81f4a2] #accepted
-
-[Median latency stayed flat] #accepted
-
-[Slow spans hit HTTP 429] #accepted
-
-[Partner quota unchanged] #accepted
-
-[Spike isolated to 429 retries] #accepted
-
-[Dispatch volume matched baseline] #accepted
-
-[Concurrency raised in pool diff] #accepted
-
-[Jittered backoff removed in pool diff] #accepted
-
-[No other outbound dispatchers exist] #accepted
-
-[Sub-minute burst telemetry absent] #accepted
-
-[Pool change caused spike] #accepted
-
-[Baseline met SLA] #accepted
-
-[Service SLA limits concurrency] #accepted
-
-[No client token bucket deployed] #accepted
-
-[Revert and test in staging] #accepted
 ```
 
 ### Example AMENDED Verdict (`--reason-file`)
@@ -220,17 +82,4 @@ Verdict: AMENDED
 [Auth tests pass] #accepted
 
 [Billing tests pass] #accepted
-```
-
-### Example REVISE (Remand) Verdict (`--reason-file`)
-
-```argdown
-Verdict: REVISE
-
-[Liveness signals do not prove checkout integrity]: Premises quote 0 app.log errors and HTTP 200 on /health, which do not rule out a broken checkout write path or silent validation drop. Fix: narrow strictly to service liveness, or quote primary post-migration checkout completion counts against baseline. #defeats
-  _> <Zero customer impact after migration>
-
-[App log has zero errors] #accepted
-
-[Health endpoint returns 200] #accepted
 ```

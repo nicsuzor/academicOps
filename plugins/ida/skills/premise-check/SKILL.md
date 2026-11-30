@@ -1,6 +1,6 @@
 ---
 name: premise-check
-description: Write and review inter-agent messages solely in unfenced prose Argdown blocks under the hearsay rule (first-hand testimony trusted, relays name their source, accepted findings never reopened, tools don't testify) -- upfront ask, load-bearing premises proportionately sourced, administrative-law judicial review on the message alone (zero substantive checking outside it), effort and reasons scaled to stakes, AMENDED for unambiguous fixes, material remands only. Exclude standalone `.argdown` maps (`argdown-toulmin`, `argument-audit`).
+description: The hearsay rule and administrative-law judicial review for inter-agent messages -- first-hand testimony trusted, relays name their source, accepted findings never reopened, tools don't testify, closed-record review on the message alone (zero substantive checking outside it), effort and reasons scaled to stakes, AMENDED for unambiguous fixes, material remands only. Points to `ida:argdown-toulmin` for how to write Argdown. Exclude standalone `.argdown` maps (`argdown-toulmin`, `argument-audit`).
 ---
 
 # Premise Check
@@ -23,40 +23,13 @@ The check is formal, not substantive: it asks whether a message gives a basis fo
 - **The handback upstream carries the basis, not the procedure.** A mid-level agent's handback gives only the grounds for its final answer, at the level it takes personal responsibility for, including what it accepts from its subagents. It leaves out how it got there: which subagent claims it reviewed, amended or rejected. That record sits on its verdicts.
 - **Tools don't testify.** Only agents form conclusions, so only agents are subject to the rule. Never ask how a tool knows what it did: a tool's result, reported first-hand by the agent that ran it, is where the chain of proof ends.
 
-## Writing Agent-to-Agent Communication
+## Writing Inter-Agent Messages
 
-**Every inter-agent message** consists **exclusively** of unfenced prose Argdown blocks, with zero prose outside blocks (internal scaffolding passes). Replies to the user and PR/issue outputs stay Markdown.
+Write every inter-agent message **exclusively** in unfenced prose Argdown blocks following `ida:argdown-toulmin` (shallow handback form -- no `===` frontmatter, `{metadata}`, or CLI gate; replies to the user and PR/issue outputs stay Markdown). Apply these content rules from the hearsay rule:
 
-1. **Ask and conclusion first**: Lead with `Ask: <original ask in full>` (with ask/task ID), then the main conclusion as a named statement (`[Main conclusion]: <bottom-line answer with earned qualifier>`). Name every statement for what it says (`[Injection removed]`, never `[Claim 1]`). Directly under the main conclusion, indented, sits the roll-up: each block's conclusion stated once in full (`<+ [Block conclusion]: <text>`).
-2. **Blocks show names and the rule**: Group distinct questions into titled blocks (`# <Block Title>`, `<Argument Title>`). Each block shows only claim names (`(1) [Claim name]`), the rule on a line of its own (`-- ... --`), and the conclusion's name (`(N) [Block conclusion]`) -- never rules sharing a line with claims, and never a conclusion repeated after every claim.
-3. **The record sits under each block**: Under each block, write each claim in full (`[Claim name]: <text>`), and directly under a claim, indented, each piece of named evidence it leans on (`+ [Evidence name]: <text>`). A second claim leaning on the same evidence repeats only its name (`+ [Evidence name]`).
-   - **Record depth (hearsay rule applied to layout)**: Something is a node only if it asserts something -- a claim, another agent's or person's statement, or a quoted rule or value. A bare location (a file and line range, a command) only says where you looked, so it rides inside the claim sentence as a reference (e.g., `@[file]:lines`) and never gets a line of its own.
-   - Put each independent load-bearing claim -- observed fact, first-hand account of what you did (`"I read..."`, `"I ran..."`, `"I checked..."`), rule/direction, relayed finding, assumption, or open question -- in its own named claim with inline or named-evidence basis (for what you did: what it touched, plus deciding output only where it carries the conclusion; for a relayed finding: who reported it and its report or `verdict-...` id; otherwise a bounded search or ruling), never pointing to unquoted prior briefs or opaque IDs. Include version or freshness only if staleness could change the decision (never micro-precision).
-   - Never smuggle claims via clauses, parentheticals, appositives, or omnibus relays (`"The same checked report found X and Y"`); identifying a verified `verdict-...` without new claims passes. Prefer Argdown's own structure over home-made devices where it reads cleanly, and leave a blank line between consecutive top-level statements.
-4. **Warrants & standard of proof**: Setting the standard is the principal's choice. Obvious or routine warrants on low-stakes steps need no ceremony; otherwise state the rule on its own `-- ... --` line, justify fit when unset and non-obvious, and note the nearest rival/exception (ruled out or qualified). Match conclusion nouns/quantifiers to premises and standard; add no facts in bars.
-5. **Single delivery & method pairing**: Await child runs and deliver once at your stopping point (no `"still working"` handbacks unless async tracking was requested; no duplicates once settled). Pair ask-specified methods, forms, mediums (canvas, diagram, map, code, spec), designs, or values beside what was done and note departures.
-6. **Simple reports stay simple**: A routine action you did yourself (a write, read, run, or stamp) is first-hand testimony: one named claim on one line, naming what it touched: `[wrote task]: I wrote results to note xyz123.` It needs no ask block, numbered premises, warrant, or quoted output. Relaying another agent's action, name who reported it and where (The Hearsay Rule). Every message makes a claim; when there is nothing to report, send nothing.
-
-```argdown
-Ask: (<ask_id>) <Original ask in full>
-
-[Main conclusion]: <Bottom-line answer with earned qualifier>
-  <+ [Block conclusion]: <Conclusion of the block stated once in full>
-
-# <Block Title>
-
-<Argument Title>
-
-(1) [First claim]
-(2) [Second claim]
--- <Plain-prose rule on a line of its own; nearest rival/exception where non-obvious.> --
-(3) [Block conclusion]
-
-[First claim]: <Load-bearing observation with locator inline, e.g. (@[file]:10-20).>
-  + [Named evidence]: <Asserted statement, rule, or quoted value this claim leans on, if any.>
-
-[Second claim]: <Second observation, bounded search, or rule with inline locator.>
-```
+- **Load-bearing claims**: Put each independent load-bearing claim -- observed fact, first-hand account (`"I read..."`, `"I ran..."`), rule/direction, relayed finding, assumption, or open question -- in its own named claim with proportionate basis (for what you did: what it touched, plus deciding output only where it carries the conclusion; for a relayed finding: who reported it and its report or `verdict-...` id; otherwise a bounded search or ruling). Include version or freshness only when staleness could change the decision. Never smuggle claims via clauses, parentheticals, appositives, or omnibus relays; identifying a verified `verdict-...` without new claims passes.
+- **Single delivery & method pairing**: Await child runs and deliver once at your stopping point (no `"still working"` handbacks unless async tracking was requested; no duplicates once settled). Pair ask-specified methods, forms, mediums (canvas, diagram, map, code, spec), designs, or values beside what was done and note departures.
+- **Nothing to report**: Every message makes a claim; when there is nothing to report, send nothing.
 
 For complex, multi-hop, or contested messages, read `references/critique-guide.md` before writing.
 
@@ -89,21 +62,7 @@ For complex, contested, or multi-hop messages, read `references/critique-guide.m
 
 Scale reason length to stakes, matching the message's actual claims (never pasted): a brief note (`[Claim] #accepted` or one-line reason) via `--reason "<brief note>"` suffices on low-stakes, read-only, cheaply redone, or duplicate `PASS`es; use the full Argdown verdict block via `--reason-file <path>` for high-stakes, contested, multi-hop, `AMENDED`, `REVISE`, or `FAIL` verdicts.
 
-**Verdict format:** A short block stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Each objection is a named statement with its fix, pointing at what it attacks on an indented line directly under it (`-> [Claim]` for a claim, `_> <Argument>` for the step from premises to conclusion), tagged `#defeats` if the claim falls or `#weakens` if accepted as hedged (with the accepted wording). Every other claim is listed by name as accepted (`[Claim] #accepted`, separated by blank lines so `argdown` parses every bare reference) so a skipped claim never looks the same as an accepted one. Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
-
-```argdown
-Verdict: REVISE
-
-[Objection name]: What fails on the record. Fix: exact cure or accepted wording. #defeats
-  -> [Targeted claim]
-
-[Hedge name]: What the evidence leaves open. Accepted as "<hedged wording>". #weakens
-  _> <Targeted argument>
-
-[Accepted claim 1] #accepted
-
-[Accepted claim 2] #accepted
-```
+**Verdict format:** Follow the verdict-block syntax and template in `ida:argdown-toulmin` ("Relations and Verdicts"). A verdict is stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream. Tag an objection `#defeats` when the claim falls, or `#weakens` when it is accepted as hedged (with the accepted wording). Omit any "Relayable checked conclusions" section: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
 
 ```bash
 uv run --project <plugin-dir> python <plugin-dir>/skills/premise-check/scripts/verdict.py --session <session_id> --report <report_id> --verdict <PASS|AMENDED|REVISE|FAIL> (--reason "<brief note>" | --reason-file <path>) [--agent <agent_id>] [--judged-file <path>]
