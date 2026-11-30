@@ -26,6 +26,7 @@ from hearsay_gate import (
     hearsay_arm,
     hearsay_handler,
     is_user_facing_tool,
+    outgoing_review_handler,
     record_pre_dispatch,
     should_arm_hearsay,
     subagent_start_gate_notice,
@@ -34,9 +35,6 @@ from hearsay_gate import (
     is_peer_report as is_peer_report,
 )
 
-premise_check_arm = hearsay_arm
-premise_check_handler = hearsay_handler
-
 Handler = Callable[[HookContext], Result | None]
 
 log = logging.getLogger("aops.ida.handlers")
@@ -44,7 +42,7 @@ log = logging.getLogger("aops.ida.handlers")
 PREMISE_CHECK_POINTER = (
     "All agent-to-agent communication follows `premise-check` (`ida:premise-check`)."
     " Write inter-agent messages in unfenced prose Argdown blocks stating the ask upfront"
-    " and sourcing load-bearing premises proportionately (or bare `[no claim]` when claim-free)."
+    " and sourcing load-bearing premises proportionately; a routine action is one simple claim."
     " Run judicial review on the message alone -- zero substantive checking outside it --"
     " scaling effort and reasons to what turns on it, accepting unambiguous fixes directly with"
     " `AMENDED`, and remanding only remaining material defects."
@@ -214,9 +212,12 @@ def pre_tool(ctx: HookContext) -> Result | None:
     gate_res = _run_handler(hearsay_handler, ctx)
     if gate_res is not None and gate_res.kind == Kind.REFUSE:
         return gate_res
+    out_res = _run_handler(outgoing_review_handler, ctx)
+    if out_res is not None and out_res.kind == Kind.REFUSE:
+        return out_res
     record_pre_dispatch(ctx)
     send_res = _run_handler(user_send_check, ctx)
-    return _merge([gate_res, send_res])
+    return _merge([gate_res, out_res, send_res])
 
 
 def post_tool(ctx: HookContext) -> Result | None:

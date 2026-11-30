@@ -1418,15 +1418,11 @@ _MAX_ATTR_BYTES = int(os.environ.get("OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT", "
 def _redact_secrets(value: Any) -> str:
     s = json.dumps(value) if not isinstance(value, str) else value
 
-    secrets = [
-        os.environ.get("GH_TOKEN"),
-        os.environ.get("GITHUB_TOKEN"),
-        os.environ.get("AOPS_BOT_GH_TOKEN"),
-        os.environ.get("CF_ACCESS_CLIENT_ID"),
-        os.environ.get("CF_ACCESS_CLIENT_SECRET"),
-    ]
+    # Match by name shape, not a list of known names, so a credential the
+    # container injects later is masked without a redactor change (#3586).
+    secrets = [os.environ.get("CF_ACCESS_CLIENT_ID")]
     for k, v in os.environ.items():
-        if (k.endswith("_API_KEY") or k.endswith("_TOKEN_SECRET")) and v:
+        if k.endswith(("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET")) and v:
             secrets.append(v)
 
     for secret in secrets:
@@ -1635,6 +1631,44 @@ class ErrorReportingExporter(SpanExporter):
 
             target_session.post = instrumented_post
 
+        # opentelemetry-exporter-otlp-proto-http 1.45 replaced the exporter's
+        # requests ``_session`` with an ``_OTLPHTTPClient`` whose ``export``
+        # swallows transport errors and returns a result carrying ``success``,
+        # ``status_code`` and ``error``. Without this wrap the status and
+        # error stay unset, and every failure reports as the cause-less
+        # "export failed".
+        http_client = getattr(target, "_client", None) if target is not None else None
+        if (
+            target_session is None
+            and http_client is not None
+            and callable(getattr(http_client, "export", None))
+            and not hasattr(http_client, "Export")
+        ):
+            orig_client_export = http_client.export
+            reporter_self = self
+
+            def instrumented_client_export(*args: Any, **kwargs: Any) -> Any:
+                t0 = time.time()
+                try:
+                    res = orig_client_export(*args, **kwargs)
+                except Exception as exc:
+                    reporter_self._last_duration = time.time() - t0
+                    reporter_self._last_error = exc
+                    raise
+                reporter_self._last_duration = time.time() - t0
+                if getattr(res, "success", True):
+                    reporter_self._last_status = getattr(res, "status_code", None)
+                    reporter_self._last_error = None
+                else:
+                    reporter_self._last_status = getattr(res, "status_code", None)
+                    err = getattr(res, "error", None)
+                    reporter_self._last_error = err if isinstance(err, Exception) else None
+                    body = getattr(res, "reason", None) or getattr(res, "response_body", None)
+                    reporter_self._last_body = str(body) if body else None
+                return res
+
+            http_client.export = instrumented_client_export
+
         # Wrap gRPC client if present
         target_client = getattr(target, "_client", None) if target is not None else None
         if target_client is not None and hasattr(target_client, "Export"):
@@ -1749,15 +1783,23 @@ class ErrorReportingExporter(SpanExporter):
             _save_state(self._session_id, state)
             return SpanExportResult.FAILURE
 
-        # 4. General failure
+        # 4. General failure (a 4xx other than 401/403, or no status and no error)
+        detail = ""
+        if status is not None:
+            detail = f"HTTP {status}"
+            if self._last_body:
+                detail += f": {_truncate(self._last_body)}"
+        elif self._last_body:
+            detail = _truncate(self._last_body)
         print(
-            f"ERROR: OpenTelemetry span export failed for endpoint {san_endpoint}",
+            f"ERROR: OpenTelemetry span export failed for endpoint {san_endpoint}"
+            + (f" ({detail})" if detail else ""),
             file=sys.stderr,
         )
         state["telemetry_error"] = {
             "type": "export_failure",
             "endpoint": san_endpoint,
-            "message": "export failed",
+            "message": f"export failed ({detail})" if detail else "export failed",
         }
         _save_state(self._session_id, state)
         return SpanExportResult.FAILURE

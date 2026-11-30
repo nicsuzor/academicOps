@@ -5,7 +5,7 @@ description: Formally audit and stress-test a scholarly, legal, policy, or quali
 
 # Argument Audit
 
-Evaluate whether a scholarly, qualitative, mixed-methods, or policy argument is formally made out by stress-testing its **Chained Toulmin** structure against five diagnostic checks: **Term & Scope Alignment**, **Method-to-Construct Validity**, **Warrant & Backing Fit**, **The Contrast Test (Rival Explanations)**, and **Macro-Remedy Coherence**. Follow the `argdown-toulmin` Chained Toulmin Argdown grammar specification (and any guidance provided by the composed workflow) for grammar, metadata, tags, granularity levels, and parser validation.
+Evaluate whether a scholarly, qualitative, mixed-methods, or policy argument is formally made out by stress-testing its **Chained Toulmin** structure against five diagnostic checks: **Term & Scope Alignment**, **Method-to-Construct Validity**, **Warrant & Backing Fit**, **The Contrast Test (Rival Explanations)**, and **Macro-Remedy Coherence**. Follow `ida:argdown-toulmin` (and any guidance provided by the composed workflow) for names-then-record blocks, `{basis, pointer, source, reason}` metadata, diagnostic tags (`#missing`, `#scope-drift`, `#method-gap`, `#unanswered`, `#conflict`), granularity levels, and `@argdown/cli` validation.
 
 ## When to Use
 
@@ -44,7 +44,7 @@ When an argument moves from a `method-bounded` empirical finding to a substantiv
 - **Equilibrium confounding**: Does the method observe a joint outcome of two or more actors while the conclusion attributes it to one actor's mechanism?
 - **Action**: Attach an undercut node, with the relation on its own line:
   ```argdown
-  [Method Limit: <name>]: <Why the instrument cannot isolate the claimed mechanism>. #method-gap
+  [Method Limit: Equilibrium confounding]: Observed outcome mixes two actors so the instrument cannot isolate one actor's mechanism. #method-gap
     _> <Target Argument>
   ```
 
@@ -62,10 +62,10 @@ For every causal or interpretive warrant, ask: **"What is the nearest plausible 
 - Classic rival families: _a change in demand vs. a change in cost_, _substitution vs. exclusion_, _a gap in the instrument vs. a real absence_.
 - If the argument does not exclude or bound that rival explanation, add an explicit undercut node:
   ```argdown
-  [Rival Explanation: <name>]: <State the rival mechanism that produces the same data>. #unanswered {basis: "assumed", reason: "Unexcluded by current evidence"}
+  [Rival Explanation: Demand shift]: A demand drop produces the same observed price and quantity movement. #unanswered {basis: "assumed", reason: "Unexcluded by current evidence"}
     _> <Target Argument>
   ```
-- Then specify the **Rebuttal-Defeater**: what specific sub-analysis, control variable, or qualitative check would defeat `- [Rival Explanation]`.
+- Then specify the **Rebuttal-Defeater**: what specific sub-analysis, control variable, or qualitative check would defeat `[Rival Explanation]`.
 
 #### Check E: Macro-Coherence and Diagnosis-to-Remedy Fit
 

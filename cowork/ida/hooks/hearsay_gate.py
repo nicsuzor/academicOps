@@ -15,7 +15,8 @@ user, or finishing tasks:
 - ``arm()`` / ``disarm()``: state management primitives. Calling ``disarm()``
   clears the check once a verdict is recorded.
 
-Verdict recording and OpenTelemetry trace emission live in ``premise_check_verdict.py``.
+Verdict recording and OpenTelemetry trace emission live in ``hearsay_verdict.py``.
+Every non-empty report arms the gate; a simple claim gets a short check, not an exemption.
 """
 
 from __future__ import annotations
@@ -55,13 +56,21 @@ def _now() -> str:
 # Envelopes the harness wraps around a report or direction from another agent. Anything
 # else arriving on UserPromptSubmit -- a channel message or a typed prompt -- is
 # the user's own message, which is an ask, not a claim to check.
-_PEER_ENVELOPES = (
-    "<cross-session-message",
-    "<teammate-message",
-    "<task-notification",
-    "<subagent-handback",
-    "<agent-message",
+#
+# ``coordinator-relay`` and ``relay`` are the envelopes a project thread's direct
+# message to the coordinator (hearthbot ``message_coordinator``) arrives in; they
+# carry another agent's report and so arm the gate like any other peer message.
+_PEER_TAG_NAMES = (
+    "cross-session-message",
+    "teammate-message",
+    "task-notification",
+    "subagent-handback",
+    "agent-message",
+    "coordinator-relay",
+    "relay",
 )
+_PEER_TAG_ALT = "|".join(_PEER_TAG_NAMES)
+_PEER_ENVELOPES = tuple(f"<{t}" for t in _PEER_TAG_NAMES)
 
 
 # Tools that dispatch subagents
@@ -108,6 +117,9 @@ _GATED_TOOLS = frozenset(
         "send_message",
         "subagent_handback",
         "dump",
+        "message_coordinator",
+        "message_thread",
+        "update_progress_checklist",
     ]
 )
 
@@ -124,7 +136,7 @@ def _is_blocked_tool(tool_name: str) -> bool:
 
 
 ID_PATTERN = re.compile(
-    r"^(?P<kind>claim|verdict|report)-(?P<hash>[0-9a-f]{8})(?:-(?P<title>[a-z0-9]+(?:-[a-z0-9]+)*))?$"
+    r"^(?P<kind>verdict|report)-(?P<hash>[0-9a-f]{8})(?:-(?P<title>[a-z0-9]+(?:-[a-z0-9]+)*))?$"
 )
 
 
@@ -159,13 +171,13 @@ def parse_id(identifier: str) -> dict[str, str | None] | None:
 
 
 def mint_verification_id(
-    claim_id: str,
+    report_id: str,
     verdict: str,
     reason: str,
     title: str | None = None,
 ) -> str:
     """Mint a verification id in the shared format referencing the verified content."""
-    content = f"{claim_id}:{verdict}:{reason}"
+    content = f"{report_id}:{verdict}:{reason}"
     return build_id("verdict", content, title=title)
 
 
@@ -194,8 +206,8 @@ def _scope_suffix(session_id: str, agent_id: str | None = None) -> str:
 
 
 def _state_dir() -> Path:
-    override = os.environ.get("AOPS_PREMISE_CHECK_DIR") or os.environ.get("AOPS_PREMISE_GATE_DIR")
-    path = Path(override) if override else Path(tempfile.gettempdir()) / "aops_premise_check"
+    override = os.environ.get("AOPS_HEARSAY_DIR")
+    path = Path(override) if override else Path(tempfile.gettempdir()) / "aops_hearsay"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -295,12 +307,12 @@ def get_state(session_id: str, agent_id: str | None = None) -> dict[str, Any]:
     return _load_state(session_id, agent_id=agent_id)
 
 
-def _judged_path(session_id: str, claim_id: str, agent_id: str | None = None) -> Path:
+def _judged_path(session_id: str, report_id: str, agent_id: str | None = None) -> Path:
     safe_session = _safe_token(session_id, "default")
     suffix = _scope_suffix(session_id, agent_id)
-    safe_claim = _safe_token(claim_id, "claim")[:60]
-    digest = hashlib.sha256(claim_id.encode("utf-8")).hexdigest()[:8]
-    return _state_dir() / f"{safe_session}{suffix}.{safe_claim}-{digest}.judged.txt"
+    safe_report = _safe_token(report_id, "report")[:60]
+    digest = hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:8]
+    return _state_dir() / f"{safe_session}{suffix}.{safe_report}-{digest}.judged.txt"
 
 
 _DISARMED_HISTORY_LIMIT = 200
@@ -312,7 +324,7 @@ _HARNESS_PATTERN_BANNER_RE = re.compile(
 
 
 _OUTER_PEER_ENVELOPE_RE = re.compile(
-    r"^\s*<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b[^>]*>(.*?)(?:</\1>\s*$|$)",
+    rf"^\s*<({_PEER_TAG_ALT})\b[^>]*>(.*?)(?:</\1>\s*$|$)",
     re.DOTALL,
 )
 
@@ -346,16 +358,6 @@ def _unpack_teammate_idle_json(inner: str) -> tuple[bool, str]:
         return False, ""
     res = parsed.get("result")
     return True, res.strip() if isinstance(res, str) else ""
-
-
-_NULL_CLAIM_BLOCK_RE = re.compile(
-    r"(?:`{3,}|~{3,})\s*argdown[ \t]*\n"
-    r"(?:\s*===[ \t]*\n\s*asks:\s*none[ \t]*\n\s*===[ \t]*\n+)?"
-    r"\s*\[no\s+claim\][ \t]*\n+"
-    r"\s*(?:`{3,}|~{3,})",
-    re.IGNORECASE,
-)
-_NULL_CLAIM_LINE_RE = re.compile(r"^\s*\[no\s+claim\]\s*$", re.IGNORECASE)
 
 
 def _normalize_peer_body(text: str | None) -> str:
@@ -392,16 +394,6 @@ def _normalize_peer_body(text: str | None) -> str:
     return norm.strip()
 
 
-def _is_null_claim(text: str | None) -> bool:
-    """True only when the entire unwrapped message body is the canonical [no claim] null form."""
-    if not text or not text.strip():
-        return False
-    norm = _normalize_peer_body(text)
-    if _NULL_CLAIM_BLOCK_RE.fullmatch(norm):
-        return True
-    return bool(_NULL_CLAIM_LINE_RE.fullmatch(norm))
-
-
 def _normalized_body_hash(text: str) -> str:
     norm = _normalize_peer_body(text)
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()
@@ -409,7 +401,7 @@ def _normalized_body_hash(text: str) -> str:
 
 def _arm_locked(
     session_id: str,
-    claim_id: str | None = None,
+    report_id: str | None = None,
     judged_text: str | None = None,
     judged_ref: str | None = None,
     agent_id: str | None = None,
@@ -421,19 +413,19 @@ def _arm_locked(
     """Locked core of arm(); caller must hold _session_file_lock(session_id)."""
     canon_agent = _canonical_agent_id(session_id, agent_id)
     state = _load_state(session_id, agent_id=canon_agent)
-    cid = claim_id or state.get("claim_id") or "unnamed-claim"
+    cid = report_id or state.get("report_id") or "unnamed-report"
     state["armed"] = True
     state["pending"] = True  # backward compat
-    state["claim_id"] = cid
-    claim_ids = state.get("claim_ids") or []
-    if cid not in claim_ids:
-        claim_ids.append(cid)
-    state["claim_ids"] = claim_ids
+    state["report_id"] = cid
+    report_ids = state.get("report_ids") or []
+    if cid not in report_ids:
+        report_ids.append(cid)
+    state["report_ids"] = report_ids
     state["armed_at"] = _now()
-    disarmed_map = state.get("disarmed_claims")
+    disarmed_map = state.get("disarmed_reports")
     if isinstance(disarmed_map, dict) and cid in disarmed_map:
         disarmed_map.pop(cid, None)
-        state["disarmed_claims"] = disarmed_map
+        state["disarmed_reports"] = disarmed_map
     if (
         judged_text is not None
         or judged_ref
@@ -474,7 +466,7 @@ def _arm_locked(
 
 def arm(
     session_id: str,
-    claim_id: str | None = None,
+    report_id: str | None = None,
     judged_text: str | None = None,
     judged_ref: str | None = None,
     agent_id: str | None = None,
@@ -492,7 +484,7 @@ def arm(
     with _session_file_lock(session_id):
         _arm_locked(
             session_id,
-            claim_id=claim_id,
+            report_id=report_id,
             judged_text=judged_text,
             judged_ref=judged_ref,
             agent_id=agent_id,
@@ -503,14 +495,14 @@ def arm(
 
 
 def get_judged(
-    session_id: str, claim_id: str, agent_id: str | None = None
+    session_id: str, report_id: str, agent_id: str | None = None
 ) -> tuple[str | None, str | None]:
-    """The judged text and its reference stored when ``claim_id`` armed the gate.
+    """The judged text and its reference stored when ``report_id`` armed the gate.
 
     (None, None) when the arm stored nothing; an entry naming a file that is
     gone raises FileNotFoundError.
     """
-    entry = (_load_state(session_id, agent_id=agent_id).get("judged") or {}).get(claim_id)
+    entry = (_load_state(session_id, agent_id=agent_id).get("judged") or {}).get(report_id)
     if not entry:
         return None, None
     text = None
@@ -521,33 +513,32 @@ def get_judged(
 
 def _disarm_locked(
     session_id: str,
-    claim_id: str,
+    report_id: str,
     verdict: str,
     reason: str,
     verification_id: str = "",
     title: str | None = None,
     machine: bool = False,
-    no_claim: bool = False,
     agent_id: str | None = None,
 ) -> None:
     """Locked core of disarm(); caller must hold _session_file_lock(session_id)."""
     canon_agent = _canonical_agent_id(session_id, agent_id)
     state = _load_state(session_id, agent_id=canon_agent)
-    claim_ids = state.get("claim_ids") or []
-    was_pending = claim_id in claim_ids
-    if claim_id in claim_ids:
-        claim_ids.remove(claim_id)
-    state["claim_id"] = claim_id  # overwritten below if claims remain
-    state["claim_ids"] = claim_ids
+    report_ids = state.get("report_ids") or []
+    was_pending = report_id in report_ids
+    if report_id in report_ids:
+        report_ids.remove(report_id)
+    state["report_id"] = report_id  # overwritten below if reports remain
+    state["report_ids"] = report_ids
     judged = state.get("judged") or {}
-    entry = judged.pop(claim_id, None)
+    entry = judged.pop(report_id, None)
     if entry and entry.get("file"):
         (_state_dir() / entry["file"]).unlink()
     state["judged"] = judged
 
-    # Track gate-armed claims that have been disarmed (excludes unarmed out-of-band labels)
+    # Track gate-armed reports that have been disarmed (excludes unarmed out-of-band labels)
     if entry is not None or was_pending:
-        disarmed = state.get("disarmed_claims") or {}
+        disarmed = state.get("disarmed_reports") or {}
         rec: dict[str, Any] = {
             "verdict": verdict,
             "verification_id": verification_id,
@@ -564,23 +555,23 @@ def _disarm_locked(
                 rec["seen_refs"] = list(entry["seen_refs"])
             if entry.get("seen_channels"):
                 rec["seen_channels"] = dict(entry["seen_channels"])
-        disarmed[claim_id] = rec
+        disarmed[report_id] = rec
         while len(disarmed) > _DISARMED_HISTORY_LIMIT:
             oldest_key = next(iter(disarmed))
             disarmed.pop(oldest_key, None)
-        state["disarmed_claims"] = disarmed
+        state["disarmed_reports"] = disarmed
 
-    if claim_ids:
+    if report_ids:
         state["armed"] = True
         state["pending"] = True
-        state["claim_id"] = claim_ids[-1]
+        state["report_id"] = report_ids[-1]
     else:
         state["armed"] = False
         state["pending"] = False
-        state["claim_id"] = claim_id
+        state["report_id"] = report_id
 
     last_verdict: dict[str, Any] = {
-        "claim_id": claim_id,
+        "report_id": report_id,
         "verdict": verdict,
         "reason": reason,
         "recorded_at": _now(),
@@ -591,34 +582,30 @@ def _disarm_locked(
         last_verdict["title"] = title
     if machine:
         last_verdict["machine"] = True
-    if verdict == "no-claim" or no_claim:
-        last_verdict["no_claim"] = True
     state["last_verdict"] = last_verdict
     _save_state(session_id, state, agent_id=canon_agent)
 
 
 def disarm(
     session_id: str,
-    claim_id: str,
+    report_id: str,
     verdict: str,
     reason: str,
     verification_id: str = "",
     title: str | None = None,
     machine: bool = False,
-    no_claim: bool = False,
     agent_id: str | None = None,
 ) -> None:
     """Disarm the hearsay check after a verdict is recorded."""
     with _session_file_lock(session_id):
         _disarm_locked(
             session_id,
-            claim_id=claim_id,
+            report_id=report_id,
             verdict=verdict,
             reason=reason,
             verification_id=verification_id,
             title=title,
             machine=machine,
-            no_claim=no_claim,
             agent_id=agent_id,
         )
 
@@ -635,10 +622,10 @@ def is_disarmed(session_id: str, agent_id: str | None = None) -> bool:
 
 
 def find_armed_owner(
-    session_id: str, claim_id: str, exclude_agent: str | None = None
+    session_id: str, report_id: str, exclude_agent: str | None = None
 ) -> str | None:
-    """Return owner agent label ('main' or agent_id) if claim_id is armed in another slot of session_id."""
-    if not session_id or not claim_id:
+    """Return owner agent label ('main' or agent_id) if report_id is armed in another slot of session_id."""
+    if not session_id or not report_id:
         return None
     canon_excluded = _canonical_agent_id(session_id, exclude_agent)
     safe_session = _safe_token(session_id, "default")
@@ -661,9 +648,9 @@ def find_armed_owner(
             owner_agent = _canonical_agent_id(session_id, data.get("agent_id", ""))
             if owner_agent == canon_excluded:
                 continue
-            cids = data.get("claim_ids") or ([data["claim_id"]] if data.get("claim_id") else [])
+            cids = data.get("report_ids") or ([data["report_id"]] if data.get("report_id") else [])
             judged = data.get("judged") or {}
-            if claim_id in cids or claim_id in judged:
+            if report_id in cids or report_id in judged:
                 return owner_agent or "main"
     return None
 
@@ -774,7 +761,7 @@ def agy_arrival(content: str) -> str:
     notices, stop-hook refusals, and messages from other agents. Only a message
     whose sender is another agent's conversation carries a report or direction.
     Automated harness notices (including sender=system idle notices) are
-    non-claim lifecycle events and deliver none.
+    non-report lifecycle events and deliver none.
     """
     m = _AGY_MESSAGE.search(content)
     if not m:
@@ -849,21 +836,39 @@ def _strip_peer_wrapper(text: str) -> str:
 # A Claude projects coordinator receives a thread session's report as a harness wake:
 # ``<wake reason="thread-activity">`` wrapping the triggering ``<message from="agent">``.
 # Human, system and quiet wakes carry no agent message and never match.
-_THREAD_WAKE_RE = re.compile(r"^<wake\b[^>]*\breason=[\"']thread-activity[\"']")
+_THREAD_WAKE_RE = re.compile(r"^<wake\b([^>]*)>")
+_WAKE_REASON_RE = re.compile(r"\breason=[\"']([^\"']*)[\"']")
 _WAKE_MESSAGE_RE = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.DOTALL)
 
 
 def thread_reports(text: str) -> list[tuple[str, str]]:
     """Return (attrs, body) for each triggering agent message in a thread-activity wake."""
     s = _strip_peer_wrapper(text or "").lstrip()
-    if not _THREAD_WAKE_RE.match(s):
+    wake_m = _THREAD_WAKE_RE.match(s)
+    if not wake_m:
         return []
     items: list[tuple[str, str]] = []
     for m in _WAKE_MESSAGE_RE.finditer(s):
         attrs = m.group(1)
-        if re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
+        from_agent = re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
             r'\btrigger=["\']true["\']', attrs
-        ):
+        )
+        reason_m = _WAKE_REASON_RE.search(wake_m.group(1))
+        reason = reason_m.group(1) if reason_m else ""
+        # A thread-message wake is a direct message from a thread or the coordinator.
+        from_sibling = reason == "thread-message" and re.search(
+            r'\bfrom=["\'](?:agent|thread|coordinator)["\']', attrs
+        )
+        # Whatever the wake's reason (e.g. "mention"), a message the harness marks
+        # trust="relay" or trust="peer" is another agent's report, not Nic's own words.
+        # Human and system messages never count, and in a thread-activity wake only the
+        # triggering agent message does (the others are context the wake carries).
+        marked_agent = (
+            reason != "thread-activity"
+            and re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs)
+            and not re.search(r'\bfrom=["\'](?:human|user|system)["\']', attrs)
+        )
+        if from_agent or from_sibling or marked_agent:
             body = html.unescape(m.group(2)).strip()
             if body:
                 items.append((attrs, body))
@@ -898,7 +903,7 @@ def _hooks_base(hooks_dir: Path | None = None) -> Path:
         resolved_hooks = hooks_dir.resolve()
         if (
             resolved_hooks.parent / "skills" / "premise-check" / "scripts" / "verdict.py"
-        ).is_file() or (resolved_hooks / "premise_check_verdict.py").is_file():
+        ).is_file() or (resolved_hooks / "hearsay_verdict.py").is_file():
             return resolved_hooks
         if resolved_hooks.is_dir() and resolved_hooks.name == "hooks":
             return resolved_hooks
@@ -906,7 +911,7 @@ def _hooks_base(hooks_dir: Path | None = None) -> Path:
             return resolved_hooks
         cand = (Path.cwd() / hooks_dir).resolve()
         if (cand.parent / "skills" / "premise-check" / "scripts" / "verdict.py").is_file() or (
-            cand / "premise_check_verdict.py"
+            cand / "hearsay_verdict.py"
         ).is_file():
             return cand
         if cand.is_dir() and cand.name == "hooks":
@@ -914,7 +919,7 @@ def _hooks_base(hooks_dir: Path | None = None) -> Path:
     cwd = Path.cwd().resolve()
     if (cwd / "skills" / "premise-check" / "scripts" / "verdict.py").is_file():
         return cwd / "hooks"
-    if (cwd / "premise_check_verdict.py").is_file():
+    if (cwd / "hearsay_verdict.py").is_file():
         return cwd
     return Path(__file__).resolve().parent
 
@@ -925,7 +930,7 @@ def resolve_verdict_script(hooks_dir: Path | None = None) -> Path:
     skill_script = (plugin_dir / "skills" / "premise-check" / "scripts" / "verdict.py").resolve()
     if skill_script.is_file():
         return skill_script
-    hook_script = (base / "premise_check_verdict.py").resolve()
+    hook_script = (base / "hearsay_verdict.py").resolve()
     if hook_script.is_file():
         return hook_script
     direct_skill = (base / "scripts" / "verdict.py").resolve()
@@ -948,7 +953,7 @@ def resolve_plugin_project_dir(script_path: Path) -> Path:
 
 
 def format_verdict_command(
-    claim_id: str,
+    report_id: str,
     hooks_dir: Path | None = None,
     session_id: str = "",
     verdict: str = "<PASS|AMENDED|REVISE|FAIL>",
@@ -959,10 +964,10 @@ def format_verdict_command(
     plugin_dir = resolve_plugin_project_dir(script_path).resolve()
     quoted_project = shlex.quote(str(plugin_dir))
     quoted_script = shlex.quote(str(script_path))
-    quoted_claim = shlex.quote(claim_id)
+    quoted_report = shlex.quote(report_id)
     cmd = (
         f"uv run --project {quoted_project} python {quoted_script}"
-        f" --claim {quoted_claim} --verdict {verdict}"
+        f" --report {quoted_report} --verdict {verdict}"
     )
     if reason is not None:
         cmd += f" --reason {shlex.quote(reason)}"
@@ -977,9 +982,9 @@ def format_verdict_command(
     return cmd
 
 
-def _claim_id_from_envelope(envelope_text: str, attrs: str) -> str:
+def _report_id_from_envelope(envelope_text: str, attrs: str) -> str:
     id_match = re.search(
-        r'\b(?:id|report_id|claim_id|verification_id|task_id)=["\']([^"\']+)["\']',
+        r'\b(?:id|report_id|verification_id|task_id)=["\']([^"\']+)["\']',
         attrs,
     )
     if id_match:
@@ -992,10 +997,10 @@ def _claim_id_from_envelope(envelope_text: str, attrs: str) -> str:
         attrs,
     )
     title = title_match.group(1).strip() if title_match else None
-    return build_id("claim", envelope_text, title=title)
+    return build_id("report", envelope_text, title=title)
 
 
-def _derive_claim_id(ctx: HookContext) -> str:
+def _derive_report_id(ctx: HookContext) -> str:
     if ctx.event == "PostToolUse":
         for call in ctx.tool_calls:
             if call.get("tool_name") in _DISPATCH_TOOLS:
@@ -1029,25 +1034,24 @@ def _derive_claim_id(ctx: HookContext) -> str:
         envelopes = _split_peer_envelopes(prompt)
         if envelopes:
             raw_env, _tag, attrs, _inner = envelopes[0]
-            return _claim_id_from_envelope(raw_env, attrs)
+            return _report_id_from_envelope(raw_env, attrs)
         match = re.match(
-            r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+            rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
             prompt,
             re.DOTALL,
         )
         if match:
-            return _claim_id_from_envelope(prompt, match.group(2))
+            return _report_id_from_envelope(prompt, match.group(2))
 
         if prompt:
-            return build_id("claim", prompt)
-        return build_id("claim", uuid.uuid4().hex)
+            return build_id("report", prompt)
+        return build_id("report", uuid.uuid4().hex)
 
-    raise RuntimeError(f"Cannot derive claim_id for event {ctx.event}")
+    raise RuntimeError(f"Cannot derive report_id for event {ctx.event}")
 
 
 _OVERRIDE_VARS = (
-    "PREMISE_CHECK_OVERRIDE",
-    "PREMISE_CHECK_GATE_OVERRIDE",
+    "HEARSAY_OVERRIDE",
     "AOP_FORCE",
     "AOP_OVERRIDE",
 )
@@ -1067,16 +1071,16 @@ def _is_override_active() -> bool:
 
 def _count_override(ctx: HookContext, variable: str) -> None:
     """Count an override that let an armed gate pass a blocked action."""
-    import premise_check_verdict as pcv
+    import hearsay_verdict as hv
 
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
     with _session_file_lock(ctx.session_id):
         state = _load_state(ctx.session_id, agent_id=canon_agent)
         count = int(state.get("override_count") or 0) + 1
-        pcv.emit_override_span(
-            pcv._import_claude_code_tracer(),
+        hv.emit_override_span(
+            hv._import_claude_code_tracer(),
             ctx.session_id,
-            str(state.get("claim_id") or ""),
+            str(state.get("report_id") or ""),
             ctx.tool or "",
             ctx.event,
             variable,
@@ -1188,7 +1192,7 @@ def _envelope_id(prompt: str) -> str | None:
     if not match:
         return None
     id_match = re.search(
-        r'\b(?:id|report_id|claim_id|verification_id|task_id)=["\']([^"\']+)["\']',
+        r'\b(?:id|report_id|verification_id|task_id)=["\']([^"\']+)["\']',
         match.group(2),
     )
     if id_match:
@@ -1292,16 +1296,7 @@ def carries_report(text: str) -> bool:
     return True
 
 
-_PEER_TAG_NAMES = (
-    "cross-session-message",
-    "teammate-message",
-    "task-notification",
-    "subagent-handback",
-    "agent-message",
-)
-_PEER_OPEN_RE = re.compile(
-    r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b([^>]*)>"
-)
+_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALT})\b([^>]*)>")
 
 
 def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
@@ -1372,6 +1367,8 @@ def _unpack_envelope(env_text: str, tag: str, attrs: str, inner: str) -> tuple[s
     return inner.strip("\r\n") if len(inner.strip()) and tag in (
         "agent-message",
         "subagent-handback",
+        "coordinator-relay",
+        "relay",
     ) else env_text, sender_id
 
 
@@ -1385,7 +1382,7 @@ def _extract_judged_text(prompt: str) -> str:
     """
     stripped = _strip_peer_wrapper(prompt)
     match = re.search(
-        r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+        rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
         stripped,
         re.DOTALL,
     )
@@ -1403,15 +1400,15 @@ def _extract_judged_text(prompt: str) -> str:
     return prompt
 
 
-def _allocate_non_colliding_claim_id(
+def _allocate_non_colliding_report_id(
     base_id: str,
     judged_ref: str,
     body_sha256: str,
     active_judged: dict[str, Any],
-    disarmed_claims: dict[str, Any],
+    disarmed_reports: dict[str, Any],
     batch_used: set[str],
 ) -> tuple[str, bool]:
-    """Return (claim_id, already_armed_same_item) avoiding overwrites on distinct active or disarmed items."""
+    """Return (report_id, already_armed_same_item) avoiding overwrites on distinct active or disarmed items."""
     for existing_cid, entry in active_judged.items():
         if not isinstance(entry, dict):
             continue
@@ -1421,11 +1418,11 @@ def _allocate_non_colliding_claim_id(
             and entry.get("body_sha256") == body_sha256
         ):
             return existing_cid, True
-    reserved = set(active_judged) | set(disarmed_claims) | batch_used
+    reserved = set(active_judged) | set(disarmed_reports) | batch_used
     cand = base_id
     if (
         (cand in active_judged and active_judged[cand].get("ref") != judged_ref)
-        or cand in disarmed_claims
+        or cand in disarmed_reports
         or cand in batch_used
     ):
         short_tag = hashlib.sha256(f"{judged_ref}:{body_sha256}".encode()).hexdigest()[:6]
@@ -1457,7 +1454,7 @@ class IncomingItem(NamedTuple):
 
 
 def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
-    """Extract (judged_text, judged_ref, base_claim_id, sender_id, channel) candidates."""
+    """Extract (judged_text, judged_ref, base_report_id, sender_id, channel) candidates."""
     if ctx.event == "UserPromptSubmit":
         if not is_peer_report(ctx):
             return []
@@ -1474,7 +1471,7 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                     continue
                 sender_m = re.search(r'\bauthor-id=["\']([^"\']+)["\']', attrs)
                 id_m = re.search(r'(?<![\w-])id=["\']([A-Za-z0-9_\-.:@]+)["\']', attrs)
-                cid = id_m.group(1) if id_m else build_id("claim", body)
+                cid = id_m.group(1) if id_m else build_id("report", body)
                 items.append(
                     IncomingItem(
                         body, cid, cid, sender_m.group(1) if sender_m else "", "user_prompt"
@@ -1487,7 +1484,7 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
             judged_text = _extract_judged_text(text)
             if not carries_report(judged_text):
                 return []
-            cid = _derive_claim_id(ctx)
+            cid = _derive_report_id(ctx)
             ref = _envelope_id(text.strip()) or cid
             return [IncomingItem(judged_text, ref, cid, "", "user_prompt")]
 
@@ -1505,9 +1502,11 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                 "cross-session-message",
                 "agent-message",
                 "subagent-handback",
+                "coordinator-relay",
+                "relay",
             ):
                 judged_text = _extract_judged_text(text)
-            cid = _claim_id_from_envelope(env_text, attrs)
+            cid = _report_id_from_envelope(env_text, attrs)
             ref = _envelope_id(env_text) or cid
             channel = "task_notification" if tag == "task-notification" else "user_prompt"
             items.append(IncomingItem(judged_text, ref, cid, sender_id, channel))
@@ -1529,7 +1528,7 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
             if isinstance(resp, dict)
             else str(ti_dict.get("name") or "").strip()
         )
-        base_cid = _call_description_id(ti_dict, call_id) or _derive_claim_id(ctx)
+        base_cid = _call_description_id(ti_dict, call_id) or _derive_report_id(ctx)
         ref = call_id or base_cid
         return [IncomingItem(judged_text, ref, base_cid, sender_id, "agent_result")]
 
@@ -1563,23 +1562,17 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
 
 
 def extract_judged_contents(ctx: HookContext) -> list[tuple[str, str, str, str]]:
-    """Extract all (judged_text, judged_ref, base_claim_id, sender_id) hearsay candidates."""
+    """Extract all (judged_text, judged_ref, base_report_id, sender_id) hearsay candidates."""
     return [item[:4] for item in _extract_judged_items_with_channel(ctx)]
 
 
 def extract_judged_content(ctx: HookContext) -> tuple[str, str] | None:
-    """Extract first non-null (or first null fallback) (judged_text, judged_ref) candidate."""
+    """Extract the first (judged_text, judged_ref) candidate."""
     items = extract_judged_contents(ctx)
     if not items:
         return None
-    fallback: tuple[str, str] | None = None
-    for judged_text, judged_ref, _cid, _sender in items:
-        if _is_null_claim(judged_text):
-            if fallback is None:
-                fallback = (judged_text, judged_ref)
-            continue
-        return judged_text, judged_ref
-    return fallback
+    judged_text, judged_ref, _cid, _sender = items[0]
+    return judged_text, judged_ref
 
 
 def _resolve_sender_id(parents: dict[str, Any], raw_sender: str) -> str:
@@ -1619,7 +1612,7 @@ def _find_channel_match(
     parents: dict[str, Any],
     require_active: bool = False,
 ) -> tuple[str, dict[str, Any]] | None:
-    """Match an active or un-superseded disarmed claim for a delivery channel pair.
+    """Match an active or un-superseded disarmed report for a delivery channel pair.
 
     A delivery pairs with an entry carrying the same normalized digest when any holds:
     the delivery reference was already seen on that entry; the canonical senders agree;
@@ -1747,12 +1740,10 @@ def should_arm_hearsay(ctx: HookContext) -> bool:
         parents = _with_inflight_aliases(ctx, _load_parents(ctx.session_id))
         slot_state = _load_state(ctx.session_id, agent_id=canon_agent)
         slot_judged = slot_state.get("judged") or {}
-        slot_disarmed = slot_state.get("disarmed_claims") or {}
+        slot_disarmed = slot_state.get("disarmed_reports") or {}
     in_flight_resumes = _in_flight_resume_ids(ctx)
 
     for judged_text, judged_ref, base_cid, raw_sender, channel in items:
-        if _is_null_claim(judged_text):
-            continue
         if not ctx.session_id:
             return True
         body_sha = _normalized_body_hash(judged_text)
@@ -1803,14 +1794,14 @@ is_hearsay_trigger = should_arm_hearsay
 
 
 def emit_hearsay_span(*args: Any, **kwargs: Any) -> bool:
-    """Forward hearsay span emission to premise_check_verdict."""
-    import premise_check_verdict as pcv
+    """Forward hearsay span emission to hearsay_verdict."""
+    import hearsay_verdict as hv
 
-    return pcv.emit_hearsay_span(*args, **kwargs)
+    return hv.emit_hearsay_span(*args, **kwargs)
 
 
 def _emit_hearsay_trace(
-    ctx: HookContext, claim_id: str, judged_ref: str | None, target_agent_id: str | None = None
+    ctx: HookContext, report_id: str, judged_ref: str | None, target_agent_id: str | None = None
 ) -> None:
     """Emit an OTel span for a hearsay check if tracing is configured."""
     tracer = claude_code_tracer
@@ -1822,7 +1813,7 @@ def _emit_hearsay_trace(
             emit_hearsay_span(
                 tracer,
                 session_id=ctx.session_id,
-                claim_id=claim_id,
+                report_id=report_id,
                 event=ctx.event,
                 judged_ref=judged_ref,
                 config=config,
@@ -1915,13 +1906,13 @@ def record_pre_dispatch(ctx: HookContext) -> None:
         _save_parents(ctx.session_id, parents)
 
 
-def _supersede_disarmed_claims_locked(session_id: str, caller_id: str, child_id: str) -> None:
-    """Mark prior disarmed claims from child_id as superseded so resumed deliveries re-arm cleanly."""
+def _supersede_disarmed_reports_locked(session_id: str, caller_id: str, child_id: str) -> None:
+    """Mark prior disarmed reports from child_id as superseded so resumed deliveries re-arm cleanly."""
     if not session_id or not child_id:
         return
     canon_caller = _canonical_agent_id(session_id, caller_id)
     state = _load_state(session_id, agent_id=canon_caller)
-    disarmed = state.get("disarmed_claims")
+    disarmed = state.get("disarmed_reports")
     if not isinstance(disarmed, dict) or not disarmed:
         return
     parents = _load_parents(session_id)
@@ -1976,7 +1967,7 @@ def _record_single_post_dispatch_locked(
         if target_resume:
             canon_resumed = _resolve_sender_id(parents, target_resume) or target_resume
             (parents.get("handbacks") or {}).pop(canon_resumed, None)
-            _supersede_disarmed_claims_locked(session_id, caller_id, target_resume)
+            _supersede_disarmed_reports_locked(session_id, caller_id, target_resume)
     elif _tool_base_lower(tool_name) in ("sendmessage", "send_message"):
         resumed = str(
             tr.get("resumedAgentId")
@@ -1993,7 +1984,7 @@ def _record_single_post_dispatch_locked(
             canon_resumed = _resolve_sender_id(parents, resumed) or resumed
             if (parents.get("subagent_parents") or {}).get(canon_resumed) == caller_id:
                 (parents.get("handbacks") or {}).pop(canon_resumed, None)
-            _supersede_disarmed_claims_locked(session_id, caller_id, resumed)
+            _supersede_disarmed_reports_locked(session_id, caller_id, resumed)
 
 
 def record_post_dispatch(ctx: HookContext) -> None:
@@ -2104,7 +2095,7 @@ def _buffer_unresolved_handback(
         if resolved_caller == "":
             canon_child = _resolve_sender_id(parents, child_id) or child_id
             body_sha = _normalized_body_hash(message)
-            base_cid = build_id("claim", message)
+            base_cid = build_id("report", message)
             root_state = _load_state(session_id, agent_id="")
             root_judged = root_state.get("judged") or {}
             active_match = _find_channel_match(
@@ -2124,7 +2115,7 @@ def _buffer_unresolved_handback(
                 root_state["judged"] = root_judged
                 _save_state(session_id, root_state, agent_id="")
                 return
-            root_disarmed = root_state.get("disarmed_claims") or {}
+            root_disarmed = root_state.get("disarmed_reports") or {}
             disarmed_match = _find_channel_match(
                 root_disarmed,
                 body_sha256=body_sha,
@@ -2139,7 +2130,7 @@ def _buffer_unresolved_handback(
                 dcid, dentry = disarmed_match
                 _record_channel_hit(dentry, "post_tool_use", ref, dcid)
                 root_disarmed[dcid] = dentry
-                root_state["disarmed_claims"] = root_disarmed
+                root_state["disarmed_reports"] = root_disarmed
                 _save_state(session_id, root_state, agent_id="")
                 return
         handbacks = parents.setdefault("handbacks", {})
@@ -2156,7 +2147,7 @@ def _buffer_unresolved_handback(
 
 
 def _reconcile_buffered_root_handback(session_id: str, child_id: str) -> None:
-    """Drop a buffered root handback if it already matches an active or disarmed root claim."""
+    """Drop a buffered root handback if it already matches an active or disarmed root report."""
     if not session_id or not child_id:
         return
     with _session_file_lock(session_id):
@@ -2172,7 +2163,7 @@ def _reconcile_buffered_root_handback(session_id: str, child_id: str) -> None:
             return
         ref = str(hb.get("ref") or child_id)
         body_sha = _normalized_body_hash(msg)
-        base_cid = build_id("claim", msg)
+        base_cid = build_id("report", msg)
         root_state = _load_state(session_id, agent_id="")
         root_judged = root_state.get("judged") or {}
         active_match = _find_channel_match(
@@ -2194,7 +2185,7 @@ def _reconcile_buffered_root_handback(session_id: str, child_id: str) -> None:
             _save_parents(session_id, parents)
             _save_state(session_id, root_state, agent_id="")
             return
-        root_disarmed = root_state.get("disarmed_claims") or {}
+        root_disarmed = root_state.get("disarmed_reports") or {}
         disarmed_match = _find_channel_match(
             root_disarmed,
             body_sha256=body_sha,
@@ -2210,7 +2201,7 @@ def _reconcile_buffered_root_handback(session_id: str, child_id: str) -> None:
             handbacks.pop(child_id, None)
             _record_channel_hit(dentry, "post_tool_use", ref, dcid)
             root_disarmed[dcid] = dentry
-            root_state["disarmed_claims"] = root_disarmed
+            root_state["disarmed_reports"] = root_disarmed
             _save_parents(session_id, parents)
             _save_state(session_id, root_state, agent_id="")
 
@@ -2258,7 +2249,7 @@ def _batch_handback_candidates(ctx: HookContext) -> list[tuple[str, str]]:
     handbacks = parents.get("handbacks") or {}
     slot_state = _load_state(ctx.session_id, agent_id=caller_id)
     slot_judged = slot_state.get("judged") or {}
-    slot_disarmed = slot_state.get("disarmed_claims") or {}
+    slot_disarmed = slot_state.get("disarmed_reports") or {}
     found: list[tuple[str, str]] = []
     for call in ctx.tool_calls:
         if not isinstance(call, dict) or call.get("tool_name") not in _DISPATCH_TOOLS:
@@ -2273,10 +2264,10 @@ def _batch_handback_candidates(ctx: HookContext) -> list[tuple[str, str]]:
         has_buffered = False
         if isinstance(buffered, dict):
             msg = str(buffered.get("message") or "")
-            if msg.strip() and not _is_null_claim(msg):
+            if msg.strip():
                 bsha = _normalized_body_hash(msg)
                 bref = str(buffered.get("ref") or child_id)
-                bcid = build_id("claim", msg)
+                bcid = build_id("report", msg)
                 already_active = _find_channel_match(
                     slot_judged,
                     body_sha256=bsha,
@@ -2312,10 +2303,10 @@ def _batch_handback_candidates(ctx: HookContext) -> list[tuple[str, str]]:
             hr = resp.get("handbackReport")
             if isinstance(hr, dict):
                 hr_msg = str(hr.get("text") or "")
-                if hr_msg.strip() and not _is_null_claim(hr_msg):
+                if hr_msg.strip():
                     hsha = _normalized_body_hash(hr_msg)
                     href = str(hr.get("toolUseId") or call.get("tool_use_id") or child_id)
-                    hcid = build_id("claim", hr_msg)
+                    hcid = build_id("report", hr_msg)
                     already_active = _find_channel_match(
                         slot_judged,
                         body_sha256=hsha,
@@ -2356,42 +2347,42 @@ def _format_notice_pair(
     items: list[tuple[str, str]],
     hooks_dir: Path | None,
 ) -> Result:
-    """Format agent-only arming notice preserving <=2 line single-claim contract and multi-claim list."""
+    """Format agent-only arming notice preserving <=2 line single-report contract and multi-report list."""
     eff_dir = _hooks_base(hooks_dir)
     agent_tmpl, _ = load_message_pair(eff_dir, "hearsay_armed")
     if len(items) == 1:
-        claim_id, cmd = items[0]
+        report_id, cmd = items[0]
         if not agent_tmpl:
             agent_tmpl = (
-                "Premise-check gate armed by {claim_id}. Brief: check Turn-1 inputs, `## Ask`, "
-                "satisfiability; disarm by running the command below with `--no-claim` (`PASS` before frozen "
-                "acceptance checklist; `REVISE` if clarifying). Report: load `ida:premise-check`, "
-                "run judicial review on the message alone (zero substantive checks; proportionate "
-                "depth, accept unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
+                "Hearsay gate armed by {report_id}. Brief: check Turn-1 inputs, `## Ask`, "
+                "satisfiability (`PASS` before frozen acceptance checklist; `REVISE` if clarifying). "
+                "Report: load `ida:premise-check`, run judicial review on the message alone (zero "
+                "substantive checks; a simple claim of a routine action passes in one line; accept "
+                "unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
             )
-        inject = agent_tmpl.format(claim_id=claim_id, command=cmd)
+        inject = agent_tmpl.format(report_id=report_id, command=cmd)
         return warn(inject)
 
-    claim_label = f"{len(items)} claims ({', '.join(cid for cid, _cmd in items)})"
+    report_label = f"{len(items)} reports ({', '.join(cid for cid, _cmd in items)})"
     first_line = (
         agent_tmpl.splitlines()[0]
         if agent_tmpl
-        else "Premise-check gate armed by {claim_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `ida:premise-check`."
-    ).format(claim_id=claim_label, command="")
+        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `ida:premise-check`."
+    ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
     inject = f"{first_line}\n{cmd_block}"
     return warn(inject)
 
 
 def _record_channel_hit(
-    entry: dict[str, Any], channel: str, judged_ref: str, claim_or_base_id: str
+    entry: dict[str, Any], channel: str, judged_ref: str, report_or_base_id: str
 ) -> None:
     """Record delivery channel and unique ref onto an active or disarmed entry."""
     if channel:
         seen_channels = dict(entry.get("seen_channels") or {})
         seen_channels[channel] = True
         entry["seen_channels"] = seen_channels
-    if judged_ref and judged_ref != claim_or_base_id:
+    if judged_ref and judged_ref != report_or_base_id:
         seen_refs = list(entry.get("seen_refs") or [])
         if judged_ref not in seen_refs:
             seen_refs.append(judged_ref)
@@ -2437,23 +2428,11 @@ def _apply_incoming_items(
                         matched_hb_ref = str(popped.get("ref") or "")
                     _save_parents(ctx.session_id, parents)
 
-            # 1. Null form clears without blocking
-            if _is_null_claim(judged_text):
-                _disarm_locked(
-                    ctx.session_id,
-                    claim_id=base_cid,
-                    verdict="no-claim",
-                    reason="null form",
-                    machine=True,
-                    agent_id=canon_target,
-                )
-                continue
-
             slot_state = _load_state(ctx.session_id, agent_id=canon_target)
             slot_judged = slot_state.get("judged") or {}
-            slot_disarmed = slot_state.get("disarmed_claims") or {}
+            slot_disarmed = slot_state.get("disarmed_reports") or {}
 
-            # 2. Symmetric dedup against already-active claim in target slot
+            # 1. Symmetric dedup against already-active report in target slot
             active_match = _find_channel_match(
                 slot_judged,
                 body_sha256=body_sha,
@@ -2489,7 +2468,7 @@ def _apply_incoming_items(
                     notice_items.append((existing_cid, cmd))
                 continue
 
-            # 3. Suppress delayed twin or repeated same-sender delivery if already disarmed (until resume)
+            # 2. Suppress delayed twin or repeated same-sender delivery if already disarmed (until resume)
             disarmed_match = _find_channel_match(
                 slot_disarmed,
                 body_sha256=body_sha,
@@ -2508,12 +2487,12 @@ def _apply_incoming_items(
                 if matched_hb_ref and channel != "post_tool_use":
                     _record_channel_hit(dentry, "post_tool_use", matched_hb_ref, disarmed_cid)
                 slot_disarmed[disarmed_cid] = dentry
-                slot_state["disarmed_claims"] = slot_disarmed
+                slot_state["disarmed_reports"] = slot_disarmed
                 _save_state(ctx.session_id, slot_state, agent_id=canon_target)
                 continue
 
-            # 4. Allocate non-colliding claim_id across active + disarmed claims
-            cid, already_same_ref = _allocate_non_colliding_claim_id(
+            # 3. Allocate non-colliding report_id across active + disarmed reports
+            cid, already_same_ref = _allocate_non_colliding_report_id(
                 base_cid, judged_ref, body_sha, slot_judged, slot_disarmed, batch_used
             )
             if ctx.event == "PostToolBatch" and already_same_ref:
@@ -2526,7 +2505,7 @@ def _apply_incoming_items(
 
             _arm_locked(
                 ctx.session_id,
-                claim_id=cid,
+                report_id=cid,
                 judged_text=judged_text,
                 judged_ref=judged_ref,
                 agent_id=canon_target,
@@ -2586,7 +2565,7 @@ def _bridge_foreground_child(
         if not msg.strip():
             return []
         ref = str(buffered.get("ref") or call_ref or child_id)
-        base_cid = description_id or build_id("claim", msg)
+        base_cid = description_id or build_id("report", msg)
         return _apply_incoming_items(
             ctx,
             [IncomingItem(msg, ref, base_cid, child_id, "post_tool_use")],
@@ -2610,7 +2589,7 @@ def _bridge_foreground_child(
                 continue
             _arm_locked(
                 ctx.session_id,
-                claim_id=cid,
+                report_id=cid,
                 agent_id=caller_id,
                 caller_notified=True,
                 seen_channel="agent_result",
@@ -2625,14 +2604,14 @@ def _bridge_foreground_child(
     if bridged:
         return bridged
 
-    # Non-root subagent coordinators without UserPromptSubmit fall back to handbackReport if no claim exists yet
+    # Non-root subagent coordinators without UserPromptSubmit fall back to handbackReport if no report exists yet
     if caller_id and _is_dispatch_pointer_only(resp) and isinstance(resp, dict):
         hr = resp.get("handbackReport")
         if isinstance(hr, dict):
             hr_text = str(hr.get("text") or "")
             if hr_text.strip():
                 hr_ref = str(hr.get("toolUseId") or call_ref or child_id)
-                base_cid = description_id or build_id("claim", hr_text)
+                base_cid = description_id or build_id("report", hr_text)
                 return _apply_incoming_items(
                     ctx,
                     [IncomingItem(hr_text, hr_ref, base_cid, child_id, "agent_result")],
@@ -2643,7 +2622,7 @@ def _bridge_foreground_child(
 
 
 def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
-    """SubagentStart advisory hint with --agent <id> plus any pending armed claims for waking agent."""
+    """SubagentStart advisory hint with --agent <id> plus any pending armed reports for waking agent."""
     if ctx.event != "SubagentStart" or not ctx.session_id:
         return None
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
@@ -2652,7 +2631,9 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 
     slot = _load_state(ctx.session_id, agent_id=canon_agent)
     if bool(slot.get("armed") or slot.get("pending")):
-        pending_cids = slot.get("claim_ids") or ([slot["claim_id"]] if slot.get("claim_id") else [])
+        pending_cids = slot.get("report_ids") or (
+            [slot["report_id"]] if slot.get("report_id") else []
+        )
         items: list[tuple[str, str]] = []
         for cid in pending_cids:
             cmd = format_verdict_command(
@@ -2703,7 +2684,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
                 ctx.session_id, child_id, msg, tuid, resolved_caller=resolved_caller
             )
             return None
-        base_cid = build_id("claim", msg)
+        base_cid = build_id("report", msg)
         _apply_incoming_items(
             ctx,
             [IncomingItem(msg, tuid, base_cid, child_id, "post_tool_use")],
@@ -2731,7 +2712,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         if not msg:
             return None
         tuid = _tool_use_id(ctx) or f"sm-{caller_id}"
-        base_cid = build_id("claim", msg)
+        base_cid = build_id("report", msg)
         _apply_incoming_items(
             ctx,
             [IncomingItem(msg, tuid, base_cid, caller_id, "post_tool_use")],
@@ -2825,16 +2806,130 @@ def _blocked_action_desc(ctx: HookContext) -> str:
     return _BLOCKED_TOOL_ACTION_DESCS.get(base, "performing this action")
 
 
+# ---------------------------------------------------------------------------
+# Outgoing review gate: nothing carrying a claim leaves a thread unchecked.
+# ---------------------------------------------------------------------------
+
+# Hearthbot sends that carry text to the user, the coordinator or another thread.
+_OUTGOING_ACTIONS = frozenset(
+    {
+        "post_message",
+        "message_coordinator",
+        "message_thread",
+        "edit_message",
+        "update_progress_checklist",
+        "request_decision",
+        "post_widget",
+    }
+)
+_NO_CLAIM_RE = re.compile(r"^\s*\[no claim\]\s*$", re.IGNORECASE)
+_PASSING_VERDICTS = frozenset({"PASS", "AMENDED"})
+
+
+def is_outgoing_review_tool(tool_name: str) -> bool:
+    """True for a hearthbot post_message, message_coordinator or message_thread call."""
+    parts = (tool_name or "").strip().lower().split("__")
+    return (
+        len(parts) >= 3
+        and parts[0] == "mcp"
+        and "hearthbot" in parts[1]
+        and parts[-1] in _OUTGOING_ACTIONS
+    )
+
+
+def _flatten_strings(value: Any) -> list[str]:
+    """Every string in a tool input, depth first, in the input's own key order."""
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, dict):
+        return [t for v in value.values() for t in _flatten_strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [t for v in value for t in _flatten_strings(v)]
+    return []
+
+
+def _outgoing_text(ctx: HookContext) -> str:
+    """The text the review must cover: the message body, or for a question, widget or
+    checklist every string it shows Nic (question, options, checklist lines), newline-joined."""
+    ti = _tool_input(ctx)
+    for key in ("text", "message", "body"):
+        val = ti.get(key)
+        if isinstance(val, str) and val.strip():
+            return val
+    return "\n".join(_flatten_strings(ti))
+
+
+def _reviews_path(session_id: str) -> Path:
+    return _state_dir() / f"{_safe_token(session_id, 'session')}.outgoing-reviews.json"
+
+
+def _load_outgoing_reviews(session_id: str) -> dict[str, Any]:
+    path = _reviews_path(session_id)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def record_outgoing_review(session_id: str, text: str, verdict: str, report_id: str) -> None:
+    """Remember that exactly this text was reviewed, so the matching send may go out."""
+    if not session_id or not text or not text.strip():
+        return
+    with _session_file_lock(session_id):
+        reviews = _load_outgoing_reviews(session_id)
+        reviews[_normalized_body_hash(text)] = {
+            "verdict": verdict,
+            "report_id": report_id,
+            "reviewed_at": _now(),
+        }
+        _write_json_atomic(_reviews_path(session_id), reviews)
+
+
+def outgoing_review_handler(ctx: HookContext) -> Result | None:
+    """PreToolUse: refuse a hearthbot send that carries a claim no review was recorded for."""
+    if ctx.event != "PreToolUse" or not is_outgoing_review_tool(ctx.tool):
+        return None
+    mode = os.environ.get("HEARSAY_MODE", "block").strip().lower()
+    if mode == "off" or _active_override():
+        return None
+    text = _outgoing_text(ctx)
+    if not text or _NO_CLAIM_RE.match(text):
+        return None
+    sha = _normalized_body_hash(text)
+    entry = _load_outgoing_reviews(ctx.session_id).get(sha) if ctx.session_id else None
+    if isinstance(entry, dict) and entry.get("verdict") in _PASSING_VERDICTS:
+        return None
+    action = ctx.tool.split("__")[-1]
+    flattened = ""
+    if not any(isinstance(_tool_input(ctx).get(k), str) for k in ("text", "message", "body")):
+        flattened = (
+            "This call has no text field, so the review covers every string in it "
+            "(question, options, checklist lines) joined by newlines, in this order:\n"
+            f"{text}\n"
+        )
+    reason = (
+        f"Outgoing {action} blocked: no passing review is recorded for this exact text. "
+        f"{flattened}"
+        "Nothing leaves this thread unchecked. Save the exact text to a file, have a checking "
+        "agent load `ida:premise-check`, judge it, and record the verdict with "
+        "`verdict.py --report outgoing-<id> --verdict PASS --reason-file <reasons> "
+        "--judged-file <that file>`; then send the identical text. A message with no claim "
+        "(a bare acknowledgement) is sent as exactly `[no claim]`."
+    )
+    if mode == "warn":
+        return warn(reason)
+    return refuse(reason)
+
+
 def hearsay_handler(ctx: HookContext) -> Result | None:
     """PreToolUse/Stop handler: refuse the next restricted action while recipient slot is armed."""
     if ctx.event == "PreToolUse" and not _is_blocked_tool(ctx.tool):
         return None
 
-    mode = (
-        os.environ.get("PREMISE_CHECK_GATE_MODE", os.environ.get("PREMISE_CHECK_MODE", "block"))
-        .strip()
-        .lower()
-    )
+    mode = os.environ.get("HEARSAY_MODE", "block").strip().lower()
     if mode == "off":
         return None
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
@@ -2844,34 +2939,34 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
         return None
 
     state = get_state(ctx.session_id, agent_id=canon_agent)
-    pending_cids = state.get("claim_ids") or (
-        [state["claim_id"]] if state.get("claim_id") else ["the pending report"]
+    pending_cids = state.get("report_ids") or (
+        [state["report_id"]] if state.get("report_id") else ["the pending report"]
     )
     action_desc = _blocked_action_desc(ctx)
 
     agent_tmpl, _ = load_message_pair(ctx.hooks_dir, "hearsay_blocked")
     if not agent_tmpl:
         agent_tmpl = (
-            "Premise-check gate armed by {claim_id} blocks {action_desc}; load "
+            "Hearsay gate armed by {report_id} blocks {action_desc}; load "
             "`ida:premise-check`, run judicial review on the message alone (zero substantive "
-            "checks; proportionate depth, accept unambiguous fixes with `AMENDED`, material "
-            "remands only; never bypass) and record reasons, or for a brief add `--no-claim` "
-            "below (`PASS`/`REVISE`).\n{command}"
+            "checks; a simple claim of a routine action passes in one line; accept unambiguous "
+            "fixes with `AMENDED`, material remands only; never bypass) and record the verdict "
+            "below.\n{command}"
         )
 
     if len(pending_cids) == 1:
-        claim_id = pending_cids[0]
-        cmd = format_verdict_command(claim_id, ctx.hooks_dir, ctx.session_id, agent_id=canon_agent)
-        reason = agent_tmpl.format(claim_id=claim_id, action_desc=action_desc, command=cmd)
+        report_id = pending_cids[0]
+        cmd = format_verdict_command(report_id, ctx.hooks_dir, ctx.session_id, agent_id=canon_agent)
+        reason = agent_tmpl.format(report_id=report_id, action_desc=action_desc, command=cmd)
     else:
         cids_str = ", ".join(pending_cids)
         cmds: list[str] = [
             format_verdict_command(cid, ctx.hooks_dir, ctx.session_id, agent_id=canon_agent)
             for cid in pending_cids
         ]
-        claim_label = f"{len(pending_cids)} claims ({cids_str})"
+        report_label = f"{len(pending_cids)} reports ({cids_str})"
         reason = agent_tmpl.format(
-            claim_id=claim_label, action_desc=action_desc, command="\n".join(cmds)
+            report_id=report_label, action_desc=action_desc, command="\n".join(cmds)
         )
 
     if mode == "warn":
@@ -2953,8 +3048,3 @@ def _is_subagent_conversation(ctx: HookContext) -> bool:
     if _has_subagent_marker(prompt):
         return True
     return False
-
-
-# Backward compatibility aliases
-premise_check_arm = hearsay_arm
-premise_check_handler = hearsay_handler

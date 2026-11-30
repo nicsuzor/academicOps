@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI runner for premise-check verdict, invoked by supervisor agents."""
+"""CLI runner for the hearsay verdict recorder, invoked by checking agents."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ _CANDIDATES = [
 
 _HOOKS_DIR = None
 for candidate in _CANDIDATES:
-    if (candidate / "premise_check_verdict.py").is_file():
+    if (candidate / "hearsay_verdict.py").is_file():
         _HOOKS_DIR = candidate
         break
 
@@ -30,14 +30,14 @@ for parent in _HERE.parents:
         break
 
 try:
-    import premise_check_verdict as pcv
+    import hearsay_verdict as hv
 except ImportError as exc:
-    print(f"verdict.py: failed to import premise_check_verdict ({exc})", file=sys.stderr)
+    print(f"verdict.py: failed to import hearsay_verdict ({exc})", file=sys.stderr)
     sys.exit(1)
 
 
 def main(argv: list[str] | None = None) -> int:
-    return pcv.main(argv)
+    return hv.main(argv)
 
 
 if __name__ == "__main__":

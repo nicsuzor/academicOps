@@ -798,7 +798,7 @@ def _isolate_credentials(ctx: HookContext) -> bool:
 def _export_session_id(ctx: HookContext) -> bool:
     """Write this session's id to CLAUDE_ENV_FILE as AOPS_SESSION_ID.
 
-    The premise-check gate keys its state by the hook payload's session id,
+    The hearsay gate keys its state by the hook payload's session id,
     so the verdict script run from this session's Bash must default to the
     same id. CLAUDE_ENV_FILE is sourced before every Bash command, so each
     session's own file carries its own id.
