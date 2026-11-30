@@ -69,7 +69,7 @@ Agents check each other's reports the way a court treats evidence, not the way a
 - **The report upward gives the basis, not the procedure.** A middle-layer agent's report gives only the grounds for its final answer. It leaves out how it reviewed, amended or rejected each subagent's claims along the way. That record stays with its verdicts on those subagents' reports.
 - **Tools don't testify.** Only agents form conclusions, so only agents are subject to the hearsay rule. No one asks how a tool knows what it did. That gives the chain of proof a natural end point: the agent that ran the tool and saw its result.
 
-The `ida` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write and check reports is in the [`premise-check` skill](plugins/ida/skills/premise-check/SKILL.md).
+The `ida` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write Argdown (for both standalone maps and shallower inter-agent handbacks, retiring the separate handback dialect) is defined once in [`argdown-toulmin`](plugins/ida/skills/argdown-toulmin/SKILL.md); the hearsay rule and how to review are in [`premise-check`](plugins/ida/skills/premise-check/SKILL.md).
 
 ## Telemetry & OTEL Tracing Architecture
 
@@ -88,7 +88,7 @@ Install what you need -- plugins are separately installable and loosely coupled:
 
 | Plugin | Owns |
 | - | - |
-| `ida` | ida, the interactive face and the only agent that talks to you; the `premise-check` and `argdown-toulmin` skills; the [hearsay rule](#the-hearsay-rule-ida) and the hooks that hold an agent until it has checked a report it received. |
+| `ida` | ida, the interactive face and the only agent that talks to you; [`argdown-toulmin`](plugins/ida/skills/argdown-toulmin/SKILL.md) (the one Argdown grammar for both standalone maps and shallower handbacks); [`premise-check`](plugins/ida/skills/premise-check/SKILL.md) (the [hearsay rule](#the-hearsay-rule-ida) and how to review); and the hooks that hold an agent until it has checked a report it received. |
 | `crew` | james, pauli, and marsha; the axioms; the working skills (intake, planning, reify, pull, review, memory); session setup, PKB prompt grounding, and tracing. |
 | `sara` | Polecat dispatch and nothing else: sara launches isolated containers on tasks that are ready to run. |
 | `tools` | Domain research skills (analyst, peer-review, pdf, diagram, and the rest). |

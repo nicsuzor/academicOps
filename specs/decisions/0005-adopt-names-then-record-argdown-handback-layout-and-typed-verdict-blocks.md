@@ -54,4 +54,20 @@ Canonical instructions and worked exemplars: [`premise-check`](../../plugins/ida
 - Bad, because documentation examples must sit in `argdown` code fences: the Markdown formatter rewrites `markdown` fences, stripping relation indents and turning `+` (support) into `-` (attack).
 - Bad, because `#accepted`, `#defeats` and `#weakens` are our own labels (Argdown tags only colour map nodes; the `->` and `_>` relations carry the meaning), and the `Verdict:` line is plain text that a map does not draw.
 - Untested: whether typed objections draw better fixes from agents than untyped ones.
-- Out of scope: bringing the standalone map grammar (`argdown-toulmin`) onto this layout, prose characters that break the parser, and pinning the parser version.
+- Out of scope: prose characters that break the parser, and pinning the parser version. (Bringing the standalone map grammar onto this layout was resolved by the 2026-11-30 amendment below.)
+
+## Amendment (2026-11-30): unify Argdown grammar in `argdown-toulmin`
+
+Having two separate Argdown dialects -- `argdown-toulmin` for standalone `.argdown` files and a second layout and template in `premise-check` for handbacks -- forced writers and readers to learn two house styles that disagreed on opening, section titles, claim names, evidence form, rule lines, block linking, fault names, and parser rules.
+
+**Decision:** Define the single Argdown grammar once in [`argdown-toulmin`](../../plugins/ida/skills/argdown-toulmin/SKILL.md) using names-then-record layout (`+ [Evidence]` lines at every level), and retire the separate handback dialect and template in [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md). `premise-check` keeps only the hearsay rule, administrative-law review, and verdict recording, pointing to `argdown-toulmin` for how to write. A handback is the same grammar at `shallow` depth (omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, and leading with `Ask:` + `[Main conclusion]` + `<+` roll-up, or a single named claim for routine actions).
+
+**Settlement of prior disagreements:**
+
+- **Unified in `argdown-toulmin`**: names-then-record blocks with `+ [Evidence]` lines at every level; `<+` roll-up under `[Main conclusion]` alongside `+>` and conclusion-title reuse; `#` headings and `<Argument>` titles; `->`, `_>`, `><` relations (including typed verdict blocks).
+- **Scaled by depth (`shallow` handbacks vs standalone `.argdown`)**: `Ask:` + `[Main conclusion]` (handbacks) vs `===` frontmatter with `granularity` and `model: mode: strict` (standalone); inline locators `(@[file]:10-20)` and plain-prose `-- ... --` bars (handbacks) vs `{basis, pointer, source, reason}` metadata, `-- Name: ... {uses, basis, pointer} --`, and `@argdown/cli` validation (standalone, per ADR-0003).
+- **Kept distinct by role**: the 7 standalone diagnostic tags (`#missing`, `#needs-evidence`, `#scope-drift`, `#method-gap`, `#unanswered`, `#conflict`, `#format`) mark nodes in `.argdown` maps; `argument-audit`'s 5 checks are the audit procedure that emits those tagged nodes; `premise-check`'s 15 defect classes cover inter-agent hearsay/procedural defects alongside inferential ones; `#accepted`, `#defeats`, and `#weakens` mark verdict blocks.
+
+- Good, because one grammar serves standalone maps, audits, extractions, and inter-agent handbacks without conflicting house styles.
+- Good, because `premise-check` carries only the hearsay rule and judicial review.
+- Bad, because standalone `.argdown` authors must follow names-then-record separation between the `(1)` block and the `[Title]: text {metadata}` record beneath it.
