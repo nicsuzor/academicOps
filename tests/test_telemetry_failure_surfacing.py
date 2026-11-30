@@ -342,8 +342,9 @@ def test_export_timeout_bounding():
 # ==============================================================================
 
 
-def test_verdict_tracing_required_fails_closed_on_unconfigured(monkeypatch, capsys):
-    """AC-4.2: When unconfigured, recording verdict raises RuntimeError and leaves gate armed."""
+def test_verdict_tracing_unconfigured_records_untraced_and_disarms(monkeypatch, capsys, tmp_path):
+    """AC-4.2: When unconfigured, the verdict goes to a local ledger, flagged untraced, and the gate disarms."""
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-verdict-req"
     report_id = "report-test-01"
 
@@ -355,26 +356,18 @@ def test_verdict_tracing_required_fails_closed_on_unconfigured(monkeypatch, caps
     )
     assert hearsay_gate.is_armed(session_id)
 
-    reason = (
-        f"FAIL {report_id}: the report's conclusion relies on an unverified assumption "
-        "without supporting evidence."
+    result = hearsay_verdict.record_verdict(
+        session_id=session_id,
+        report_id=report_id,
+        verdict="FAIL",
+        reason=f"FAIL {report_id}: the conclusion relies on an unverified assumption.",
     )
 
-    with pytest.raises(RuntimeError) as exc:
-        hearsay_verdict.record_verdict(
-            session_id=session_id,
-            report_id=report_id,
-            verdict="FAIL",
-            reason=reason,
-        )
-
-    assert "tracing is not configured" in str(exc.value)
-    # Gate remains armed!
-    assert hearsay_gate.is_armed(session_id)
-
-    captured = capsys.readouterr()
-    assert "ERROR: Hearsay verdict cannot be recorded" in captured.err
-    assert "Gate remains armed" in captured.err
+    assert result["untraced"] is True
+    assert result["span_emitted"] is False
+    assert not hearsay_gate.is_armed(session_id)
+    assert (tmp_path / "untraced_verdicts.jsonl").is_file()
+    assert "UNTRACED" in capsys.readouterr().err
 
 
 def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
