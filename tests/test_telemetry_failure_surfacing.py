@@ -478,7 +478,9 @@ def test_http_client_exporter_timeout_names_the_error(capsys):
 def test_http_client_exporter_success_reports_nothing(capsys):
     target = _FakeExporter145(_FakeClientResult(True, 200, "OK"))
     exp = claude_code_tracer.ErrorReportingExporter(
-        target=target, config={"endpoint": "https://c.example.com/v1/traces"}, session_id="sess-145-ok"
+        target=target,
+        config={"endpoint": "https://c.example.com/v1/traces"},
+        session_id="sess-145-ok",
     )
     assert exp.export([]) == SpanExportResult.SUCCESS
     assert capsys.readouterr().err == ""
