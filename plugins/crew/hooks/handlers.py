@@ -795,24 +795,6 @@ def _isolate_credentials(ctx: HookContext) -> bool:
     return True
 
 
-def _export_session_id(ctx: HookContext) -> bool:
-    """Write this session's id to CLAUDE_ENV_FILE as AOPS_SESSION_ID.
-
-    The hearsay gate keys its state by the hook payload's session id,
-    so the verdict script run from this session's Bash must default to the
-    same id. CLAUDE_ENV_FILE is sourced before every Bash command, so each
-    session's own file carries its own id.
-    """
-    env_file_str = os.environ.get("CLAUDE_ENV_FILE")
-    if not env_file_str or not ctx.session_id:
-        return False
-    env_file = Path(env_file_str)
-    values = _read_env_file(env_file)
-    values["AOPS_SESSION_ID"] = ctx.session_id
-    _write_env_file(env_file, values)
-    return True
-
-
 def session_start(ctx: HookContext) -> Result | None:
     """Handle SessionStart for Claude Code and SessionStart for agy."""
     metadata = _format_session_metadata(ctx)
@@ -875,7 +857,6 @@ def session_start(ctx: HookContext) -> Result | None:
     if _isolate_credentials(ctx):
         parts.append("Credentials have been isolated in CLAUDE_ENV_FILE.")
         user_parts.insert(0, "Credentials isolated.")
-    _export_session_id(ctx)
 
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
