@@ -15,8 +15,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  create-tag:
+    # Cloud threads cannot push tags (their git gateway refuses tag pushes with
+    # 403), so a manual run whose `tag` does not exist yet creates that
+    # pre-release tag here, on the commit the run was started from. The tag
+    # push, made with AOPS_DIST_PAT, starts the normal tag run, which builds and
+    # publishes the pre-release. Stable tags are never created this way.
+    name: Create pre-release tag
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.mk.outputs.created }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.AOPS_DIST_PAT }}
+      - name: Create and push tag if missing
+        id: mk
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          TAG="v${INPUT_TAG#v}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Tag exists::$TAG exists; building it"
+            exit 0
+          fi
+          if ! [[ "$TAG" == *-* || "$TAG" == *rc* || "$TAG" == *alpha* || "$TAG" == *beta* || "$TAG" == *dev* ]]; then
+            echo "::error title=Stable tag refused::$TAG is not a pre-release name; stable tags come from release-please"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Pre-release $TAG" "${{ github.sha }}"
+          git push origin "refs/tags/$TAG"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Tag created::$TAG at ${{ github.sha }}; the tag push starts its own release run"
+
   test:
     name: Pytest
+    needs: create-tag
+    if: ${{ !cancelled() && needs.create-tag.result != 'failure' && needs.create-tag.outputs.created != 'true' }}
     uses: ./.github/workflows/pytest.yml
     permissions:
       contents: read
@@ -24,7 +68,8 @@ jobs:
   publish-release:
     name: Build and publish release assets
     runs-on: ubuntu-latest
-    needs: test
+    needs: [create-tag, test]
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
     permissions:
       contents: write
     steps:
