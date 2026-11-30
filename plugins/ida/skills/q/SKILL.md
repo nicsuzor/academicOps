@@ -11,7 +11,7 @@ Capture natural-language asks and situate them on the strategic graph: parented,
 
 ## Placement and Valuation
 
-1. **Search before creating**: Search the PKB for related targets and open work the input could serve. Reuse an existing node where one matches.
+1. **Search before creating**: Search the PKB for related targets, open work, and prior history, decisions, or constraints on the ask's subject. Read the bodies of matching governing workflow or topic records before creating work or making any offer, and reuse an existing node where one matches.
 2. **Consolidate and place**: Consolidate where possible (merge duplicates, reparent related tasks). Place the node under an active parent container (or `part_of` edge).
 3. **Affordable loss check**: Evaluate affordable loss before admitting commitments. If prospective downside or commitment cost violates affordable loss, flag as a priority ask for the user rather than admitting to the flow. Flow maths remains unpolluted by subjective risk gating.
 4. **Wire what it serves**: Add one edge per thing the work serves, crossing project boundaries where they apply. Outgoing edges carry the edge contract with `set_by: agent-proposed`:

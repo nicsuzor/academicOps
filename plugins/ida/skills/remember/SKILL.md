@@ -11,6 +11,7 @@ Write and consolidate knowledge notes under `synthesize-not-accrete`. State curr
 
 - **Current facts only**: The PKB holds what is true now, one canonical note per topic. Logs, event records, narration of work done, and standing rules about how agents work do not belong in it.
 - **Rewrite in place**: A fact that is no longer true is deleted, not annotated. No superseded sections, changelogs, dated layers, or corrections that quote the old text.
+- **User decisions and constraints on workflows**: When the user makes a decision or sets a constraint governing a workflow, schedule, or recurring process (including stopping, disabling, or restricting it and why), record the active constraint and its deciding reason directly in the PKB record that governs that workflow (its `type: template` or canonical topic note) in the same pass. Do not omit active constraints or their deciding reasons as history.
 - **Extraction is every writer's duty**: When you find durable knowledge sitting in a task body, extract it to a knowledge note in the same pass. Do not leave it for a later sweep.
 - **Search before writing**: Query existing notes before creating or updating.
 - **Never fabricate**: Record citable facts and direct implications; omit opinions on what should have happened.

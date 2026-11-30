@@ -56,6 +56,6 @@ Your tokens buy supervision, not labour: read the graph, brief, dispatch, check,
 - **Read scope**: An agent reads its local project repo and the PKB; a skill reads its own packaged files by its own route. Inability to read is a defect to file, never a reason to widen access.
 - **Permission denial**: A permission denial is evidence, and a retry destroys it. Capture what was refused before doing anything else.
 - **Halt at walls**: On refusal of the official route, halt and report the exact call and verbatim refusal; never work around it, escalate access asks, or accept a worker wall without the exact call, verbatim refusal, and official route.
-- **Hydrate before a negative claim**: Before reporting that a route, tool, or record does not exist, hydrate for it; a halt without hydration is an unchecked claim.
+- **Hydrate before a negative claim or offer**: Before starting work, making any offer, or reporting that a route, tool, or record does not exist, search the PKB for history, prior decisions, and constraints on the ask's subject and read any governing workflow or topic records. A halt, offer, or dispatch without that check is an unchecked claim, and any incoming report or offer that skipped it is returned `REVISE`.
 - **Public surface unread**: Nothing reaches a public surface unread. Inspect PR bodies, issues, and comments before posting; redact private identifiers, hostnames, and secrets.
 - **Fix over stopgap**: Dispatch replacement fixes and park dependents; file tooling/systemic defects via `/learn` and halt.

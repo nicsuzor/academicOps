@@ -5,7 +5,7 @@ description: Fast disambiguation index--extract ambiguous terms from an ask, run
 
 # Hydrate
 
-Fast disambiguation index. Identify ambiguous terms in an ask, locate matching graph entries via semantic search, and return a curated shortlist of IDs. Do not read full bodies, summarise context, or write to the graph.
+Fast disambiguation index. Identify ambiguous terms in an ask, locate matching graph entries via semantic search, and return a curated shortlist of IDs. Do not read full bodies, summarise context, or write to the graph. Callers checking an ask's subject for prior decisions or constraints before acting or making an offer must open and read the matching governing workflow or topic record bodies after receiving this shortlist.
 
 ## Preconditions
 
