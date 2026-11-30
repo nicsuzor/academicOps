@@ -16,7 +16,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 ## 2. Do the Job
 
 - Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
-- Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
+- Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one. When it does, the push is part of the job, not a later step: a commit that exists only in your workspace is not delivered.
 - Escalate blocking infrastructure or tool failures verbatim without hidden workarounds.
 - Run only the checks the task or repository calls for. Queue a dependent follow-up task (under the governing parent with `needs` edges and zero leaf `serves` edges) only when work requires a different repository, a different execution window or external wait, or a separate external agent or session, routing it as the composed workflow directs.
 
@@ -29,7 +29,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 Tick (`[x]`) each criterion your work meets, naming what shows it (`file:line`, quoted output, counts, PR URL, or test run); leave others unticked (`[ ]`) with limits stated.
 
-- `done`: All in-scope criteria are met with evidence in `## Report` and delivered where `Output` names (the report, the working branch, a shared location, or a PR with `pr_url` and `branch` when `Output` names one -- never ephemeral scratch paths), and any out-of-session follow-up is queued. Exit without waiting for CI, review, merge, or proof of user installation or deployment.
+- `done`: All in-scope criteria are met with evidence in `## Report` and delivered where `Output` names (the report, the working branch, a shared location, or a PR with `pr_url` and `branch` when `Output` names one -- never ephemeral scratch paths). Work delivered on a branch counts as delivered only after `git ls-remote origin <branch>` returns the commit you name; name no commit in `## Report` or the release that origin does not show. If the push fails, release `partial` with the push error quoted in `reason`, and any out-of-session follow-up is queued. Exit without waiting for CI, review, merge, or proof of user installation or deployment.
 - `partial`: In-session criteria remain unfinished (blocker, missing tool, scope seam, missing evidence, or pre-work approval boundary), or the task checklist contains an unreachable post-exit criterion (complete reachable work, leave that item unticked, and cite it in `reason`).
 - `failed`: Check or review task fails; document failure evidence and root cause.
 - Never set `review`, and never create speculative follow-up tasks (partial and failed tasks are settled according to the composed workflow).
