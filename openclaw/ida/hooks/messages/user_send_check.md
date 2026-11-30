@@ -4,3 +4,5 @@ Pre-send check on your draft to the user:
 2. Does any line contradict what the user has already been told in this thread or on the record?
 3. Does a decision that is the user's say what it sets in motion, with your recommendation?
 4. Does any claim go beyond what its supporting premises actually establish?
+5. Does any line hand the user a step a refused tool stopped, where it should report the refusal as a fault?
+6. Does any "done", "fixed" or "works" rest on a worker's own report rather than an independent review of the deliverable?
