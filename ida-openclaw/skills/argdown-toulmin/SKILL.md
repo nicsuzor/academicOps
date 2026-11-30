@@ -44,11 +44,10 @@ Write each relation on its own indented line below the statement or argument it 
 
 Attach a relation to the argument that concludes or first states the claim, never to one that only borrows it as a premise.
 
-**Verdict blocks** (`ida:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, followed by each objection as a named statement with its fix pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, then every other claim listed by name as `[Claim] #accepted` separated by blank lines (so a skipped claim never looks like an accepted one):
+**Verdict blocks** (`ida:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL`, followed by each objection as a named statement with its fix pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, then every other claim listed by name as `[Claim] #accepted` separated by blank lines (so a skipped claim never looks like an accepted one):
 
 ```argdown
 Verdict: REVISE
-Reason: Why the grounds do or do not carry the conclusion and serve the ask.
 
 [Objection name]: What fails on the record. Fix: exact cure or accepted wording. #defeats
   -> [Targeted claim]

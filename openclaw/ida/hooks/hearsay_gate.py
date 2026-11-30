@@ -2356,10 +2356,9 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}. Brief: check Turn-1 inputs, `## Ask`, "
                 "satisfiability (`PASS` before frozen acceptance checklist; `REVISE` if clarifying). "
-                "Report: load `ida:premise-check` and test, on the message alone, whether its grounds "
-                "carry its conclusion and serve the ask (only a sender's own routine action passes in "
-                "one line; a relay or checker's verdict gets the same test; accept unambiguous fixes "
-                "with `AMENDED`, material remands only), saying why in your reason.\n{command}"
+                "Report: load `ida:premise-check`, run judicial review on the message alone (zero "
+                "substantive checks; a simple claim of a routine action passes in one line; accept "
+                "unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
         return warn(inject)
@@ -2368,7 +2367,7 @@ def _format_notice_pair(
     first_line = (
         agent_tmpl.splitlines()[0]
         if agent_tmpl
-        else "Hearsay gate armed by {report_id}; test, on the message alone, whether each report's grounds carry its conclusion and serve the ask (effort proportionate to stakes, the test never dropped; accept unambiguous fixes with `AMENDED`) and record why per `ida:premise-check`."
+        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `ida:premise-check`."
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
     inject = f"{first_line}\n{cmd_block}"
@@ -2889,18 +2888,6 @@ def record_outgoing_review(session_id: str, text: str, verdict: str, report_id: 
         _write_json_atomic(_reviews_path(session_id), reviews)
 
 
-def _stage_outgoing_draft(text: str, sha: str) -> tuple[str, Path | None]:
-    """Mint the report id for a blocked send from its text hash and save the exact text,
-    so the checker records against an id the gate issued rather than one it made up."""
-    report_id = f"outgoing-{sha[:12]}"
-    try:
-        path = _state_dir() / f"{report_id}.txt"
-        path.write_text(text, encoding="utf-8")
-    except OSError:
-        return report_id, None
-    return report_id, path
-
-
 def outgoing_review_handler(ctx: HookContext) -> Result | None:
     """PreToolUse: refuse a hearthbot send that carries a claim no review was recorded for."""
     if ctx.event != "PreToolUse" or not is_outgoing_review_tool(ctx.tool):
@@ -2923,22 +2910,14 @@ def outgoing_review_handler(ctx: HookContext) -> Result | None:
             "(question, options, checklist lines) joined by newlines, in this order:\n"
             f"{text}\n"
         )
-    report_id, draft_path = _stage_outgoing_draft(text, sha)
-    cmd = format_verdict_command(report_id, ctx.hooks_dir, ctx.session_id)
-    if draft_path is not None:
-        cmd += f" --judged-file {shlex.quote(str(draft_path))}"
-        staged = f"The exact text is saved at {draft_path}. "
-    else:
-        cmd += " --judged-file <file holding the exact text>"
-        staged = "Save the exact text to a file. "
     reason = (
-        f"Outgoing {action} blocked: no passing review is recorded for this exact text "
-        f"(report {report_id}). {flattened}"
-        f"Nothing leaves this thread unchecked. {staged}Have a checking agent load "
-        "`ida:premise-check`, judge it, write its reasons to a file and record the verdict "
-        "with the command below, using this report id as given; then send the identical "
-        "text. A message with no claim (a bare acknowledgement) is sent as exactly "
-        f"`[no claim]`.\n{cmd}"
+        f"Outgoing {action} blocked: no passing review is recorded for this exact text. "
+        f"{flattened}"
+        "Nothing leaves this thread unchecked. Save the exact text to a file, have a checking "
+        "agent load `ida:premise-check`, judge it, and record the verdict with "
+        "`verdict.py --report outgoing-<id> --verdict PASS --reason-file <reasons> "
+        "--judged-file <that file>`; then send the identical text. A message with no claim "
+        "(a bare acknowledgement) is sent as exactly `[no claim]`."
     )
     if mode == "warn":
         return warn(reason)
@@ -2969,10 +2948,10 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if not agent_tmpl:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load "
-            "`ida:premise-check`, test on the message alone whether its grounds carry its "
-            "conclusion and serve the ask (only a sender's own routine action passes in one line; "
-            "accept unambiguous fixes with `AMENDED`, material remands only; never bypass) and "
-            "record the verdict and why below.\n{command}"
+            "`ida:premise-check`, run judicial review on the message alone (zero substantive "
+            "checks; a simple claim of a routine action passes in one line; accept unambiguous "
+            "fixes with `AMENDED`, material remands only; never bypass) and record the verdict "
+            "below.\n{command}"
         )
 
     if len(pending_cids) == 1:

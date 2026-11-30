@@ -22,8 +22,6 @@ Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defect
 | **Facial Contradiction** | Incompatible assertions on the face of the message (conflicting counts/states, claiming work premises show never ran) or unexplained material contradictions across the same sender's own revisions on an unchanged claim in an active remand. | `FAIL`: cite exact contradiction on the text (optionally noting clean severable parts), strictly without outside or forensic checks. |
 | **Unanswered Ask / Authority Drift** | Drops a material part of the upfront ask or acts beyond delegated scope (_ultra vires_). | `REVISE` (dropped ask) or `FAIL` (_ultra vires_): non-waivable. |
 | **Non-Waivable Rule Breach** | Delivered work leaves a standing axiom or project rule breach in place without a higher rule or direct user waiver. | `REVISE`/`FAIL`: non-waivable; require compliant fix (disclosing out-of-scope breaches complies). |
-| **Self-Certification** | A relayed "done", "fixed", "works" or "ready" rests only on the worker's own report of its work (`"polecat reports the fix is complete and tests pass"`), with no independent review of the deliverable named. | `REVISE`: commission an independent review of the deliverable against the original ask and its purpose (a reviewer other than the author, as the composed workflow directs), then relay the conclusion with that review's verdict as its source; or narrow the claim to testimony (`"the worker reports it changed X and ran Y"`) marked unreviewed. |
-| **Abdicated Question** | The message asks the user, or passes up, a question or step its sender's delegated authority, its delegator's, the user's standing rulings, or the axioms already settle (`"Do you want me to retry?"`, `"Merge #12, then run this in your shell"` after a refused tool). | `REVISE`: settle it and report the outcome, send it to the delegating agent, or report a refused tool as a fault; only `exercise-authority` Exceptions 1-4 or a widening of an agent's own permissions reach the user. |
 | **Bare Relay Stub** | Coordinator reports only `"subagent passed verdict-X"` without saying what was assured, its qualifiers, or disclosed rule breaches. | `REVISE`: say what was assured and by whom, at the level of the accepted conclusion (`"I received assurance that subagents a, b recorded the information on notes xyz123, xyz124 (verdict-X)"`), with its qualifiers and breaches; it need not list every finding below it. |
 
 ## Edge-Case Rulings & Proportionality Standards
@@ -67,7 +65,6 @@ For the verdict-block syntax and `REVISE` template, see `ida:argdown-toulmin` ("
 
 ```argdown
 Verdict: PASS
-Reason: The bounded grep over the named directory is the search the lookup asked for, and its matching paths answer it.
 
 [Bounded grep answers lookup] #accepted
 
@@ -78,7 +75,6 @@ Reason: The bounded grep over the named directory is the search the lookup asked
 
 ```argdown
 Verdict: AMENDED
-Reason: The quoted pytest runs carry a pass for the two directories they ran, not for the whole suite; narrowed to what they ran.
 
 [All-tests claim outruns tested directories]: Premises quote pytest running only tests/auth/ and tests/billing/ (48 passed), not the full suite. Accepted as "tests/auth/ and tests/billing/ pass (48 passed); remaining test directories unrun". #weakens
   -> [All unit tests pass]
