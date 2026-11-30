@@ -861,7 +861,13 @@ def thread_reports(text: str) -> list[tuple[str, str]]:
         )
         # Whatever the wake's reason (e.g. "mention"), a message the harness marks
         # trust="relay" or trust="peer" is another agent's report, not Nic's own words.
-        marked_agent = re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs)
+        # Human and system messages never count, and in a thread-activity wake only the
+        # triggering agent message does (the others are context the wake carries).
+        marked_agent = (
+            reason != "thread-activity"
+            and re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs)
+            and not re.search(r'\bfrom=["\'](?:human|user|system)["\']', attrs)
+        )
         if from_agent or from_sibling or marked_agent:
             body = html.unescape(m.group(2)).strip()
             if body:

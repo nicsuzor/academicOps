@@ -722,11 +722,10 @@ def test_thread_report_wake_arms_gate_and_reminder():
         ("human", "true", "thread-activity"),
         ("system", "true", "thread-activity"),
         ("agent", "false", "thread-activity"),
-        ("agent", "true", "mention"),
     ],
 )
 def test_non_report_wakes_do_not_arm(sender: str, trigger: str, reason: str):
-    """Human, system, non-trigger and non-thread-activity wakes stay unarmed."""
+    """Human, system and non-trigger thread-activity wakes stay unarmed."""
     import hearsay_gate  # type: ignore[import-not-found]
 
     prompt = _thread_wake("Some message", sender=sender, trigger=trigger).replace(
@@ -743,6 +742,29 @@ def test_non_report_wakes_do_not_arm(sender: str, trigger: str, reason: str):
     assert hearsay_gate.is_peer_report(ctx) is False
     assert hearsay_gate.should_arm_hearsay(ctx) is False
     assert handlers.hearsay_arm(ctx) is None
+
+
+def test_relay_marked_agent_message_in_mention_wake_arms_once():
+    """Nic 2026-11-30: a message marked trust=relay arms whatever the wake's reason.
+
+    This replaces the old expectation that an agent message in a ``mention`` wake never arms;
+    the system message beside it (also trust=relay) must not count, so the report counts once.
+    """
+    import hearsay_gate  # type: ignore[import-not-found]
+
+    prompt = _thread_wake("Thread result: done.").replace(
+        'reason="thread-activity"', 'reason="mention"'
+    )
+    ctx = HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        agent_type="ida",
+        session_id="s-wake-mention-relay",
+        hooks_dir=IDA_HOOKS,
+        raw={"prompt": prompt},
+    )
+    assert hearsay_gate.is_peer_report(ctx) is True
+    assert len(hearsay_gate._extract_judged_items_with_channel(ctx)) == 1
 
 
 def test_no_claim_thread_report_arms():
