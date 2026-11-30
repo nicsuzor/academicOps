@@ -1,7 +1,7 @@
 ---
 status: "accepted"
 date: 2026-11-20
-amended: 2026-11-27
+amended: 2026-11-30
 decision-makers: ["user"]
 ---
 
@@ -46,3 +46,26 @@ Observed traces showed that a Claude projects coordinator receives a thread sess
 
 - Good, because thread reports now face the same recipient-side check as subagent hand-backs before the coordinator relays them, at the one point every report demonstrably passes through.
 - Bad, because detection depends on the projects harness keeping its wake markup (`reason="thread-activity"`, `from="agent"`, `trigger="true"`); a change there silently disarms it until the matcher follows.
+
+## Amendment (2026-11-30): Argdown handback layout and verdict format
+
+On 2026-11-30, the user settled the exact Argdown layout for inter-agent handbacks and verdicts under principle 2 so that messages read easily for a person and still parse and draw as real Argdown (`argdown` 2.0.0) without home-made devices where Argdown's own structure suffices:
+
+- **Handback layout -- D with evidence lines, everywhere (worker to final):**
+  - Opens with `Ask:` and the main conclusion as a named statement (`[Main conclusion]: ...`), with the roll-up (`<+ [Block conclusion]: ...`) underneath stating each block's conclusion once in full.
+  - Each argument block shows only claim names (`(1) [Claim name]`), the rule on a line of its own (`-- ... --`), and the conclusion's name (`(N) [Block conclusion]`); rules never share a line with claims, and conclusions are never repeated after every claim.
+  - Under each block sits the record: each claim in full (`[Claim name]: ...`), and under a claim, each piece of named evidence it leans on (`+ [Evidence name]: ...`), shareable between claims by name.
+  - **Record depth (hearsay rule applied to layout):** Something is a node only if it asserts something (a claim, another agent's or person's statement, or a quoted rule or value). A bare location (file and line range, command) only says where the agent looked, so it rides inside the claim sentence as a reference (e.g., `@[file]:lines`) and never gets a line of its own.
+- **Verdict format:**
+  - A short block stored on the handback it judges and sent back to the sender only if needed; it does not repeat the handback's text and carries nothing from upstream.
+  - Opens with `Verdict: <PASS|AMENDED|REVISE|FAIL>`.
+  - Each objection is a named statement with its fix, pointing at what it attacks (`-> [Claim]` or `_> <Argument>`), stating whether the claim falls (`#defeats`) or is accepted as hedged with the accepted wording (`#weakens`).
+  - Every other claim is listed by name as accepted (`[Claim] #accepted`, separated by blank lines so the parser does not stop at the second bare reference), so a skipped claim never looks the same as an accepted one.
+  - The "Relayable checked conclusions" section is retired: the checker's own upstream handback is the relayable wording, carrying outcomes (narrowed conclusion, stated gap, amended wording), never the review history.
+- **Strong runner-up for potential future experimentation:** Pure option A (claims written in full inside the block, each with its evidence on the next line).
+
+Consequences:
+
+- Good, because blocks stay scannable (claim names + rule + conclusion name) while full claims and named evidence remain directly auditable underneath and parseable into argument maps.
+- Good, because verdicts pinpoint exact claims or inference steps without duplicating handback text or leaking upstream context.
+- Bad, because writers must maintain blank lines between consecutive top-level statements and `#accepted` bare references for `argdown` 2.0.0 compatibility.
