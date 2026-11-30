@@ -22,12 +22,12 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 ## 3. Consolidate Findings & Durable Facts
 
-- Write the handback under `## Report`, stating the task's original ask and acceptance criteria upfront and quoting deciding primary evidence inline for every load-bearing claim.
+- Write the handback under `## Report`, stating the task's original ask and acceptance criteria upfront. What you did yourself is first-hand testimony: name what it touched (PR, commit, note, file); quote deciding evidence only for findings about what you read or observed. Anything another agent reported names that agent and where it said so.
 - Offer settled durable facts uncovered during work (decisions, architectural constraints, verified system-state facts, or KB corrections -- excluding exploratory thinking aloud) to the knowledge-base curation role with source pointers, or record them under `## Durable Facts` on the task and handover when isolated.
 
 ## 4. Verify Criteria & Determine Status
 
-Verify every criterion against primary evidence (`file:line`, quoted output, counts, PR URL, or test run). Tick (`[x]`) only items directly evidenced; leave others unticked (`[ ]`) with limits stated.
+Tick (`[x]`) each criterion your work meets, naming what shows it (`file:line`, quoted output, counts, PR URL, or test run); leave others unticked (`[ ]`) with limits stated.
 
 - `done`: All in-scope criteria are met with evidence in `## Report` and delivered where `Output` names (the report, the working branch, a shared location, or a PR with `pr_url` and `branch` when `Output` names one -- never ephemeral scratch paths), and any out-of-session follow-up is queued. Exit without waiting for CI, review, merge, or proof of user installation or deployment.
 - `partial`: In-session criteria remain unfinished (blocker, missing tool, scope seam, missing evidence, or pre-work approval boundary), or the task checklist contains an unreachable post-exit criterion (complete reachable work, leave that item unticked, and cite it in `reason`).

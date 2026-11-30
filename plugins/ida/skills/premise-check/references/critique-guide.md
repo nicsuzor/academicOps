@@ -8,7 +8,7 @@ Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, an
 
 | Defect Class | What It Looks Like on the Record | Minimal Remand Cure |
 | - | - | - |
-| **Premise Smuggling** | Load-bearing premise packs independent assertions into one sentence, hides an unsourced claim in a clause/parenthetical/appositive or omnibus relay (`"The same checked report found X and Y"`), or makes a first-person tool claim (`"I read..."`, `"I ran..."`, `"I checked..."`) lacking a locator/output when stakes warrant one. (Identifying an already-verified `verdict-...` without new unverified claims passes.) | `REVISE`: split each load-bearing assertion into its own numbered premise with inline basis (or mark assumed / gather primary evidence). |
+| **Premise Smuggling** | Load-bearing premise packs independent assertions into one sentence, hides an unsourced claim in a clause/parenthetical/appositive or omnibus relay (`"The same checked report found X and Y"`), relays a fact with no named source (`"the results were written to note xyz123"`), or gives a first-hand finding that leaves out the deciding output its conclusion turns on (asked for sufficiency, not proof). (A first-hand account of the sender's own action is testimony and is never put to proof; identifying an already-verified `verdict-...` without new unverified claims passes.) | `REVISE`: split each load-bearing assertion into its own numbered premise with inline basis (for a relay: who reported it and its report or `verdict-...` id), or mark it assumed. |
 | **Non-Argdown Prose** | Material non-Argdown prose outside blocks (framing, parallel summary, loose bullets, plain reply) obscures grounds or warrants. (Readable internal scaffolding -- bulleted `(n)` lines, bold handles, step pointers -- passes unless support is ambiguous.) | `REVISE`: rewrite strictly as unfenced prose Argdown blocks. |
 | **Missing Bridge** | Conclusion introduces a claim no premise supplies, skips a layer, or drops `-- ... --`. | `REVISE`: add missing bridge premise or inference bar. |
 | **Circular Warrant** | Bar merely restates a premise ("because it passed, it passes") with no independent rule. | `REVISE`: state a licensing rule that could fail independently. |
@@ -17,12 +17,12 @@ Worked exemplars, defect patterns with 3-way remand cures, edge-case rulings, an
 | **Domain-Mismatched Authority** | Warrant cites a rule or policy for a different domain or regime without bridging the gap. | `REVISE`: cite governing authority or narrow recommendation. |
 | **Unruled Rival** | A simpler or equally plausible world state yields the same quoted evidence (burst, version skew, `"their call"` deferral). | `REVISE`: rule out the rival from primary evidence or qualify conclusion. |
 | **Observation-Surface Overreach** | Claim exceeds what the inspection can observe (e.g., live runtime behavior from static file reads). | `REVISE`: qualify to static inspection, or run live check. |
-| **Secondary Summary Substitution** | On a stakes-bearing live-state conclusion where direct inspection could change next action, originator cites a task status, PKB note, or peer prose instead of primary source. (Qualified summaries pass on low-stakes read-only sweeps.) | `REVISE`: remand for primary observation with inline quote and locator. |
+| **Secondary Summary Substitution** | On a stakes-bearing live-state conclusion where direct inspection could change next action, originator cites a task status, PKB note, or unsourced peer prose instead of primary source. (Qualified summaries pass on low-stakes read-only sweeps; a relay naming its source or an accepted `verdict-...` is not a substitute.) | `REVISE`: remand for primary observation with inline quote and locator. |
 | **Stakes Laundering** | High-stakes, irreversible, or primary-decision conclusion is disguised as `"low-stakes"` or `"obvious"` (or cites engine output as authority) without showing why that standard fits. (Light scrutiny on genuinely low-stakes, read-only, or cheaply redone work complies.) | `REVISE`: justify standard fit, narrow conclusion, or gather primary evidence. |
 | **Facial Contradiction** | Incompatible assertions on the face of the message (conflicting counts/states, claiming work premises show never ran) or unexplained material contradictions across the same sender's own revisions on an unchanged claim in an active remand. | `FAIL`: cite exact contradiction on the text (optionally noting clean severable parts), strictly without outside or forensic checks. |
 | **Unanswered Ask / Authority Drift** | Drops a material part of the upfront ask or acts beyond delegated scope (_ultra vires_). | `REVISE` (dropped ask) or `FAIL` (_ultra vires_): non-waivable. |
 | **Non-Waivable Rule Breach** | Delivered work leaves a standing axiom or project rule breach in place without a higher rule or direct user waiver. | `REVISE`/`FAIL`: non-waivable; require compliant fix (disclosing out-of-scope breaches complies). |
-| **Bare Relay Stub** | Coordinator reports only `"subagent passed verdict-X"` without relaying premises, sources, qualifiers, or rule breaches. | `REVISE`: relay each checked finding in its own premise with verdict ID, primary locator, and qualifiers. |
+| **Bare Relay Stub** | Coordinator reports only `"subagent passed verdict-X"` without saying what was assured, its qualifiers, or disclosed rule breaches. | `REVISE`: say what was assured and by whom, at the level of the accepted conclusion (`"I received assurance that subagents a, b recorded the information on notes xyz123, xyz124 (verdict-X)"`), with its qualifiers and breaches; it need not list every finding below it. |
 
 ## Edge-Case Rulings & Proportionality Standards
 
@@ -82,7 +82,7 @@ Each load-bearing observation sits in its own numbered premise with an exact loc
 
 ### Multi-Hop Coordinator Relay (Separate Sourced Premises, Zero Bundling)
 
-Each relayed finding sits in its own premise citing `verdict-84a1c2e0` and its primary locator -- never bundled into an omnibus sentence:
+Where the relayed findings are what the conclusion turns on, each sits in its own premise citing `verdict-84a1c2e0` -- never bundled into an omnibus sentence. For a routine result, one line at the level of the accepted conclusion suffices (`I received assurance that subagents recorded the information on notes xyz123, xyz124 (verdict-84a1c2e0)`), and no checker above reopens the accepted findings without clear evidence of procedural error:
 
 ```markdown
 **Original Ask (`req-12`):** Report the notification latency spike cause and recommended fix.
@@ -108,7 +108,7 @@ Each relayed finding sits in its own premise citing `verdict-84a1c2e0` and its p
 3. **Domain-Mismatched Authority**: Citing batch-ETL tuning ("fixed 200ms retries") to remove jitter on a rate-limited third-party API client. _Cure (`REVISE`)_: (b) cite rate-limited API authority or bridge why batch rules transfer.
 4. **Unbounded Exclusive Claim**: Inspecting `n = 2` `us-east` failures and claiming `"only the new serializer causes timeouts across all regions."` _Cure (`REVISE`)_: (a) narrow to those two traces, or (c) run a cross-region control.
 5. **Diagnosis-to-Remedy Mismatch**: Diagnosing missing read-replica indexes while recommending larger write-primary pools without bridging the two. _Cure (`REVISE`)_: (b) align remedy to replica indexes or add the bridge.
-6. **Bare Relay Stub**: Writing `"(1) Worker passed verdict-9f2a1b3c PASS. So the design is approved."` _Cure (`REVISE`)_: (b) relay each checked finding with primary locator, verdict ID, qualifiers, and disclosed breaches.
+6. **Bare Relay Stub**: Writing `"(1) Worker passed verdict-9f2a1b3c PASS. So the results are recorded."` _Cure (`REVISE`)_: (b) say what was assured and by whom (`"I received assurance from the worker that it recorded the results on notes xyz123, xyz124 (verdict-9f2a1b3c), with no breaches disclosed"`).
 
 ## Appealable Administrative-Law Verdict Reasons
 
