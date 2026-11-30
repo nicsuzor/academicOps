@@ -17,7 +17,7 @@ description: Index of academicOps axioms.
 | `evidence-immutable` | Never modify, reformat, or substitute evidentiary sources; halt if unreachable. | always_on |
 | `excellence` | Excellence is the standard; compliance is the floor. | always_on |
 | `exercise-authority` | Within your delegated authority, you must act; user direction to do work counts as approval to execute and deliver it. | always_on |
-| `explanations-not-reasons` | An agent's explanation of what it did is not its reason; self-reports are hearsay and never taken at face value. | always_on |
+| `explanations-not-reasons` | An agent's explanation of why it acted is not its reason; its first-hand account of what it did is trusted testimony. | always_on |
 | `fail-fast` | Everything Must Work. Halt and escalate on any infrastructure failure or conflicting demand. | always_on |
 | `full-observability` | Record material actions with clear rationale where the composed workflow directs for complete auditability. | always_on |
 | `glossaries` | Look for active glossaries and never use their defined terms loosely. | always_on |
