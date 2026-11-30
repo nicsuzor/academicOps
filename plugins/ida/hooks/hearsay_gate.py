@@ -56,56 +56,35 @@ def _now() -> str:
 # Envelopes the harness wraps around a report or direction from another agent. Anything
 # else arriving on UserPromptSubmit -- a channel message or a typed prompt -- is
 # the user's own message, which is an ask, not a claim to check.
-#
-# ``coordinator-relay`` and ``relay`` are the envelopes a project thread's direct
-# message to the coordinator (hearthbot ``message_coordinator``) arrives in; they
-# carry another agent's report and so arm the gate like any other peer message.
-_PEER_TAG_NAMES = (
-    "cross-session-message",
-    "teammate-message",
-    "task-notification",
-    "subagent-handback",
-    "agent-message",
-    "coordinator-relay",
-    "relay",
+_PEER_ENVELOPES = (
+    "<cross-session-message",
+    "<teammate-message",
+    "<task-notification",
+    "<subagent-handback",
+    "<agent-message",
 )
-_PEER_TAG_ALT = "|".join(_PEER_TAG_NAMES)
-_PEER_ENVELOPES = tuple(f"<{t}" for t in _PEER_TAG_NAMES)
 
 
 # Tools that dispatch subagents
 _DISPATCH_TOOLS = ["Agent", "Task", "invoke_subagent"]
 
-# A tool reaches the user when its action (the last ``__`` segment, or a bare
-# name after an optional ``<surface>_`` prefix) starts with one of these verbs.
-# The verb, not the app, decides, so a new surface needs no code change.
-_USER_FACING_VERBS = ("send_", "post_", "reply", "ask_", "edit_message", "request_decision")
-_USER_PROMPT_TOOLS = frozenset({"askuserquestion", "askquestion"})
-
-# Agent-to-agent messaging that shares those verbs: bare names, and MCP servers
-# (matched within the server segment) whose sends go to another agent or session.
-_AGENT_MESSAGE_TOOLS = frozenset({"send_message", "sendmessage"})
-_AGENT_MESSAGE_SERVERS = ("services", "claude-code-remote")
-
-
-def is_user_facing_tool(tool_name: str) -> bool:
-    """True when a tool sends a message, question, or decision request to the user on any surface."""
-    name = (tool_name or "").strip().lower()
-    if name in _USER_PROMPT_TOOLS:
-        return True
-    if not name or name in _AGENT_MESSAGE_TOOLS:
-        return False
-    parts = name.split("__")
-    if len(parts) >= 3 and parts[0] == "mcp":
-        server, action = parts[1], parts[-1]
-        return not any(s in server for s in _AGENT_MESSAGE_SERVERS) and action.startswith(
-            _USER_FACING_VERBS
-        )
-    surface_stripped = name.split("_", 1)[-1]
-    return name.startswith(_USER_FACING_VERBS) or surface_stripped.startswith(_USER_FACING_VERBS)
-
-
-is_channel_reply_tool = is_user_facing_tool
+# Tools that reach the user directly. Matched on the full name or the last
+# ``__`` segment, case-insensitively.
+_CHANNEL_REPLY_TOOLS = frozenset(
+    name.lower()
+    for name in (
+        "AskUserQuestion",
+        "AskQuestion",
+        "ask_user_question",
+        "ask_question",
+        "ask_user",
+        "reply",
+        "telegram_reply",
+        "telegram_send_message",
+        "discord_reply",
+        "discord_send_message",
+    )
+)
 
 # Non-channel tools blocked while the check is armed
 _GATED_TOOLS = frozenset(
@@ -122,6 +101,18 @@ _GATED_TOOLS = frozenset(
         "update_progress_checklist",
     ]
 )
+
+
+def is_channel_reply_tool(tool_name: str) -> bool:
+    """True when a tool sends a message to the user over a channel or prompt."""
+    if not tool_name:
+        return False
+    tool_lower = tool_name.lower()
+    if tool_lower in _CHANNEL_REPLY_TOOLS or tool_lower.split("__")[-1] in _CHANNEL_REPLY_TOOLS:
+        return True
+    return ("telegram" in tool_lower or "discord" in tool_lower) and (
+        "reply" in tool_lower or "send" in tool_lower or "ask_user" in tool_lower
+    )
 
 
 def _is_blocked_tool(tool_name: str) -> bool:
@@ -324,7 +315,7 @@ _HARNESS_PATTERN_BANNER_RE = re.compile(
 
 
 _OUTER_PEER_ENVELOPE_RE = re.compile(
-    rf"^\s*<({_PEER_TAG_ALT})\b[^>]*>(.*?)(?:</\1>\s*$|$)",
+    r"^\s*<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b[^>]*>(.*?)(?:</\1>\s*$|$)",
     re.DOTALL,
 )
 
@@ -836,39 +827,21 @@ def _strip_peer_wrapper(text: str) -> str:
 # A Claude projects coordinator receives a thread session's report as a harness wake:
 # ``<wake reason="thread-activity">`` wrapping the triggering ``<message from="agent">``.
 # Human, system and quiet wakes carry no agent message and never match.
-_THREAD_WAKE_RE = re.compile(r"^<wake\b([^>]*)>")
-_WAKE_REASON_RE = re.compile(r"\breason=[\"']([^\"']*)[\"']")
+_THREAD_WAKE_RE = re.compile(r"^<wake\b[^>]*\breason=[\"']thread-activity[\"']")
 _WAKE_MESSAGE_RE = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.DOTALL)
 
 
 def thread_reports(text: str) -> list[tuple[str, str]]:
     """Return (attrs, body) for each triggering agent message in a thread-activity wake."""
     s = _strip_peer_wrapper(text or "").lstrip()
-    wake_m = _THREAD_WAKE_RE.match(s)
-    if not wake_m:
+    if not _THREAD_WAKE_RE.match(s):
         return []
     items: list[tuple[str, str]] = []
     for m in _WAKE_MESSAGE_RE.finditer(s):
         attrs = m.group(1)
-        from_agent = re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
+        if re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
             r'\btrigger=["\']true["\']', attrs
-        )
-        reason_m = _WAKE_REASON_RE.search(wake_m.group(1))
-        reason = reason_m.group(1) if reason_m else ""
-        # A thread-message wake is a direct message from a thread or the coordinator.
-        from_sibling = reason == "thread-message" and re.search(
-            r'\bfrom=["\'](?:agent|thread|coordinator)["\']', attrs
-        )
-        # Whatever the wake's reason (e.g. "mention"), a message the harness marks
-        # trust="relay" or trust="peer" is another agent's report, not Nic's own words.
-        # Human and system messages never count, and in a thread-activity wake only the
-        # triggering agent message does (the others are context the wake carries).
-        marked_agent = (
-            reason != "thread-activity"
-            and re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs)
-            and not re.search(r'\bfrom=["\'](?:human|user|system)["\']', attrs)
-        )
-        if from_agent or from_sibling or marked_agent:
+        ):
             body = html.unescape(m.group(2)).strip()
             if body:
                 items.append((attrs, body))
@@ -1036,7 +1009,7 @@ def _derive_report_id(ctx: HookContext) -> str:
             raw_env, _tag, attrs, _inner = envelopes[0]
             return _report_id_from_envelope(raw_env, attrs)
         match = re.match(
-            rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
+            r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
             prompt,
             re.DOTALL,
         )
@@ -1296,7 +1269,16 @@ def carries_report(text: str) -> bool:
     return True
 
 
-_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALT})\b([^>]*)>")
+_PEER_TAG_NAMES = (
+    "cross-session-message",
+    "teammate-message",
+    "task-notification",
+    "subagent-handback",
+    "agent-message",
+)
+_PEER_OPEN_RE = re.compile(
+    r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b([^>]*)>"
+)
 
 
 def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
@@ -1367,8 +1349,6 @@ def _unpack_envelope(env_text: str, tag: str, attrs: str, inner: str) -> tuple[s
     return inner.strip("\r\n") if len(inner.strip()) and tag in (
         "agent-message",
         "subagent-handback",
-        "coordinator-relay",
-        "relay",
     ) else env_text, sender_id
 
 
@@ -1382,7 +1362,7 @@ def _extract_judged_text(prompt: str) -> str:
     """
     stripped = _strip_peer_wrapper(prompt)
     match = re.search(
-        rf"<({_PEER_TAG_ALT})([^>]*)>(.*?)(?:</\1>|$)",
+        r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
         stripped,
         re.DOTALL,
     )
@@ -1502,8 +1482,6 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                 "cross-session-message",
                 "agent-message",
                 "subagent-handback",
-                "coordinator-relay",
-                "relay",
             ):
                 judged_text = _extract_judged_text(text)
             cid = _report_id_from_envelope(env_text, attrs)
@@ -2356,10 +2334,9 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}. Brief: check Turn-1 inputs, `## Ask`, "
                 "satisfiability (`PASS` before frozen acceptance checklist; `REVISE` if clarifying). "
-                "Report: load `ida:premise-check` and test, on the message alone, whether its grounds "
-                "carry its conclusion and serve the ask (only a sender's own routine action passes in "
-                "one line; a relay or checker's verdict gets the same test; accept unambiguous fixes "
-                "with `AMENDED`, material remands only), saying why in your reason.\n{command}"
+                "Report: load `ida:premise-check`, run judicial review on the message alone (zero "
+                "substantive checks; a simple claim of a routine action passes in one line; accept "
+                "unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
         return warn(inject)
@@ -2368,7 +2345,7 @@ def _format_notice_pair(
     first_line = (
         agent_tmpl.splitlines()[0]
         if agent_tmpl
-        else "Hearsay gate armed by {report_id}; test, on the message alone, whether each report's grounds carry its conclusion and serve the ask (effort proportionate to stakes, the test never dropped; accept unambiguous fixes with `AMENDED`) and record why per `ida:premise-check`."
+        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `ida:premise-check`."
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
     inject = f"{first_line}\n{cmd_block}"
@@ -2831,10 +2808,10 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if not agent_tmpl:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load "
-            "`ida:premise-check`, test on the message alone whether its grounds carry its "
-            "conclusion and serve the ask (only a sender's own routine action passes in one line; "
-            "accept unambiguous fixes with `AMENDED`, material remands only; never bypass) and "
-            "record the verdict and why below.\n{command}"
+            "`ida:premise-check`, run judicial review on the message alone (zero substantive "
+            "checks; a simple claim of a routine action passes in one line; accept unambiguous "
+            "fixes with `AMENDED`, material remands only; never bypass) and record the verdict "
+            "below.\n{command}"
         )
 
     if len(pending_cids) == 1:
