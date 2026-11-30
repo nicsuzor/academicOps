@@ -14,7 +14,8 @@
         "aops",
         "ida",
         "strategy",
-        "premise-check"
+        "premise-check",
+        "hearsay"
       ]
     },
     "claude": {},
