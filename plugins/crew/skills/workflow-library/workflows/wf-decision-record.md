@@ -21,12 +21,12 @@ Makes a design decision start from what was already tried on its subject, and le
 
 ## After deciding
 
-4. Rewrite the record in the project's format, replacing and folding lines rather than adding them; git keeps earlier versions.
+4. Rewrite the record as current state in the project's format, carrying the earlier position and the evidence that moved it where that format keeps history; replace and fold lines rather than appending.
 5. At a review date, record the measured result (better, worse, unclear, or not measured) and rewrite the record again.
 
 ## Output contract
 
-The record rewritten in place; the report quotes the record's prior current position and names the lines replaced or folded; the proposal and briefs quote its current position and earlier attempts.
+The record rewritten in place; the report quotes the record's prior current position and names the lines replaced, folded or moved to history; the proposal and briefs quote its current position and earlier attempts.
 
 ## When to include
 

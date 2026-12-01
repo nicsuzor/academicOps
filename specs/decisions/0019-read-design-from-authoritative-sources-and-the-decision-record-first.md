@@ -18,10 +18,14 @@ Design work re-proposed options already tried and removed, and answered question
 
 ## Decision Outcome
 
-Chosen option: the first. The user's words, then `specs/` and each subject's decision record, then the design theory are what an agent consults for the design; code, instructions, task bodies and agent notes are leads ([`doc-taxonomy.md`](../meta/doc-taxonomy.md)). The read-first, rewrite-after process is stated once, in a replaceable seed workflow composed into design work; where records live and their form belong to [`architectural-decision-records.md`](../meta/architectural-decision-records.md). The `INDEX.md` guidance alone was never read at the moment of design.
+Chosen option: the first. What the design is comes from the order of authoritative sources in [`doc-taxonomy.md`](../meta/doc-taxonomy.md); everything else is a lead. The read-first, rewrite-after process is stated once, in a replaceable seed workflow composed into design work; where records live and their form belong to [`architectural-decision-records.md`](../meta/architectural-decision-records.md). The `INDEX.md` guidance alone was never read at the moment of design.
 
 ### Consequences
 
 - Good, because no hook or gate is added; the one always-loaded change is a sentence in the citation axiom.
 - Good, because the process ships without project paths or formats, so any project can supply its own.
-- Bad, because the seed workflow reaches design work only when composed; the strategic-fit review checks that a proposal shows what was tried before.
+- Bad, because the seed workflow reaches design work only when composed; the strategic-fit review reads the subject's record as a backstop.
+
+## History
+
+- 2026-12-01: proposed (academicOps#3816); no prior evidence recorded.
