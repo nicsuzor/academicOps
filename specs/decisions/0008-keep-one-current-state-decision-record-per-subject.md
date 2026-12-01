@@ -26,4 +26,5 @@ Chosen option: "One current-state `## Decision record` section per subject spec"
 - Good, because one place per subject holds the current position, every earlier attempt with its measured effect, and the next review date.
 - Good, because the process is a replaceable seed template; the plugin adds no hook, gate or always-loaded text.
 - Bad, because subjects without a spec have no record until one is written, and existing history (the `enforcement.md` log, knowledge-store notes) must be consolidated into records once.
-- Bad, because a single central register would give a faster cross-subject scan; that view can be generated from the records later if needed.
+- Bad, because the user asked for "centralised MADR files and maybe even experiment registers": a single central register would give a faster cross-subject scan. That view can be generated from the records later if needed.
+- Bad, because the workflow and rules point at records that do not exist until each subject is seeded; the first are seeded from the consolidated enforcement history, which also replaces the "what moved" entries in `specs/enforcement/enforcement.md`.
