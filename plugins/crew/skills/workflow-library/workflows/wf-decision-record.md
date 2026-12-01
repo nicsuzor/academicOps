@@ -1,0 +1,39 @@
+---
+description: "Worker: keep one subject's decision record true around a design decision -- read it and pass it on before deciding; rewrite it whole with the decision, its hypothesis, measure and review date after."
+id: wf-decision-record
+tags:
+  - wf-template
+  - design
+  - decision-record
+title: Decision record
+type: template
+---
+
+## What this step does
+
+Makes a design decision start from what was already tried on its subject, and leaves that subject's single current-state record true afterwards. A subject is the mechanism, policy or component the decision changes, never the task.
+
+## Before deciding
+
+1. Find the subject's decision record where the project's rules or workflows say records live.
+2. Read it whole, and the immutable decision records it links to wherever they bear on the choice.
+3. Carry its current position and every earlier attempt into the proposal, and into every brief to an agent asked for options or review. Where no record exists, say so, and search the knowledge store and the repository history for the subject before proposing.
+4. A proposal that repeats something tried before states what evidence has changed since.
+
+## After deciding
+
+5. Rewrite the record whole, so a reader holding only it knows the current truth:
+   - **Current position**: what holds now and why, in at most five lines.
+   - **Tried**: one line per attempt -- date, change, measured effect, kept or removed, and a link to its immutable decision record.
+   - **Next review**: the hypothesis, the one measure that tests it (cost and friction count alongside breaches), and the date to look again.
+6. Replace lines rather than adding paragraphs, and fold a superseded line into its successor: git keeps every earlier version, so the record never becomes a log.
+7. Cite evidence by date, commit or trace query. A record in a public repository carries no private record identifiers.
+8. At a review date, record the measured result (better, worse, unclear, or not measured) and rewrite the record again.
+
+## Output contract
+
+The subject's record rewritten in place; the proposal and any briefs carrying its current position and earlier attempts.
+
+## When to include
+
+Any design, specification, or change to how a mechanism, policy or component behaves, and any review of one.

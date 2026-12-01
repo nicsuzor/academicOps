@@ -66,6 +66,7 @@ The universal workflow library (`plugins/crew/skills/workflow-library/workflows/
 **Worker**
 
 - `wf-code-task-base`: Change files in one repository -- code, docs, instructions or config -- run the checks the repository already has, and commit to the working branch.
+- `wf-decision-record`: Keep one subject's decision record true around a design decision -- read it and pass it on before deciding; rewrite it whole with the decision, its hypothesis, measure and review date after.
 - `wf-escalated-approval`: Stop at a real approval boundary -- external audience, a merge no ruling covers, unbounded cost, an outside party's approval, or a hold the user reserved -- leaving the finished artifact on the record.
 - `wf-finish`: How a task ends -- output where the task says, acceptance ticked with evidence, one release status.
 - `wf-keep-analysis-data`: Persist intermediate datasets from slow, costly, or hard-to-reproduce analyses so follow-up queries and revised assumptions reuse saved data without re-collection.

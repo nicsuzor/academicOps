@@ -63,6 +63,10 @@ To ensure contributors and agents understand settled trade-offs without ballooni
 3. **On-Demand Retrieval**:
    - Planning and design processes consult `specs/decisions/INDEX.md` during option generation.
    - The full ADR file is loaded only when its scope matches the active subsystem.
+4. **Subject Decision Records**:
+   - Each subject spec carries one `## Decision record` section: **Current position** (at most five lines), **Tried** (one line per attempt: date, change, measured effect, kept or removed, ADR link) and **Next review** (hypothesis, measure, date).
+   - It is the single place the measured effect of changes to that subject is tracked over time. It is rewritten whole at every decision and review, never appended to; git keeps earlier versions.
+   - Design work reads it before proposing and passes it to any agent briefed for options or review; ADRs stay the immutable rationale it links to.
 
 ## Invariants and repository boundaries
 
