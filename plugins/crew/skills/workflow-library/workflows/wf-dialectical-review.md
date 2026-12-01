@@ -40,7 +40,7 @@ Where defects are clearly fixable without ambiguity, reviewers with write permis
 
 ## Output contract
 
-One verdict (`PASS`, `REVISE` or `FAIL`) with its required changes and open questions, naming the lenses that ran and any lens the work needed that did not, recorded where the composed workflow and task specify.
+One verdict (`PASS`, `REVISE` or `FAIL`) with its required changes and open questions, naming the lenses that ran and any lens the work needed that did not, recorded where the composed workflow and task specify; a pull request's review is posted on the pull request.
 
 ## When to include
 
