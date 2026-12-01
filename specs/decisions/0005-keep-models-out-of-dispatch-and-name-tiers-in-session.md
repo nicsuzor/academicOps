@@ -20,7 +20,7 @@ Polecat task launches run `agy`, which has no default model. The dispatch skill 
 
 Chosen option: "No launch carries a model; it is deployment configuration in a file or PKB note. In-session, agents name only tiers, using the harness's own aliases", because callers are not trusted to choose where work goes and should carry no instructions that duplicate the dispatcher's, and the model is not injected into the container as an environment variable (user, 2026-12-01).
 
-- **Dispatch**: the dispatcher passes `task_id`, `repo` and `dispatcher` only, and ignores any model a caller supplies. The dispatcher alone chooses the surface that matches the task's complexity.
+- **Dispatch**: the dispatcher passes `task_id`, `repo` and `dispatcher` only, and ignores any model a caller supplies.
 - **In-session**: the supervisor names a tier (`fast`, `mid-tier`, `flagship`) per `.agents/rules/model-tiers.md` and passes its harness's alias for that tier, with no PKB or repository lookup.
 
 ### Consequences
