@@ -5,7 +5,7 @@ status: ready
 
 # Architectural Decision Records (MADR)
 
-Captures, structures, and preserves significant architectural decisions, evaluated alternatives, and downstream consequences in aOps using Markdown Architectural Decision Records (MADR). It serves developers, researchers, and reviewers by establishing an immutable, repository-local record of architectural choices in `specs/decisions/`, isolating point-in-time design deliberations from lean target-state specifications.
+Captures, structures, and preserves significant architectural decisions, evaluated alternatives, and downstream consequences in aOps using Markdown Architectural Decision Records (MADR). It serves developers, researchers, and reviewers by establishing a durable, repository-local record of each architectural choice as it currently stands, with its history, in `specs/decisions/`, keeping design deliberations out of lean target-state specifications.
 
 ## User experience flow
 
@@ -23,10 +23,10 @@ flowchart LR
 
 As a developer or researcher designing a subsystem, I want to capture significant architectural choices in Markdown Architectural Decision Records (MADR), so that contributors and reviewers understand why the architecture was chosen and what alternatives were rejected.
 
-- **AC-1.1** Given a significant architectural fork or design decision, when recorded, then it is authored as an immutable Markdown file adhering to the minimal MADR structure in `specs/decisions/NNNN-<slug>.md` with YAML frontmatter containing `status`, `date`, and `decision-makers`.
+- **AC-1.1** Given a significant architectural fork or design decision, when recorded, then it is authored as a Markdown file adhering to the minimal MADR structure in `specs/decisions/NNNN-<slug>.md` with YAML frontmatter containing `status`, `date`, and `decision-makers`.
 - **AC-1.2** Given an ADR document, when structured, then it contains concise sections for `Context and Problem Statement`, `Considered Options`, `Decision Outcome` with justification, and positive and negative `Consequences`.
 - **AC-1.3** Given an accepted ADR, when placed in the workspace, then it resides in `specs/decisions/` named with a sequential number and kebab-case active-imperative slug (`NNNN-<slug>.md`) containing no personal names.
-- **AC-1.4** Given an existing decision that is superseded or reversed, when a new decision is adopted, then the previous ADR's frontmatter status transitions to `superseded by ADR-NNNN`, a new ADR is minted capturing the updated context and trade-offs, and affected subsystem specifications in `specs/` are updated in the same PR to maintain atomic consistency.
+- **AC-1.4** Given an existing decision whose subject's decision changes, when the new decision is adopted, then the existing record is read first and rewritten whole as current state (context, options, outcome, consequences), the earlier position moves to a dated line in its `## History` section with the evidence that moved it, and affected subsystem specifications in `specs/` are updated in the same PR. A new record is minted only for a new subject; a record whose subject is retired is marked `deprecated`.
 - **AC-1.5** Given any commit that creates, modifies, deprecates, or supersedes an ADR, then `specs/decisions/INDEX.md` is updated in the same commit to prevent index drift.
 
 ### US-2 Inspect decision history without context window bloat
@@ -48,6 +48,7 @@ In aOps repositories, MADRs carry the following repository-local conventions:
 - **Frontmatter**: Standard YAML frontmatter specifying `status` (`proposed | accepted | rejected | deprecated | superseded by ADR-NNNN`), `date` (`YYYY-MM-DD`), and `decision-makers` (role names, e.g. `["framework-architect"]`).
 - **Filenames**: Stored in `specs/decisions/` as `NNNN-<kebab-case-title>.md` (e.g. `specs/decisions/0001-use-madr-for-architectural-decisions.md`). The title is active imperative. Personal names and persona prefixes are strictly prohibited.
 - **Brevity**: Decision documents are strictly concise (typically 40-80 lines).
+- **Current state with history**: A record states its subject's decision as it currently stands. It ends with `## History`: one dated line per change of position, naming the pull request that made it and the evidence that moved it (or that none was recorded). This overrides the `/madr` skill's default of minting a new record for every change, so that a reader finds a subject's whole story in one place instead of a growing log.
 
 ## Document size management & two-level retrieval
 
@@ -70,4 +71,4 @@ To ensure contributors and agents understand settled trade-offs without ballooni
 2. **Data Boundaries**: ADRs authored in the repository must never contain private PKB note identifiers, user machine paths, or internal telemetry URLs.
 3. **Optional PKB Projection**: When operating in connected environments, agents may optionally project a node into the PKB graph using canonical node type `reference` (tag `adr`, `source: <repo-relative-path>`, and attributes `repo, adr_id, title, status`). The git repository remains the sole authoritative text.
 4. **Atomic Index Synchronization**: Any commit that adds, modifies, deprecates, or supersedes an ADR must update `specs/decisions/INDEX.md` in the same commit.
-5. **Atomic Spec Synchronization on Supersession**: When a new ADR supersedes an existing decision, any affected subsystem specifications in `specs/` whose target contracts change must be updated in the same PR.
+5. **Atomic Spec Synchronization on Change**: When a record's decision changes, any affected subsystem specifications in `specs/` whose target contracts change must be updated in the same PR.

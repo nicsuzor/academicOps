@@ -17,7 +17,7 @@ This spec holds no live state. Which mechanism enforces which rule today is the 
 - **Mechanisms deliver; agents decide.** Hooks, server contracts and configuration remind, route and make things visible. They never rule on the quality of work.
 - **Structural prevention is the only mechanical enforcement.** Isolation of credentials and workspaces, guards on where work can be delivered, and pinned models prevent a breach by construction. Never reactive detection, never content-sniffing, never a pass/fail on the substance of an agent's work.
 - **One authorised exception: procedural friction.** A mechanism may hold an agent until it has recorded its own judgment on a report it received, provided it never rules on what that judgment says ([evidence contract enforcement](evidence-contract-enforcement.md)).
-- **No blocking on mechanical matches of free text.** A mechanism must not decide to block by matching changeable free text, such as an agent's name or a phrase in a message (Nic, 2026-11-29). The test is how a mechanism decides to block, not whether it is a hook.
+- **No blocking on mechanical matches of free text.** A mechanism must not decide to block by mechanical text matching on free text, such as a changeable agent name (Nic, 2026-11-29). The test is how a mechanism decides to block, not whether it is a hook.
 
 ## What may be enforced: framework process, not workflow substance
 
@@ -66,7 +66,7 @@ Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scal
 6. **Measure the lighter change before proposing a heavier one.** A heavier option is not put forward while a lighter change already in motion has not been measured in live use (Nic, 2026-11-29).
 7. **No new hook and no new mechanical enforcement without a full spec and a decision history** showing the escalation step by step (Nic, 2026-11-05, on academicOps PR #3484). A new hook is put to Nic first, never installed on an agent's own reading of his words, and a mechanism he has removed is not reintroduced (Nic, 2026-11-30).
 8. **Instruction changes to Ida are made, then tested by use.** An instruction-level change to Ida (its persona, its instruction files, and the skills it checks and relays with) is made on Nic's direction without an empirical test first; if it does not work, the next experiment follows (Nic, 2026-10-29). Measurement governs mechanisms, not instructions.
-9. **The escalation history lives in decision records.** Before changing a mechanism, read its decision record and the evidence it cites. Record the new decision, the evidence that moved it and the assessment of the experiment in a decision record, per the [decision record spec](../meta/architectural-decision-records.md) (which supersedes rather than edits a record). Never as an entry appended to this spec or the map.
+9. **The escalation history lives in decision records.** Before changing a mechanism, read its decision record and the evidence it cites. Rewrite that record as current state, with the earlier position, the evidence that moved it and the assessment of the experiment in its history, per the [decision record spec](../meta/architectural-decision-records.md). Never as an entry appended to this spec or the map.
 
 ## Evidence loop
 

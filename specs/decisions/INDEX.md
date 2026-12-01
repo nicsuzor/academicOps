@@ -1,6 +1,6 @@
 # Architectural Decision Records
 
-This directory contains the immutable Architectural Decision Records (ADRs) for this project, formatted according to [Markdown Architectural Decision Records (MADR)](https://adr.github.io/madr/) and governed by [`specs/meta/architectural-decision-records.md`](../meta/architectural-decision-records.md).
+This directory contains the current-state Architectural Decision Records (ADRs), each with its dated history, for this project, formatted according to [Markdown Architectural Decision Records (MADR)](https://adr.github.io/madr/) and governed by [`specs/meta/architectural-decision-records.md`](../meta/architectural-decision-records.md).
 
 ## Decision Index
 
