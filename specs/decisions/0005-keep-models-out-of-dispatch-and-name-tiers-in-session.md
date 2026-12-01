@@ -13,11 +13,11 @@ The dispatch skill told the dispatcher to pass "the deployment's required `envir
 ## Considered Options
 
 - The caller names the model in its brief and the dispatcher passes it on
-- The dispatcher alone chooses the model for the task's complexity from the deployment's polecat dispatch policy, and the skill gives only that instruction
+- The dispatcher alone chooses the model for the task's complexity and importance from the deployment's polecat dispatch policy, and the skill gives only that instruction
 
 ## Decision Outcome
 
-Chosen option: "The dispatcher alone chooses the model for the task's complexity from the deployment's polecat dispatch policy, and the skill gives only that instruction", because callers are not trusted to choose where work goes and must carry no instructions that duplicate the dispatcher's (user, 2026-12-01). The policy is a file or PKB note outside this repository. The model reaches the worker as the staged settings-file override in [polecat-system.md](../polecat/polecat-system.md), never as a container variable (user, 2026-12-01).
+Chosen option: "The dispatcher alone chooses the model for the task's complexity and importance from the deployment's polecat dispatch policy, and the skill gives only that instruction", because callers are not trusted to choose where work goes and must carry no instructions that duplicate the dispatcher's (user, 2026-12-01). The policy is a file or PKB note outside this repository. The model reaches the worker as the staged settings-file override in [polecat-system.md](../polecat/polecat-system.md), never as a container variable (user, 2026-12-01).
 
 - **Dispatch**: callers supply no model or surface, and the dispatcher ignores one if they do.
 - **In-session**: the supervisor names a tier (`fast`, `mid-tier`, `flagship`) per `.agents/rules/model-tiers.md` and passes its harness's option for that tier, with no PKB or repository lookup.
@@ -25,5 +25,5 @@ Chosen option: "The dispatcher alone chooses the model for the task's complexity
 ### Consequences
 
 - Good, because one agent owns the choice, and this public repository carries no deployment values.
-- Good, because tier choice inside a polecat does not go stale when models are renamed.
+- Good, because tier choice inside a container does not go stale when models are renamed.
 - Bad, because the dispatcher needs read access to the deployment's dispatch policy.

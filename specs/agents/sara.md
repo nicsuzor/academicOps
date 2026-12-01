@@ -33,10 +33,9 @@ routing, or judging the work itself.
   container per task without rewriting the task. The polecat service seeds the
   worker's prompt with the full task
   ([[specs/polecat/polecat-system.md]]). The dispatcher alone chooses the
-  worker's model for the task's complexity, from the deployment's polecat dispatch
-  policy (a file or PKB note outside this repository), and passes it as the worker
-  model override staged as a settings file ([[specs/polecat/polecat-system.md]]),
-  never as a container environment variable. A model or surface a caller supplies is ignored
+  worker's model for the task's complexity and importance, from the deployment's
+  polecat dispatch policy (a file or PKB note outside this repository), and passes
+  it as the worker model override. A model or surface a caller supplies is ignored
   ([ADR-0005](../decisions/0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md)).
 - **Output**: for each task, its ID, whether the launch succeeded, and the launch
   parameters chosen. The dispatcher returns as soon as the launch call returns.
