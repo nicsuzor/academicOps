@@ -32,9 +32,10 @@ routing, or judging the work itself.
 - **Action**: stamps `origin_agent` on the task, then launches one polecat
   container per task without rewriting the task. The polecat service seeds the
   worker's prompt with the full task
-  ([[specs/polecat/polecat-system.md]]). The launch carries no model: the
-  worker's model is deployment configuration, kept in a file or PKB note, and a
-  model a caller supplies is ignored
+  ([[specs/polecat/polecat-system.md]]). The dispatcher alone chooses the
+  worker's model for the task's complexity, from the deployment's polecat dispatch
+  policy (a file or PKB note outside this repository), and passes it as the launch
+  tool directs. A model or surface a caller supplies is ignored
   ([ADR-0005](../decisions/0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md)).
 - **Output**: for each task, its ID, whether the launch succeeded, and the launch
   parameters chosen. The dispatcher returns as soon as the launch call returns.

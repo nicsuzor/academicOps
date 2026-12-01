@@ -10,7 +10,7 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 | [ADR-0002](0002-distinguish-pkb-graph-edge-purposes-and-enforce-parsimony.md) | 2026-11-09 | Distinguish PKB Graph Edge Purposes and Enforce Parsimony | Accepted | Separate weight flow (`serves`), sequencing (`needs`), and clustering (body wikilinks); enforce single-injection component weighting with zero leaf `serves` edges and retire `supports`. |
 | [ADR-0003](0003-retire-mechanical-premise-check-parser-and-adopt-administrative-law-review.md) | 2026-11-20 | Retire Mechanical Premise-Check Parser and Adopt Administrative-Law Review | Accepted (amended 2026-11-27) | Retire mechanical parser; adopt formal review; thread reports arm the gate. |
 | [ADR-0004](0004-align-subagent-gate-arming-to-single-report-delivery.md) | 2026-11-27 | Align Subagent Gate Arming to Single Report Delivery | Accepted | Arm once at caller delivery across message and tool-return surfaces. |
-| [ADR-0005](0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md) | 2026-12-01 | Keep Models Out of Dispatch and Name Only Tiers In-Session | Accepted | Neither callers nor the dispatcher pass a model; it is deployment configuration in a file or PKB note. In-session agents name tiers and use the harness's aliases. |
+| [ADR-0005](0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md) | 2026-12-01 | Keep Models Out of Dispatch Briefs and Name Only Tiers In-Session | Proposed | The dispatcher alone picks a polecat's model by complexity from the deployment's dispatch policy; callers supply none. In-session agents name tiers and use the harness's options. |
 
 ## Guidance for Agents
 
