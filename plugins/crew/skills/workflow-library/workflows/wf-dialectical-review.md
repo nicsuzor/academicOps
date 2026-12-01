@@ -19,6 +19,7 @@ type: template
 ## What this step does
 
 Reviews work when the composed workflow selects this review. The coordinator decides depth and round count from the stakes, applies the lenses the composed workflow selects, and reconciles what comes back. Most work needs one pass by one reviewer; reserve several lenses and rounds for high-stakes work.
+
 ## Brief
 
 Every reviewer gets the same neutral brief: the commissioning ask verbatim with its locator, any standard the user set (otherwise a standard reasonable for the work's purpose, audience and stakes), and the artifact itself (branch and commit, path, or text).
