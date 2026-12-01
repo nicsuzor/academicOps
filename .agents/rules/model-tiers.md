@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: Name models only by capability tier (flagship, mid-tier, or fast) in instructions, workflows, skills, agent definitions, and specs; concrete models are named only at polecat launch.
+description: Name models only by capability tier (flagship, mid-tier, or fast) in instructions, workflows, skills, agent definitions, and specs; concrete models are named only in deployment configuration.
 ---
 
 ## Name model tiers, not model names
