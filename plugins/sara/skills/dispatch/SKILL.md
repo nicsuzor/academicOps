@@ -21,11 +21,7 @@ Start a worker on the handed task unless a constitutional halt binds (`closure`,
 
 Apply any ownership or return-routing fields specified by the composed workflow before launching containers; the composed workflow decides how completed work routes.
 
-Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, `dispatcher`, and `environment` only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command` or a custom prompt, even if exposed by the tool schema; custom prompts are allowed only in crew containers launched manually by the user. A task launch through `polecat_run_crew_container` follows this section too.
-
-- **What `environment` is**: the launch tool's `environment` argument, a map of variable names to values set inside the worker container. It is not a Claude project or cloud environment setting and not the host's configuration.
-- **What it must hold**: the worker's model. With no `command` the worker runs `agy`, which has no default model, so set `AGY_MODEL` to a concrete model name. This launch is the only place a concrete model is named.
-- **Where the model comes from**: a model named in the brief; otherwise the entry matching the task's size in the deployment's polecat dispatch policy, the single PKB record that both launch tools' `environment` descriptions name. If neither gives one, halt and report; never launch without it.
+Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, and `dispatcher` only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command`, a custom prompt, or a model (in `environment` or otherwise), even if exposed by the tool schema or supplied in the brief; custom prompts are allowed only in crew containers launched manually by the user. The worker's model is deployment configuration, never a launch argument.
 
 Containers start asynchronously; assume execution proceeds unless an immediate launch error returns (on failure, halt and report task ID and error verbatim).
 

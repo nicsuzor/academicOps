@@ -37,7 +37,7 @@ coding, drafting and coordination on `mid-tier`, and `flagship` is kept for
 judgment-heavy, ambiguous, or high-risk work and review arbitration. The supervisor
 names only the tier and passes whatever alias its harness's subagent tool offers
 for it, so choosing a model inside a polecat needs no PKB or repository lookup
-([ADR-0005](../decisions/0005-name-the-dispatch-model-at-launch-and-tiers-in-session.md)).
+([ADR-0005](../decisions/0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md)).
 
 Knowledge tasks (questions, finding things, web research, GitHub lookups, read-only
 code inspections, and configuration lookups) route to the custodian (`pauli`);
