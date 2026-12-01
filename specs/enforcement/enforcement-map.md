@@ -1,11 +1,11 @@
 ---
-title: Enforcement Map
+title: What the Enforcement Map Holds
 status: ready
 ---
 
-# Enforcement Map
+# What the Enforcement Map Holds
 
-The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced. Each rule is followed by a few dot points, each a plain description of one mechanism as an abstract workflow: what sets it off, what happens, and what that stops or shows. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files (Nic, tg 789; 2026-12-01).
+The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced. Each rule is followed by a few dot points, each a plain description of one mechanism as an abstract workflow: what sets it off, what happens, and what that stops or shows. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files (Nic, by Telegram, and 2026-12-01).
 
 ## User stories
 
@@ -43,6 +43,4 @@ Mechanisms that apply to every axiom alike are stated once, at the top of the ma
 - **No history.** No dates, change notes or evidence. Those belong to the mechanism's decision record ([`specs/decisions/`](../decisions/INDEX.md)).
 - **State, not aspiration.** Only mechanisms that exist are listed. One that exists but is switched off says "switched off"; one that is part of a plugin a deployment can disable says which plugin; one whose current state no record shows says that, rather than guessing.
 
-### 4. Concision
-
-The map stays readable in one sitting. Each rule is one sentence of at most 25 words; each mechanism is one line. A mechanism that needs more explanation than a line has a spec or decision record, and the map does not restate it.
+The map stays readable in one sitting: one short sentence per rule, one line per mechanism. A mechanism that needs more explanation has a spec or decision record, and the map does not restate it.

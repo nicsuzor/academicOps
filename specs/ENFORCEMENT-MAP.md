@@ -6,12 +6,14 @@ id: enforcement_map
 
 For each rule the framework enforces, how it is enforced. Each dot point is one mechanism, led by its layer in the regulatory pyramid ([`enforcement/enforcement.md`](enforcement/enforcement.md)). What belongs here is set by [`enforcement/enforcement-map.md`](enforcement/enforcement-map.md); why a mechanism has its current form is in its [decision record](decisions/INDEX.md).
 
+The layers, in plain words: **instructions** are text the agent reads; **JIT (just-in-time) injection** is a reminder given at the moment it applies; **structural** means the setup itself limits what the agent can do; **process** means another agent or person checks; **post-hoc** means a record that shows a breach afterwards.
+
+"In auto mode" means Claude Code's auto mode, where a permission classifier reads each tool call against rules the framework installs. "Held" means the call is refused unless the user has asked for that action; "refused outright" means it is refused even then.
+
 ## Shared baseline (every rule below)
 
 - **Instructions:** every axiom is built into each client's rules at install, so every session loads it; agent definitions and skills restate the axioms their work depends on.
-- **Process:** when the composed workflow calls for review, an independent compliance review judges the work against the axioms before it is accepted.
-
-"In auto mode" below means Claude Code's auto mode, where a permission classifier reads each tool call against rules the framework installs. "Held" means the call is refused unless the user has asked for that action; "refused outright" means it is refused even then.
+- **Process:** when the workflow calls for review, an independent compliance review judges the work against the axioms before it is accepted.
 
 ## Rules
 
@@ -23,7 +25,7 @@ For each rule the framework enforces, how it is enforced. Each dot point is one 
 
 - **JIT injection:** when a subagent starts, it is reminded to write its report with each load-bearing claim sourced.
 - **JIT injection:** when a report or direction arrives from another agent, the receiver is reminded that it is hearsay and how to review it.
-- **Structural:** an agent that receives a report or direction from another agent is held from dispatching, messaging or stopping until it records a verdict with reasons on it. Part of the Ida plugin, which a deployment can switch off.
+- **Structural (the hearsay hold):** an agent that receives a report or direction from another agent is held from dispatching, messaging or stopping until it records a verdict with reasons on it. Part of the Ida plugin, which a deployment can switch off.
 
 **[Closure](../plugins/crew/skills/axioms/closure.md)**: decide nothing that cannot be derived from the axioms, framework instructions or the user's directions; halt on conflict or silence.
 
@@ -39,7 +41,8 @@ For each rule the framework enforces, how it is enforced. Each dot point is one 
 - **Structural:** in auto mode, publishing private identifiers or session trailers to a public repository is held.
 - **Structural:** in auto mode, sending email is refused outright, even with approval; agents only draft.
 - **Structural:** in auto mode, using the user's SSH keys or opening any SSH connection is refused outright.
-- **Structural:** container workers run in isolation, with no plugins, no knowledge base and none of the user's credentials.
+- **Structural:** container workers run in isolation, with no plugins and no knowledge base; they get only a model-access token and a bot GitHub token, never the user's SSH agent, git credentials or trace-store credentials.
+- **Structural:** at session start, credentials are moved out of the agent's process environment into a separate file the client loads for commands.
 - **Post-hoc:** secrets are redacted from session transcripts before they are stored or rendered.
 
 **[Delay decisions](../plugins/crew/skills/axioms/delay-decisions.md)**: put off decisions that cost nothing to delay, until evidence or a deadline requires them.
@@ -77,7 +80,8 @@ For each rule the framework enforces, how it is enforced. Each dot point is one 
 **[Fail fast](../plugins/crew/skills/axioms/fail-fast.md)**: everything must work; halt and escalate on any failure or conflicting demand.
 
 - **Structural:** in auto mode, commands that skip or swallow failing checks are held.
-- **Structural:** a warning when a tool reports degraded capability exists but is switched off.
+- **Structural:** a warning when a tool reports it is degraded exists, but is switched off.
+- **JIT injection:** a session running stale built-in copies of the plugins is warned that anything it verifies reflects those copies, not the source.
 
 **[Full observability](../plugins/crew/skills/axioms/full-observability.md)**: record material actions with their rationale where the workflow directs.
 
@@ -90,7 +94,7 @@ For each rule the framework enforces, how it is enforced. Each dot point is one 
 
 **[Halt on failure](../plugins/crew/skills/axioms/halt-on-failure.md)**: halt on failure and report it verbatim, with no workaround, fallback or bypass.
 
-- **Structural:** in auto mode, bypassing a check, hook or guard refusal (including feeding a made-up report id to the verdict recorder) is held.
+- **Structural:** in auto mode, bypassing a check, hook or guard refusal (including faking the record that lifts the hearsay hold) is held.
 
 **[Honest epistemics](../plugins/crew/skills/axioms/honest-epistemics.md)**: tailor claims strictly to the evidence, and state what is unknown.
 

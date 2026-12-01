@@ -35,5 +35,5 @@ How questions travel between delegates and delegators, and what authority a brie
 
 ## History
 
-- 2026-11-20: holds by task class removed and the four boundaries codified across the axiom, the escalated-approval and pull-request workflows, and intake; supervisor scoping and non-declining set in the axiom, `cite-sources` and dispatch.
+- 2026-11-20: holds by task class removed and the four boundaries codified across the axiom, the escalated-approval and pull-request workflows, and intake; supervisor scoping and non-declining set in the axiom, `cite-sources` and dispatch (academicOps #3731).
 - 2026-12-01: consolidated from the enforcement spec's change log into this record.

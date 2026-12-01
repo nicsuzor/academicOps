@@ -33,5 +33,5 @@ Current state:
 
 ## History
 
-- 2026-11-28: session-id pointers, headers and arguments retired in favour of MCP request metadata and W3C baggage, verified by the hydration requests carrying trace context and Code Mode calls grouping on client tool spans.
+- 2026-11-28: session-id pointers, headers and arguments retired in favour of MCP request metadata and W3C baggage, verified by the hydration requests carrying trace context and Code Mode calls grouping on client tool spans (academicOps #3772).
 - 2026-12-01: consolidated from the enforcement spec's change log into this record.

@@ -29,10 +29,10 @@ Current state ([auto-mode classifier spec](../enforcement/auto-mode-classifier.m
 
 - Good, because denials now name a concrete action and a safer path, and routine oversight operations are allowed.
 - Bad, because each rule must be kept in step with the axiom it serves, by hand.
-- Bad, because the classifier still refuses intermittently on some verdict-recorder calls; it has no "ask" verdict, so each refusal is a hard stop for that call.
+- Bad, because the classifier has no "ask" verdict, so each refusal is a hard stop for that call. Intermittent refusals of verdict-recorder calls were reported on 2026-11-30 ([ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md)); their current rate is not measured.
 
 ## History
 
-- 2026-11-23: 23 axiom descriptions removed from the deny list and replaced with 8 allow, 12 soft-deny and 1 hard-deny rules (no outbound email), verified by installer and build tests of the merge and of default preservation.
-- 2026-11-28: second hard-deny rule added (no SSH, no use of the user's SSH keys).
+- 2026-11-23: 23 axiom descriptions removed from the deny list and replaced with 8 allow, 12 soft-deny and 1 hard-deny rules (no outbound email), verified by installer and build tests of the merge and of default preservation (academicOps #3745). The live traces behind the decision are not linked.
+- 2026-11-28: second hard-deny rule added (no SSH, no use of the user's SSH keys) (academicOps #3762).
 - 2026-12-01: consolidated from the enforcement spec's change log into this record.

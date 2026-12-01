@@ -28,12 +28,12 @@ Current state:
 
 ### Consequences
 
-- Good, because a container holds none of the user's credentials and cannot write to the knowledge base.
+- Good, because a container holds only a model-access token and a bot token, none of the user's own credentials, and cannot write to the knowledge base.
 - Good, because one task produces one worker session and one deliverable.
 - Bad, because the brief must be complete at dispatch; a gap in it cannot be filled from inside the container.
 
 ## History
 
-- 2026-11-24: supervise merged into pull; dispatched work runs from one combined task body, with proportionate fan-out by the lead executor. Recorded at the time as a change entry in the enforcement spec.
+- 2026-11-24: supervise merged into pull; dispatched work runs from one combined task body, with proportionate fan-out by the lead executor (academicOps #3752).
 - 2026-11-28: the choice of route moved from the plugins to the composed workflow (academicOps #3779).
 - 2026-12-01: consolidated from the enforcement spec's change log into this record.

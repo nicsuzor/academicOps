@@ -33,5 +33,5 @@ How the gate decides when to arm is [ADR-0004](0004-align-subagent-gate-arming-t
 
 ## History
 
-- 2026-11-29: user-visible notices and their message files retired; refusal wording derived from the intercepted tool; verified by unit and wire-format tests on both harness adapters.
+- 2026-11-29: user-visible notices and their message files retired; refusal wording derived from the intercepted tool; verified by unit and wire-format tests on both harness adapters (academicOps #3795). The harness output behind the decision is not linked.
 - 2026-12-01: consolidated from the enforcement spec's change log into this record.
