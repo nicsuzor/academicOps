@@ -23,7 +23,7 @@ Apply any ownership or return-routing fields specified by the composed workflow 
 
 Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, `dispatcher`, and `environment` only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command` or a custom prompt, even if exposed by the tool schema; custom prompts are allowed only in crew containers launched manually by the user.
 
-- **Model**: Choose the worker's model yourself for the task's complexity and importance, from the PKB note titled `Polecat dispatch policy`. Ignore any model a caller or brief supplies. If the policy gives none, halt and report.
+- **Model**: Choose the worker's model yourself for the task's complexity and importance, from the PKB note whose title begins `Polecat dispatch policy`. Ignore any model a caller or brief supplies. If the policy gives none, halt and report.
 - **`environment`**: The launch tool's `environment` argument holds the variables the worker container starts with, not your own session's environment. Put the chosen model in it as `AGY_MODEL`.
 
 Containers start asynchronously; assume execution proceeds unless an immediate launch error returns (on failure, halt and report task ID and error verbatim).

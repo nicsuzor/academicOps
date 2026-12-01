@@ -34,7 +34,7 @@ routing, or judging the work itself.
   worker's prompt with the full task
   ([[specs/polecat/polecat-system.md]]). The dispatcher alone chooses the
   worker's model for the task's complexity and importance, from the PKB note
-  titled `Polecat dispatch policy`, and passes it to the launcher as `AGY_MODEL`
+  whose title begins `Polecat dispatch policy`, and passes it to the launcher as `AGY_MODEL`
   in the launch's `environment` argument (the variables the worker container starts
   with). A model a caller supplies is ignored
   ([ADR-0005](../decisions/0005-dispatcher-chooses-the-polecat-model-and-tiers-in-session.md)).
