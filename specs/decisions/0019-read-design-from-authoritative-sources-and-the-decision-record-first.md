@@ -25,6 +25,8 @@ Chosen option: the first. What the design is comes from the order of authoritati
 - Good, because no hook or gate is added; the one always-loaded change is a sentence in the citation axiom.
 - Good, because the process ships without project paths or formats, so any project can supply its own.
 - Bad, because the seed workflow reaches design work only when composed; the strategic-fit review reads the subject's record as a backstop.
+- Bad, because, like the earlier impact-tracking devices (evidence-loop steps 4-5, dogfood pre-registration, per-spec experiment records, the checker register, weekly evaluations), it asks for an outcome nobody is woken to measure. Those devices were set up forward-looking, with no routine step that reads the outcome, and outcomes were rarely recorded (none for most, one entry in the checker register, one result set for the weekly evaluations). What differs here is only that the record is read and quoted at the start of the next decision on the same subject, so a missing outcome surfaces when it matters. A review date still wakes nobody.
+- It is failing if, at each of the next three decisions to change a mechanism, the proposal does not quote the subject's record, or the record gains a history line with no measured effect.
 
 ## History
 
