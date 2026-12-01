@@ -18,7 +18,7 @@ type: template
 
 ## What this step does
 
-Reviews work when the composed workflow selects this review. The coordinator decides depth and round count from the stakes, applies the lenses the composed workflow selects, and reconciles what comes back. Most work needs one pass by one reviewer; reserve several lenses and rounds for high-stakes work. Work that changes what an agent knows, decides or runs, and anything going to the user for approval, gets the rule-compliance lens from a reviewer who did not write it; a quality pass alone never clears it.
+Reviews work when the composed workflow selects this review. The coordinator decides depth and round count from the stakes, applies the lenses the composed workflow selects, and reconciles what comes back. Most work needs one pass by one reviewer; reserve several lenses and rounds for high-stakes work. Work that changes what an agent knows, decides or runs, and anything going to the user for approval, gets the rule-compliance lens from a reviewer who did not write it; a quality pass alone never clears that work.
 
 ## Brief
 
