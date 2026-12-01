@@ -15,7 +15,7 @@ Makes a design decision start from what was already tried on its subject, and le
 
 ## Before deciding
 
-1. Find the subject's decision record where the project's rules say records live, and read it whole with the immutable decision records it links to. Where the rules name no place, stop and ask the delegator where records live.
+1. Find the subject's decision record where the project's rules say records live, and read it whole with the records it links to. Where the rules name no place, stop and ask the delegator where records live.
 2. Where no record exists yet, read the subject's specification, its decision records and the design theory, in the project's order of authority; list what you found, and mark anything from other sources as a lead.
 3. Quote the record's current position and earlier attempts in the proposal and in every brief to an agent asked for options or review. A proposal that repeats an earlier attempt states what evidence has changed since.
 
