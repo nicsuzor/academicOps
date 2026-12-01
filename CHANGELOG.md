@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.17.0](https://github.com/nicsuzor/academicOps/compare/v1.16.0...v1.17.0) (2026-12-01)
+
+
+### Features
+
+* **crew,ida:** delegates settle their remit; no agent certifies its own work ([#3813](https://github.com/nicsuzor/academicOps/issues/3813)) ([9430f8b](https://github.com/nicsuzor/academicOps/commit/9430f8b6519f5ac2636829ed47857ebdeee0290e))
+* **ida,ida-telegram:** sync user-facing and delegation rules + fix hearsay gate test ([9bf1a62](https://github.com/nicsuzor/academicOps/commit/9bf1a628f40552c080d340b61c48f3c70ed315e3))
+* **ida,ida-telegram:** sync user-facing and delegation rules into plugins ([c8167e4](https://github.com/nicsuzor/academicOps/commit/c8167e4486974668089dcda880781cc45f44a351))
+* **ida:** restore the Ida twin system and the rule against hearsay (tested as v1.16.1-beta.8) ([b7da839](https://github.com/nicsuzor/academicOps/commit/b7da8396911283ce738a05c044cd7005ec647035))
+
+
+### Bug Fixes
+
+* **ida-telegram:** use plugin-prefixed agent name ida-telegram:telegram-ida in CORE.md ([c7522a2](https://github.com/nicsuzor/academicOps/commit/c7522a28d6a7f534d9664f1f771459fa02cf6268))
+* **ida,ida-telegram:** apply PR [#3821](https://github.com/nicsuzor/academicOps/issues/3821) review fixes ([be76b8a](https://github.com/nicsuzor/academicOps/commit/be76b8a55c762223c0c601f7c94cf01677c2dc97))
+* **ida:** remove the outgoing review gate ([c05bb9a](https://github.com/nicsuzor/academicOps/commit/c05bb9a29f742f25ff307776f25793895ff12eb1))
+* **release:** never publish a pre-release distribution to main ([#3814](https://github.com/nicsuzor/academicOps/issues/3814)) ([743c213](https://github.com/nicsuzor/academicOps/commit/743c213bbe29fd964ebe768a409373161d45d084))
+
+
+### CI/CD
+
+* **release:** a manual publish run creates a missing pre-release tag ([#3810](https://github.com/nicsuzor/academicOps/issues/3810)) ([8429638](https://github.com/nicsuzor/academicOps/commit/8429638b9ab04571d2873f5a38c39d4ca7fe2a8b))
+
+
+### Tests
+
+* **ida:** drop hearthbot reply row; the gate no longer covers it after 9be95cff ([80084e1](https://github.com/nicsuzor/academicOps/commit/80084e138e82cd7e0db96a2320c6104dd8a748ec))
+* **ida:** remove stale post_message case from hearsay gate test ([9e4e3bf](https://github.com/nicsuzor/academicOps/commit/9e4e3bfdebf45ded152cc39e0a78ef4b0e22abbd))
+
 ## [1.16.0](https://github.com/nicsuzor/academicOps/compare/v1.15.0...v1.16.0) (2026-11-30)
 
 ### Features
