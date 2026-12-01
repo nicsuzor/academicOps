@@ -21,6 +21,8 @@ Start a worker on the handed task unless a constitutional halt binds (`closure`,
 
 Apply any ownership or return-routing fields specified by the composed workflow before launching containers; the composed workflow decides how completed work routes.
 
+If the brief does not supply the deployment's required `environment` settings, look them up in the PKB before launching; if the PKB holds none, halt and report -- never launch without them or refer the configuration to the host operator.
+
 Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, `dispatcher`, and the deployment's required `environment` settings only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command` or a custom prompt, even if exposed by the tool schema; custom prompts are allowed only in crew containers launched manually by the user.
 
 Containers start asynchronously; assume execution proceeds unless an immediate launch error returns (on failure, halt and report task ID and error verbatim).
