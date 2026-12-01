@@ -5,8 +5,10 @@
 --   <TRACE_ID>: 32-character hex trace identifier
 
 -- === QUERY 1: Keyset-pageable chronological step query for session outline ===
--- Page by primary key s.id ASC (LIMIT 25 keeps each page ~10-15 KB, safely under portal caps).
--- Stop paging when len(rows) < 25 -- do NOT rely on row_count_is_partial, which reflects only
+-- Page by primary key s.id ASC. LIMIT 15 keeps a page at about 8-13 KB of JSON once the result's
+-- echoed `applied` block (~2.5 KB) is dropped; 25-row pages run 16-22 KB, too close to the
+-- ~24,000-character code-mode return cap.
+-- Stop paging when len(rows) < 15 -- do NOT rely on row_count_is_partial, which reflects only
 -- the server's 500-row cap. Tool output_excerpt is omitted (NULL) because outlines render tool
 -- calls as single-line bullets; use Query 3 in cross-session-search.sql for targeted drill-down.
 -- Truncated excerpts end with '...' so outline rendering can snap them back to word boundaries.
@@ -43,7 +45,7 @@ WHERE ps.session_id = '<SESSION_ID>'
   AND s.span_kind IN ('CHAIN', 'AGENT', 'LLM', 'TOOL')
   AND s.id > <CURSOR_ID>
 ORDER BY s.id ASC
-LIMIT 25;
+LIMIT 15;
 
 -- === QUERY 2: Resolve slug or trace_id to session_id ===
 SELECT DISTINCT

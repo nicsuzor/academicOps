@@ -10,9 +10,9 @@ Arize Phoenix persists OpenTelemetry traces, spans, evaluations, and datasets.
 - `span_id`: 16-character lowercase hex string identifying an individual span.
 - `task_id`: Framework task identifier recorded in span attributes (`task.id` or `tag.task_id`).
 
-## Executing via `phoenix_execute`
+## Executing Queries
 
-`phoenix_execute` runs a **Python** async sandbox calling upstream tools via `await call_tool('<toolName>', {...})` (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`). Always check `if "error" in res:` before reading `res["rows"]`. For multi-chunk sweeps, loop sequentially inside `phoenix_execute` (keeping total wall time under ~60s) rather than firing concurrent heavy SQL scans that contend on SQLite, and keep portal returns < 20 KB.
+Upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) are called from a code-mode sandbox: `codemode.phoenix_<toolName>({...})` in JavaScript through the `services` portal's `portal_codemode_execute`, or `await call_tool('<toolName>', {...})` in Python through a directly attached `phoenix_execute`. Check for an `error` key before reading `rows`. For multi-chunk sweeps, loop sequentially inside one sandbox call (keeping total wall time under ~60s) rather than firing concurrent heavy SQL scans that contend on SQLite. The portal cuts each return at about 24,000 characters, so return < 20 KB and drop each result's echoed `applied` block.
 
 ## Session Grouping vs Trace ID
 
@@ -26,7 +26,7 @@ Multi-turn client conversations group by `session.id` via `project_sessions`, no
 - Run `describeSqlSchema()` before writing custom SQL. Analytics SQL executes against SQLite (or PostgreSQL on remote backends) with automatic JSON extraction rewrites (`attributes ->> '$.field'`).
 - Columns `spans.trace_id` and `spans.project_name` do not exist directly on `spans`: join `project_sessions -> projects -> traces -> spans`.
 - Statement length ceiling: Every SQL query must be strictly <= 2,048 UTF-8 bytes.
-- Paging & payload limits: Default `row_limit` is 500 (max 5,000). `row_count_is_partial` is `true` only when the server's `row_limit` or response-byte cap is reached. When keyset-paging on `s.id > <cursor_id>` with a smaller SQL `LIMIT N` (such as `LIMIT 25`), stop when `len(rows) < N`, not on `!row_count_is_partial`. Never select unbounded `s.attributes` or `s.events` JSON blobs in list queries.
+- Paging & payload limits: Default `row_limit` is 500 (max 5,000). `row_count_is_partial` is `true` only when the server's `row_limit` or response-byte cap is reached. When keyset-paging on `s.id > <cursor_id>` with a smaller SQL `LIMIT N` (such as `LIMIT 15`), stop when `len(rows) < N`, not on `!row_count_is_partial`. Never select unbounded `s.attributes` or `s.events` JSON blobs in list queries.
 - Indexed scans & `MATERIALIZED` CTEs: `spans.start_time` is indexed, whereas `spans.attributes` and `spans.name` are not. Putting `s.attributes->>'$.input.value' LIKE ...` directly in `WHERE` causes SQLite to parse JSON blobs on every span in the window and time out (~30-60s). Instead, filter `s.start_time`, `s.span_kind`, `s.parent_id`, and `s.name` exclusions inside a `WITH ... AS MATERIALIZED (...)` CTE first, then apply `LIKE`/`LOWER` in the outer `SELECT`.
   - Root `CHAIN` spans are sparse (~200-600/day): a `MATERIALIZED` prompt search spans 1-2 weeks in a single call (~4-6s).
   - `TOOL` and `LLM` spans are ~10-50x denser: chunk by 2h-6h on busy days (up to 24h on quiet days) and run chunks sequentially.
