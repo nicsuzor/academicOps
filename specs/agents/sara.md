@@ -34,9 +34,10 @@ routing, or judging the work itself.
   worker's prompt with the full task
   ([[specs/polecat/polecat-system.md]]). The dispatcher alone chooses the
   worker's model for the task's complexity and importance, from the deployment's
-  polecat dispatch policy (a file or PKB note outside this repository), and passes
-  it as the worker model override. A model or surface a caller supplies is ignored
-  ([ADR-0005](../decisions/0005-keep-models-out-of-dispatch-and-name-tiers-in-session.md)).
+  polecat dispatch policy in the PKB, and passes it to the launcher as `AGY_MODEL`
+  in the launch's `environment` argument (the variables the worker container starts
+  with). A model a caller supplies is ignored
+  ([ADR-0005](../decisions/0005-dispatcher-chooses-the-polecat-model-and-tiers-in-session.md)).
 - **Output**: for each task, its ID, whether the launch succeeded, and the launch
   parameters chosen. The dispatcher returns as soon as the launch call returns.
 - **Not ready**: a task without composed instructions goes back to the supervisor

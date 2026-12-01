@@ -85,4 +85,4 @@ Every agent instruction, skill, persona definition, and subagent prompt satisfie
 3. **No PKB leakage (Data Boundaries)**: Never include private PKB IDs (`aops_...`, `task_...`, `mem_...`, `kb_...`) or Obsidian wikilinks (`[[...]]`) in distributed instructions; use standard relative markdown links.
 4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.
-6. **Model and harness agnosticism**: Name models strictly by capability tier (`flagship`, `mid-tier`, `fast`), never by concrete model name, family, version, or client harness; concrete models appear only in deployment configuration.
+6. **Model and harness agnosticism**: Name models strictly by capability tier (`flagship`, `mid-tier`, `fast`), never by concrete model name, family, version, or client harness; concrete models appear only at polecat launch.
