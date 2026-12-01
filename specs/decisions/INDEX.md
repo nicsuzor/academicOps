@@ -10,6 +10,7 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 | [ADR-0002](0002-distinguish-pkb-graph-edge-purposes-and-enforce-parsimony.md) | 2026-11-09 | Distinguish PKB Graph Edge Purposes and Enforce Parsimony | Accepted | Separate weight flow (`serves`), sequencing (`needs`), and clustering (body wikilinks); enforce single-injection component weighting with zero leaf `serves` edges and retire `supports`. |
 | [ADR-0003](0003-retire-mechanical-premise-check-parser-and-adopt-administrative-law-review.md) | 2026-11-20 | Retire Mechanical Premise-Check Parser and Adopt Administrative-Law Review | Accepted (amended 2026-11-27) | Retire mechanical parser; adopt formal review; thread reports arm the gate. |
 | [ADR-0004](0004-align-subagent-gate-arming-to-single-report-delivery.md) | 2026-11-27 | Align Subagent Gate Arming to Single Report Delivery | Accepted | Arm once at caller delivery across message and tool-return surfaces. |
+| [ADR-0005](0005-name-the-dispatch-model-at-launch-and-tiers-in-session.md) | 2026-12-01 | Name the Dispatch Model at Launch and Only Tiers In-Session | Accepted | Launches take `AGY_MODEL` from the deployment's PKB dispatch policy; in-session agents name tiers and use the harness's aliases. |
 
 ## Guidance for Agents
 

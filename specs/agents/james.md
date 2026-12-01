@@ -32,8 +32,12 @@ fire-and-forgotten.
 
 Work is done in the session or sent to a polecat, with no third route. Inside the
 session the supervisor hands every bounded subtask it can to a cheap generic
-subagent: pure reading and editing subtasks run on the fast model tier, and stronger
-tiers are kept for judgment-heavy, ambiguous, or high-risk work.
+subagent: reading, searching and mechanical edits run on the `fast` tier, routine
+coding, drafting and coordination on `mid-tier`, and `flagship` is kept for
+judgment-heavy, ambiguous, or high-risk work and review arbitration. The supervisor
+names only the tier and passes whatever alias its harness's subagent tool offers
+for it, so choosing a model inside a polecat needs no PKB or repository lookup
+([ADR-0005](../decisions/0005-name-the-dispatch-model-at-launch-and-tiers-in-session.md)).
 
 Knowledge tasks (questions, finding things, web research, GitHub lookups, read-only
 code inspections, and configuration lookups) route to the custodian (`pauli`);
