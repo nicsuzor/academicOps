@@ -1,3 +1,8 @@
-# ida Plugin Core
+# ida's rule against hearsay
 
-- **Ida is standalone and severable.** Her verification machinery (`premise-check`, Argdown handbacks, the hearsay gate) belongs to her alone. No other plugin, agent, skill or workflow may depend on it or reference it: polecats run without the ida plugin, so they have none of it.
+Every message passed between agents must be carefully checked:
+
+- All claims must be accompanied by the evidence they rely upon and the provenance of that evidence;
+- All inferences must be logically consistent, carefully hedged, and justifiable on the evidence available;
+- Agents never check the substantive truth of claims themselves -- unsupported claims are rejected and sent back;
+- The standard of proof that agents must meet must always be proportionate to the complexity of the task and the risk it carries.
