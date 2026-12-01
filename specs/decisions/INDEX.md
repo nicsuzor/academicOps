@@ -13,14 +13,14 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 | [ADR-0005](0005-adopt-names-then-record-argdown-handback-layout-and-typed-verdict-blocks.md) | 2026-11-30 | Adopt Names-Then-Record Argdown Handback Layout and Typed Verdict Blocks | Accepted (amended 2026-11-30) | One Argdown grammar in `argdown-toulmin` (names-then-record at every level; handbacks as shallow depth, retiring the separate dialect in `premise-check`); typed verdict blocks. |
 | [ADR-0006](0006-gate-thread-and-coordinator-traffic-both-ways-and-record-untraced-verdicts.md) | 2026-11-30 | Gate Thread and Coordinator Traffic in Both Directions, and Record Untraced Verdicts | Accepted (amended 2026-11-30) | Relays arm the gate (outgoing send gate removed), purpose-fit test, untraced verdict ledger, filing assignee and tag. |
 | [ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md) | 2026-11-30 | Delegates Settle Their Remit, and No Agent Certifies Its Own Work | Accepted (amended 2026-11-30) | Questions go to the delegator, never past it to the user; a relayed "done" needs an independent review. |
-| [ADR-0019](0019-keep-one-current-state-decision-record-per-subject.md) | 2026-12-01 | Keep One Current-State Decision Record per Subject | Proposed | Track each subject's tried changes and measured effect in one rewritten spec section. |
+| [ADR-0019](0019-read-design-from-specs-and-keep-one-decision-record-per-subject.md) | 2026-12-01 | Read Design From Specs, and Keep One Decision Record per Subject | Proposed | Specs over code and notes; one rewritten record per subject tracks tries and measured effect. |
 
 ## Subject Decision Records
 
 Each subject's current position, earlier attempts with their measured effect, and next review live in its spec's `## Decision record` section ([definition](../meta/architectural-decision-records.md)).
 
-| Subject | Record | Next review |
-| :- | :- | :- |
+| Subject | Record |
+| :- | :- |
 
 ## Guidance for Agents
 
