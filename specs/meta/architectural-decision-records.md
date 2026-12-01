@@ -66,7 +66,7 @@ To ensure contributors and agents understand settled trade-offs without ballooni
 4. **Subject Decision Records**:
    - This is the single definition of a subject's decision record. A subject is the mechanism, policy or component a decision changes. Its record is one `## Decision record` section in the subject's spec (never in an instruction file):
      - **Current position**: what holds now and why, at most five lines.
-     - **Tried**: one line per attempt (date, change, measured effect, kept or removed, ADR link), at most ten lines; fold the oldest into one summary line that keeps their measured effects.
+     - **Tried**: one line per attempt (date, change, measured effect, kept or removed, ADR link), at most ten lines; fold the oldest into one summary line that keeps their measured effects. Evidence is cited by commit-pinned link, date or trace query, never by a line number in a live file.
      - **Next review**: the hypothesis, the measure that tests it with its costs (tokens, loops, friction) counted alongside breaches, promote and kill criteria, and the date.
    - It is the single place the measured effect of changes to that subject is tracked over time, rewritten whole at every decision and review; git keeps earlier versions. ADRs stay the immutable rationale it links to.
    - `INDEX.md` lists every subject record.
