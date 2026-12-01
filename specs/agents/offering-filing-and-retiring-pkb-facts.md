@@ -3,6 +3,7 @@ title: Offering, Filing, and Retiring Knowledge Base Facts
 status: ready
 type: spec
 tags: [pkb, capture, curation, remember, agents, skills, learn]
+decisions: [ADR-0008]
 ---
 
 # Offering, Filing, and Retiring Knowledge Base Facts
@@ -48,6 +49,7 @@ As a user relying on knowledge base truth, I want conflicting, unnecessary, demo
 - **AC-3.3 (Deduplication)**: Given duplicate notes, overlapping concepts, or undigested observation scraps, when consolidating knowledge, then the agent merges the durable insight into the single canonical topic note and removes the redundant note immediately.
 - **AC-3.4 (Correcting false claims)**: Given an assertion in the knowledge base that contradicts live system state or primary source verification, when encountered, then the agent deletes or corrects the false statement immediately on sight.
 - **AC-3.5 (Archive versus delete decided by knowledge base specification rules)**: Given an agent retiring, cleaning, or consolidating content in the knowledge base, when deciding between archiving and deleting a document or atomic memory, then both the custodian instructions and the `remember` skill decide archive versus delete strictly by the three-part test in the governing knowledge base specification (user-requested records and cited evidence nodes retained in place under `status: archived`; superseded statements of state deleted outright), stating the rule neither a second time nor authoring competing criteria.
+- **AC-3.6 (Rebuilding open-task checklists before slimming)**: Given an open task consolidated or slimmed against a canonical topic note, when rewriting the task body to the slim-task invariant (`## Goal`, remaining checklist, `## Pointers`), then the agent regenerates the remaining checklist from the canonical note as every pending build or operation step in order, diffs it against the old checklist, and converts any stripped text holding an action into a checklist step first rather than deleting it as specification prose.
 
 ### US-4 Routing tool and framework faults diagnosed under /learn
 
@@ -82,7 +84,11 @@ As a user relying on root-cause analysis, I want the knowledge base custodian (`
    - **Demonstrably False**: Delete or correct immediately upon discovery. False claims degrade semantic retrieval and must not persist.
    - **Stale (Archive vs Delete by Knowledge Base Specification Reference)**: Decisions on archive versus delete are governed strictly by the three-part operational test in the governing knowledge base specification, stating the rule neither a second time nor authoring competing definitions in custodian instructions or skills: user-requested records and cited evidence nodes are retained in place in the knowledge base under `status: archived` (hidden from default search and hydration), while superseded statements of state are deleted outright without tombstones.
 
-5. **Fault Routing Contract for `/learn`**:
+5. **Open-Task Slimming and Checklist Rebuild**:
+   - The slim-task invariant (`## Goal`, checklist, `## Pointers` only) applies to both settled and open tasks consolidated against a canonical note.
+   - Before slimming an open task, regenerate its remaining checklist from the canonical note as every pending build or operation step in order, diff it against the old checklist so no pending step is lost, and convert any stripped prose holding an action into a checklist step first.
+
+6. **Fault Routing Contract for `/learn`**:
    - **Custodian Execution Boundary**: Pauli executes the `/learn` skill from session traces (`tools:phoenix`), knowledge tasks, and the knowledge base graph. While Pauli has `gh` for read-only inspection, Pauli possesses no repository mutation tools or commit/push permissions and cannot invoke `gh issue create` or push commits directly.
    - **Bug Separation Invariant**: Bugs and framework defects are issues, not knowledge note bodies, appended findings, or current-state sections. Knowledge notes never hold bug tracking logs.
    - **Working Route via Knowledge Base Task Queueing**: When a diagnosis under `/learn` identifies a tool or framework defect requiring a new GitHub issue or evidence-bump comment, the custodian formats the report using the standard issue template established for `/learn` (in `plugins/crew/skills/learn/references/issue-template.md`) and creates a queued task node (`type: task`) on the knowledge base graph under the appropriate container epic or project. The task carries the rendered issue payload and acceptance criteria directing a repository-capable executor to file the issue or comment via GitHub CLI.
