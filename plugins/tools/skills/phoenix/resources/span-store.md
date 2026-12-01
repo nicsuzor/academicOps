@@ -12,7 +12,7 @@ Arize Phoenix persists OpenTelemetry traces, spans, evaluations, and datasets.
 
 ## Executing Queries
 
-Upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) are called from a code-mode sandbox: `codemode.phoenix_<toolName>({...})` in JavaScript through the `services` portal's `portal_codemode_execute`, or `await call_tool('<toolName>', {...})` in Python through a directly attached `phoenix_execute`. Check for an `error` key before reading `rows`. For multi-chunk sweeps, loop sequentially inside one sandbox call (keeping total wall time under ~60s) rather than firing concurrent heavy SQL scans that contend on SQLite. The portal cuts each return at about 24,000 characters, so return < 20 KB and drop each result's echoed `applied` block.
+Call upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) from a code-mode sandbox as `SKILL.md` section 1 sets out. For multi-chunk sweeps, loop sequentially inside one sandbox call rather than firing concurrent heavy SQL scans that contend on SQLite.
 
 ## Session Grouping vs Trace ID
 

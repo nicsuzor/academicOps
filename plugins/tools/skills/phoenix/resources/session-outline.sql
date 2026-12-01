@@ -5,9 +5,8 @@
 --   <TRACE_ID>: 32-character hex trace identifier
 
 -- === QUERY 1: Keyset-pageable chronological step query for session outline ===
--- Page by primary key s.id ASC. LIMIT 15 keeps a page at about 8-13 KB of JSON once the result's
--- echoed `applied` block (~2.5 KB) is dropped; 25-row pages run 16-22 KB, too close to the
--- ~24,000-character code-mode return cap.
+-- Page by primary key s.id ASC. LIMIT 15 keeps a page small enough to return directly under the
+-- ~24,000-character code-mode return cap; drop the result's echoed `applied` block first.
 -- Stop paging when len(rows) < 15 -- do NOT rely on row_count_is_partial, which reflects only
 -- the server's 500-row cap. Tool output_excerpt is omitted (NULL) because outlines render tool
 -- calls as single-line bullets; use Query 3 in cross-session-search.sql for targeted drill-down.
