@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-12-01
 decision-makers: ["user"]
 ---
@@ -14,16 +14,13 @@ The dispatch skill told the dispatcher to pass "the deployment's required `envir
 
 - The caller names the model in its brief and the dispatcher passes it on
 - The dispatcher alone chooses the model for the task's complexity from the deployment's polecat dispatch policy, and the skill gives only that instruction
-- One fixed model in the worker image's configuration file, with nothing chosen per launch
 
 ## Decision Outcome
 
-Chosen option: "The dispatcher alone chooses the model for the task's complexity from the deployment's polecat dispatch policy, and the skill gives only that instruction", because callers are not trusted to choose where work goes and must carry no instructions that duplicate the dispatcher's (user, 2026-12-01). The policy is a file or PKB note outside this repository. How the model is passed is the launch tool's own contract, not restated in the skill.
+Chosen option: "The dispatcher alone chooses the model for the task's complexity from the deployment's polecat dispatch policy, and the skill gives only that instruction", because callers are not trusted to choose where work goes and must carry no instructions that duplicate the dispatcher's (user, 2026-12-01). The policy is a file or PKB note outside this repository. The model reaches the worker as the staged settings-file override in [polecat-system.md](../polecat/polecat-system.md), never as a container variable (user, 2026-12-01).
 
 - **Dispatch**: callers supply no model or surface, and the dispatcher ignores one if they do.
 - **In-session**: the supervisor names a tier (`fast`, `mid-tier`, `flagship`) per `.agents/rules/model-tiers.md` and passes its harness's option for that tier, with no PKB or repository lookup.
-
-Status is "proposed" until the user confirms this option over the fixed-model option.
 
 ### Consequences
 
