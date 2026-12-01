@@ -41,7 +41,7 @@ The kinds of mechanism, in plain words: **instructions** are text the agent read
 - **Structural:** in auto mode, publishing private identifiers or session trailers to a public repository is held.
 - **Structural:** in auto mode, sending email is refused outright, even with approval; agents only draft.
 - **Structural:** in auto mode, using the user's SSH keys or opening any SSH connection is refused outright.
-- **Structural:** container workers run in isolation on a throwaway clone, with no knowledge-base or trace-store credentials; they never receive the user's SSH agent, git credential helpers or client config.
+- **Structural:** container workers run in isolation, on a throwaway clone unless given a working directory, with no knowledge-base or trace-store credentials; they never receive the user's SSH agent, git credential helpers or client config.
 - **Post-hoc:** secrets are redacted from session transcripts before they are stored or rendered.
 
 **[Delay decisions](../plugins/crew/skills/axioms/delay-decisions.md)**: put off decisions that cost nothing to delay, until evidence or a deadline requires them.
@@ -74,7 +74,7 @@ The kinds of mechanism, in plain words: **instructions** are text the agent read
 - **JIT injection (Ida plugin):** when a report arrives from another agent, the receiver is reminded that a relayed "done" needs an independent review as its source.
 - **Structural:** the hearsay gate under cite sources applies.
 - **Structural:** in auto mode, reading raw local transcript files instead of the session traces is held.
-- **Post-hoc:** sessions are traced, so a diagnosis rests on what the agent did, not what it says it did.
+- **Post-hoc:** where tracing is configured, sessions are traced, so a diagnosis rests on what the agent did, not what it says it did.
 
 **[Fail fast](../plugins/crew/skills/axioms/fail-fast.md)**: everything must work; halt and escalate on any failure or conflicting demand.
 

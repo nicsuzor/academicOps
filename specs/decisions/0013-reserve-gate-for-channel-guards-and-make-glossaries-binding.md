@@ -1,6 +1,6 @@
 ---
 status: "accepted"
-date: 2026-11-15
+date: 2026-11-20
 decision-makers: ["framework-architect"]
 ---
 
@@ -31,4 +31,4 @@ Current state:
 
 ## History
 
-- 2026-11-15: glossary and axiom added, and loose "gate" wording replaced across the framework (academicOps #3670). Effect not measured.
+- 2026-11-20: glossary and axiom added, and loose "gate" wording replaced across the framework (academicOps #3670). Effect not measured.

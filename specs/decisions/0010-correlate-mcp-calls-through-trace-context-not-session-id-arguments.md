@@ -22,7 +22,7 @@ Chosen option: standard trace context, because it is the protocol's own mechanis
 Current state:
 
 - No instruction asks an agent to pass a session id, and no hook rewrites tool inputs.
-- Calls the plugins make themselves (the knowledge-base search run on each user prompt) send the standard W3C trace-context fields, `traceparent` (the parent span) and `baggage` (session and agent ids), in the MCP request metadata and HTTP headers.
+- Calls the plugins make themselves (the knowledge-base search the Ida plugin runs on a user's prompt in a top-level session) send the standard W3C trace-context fields, `traceparent` (the parent span) and `baggage` (session and agent ids), in the MCP request metadata and HTTP headers.
 - The client tracers own session and subagent grouping, recording Code Mode calls as tool spans on the client side.
 
 ### Consequences

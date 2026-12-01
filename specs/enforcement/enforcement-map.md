@@ -5,7 +5,7 @@ status: ready
 
 # What the Enforcement Map Holds
 
-The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced. Each rule is followed by a few dot points, each a plain description of one mechanism as an abstract workflow: what sets it off, what happens, and what that stops or shows. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files (Nic, by Telegram, and 2026-12-01).
+The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced. Each rule is followed by a few dot points, each a plain description of one mechanism as an abstract workflow: what sets it off, what happens, and what that stops or shows. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files (Nic, by Telegram, date not recorded; and Claude project chat, 2026-12-01).
 
 ## User stories
 

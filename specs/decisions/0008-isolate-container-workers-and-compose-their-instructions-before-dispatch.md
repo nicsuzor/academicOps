@@ -37,4 +37,4 @@ Current state:
 
 - 2026-11-24: supervise merged into pull; dispatched work runs from one combined task body, with proportionate fan-out by the lead executor (academicOps #3752). Effect not measured.
 - 2026-11-28: the choice of route moved from the plugins to the composed workflow (academicOps #3779). Effect not measured.
-- 2026-11-29: the polecat spec records that workers load one baked, read-only plugin build; earlier text saying workers had no plugins was stale (academicOps #3786).
+- 2026-11-29: the polecat spec records that workers load one baked, read-only plugin build; earlier text saying workers had no plugins was stale (academicOps #3786). A correction of the record, not a change of position; no effect to measure.

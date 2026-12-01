@@ -1,6 +1,6 @@
 ---
 status: "accepted"
-date: 2026-11-23
+date: 2026-11-24
 decision-makers: ["framework-architect"]
 ---
 
@@ -33,4 +33,4 @@ How the gate decides when to arm is [ADR-0004](0004-align-subagent-gate-arming-t
 
 ## History
 
-- 2026-11-23: user-visible notices and their message files retired; refusal wording derived from the intercepted tool; verified by unit and wire-format tests on both harness adapters (academicOps #3750). The harness output behind the decision is not linked. Effect not measured.
+- 2026-11-24: user-visible notices and their message files retired; refusal wording derived from the intercepted tool; verified by unit and wire-format tests on both harness adapters (academicOps #3750). The harness output behind the decision is not linked. Effect not measured.

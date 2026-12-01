@@ -32,5 +32,5 @@ Current state:
 
 ## History
 
-- 2026-11-20: deletion audit added to the compliance review's first stage, low-risk review exemptions removed from the finish, code-task and quick-fix workflows, and authorial public-law voice protected in the writing standard (academicOps #3731).
+- 2026-11-20: deletion audit added to the compliance review's first stage, low-risk review exemptions removed from the finish, code-task and quick-fix workflows, and authorial public-law voice protected in the writing standard (academicOps #3731). Effect not measured.
 - 2026-11-28: review sizing moved to the composed workflow (academicOps #3779); the quick-fix workflow no longer exists. Effect not measured.

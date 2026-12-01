@@ -34,7 +34,7 @@ Current state:
 
 ## History
 
-- 2026-11-14: overlap searches routed to the custodian, with asks distilled into one to three conceptual queries of 5 to 15 words per facet; evidence as above (academicOps #3636).
-- 2026-11-16: offering, filing and retiring of durable facts defined ([offering-filing-and-retiring-pkb-facts](../agents/offering-filing-and-retiring-pkb-facts.md)); diagnosis faults queued as knowledge-base tasks rather than issues (academicOps #3670).
-- 2026-11-24: the custodian's distillation skill removed in the plugin split.
+- 2026-11-15: overlap searches routed to the custodian, with asks distilled into one to three conceptual queries of 5 to 15 words per facet; evidence as above (academicOps #3636). Effect on duplicate tasks not measured.
+- 2026-11-20: offering, filing and retiring of durable facts defined ([offering-filing-and-retiring-pkb-facts](../agents/offering-filing-and-retiring-pkb-facts.md)); diagnosis faults queued as knowledge-base tasks rather than issues (academicOps #3670). No evidence or effect recorded.
+- 2026-11-28: the custodian's distillation skill removed in the plugin split (academicOps #3762). No evidence or effect recorded.
 - 2026-11-28: fixed routes to the custodian replaced by the composed workflow (academicOps #3779). Effect on duplicate tasks not measured.

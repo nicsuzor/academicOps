@@ -17,11 +17,11 @@ This spec holds no live state. Which mechanism enforces which rule today is the 
 - **Mechanisms deliver; agents decide.** Hooks, server contracts and configuration remind, route and make things visible. They never rule on the quality of work.
 - **Structural prevention is the only mechanical enforcement.** Isolation of credentials and workspaces, guards on where work can be delivered, and pinned models prevent a breach by construction. Never reactive detection, never content-sniffing, never a pass/fail on the substance of an agent's work.
 - **One authorised exception: procedural friction.** A mechanism may hold an agent until it has recorded its own judgment on a report it received, provided it never rules on what that judgment says ([evidence contract enforcement](evidence-contract-enforcement.md)).
-- **No blocking on mechanical matches of free text.** A mechanism must not decide to block by mechanical text matching on free text, such as a changeable agent name (Nic, 2026-11-29). The test is how a mechanism decides to block, not whether it is a hook.
+- **No blocking on mechanical matches of free text.** A mechanism must not decide to block by mechanical text matching on free text, such as a changeable agent name (Nic, console, 2026-11-29). The test is how a mechanism decides to block, not whether it is a hook.
 
 ## What may be enforced: framework process, not workflow substance
 
-Enforcement covers framework process rules only (Nic, by Telegram).
+Enforcement covers framework process rules only (Nic, by Telegram, 2026-11-02).
 
 - **Framework process rules** derive from the [axioms](../../plugins/crew/skills/axioms/) and bind agents in any project, whatever the repository or task: how work is claimed, sourced, verified, bounded, reviewed and reported.
 - **Workflow substance** is what a particular workflow does in a particular domain: email sweeps, message formats, data transformations, search strategies. It lives as instructions inside its workflow or skill, never as an enforced rule, never in `specs/enforcement/`, and never on the enforcement map.
@@ -59,13 +59,13 @@ Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scal
 ## Escalation rules
 
 1. **Default to instructions.** They work in the large majority of cases; the burden of proof is on adding or strengthening anything heavier.
-2. **Unclear instructions are the first suspect.** When agents do not obey a rule, the most likely reason is that it was not stated clearly enough, or was buried in too much text; adding more text to instruction files degrades compliance (Nic, 2026-11-30). Fix by clarifying and cutting before escalating.
-3. **A breach of an existing rule is not a new failure class.** A design cites the rule a failure breaches instead of restating it, and keeps only genuinely new behaviour (Nic, 2026-11-01).
+2. **Unclear instructions are the first suspect.** When agents do not obey a rule, the most likely reason is that it was not stated clearly enough, or was buried in too much text; adding more text to instruction files degrades compliance (Nic, Claude project chat, 2026-11-30). Fix by clarifying and cutting before escalating.
+3. **A breach of an existing rule is not a new failure class.** A design cites the rule a failure breaches instead of restating it, and keeps only genuinely new behaviour (Nic, by Telegram, 2026-11-01, as relayed on academicOps PR #3322).
 4. **Run the options pass first.** Any proposed addition, change or escalation of a measure that shapes agent behaviour runs through the kinds above against this spec, lightest first, before a mechanism is proposed or built. Editing a workflow that adds or alters no rule is not an enforcement change.
 5. **Escalate one step at a time, on a pattern.** A pattern of failures is the evidence for more force; the most recent, most salient failure is not. Exhaust the increments within a kind before moving to a heavier one. A single incident that is a bug is fixed at once; a single incident that might justify a mechanism is recorded and waits for the pattern.
-6. **Measure the lighter change before proposing a heavier one.** A heavier option is not put forward while a lighter change already in motion has not been measured in live use (Nic, 2026-11-29).
-7. **No new hook and no new mechanical enforcement without a full spec and a decision history** showing the escalation step by step (Nic, 2026-11-05, on academicOps PR #3484). A new hook is put to Nic first, never installed on an agent's own reading of his words, and a mechanism he has removed is not reintroduced (Nic, 2026-11-30).
-8. **Instruction changes to Ida are made, then tested by use.** An instruction-level change to Ida (its persona, its instruction files, and the skills it checks and relays with) is made on Nic's direction without an empirical test first; if it does not work, the next experiment follows (Nic, 2026-10-29). Measurement governs mechanisms, not instructions. Each such experiment and its assessment is still recorded in the decision record for its subject.
+6. **Measure the lighter change before proposing a heavier one.** A heavier option is not put forward while a lighter change already in motion has not been measured in live use (Nic, Claude project thread, 2026-11-29).
+7. **No new hook and no new mechanical enforcement without a full spec and a decision history** showing the escalation step by step (Nic, 2026-11-05, on academicOps PR #3484). A new hook is put to Nic first, never installed on an agent's own reading of his words, and a mechanism he has removed is not reintroduced (Nic, Claude project chat, 2026-11-30).
+8. **Instruction changes to Ida are made, then tested by use.** An instruction-level change to Ida (its persona, its instruction files, and the skills it checks and relays with) is made on Nic's direction without an empirical test first; if it does not work, the next experiment follows (Nic, console, 2026-10-29). Measurement governs mechanisms, not instructions. Each such experiment and its assessment is still recorded in the decision record for its subject.
 9. **The escalation history lives in decision records.** Before changing a mechanism, read its decision record and the evidence it cites. Rewrite that record as current state, with the earlier position, the evidence that moved it and the assessment of the experiment in its history, per the [decision record spec](../meta/architectural-decision-records.md). Never as an entry appended to this spec or the map.
 
 ## Evidence loop

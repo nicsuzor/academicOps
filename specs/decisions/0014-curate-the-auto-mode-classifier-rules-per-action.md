@@ -34,4 +34,4 @@ Current state ([auto-mode classifier spec](../enforcement/auto-mode-classifier.m
 ## History
 
 - 2026-11-23: 23 axiom descriptions removed from the deny list and replaced with 8 allow, 12 soft-deny and 1 hard-deny rules (no outbound email), verified by installer and build tests of the merge and of default preservation (academicOps #3745). The live traces behind the decision are not linked. Effect on refusal rates not measured.
-- 2026-11-28: second hard-deny rule added: no SSH, no use of the user's SSH keys (academicOps #3762).
+- 2026-11-28: second hard-deny rule added: no SSH, no use of the user's SSH keys (academicOps #3762). No evidence or effect recorded.
