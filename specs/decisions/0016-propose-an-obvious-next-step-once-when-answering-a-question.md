@@ -33,4 +33,3 @@ Current state:
 ## History
 
 - 2026-11-19: blanket prohibitions reconciled to allow a single in-message proposal, on the user's direction of 2026-11-06; to be judged by live use under the rule for instruction changes to Ida (academicOps #3695). No assessment of that use is recorded.
-- 2026-12-01: consolidated from the enforcement spec's change log into this record.

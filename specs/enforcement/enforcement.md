@@ -35,18 +35,18 @@ To classify any proposed rule, ask in order:
 
 ## The regulatory pyramid
 
-Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scale with risk and uncertainty, most of the work is done at the wide base, and the heavier layers are used rarely and only where the lighter ones have been shown not to suffice. Every mechanism belongs to one of six named layers, and these names are used everywhere enforcement is discussed (Nic, academicOps PR #3143 review, 2026-10-24: "give a short name to each 'layer' and only use that throughout").
+Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scale with risk and uncertainty, most of the work is done at the wide base, and the heavier kinds of mechanism are used rarely and only where the lighter ones have been shown not to suffice. Every mechanism is one of six named kinds, and these short names are used everywhere enforcement is discussed (Nic, academicOps PR #3143 review, 2026-10-24: "please go through the whole enforcement docs and instructions and code; remove all the references to 'layers' of the pyramid. it's not a ladder. give a short name to each 'layer' and only use that throughout. we don't need to imply a strict order -- it's about proportionality and frequency and scope and force of intervention, assessed in context, not a mechanical ladder.").
 
-| Layer | What it is | Force, from lightest |
+| Kind | What it is | Force, from lightest |
 | :- | :- | :- |
 | **Doctrine only** | A declared principle with no path to agents. | -- |
 | **Instructions** | Text an agent reads: personas, skills, rules, axioms. Timing, clarity and prominence decide how well it works. | suggestion, advisory, imperative, absolute |
-| **JIT injection** | A reminder delivered at the point in a workflow where it applies. | -- |
+| **JIT (just-in-time) injection** | A reminder delivered at the point in a workflow where it applies. | -- |
 | **Structural** | The environment shapes what the agent can do, including tooling that makes the compliant path the easy one. | scoped, permissions, warning, friction, block, protection, isolation |
 | **Process** | A check by another agent or person. | advisory check, routing, required gate |
 | **Post-hoc** | A record that makes breaches recoverable or visible later. | reversibility, observability, proactive detection |
 
-**It is not a ladder** (same review): "it's about proportionality and frequency and scope and force of intervention, assessed in context, not a mechanical ladder." The table orders layers by invasiveness so an options pass can run lightest first; it does not require climbing every step.
+**It is not a ladder** (same review, quoted above). The table orders the kinds by invasiveness so an options pass can run lightest first; it does not require climbing every step.
 
 ## Proportionality and cost
 
@@ -61,11 +61,11 @@ Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scal
 1. **Default to instructions.** They work in the large majority of cases; the burden of proof is on adding or strengthening anything heavier.
 2. **Unclear instructions are the first suspect.** When agents do not obey a rule, the most likely reason is that it was not stated clearly enough, or was buried in too much text; adding more text to instruction files degrades compliance (Nic, 2026-11-30). Fix by clarifying and cutting before escalating.
 3. **A breach of an existing rule is not a new failure class.** A design cites the rule a failure breaches instead of restating it, and keeps only genuinely new behaviour (Nic, 2026-11-01).
-4. **Run the options pass first.** Any proposed addition, change or escalation of a measure that shapes agent behaviour runs through the layers above against this spec, lightest first, before a mechanism is proposed or built. Editing a workflow that adds or alters no rule is not an enforcement change.
-5. **Escalate one step at a time, on a pattern.** A pattern of failures is the evidence for more force; the most recent, most salient failure is not. Exhaust the increments within a layer before moving to a heavier one. A single incident that is a bug is fixed at once; a single incident that might justify a mechanism is recorded and waits for the pattern.
+4. **Run the options pass first.** Any proposed addition, change or escalation of a measure that shapes agent behaviour runs through the kinds above against this spec, lightest first, before a mechanism is proposed or built. Editing a workflow that adds or alters no rule is not an enforcement change.
+5. **Escalate one step at a time, on a pattern.** A pattern of failures is the evidence for more force; the most recent, most salient failure is not. Exhaust the increments within a kind before moving to a heavier one. A single incident that is a bug is fixed at once; a single incident that might justify a mechanism is recorded and waits for the pattern.
 6. **Measure the lighter change before proposing a heavier one.** A heavier option is not put forward while a lighter change already in motion has not been measured in live use (Nic, 2026-11-29).
 7. **No new hook and no new mechanical enforcement without a full spec and a decision history** showing the escalation step by step (Nic, 2026-11-05, on academicOps PR #3484). A new hook is put to Nic first, never installed on an agent's own reading of his words, and a mechanism he has removed is not reintroduced (Nic, 2026-11-30).
-8. **Instruction changes to Ida are made, then tested by use.** An instruction-level change to Ida (its persona, its instruction files, and the skills it checks and relays with) is made on Nic's direction without an empirical test first; if it does not work, the next experiment follows (Nic, 2026-10-29). Measurement governs mechanisms, not instructions.
+8. **Instruction changes to Ida are made, then tested by use.** An instruction-level change to Ida (its persona, its instruction files, and the skills it checks and relays with) is made on Nic's direction without an empirical test first; if it does not work, the next experiment follows (Nic, 2026-10-29). Measurement governs mechanisms, not instructions. Each such experiment and its assessment is still recorded in the decision record for its subject.
 9. **The escalation history lives in decision records.** Before changing a mechanism, read its decision record and the evidence it cites. Rewrite that record as current state, with the earlier position, the evidence that moved it and the assessment of the experiment in its history, per the [decision record spec](../meta/architectural-decision-records.md). Never as an entry appended to this spec or the map.
 
 ## Evidence loop

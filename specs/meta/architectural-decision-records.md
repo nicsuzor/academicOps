@@ -45,10 +45,10 @@ Architectural decisions in aOps follow the minimal Markdown Architectural Decisi
 
 In aOps repositories, MADRs carry the following repository-local conventions:
 
-- **Frontmatter**: Standard YAML frontmatter specifying `status` (`proposed | accepted | rejected | deprecated | superseded by ADR-NNNN`), `date` (`YYYY-MM-DD`), and `decision-makers` (role names, e.g. `["framework-architect"]`).
+- **Frontmatter**: Standard YAML frontmatter specifying `status` (`proposed | accepted | rejected | deprecated | superseded by ADR-NNNN`, the last only where one subject is merged into another's record), `date` (`YYYY-MM-DD`), and `decision-makers` (role names, e.g. `["framework-architect"]`).
 - **Filenames**: Stored in `specs/decisions/` as `NNNN-<kebab-case-title>.md` (e.g. `specs/decisions/0001-use-madr-for-architectural-decisions.md`). The title is active imperative. Personal names and persona prefixes are strictly prohibited.
 - **Brevity**: Decision documents are strictly concise (typically 40-80 lines).
-- **Current state with history**: A record states its subject's decision as it currently stands. It ends with `## History`: one dated line per change of position, naming the pull request that made it and the evidence that moved it (or that none was recorded). This overrides the `/madr` skill's default of minting a new record for every change, so that a reader finds a subject's whole story in one place instead of a growing log.
+- **Current state with history**: A record states its subject's decision as it currently stands. It ends with `## History`: one dated line per change of position, naming the pull request that made it, the evidence that moved it and its measured effect, or saying that none was recorded. Evidence is cited by pull request, commit-pinned link, date or trace query, never by a line number in a live file. History holds at most ten lines; older lines fold into one that keeps their measured effects. A decision adopted as an experiment adds `## Next review` before History: the hypothesis, the measure (costs such as tokens, loops and friction alongside breaches), what would keep or drop it, and a date. This overrides the `/madr` skill's default of minting a new record for every change, so that a reader finds a subject's whole story in one place instead of a growing log.
 
 ## Document size management & two-level retrieval
 

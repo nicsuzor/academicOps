@@ -14,7 +14,7 @@ The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one
 As a framework designer, reviewer or auditor, I want to see for each rule what actually holds agents to it, so that I can judge whether the enforcement is proportionate and where it is missing, without reading code or narrative specs.
 
 - **AC-1.1** Given a rule on the map, when a reader looks at it, then they see the rule's name linked to its axiom, one sentence stating what it requires, and a dot point for each mechanism beyond the shared baseline.
-- **AC-1.2** Given a mechanism, when it is described, then its dot point starts with the name of its layer in the regulatory pyramid ([`enforcement.md`](enforcement.md)) and describes in one plain sentence what happens, with no file path, line number, hook, function or tool name, and no force-grade keyword.
+- **AC-1.2** Given a mechanism, when it is described, then its dot point starts with the name of its kind in the regulatory pyramid ([`enforcement.md`](enforcement.md)) and describes in one plain sentence what happens, with no file path, line number, hook, function or tool name, and no force-grade keyword.
 - **AC-1.3** Given a mechanism that exists but is switched off, or whose current state no record shows, when it is listed, then its dot point says so in plain words.
 
 ### US-2 Keep the map short and about rules
@@ -37,7 +37,7 @@ Mechanisms that apply to every axiom alike are stated once, at the top of the ma
 
 ### 3. How a mechanism is described
 
-- **Layer first.** Each dot point begins with one of the six layer names from the regulatory pyramid: doctrine only, instructions, JIT injection, structural, process, post-hoc.
+- **Kind first.** Each dot point begins with one of the six short names of the kinds of mechanism in the regulatory pyramid: doctrine only, instructions, JIT injection, structural, process, post-hoc.
 - **An abstract workflow, in plain words.** What sets it off, what happens, what it stops or shows. For example: "Structural: in auto mode, sending anything to an outside audience is held until the user approves that item."
 - **No locations or internal names.** No file paths, line numbers, hook or function names, tool names, or the force-grade keywords. Where a mechanism lives is found from its decision record or spec, not the map.
 - **No history.** No dates, change notes or evidence. Those belong to the mechanism's decision record ([`specs/decisions/`](../decisions/INDEX.md)).

@@ -8,7 +8,7 @@ decision-makers: ["framework-architect"]
 
 ## Context and Problem Statement
 
-The installer fed Claude Code's auto-mode classifier the one-line description of every always-on axiom as a deny rule. Slogans such as "maintain one authoritative copy" give a classifier no observable action to judge, so it misfired: live traces showed "Undermining Oversight" denials on user-directed commits of instruction files and on calls to the verdict recorder, plus "Classifier unavailable" failures, while the one prohibition that needed to be absolute, sending email, had no explicit rule. How should the framework speak to the classifier?
+Claude Code's auto mode runs a permission classifier on every tool call. The installer fed it the one-line description of every always-on axiom as a deny rule. Slogans such as "maintain one authoritative copy" give a classifier no observable action to judge, so it misfired: live traces showed "Undermining Oversight" denials on user-directed commits of instruction files and on calls to the verdict recorder, plus "Classifier unavailable" failures, while the one prohibition that needed to be absolute, sending email, had no explicit rule. How should the framework speak to the classifier?
 
 ## Considered Options
 
@@ -22,7 +22,7 @@ Chosen option: curated per-action rules, because a classifier can only judge wha
 Current state ([auto-mode classifier spec](../enforcement/auto-mode-classifier.md)):
 
 - The axioms reach every session as instructions; none is injected into the classifier as a slogan.
-- The crew plugin declares curated `allow`, `soft_deny` and `hard_deny` rules, each naming the axiom it serves: 8 allow rules for routine internal work, 12 soft-deny rules with cues and carve-outs, and 2 hard-deny rules (no outbound email; no SSH and no use of the user's SSH keys).
+- The crew plugin declares three groups of rules, most naming the axiom they serve: `allow` (routine internal work allowed without asking), `soft_deny` (held unless the user has asked for that action, each with its cue and carve-outs) and `hard_deny` (refused outright: outbound email, and SSH or the user's SSH keys).
 - The installer merges them into the user's settings section by section, preserving Claude Code's own defaults; a template shows the user-side environment description.
 
 ### Consequences
@@ -33,6 +33,5 @@ Current state ([auto-mode classifier spec](../enforcement/auto-mode-classifier.m
 
 ## History
 
-- 2026-11-23: 23 axiom descriptions removed from the deny list and replaced with 8 allow, 12 soft-deny and 1 hard-deny rules (no outbound email), verified by installer and build tests of the merge and of default preservation (academicOps #3745). The live traces behind the decision are not linked.
-- 2026-11-28: second hard-deny rule added (no SSH, no use of the user's SSH keys) (academicOps #3762).
-- 2026-12-01: consolidated from the enforcement spec's change log into this record.
+- 2026-11-23: 23 axiom descriptions removed from the deny list and replaced with 8 allow, 12 soft-deny and 1 hard-deny rules (no outbound email), verified by installer and build tests of the merge and of default preservation (academicOps #3745). The live traces behind the decision are not linked. Effect on refusal rates not measured.
+- 2026-11-28: second hard-deny rule added: no SSH, no use of the user's SSH keys (academicOps #3762).

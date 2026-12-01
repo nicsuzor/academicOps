@@ -8,7 +8,7 @@ decision-makers: ["framework-architect"]
 
 ## Context and Problem Statement
 
-To group knowledge-base and other MCP calls by session in the traces, agents were told at session start to pass a `session_id` argument on every call, and a hook rewrote tool inputs to add it. The argument polluted domain tool schemas, caused recurring missing-parameter errors, fragmented subagent sessions under different ids, and never carried a trace parent. Code Mode also strips outer metadata and headers, so the id was lost on the most common call path. How should calls be tied to the session that made them?
+To group knowledge-base and other MCP (Model Context Protocol) tool calls by session in the traces, agents were told at session start to pass a `session_id` argument on every call, and a hook rewrote tool inputs to add it. The argument polluted domain tool schemas, caused recurring missing-parameter errors, fragmented subagent sessions under different ids, and never carried a trace parent. Code Mode (the portal's route for calling tools from generated code) also strips outer metadata and headers, so the id was lost on the most common call path. How should calls be tied to the session that made them?
 
 ## Considered Options
 
@@ -22,7 +22,7 @@ Chosen option: standard trace context, because it is the protocol's own mechanis
 Current state:
 
 - No instruction asks an agent to pass a session id, and no hook rewrites tool inputs.
-- Calls the plugins make themselves (prompt hydration) send W3C `traceparent` and `baggage` in the MCP request metadata and HTTP headers.
+- Calls the plugins make themselves (the knowledge-base search run on each user prompt) send the standard W3C trace-context fields, `traceparent` (the parent span) and `baggage` (session and agent ids), in the MCP request metadata and HTTP headers.
 - The client tracers own session and subagent grouping, recording Code Mode calls as tool spans on the client side.
 
 ### Consequences
@@ -34,4 +34,3 @@ Current state:
 ## History
 
 - 2026-11-28: session-id pointers, headers and arguments retired in favour of MCP request metadata and W3C baggage, verified by the hydration requests carrying trace context and Code Mode calls grouping on client tool spans (academicOps #3772).
-- 2026-12-01: consolidated from the enforcement spec's change log into this record.

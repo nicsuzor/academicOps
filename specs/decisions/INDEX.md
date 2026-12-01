@@ -1,6 +1,6 @@
 # Architectural Decision Records
 
-This directory contains the current-state Architectural Decision Records (ADRs), each with its dated history, for this project, formatted according to [Markdown Architectural Decision Records (MADR)](https://adr.github.io/madr/) and governed by [`specs/meta/architectural-decision-records.md`](../meta/architectural-decision-records.md).
+This directory contains the current-state Architectural Decision Records (ADRs) for this project (from ADR-0008, each with its dated history; earlier records gain one when their decision next changes), for this project, formatted according to [Markdown Architectural Decision Records (MADR)](https://adr.github.io/madr/) and governed by [`specs/meta/architectural-decision-records.md`](../meta/architectural-decision-records.md).
 
 ## Decision Index
 
@@ -13,14 +13,14 @@ This directory contains the current-state Architectural Decision Records (ADRs),
 | [ADR-0005](0005-adopt-names-then-record-argdown-handback-layout-and-typed-verdict-blocks.md) | 2026-11-30 | Adopt Names-Then-Record Argdown Handback Layout and Typed Verdict Blocks | Accepted (amended 2026-11-30) | One Argdown grammar in `argdown-toulmin` (names-then-record at every level; handbacks as shallow depth, retiring the separate dialect in `premise-check`); typed verdict blocks. |
 | [ADR-0006](0006-gate-thread-and-coordinator-traffic-both-ways-and-record-untraced-verdicts.md) | 2026-11-30 | Gate Thread and Coordinator Traffic in Both Directions, and Record Untraced Verdicts | Accepted (amended 2026-11-30) | Relays arm the gate (outgoing send gate removed), purpose-fit test, untraced verdict ledger, filing assignee and tag. |
 | [ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md) | 2026-11-30 | Delegates Settle Their Remit, and No Agent Certifies Its Own Work | Accepted (amended 2026-11-30) | Questions go to the delegator, never past it to the user; a relayed "done" needs an independent review. |
-| [ADR-0008](0008-isolate-container-workers-and-compose-their-instructions-before-dispatch.md) | 2026-11-24 | Isolate Container Workers and Compose Their Instructions Before Dispatch | Accepted | One composed brief per task; containers hold no plugins, knowledge base or credentials. |
+| [ADR-0008](0008-isolate-container-workers-and-compose-their-instructions-before-dispatch.md) | 2026-11-24 | Isolate Container Workers and Compose Their Instructions Before Dispatch | Accepted | One composed brief per task; containers hold no knowledge-base access and none of the user's credentials. |
 | [ADR-0009](0009-search-before-minting-and-file-settled-facts-in-place.md) | 2026-11-16 | Search Before Minting, and File Settled Facts in Place | Accepted | Intake searches first; facts filed search-first into one note per subject. |
 | [ADR-0010](0010-correlate-mcp-calls-through-trace-context-not-session-id-arguments.md) | 2026-11-28 | Correlate MCP Calls Through Trace Context, Not Session ID Arguments | Accepted | W3C trace context replaces session-id arguments and input rewriting. |
 | [ADR-0011](0011-treat-user-direction-as-approval-within-four-invariant-boundaries.md) | 2026-11-20 | Treat User Direction as Approval, Within Four Invariant Boundaries | Accepted | Holds only at four boundaries; supervisors scope, receivers do not decline. |
 | [ADR-0012](0012-audit-deletions-as-well-as-additions-in-compliance-review.md) | 2026-11-20 | Audit Deletions as Well as Additions in Compliance Review | Accepted | Review reads deletions too; no class of change is exempt. |
 | [ADR-0013](0013-reserve-gate-for-channel-guards-and-make-glossaries-binding.md) | 2026-11-15 | Reserve "Gate" for Channel Guards, and Make Glossaries Binding | Accepted | One glossary definition of gate, honoured by a universal axiom. |
 | [ADR-0014](0014-curate-the-auto-mode-classifier-rules-per-action.md) | 2026-11-23 | Curate the Auto-Mode Classifier Rules per Action | Accepted | Per-action allow and deny rules replace axiom slogans. |
-| [ADR-0015](0015-deliver-hearsay-gate-notices-to-the-agent-only.md) | 2026-11-29 | Deliver Hearsay Gate Notices to the Agent Only | Accepted | No user-visible gate noise; refusals name the stopped action. |
+| [ADR-0015](0015-deliver-hearsay-gate-notices-to-the-agent-only.md) | 2026-11-23 | Deliver Hearsay Gate Notices to the Agent Only | Accepted | No user-visible gate noise; refusals name the stopped action. |
 | [ADR-0016](0016-propose-an-obvious-next-step-once-when-answering-a-question.md) | 2026-11-19 | Propose an Obvious Next Step Once When Answering a Question | Accepted | Forbid acting ahead and nagging, not a single proposal. |
 
 ## Guidance for Agents

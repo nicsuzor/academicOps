@@ -31,5 +31,4 @@ Current state:
 
 ## History
 
-- 2026-11-15: glossary and axiom added, and loose "gate" wording replaced across the framework (academicOps #3670).
-- 2026-12-01: consolidated from the enforcement spec's change log into this record.
+- 2026-11-15: glossary and axiom added, and loose "gate" wording replaced across the framework (academicOps #3670). Effect not measured.
