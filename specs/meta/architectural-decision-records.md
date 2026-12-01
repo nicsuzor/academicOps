@@ -61,7 +61,7 @@ To ensure contributors and agents understand settled trade-offs without ballooni
    - Maintains a structured Markdown table summarizing all records: `ID`, `Date`, `Title`, `Status`, and `Summary Rationale` (a 1-sentence synopsis of ≤10 words).
    - Consumes approximately 40-50 tokens per entry (~2,500 tokens for 50 decisions).
 3. **On-Demand Retrieval**:
-   - Planning and design processes consult `specs/decisions/INDEX.md` during option generation.
+   - Planning and design processes consult the subject's `## Decision record`, then `specs/decisions/INDEX.md` for ADRs it does not link, during option generation.
    - The full ADR file is loaded only when its scope matches the active subsystem.
 4. **Subject Decision Records**:
    - This is the single definition of a subject's decision record. A subject is the mechanism, policy or component a decision changes. Its record is one `## Decision record` section in the subject's spec (never in an instruction file):

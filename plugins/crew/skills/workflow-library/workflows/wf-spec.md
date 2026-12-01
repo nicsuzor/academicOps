@@ -16,7 +16,7 @@ Writes the specification a build will follow, grounded in the existing code and 
 
 1. State the problem and who it is for, in human user stories (a researcher, operator, reader), never an agent's.
 2. Say what is in scope and what is not.
-3. Describe the design: components, data flow, dependencies, error handling. Start from the subject's decision record and its earlier attempts; add an immutable architectural decision record (ADR) only for a real architectural fork.
+3. Describe the design: components, data flow, dependencies, error handling. Check the repository's existing decision records first, and add one only for a real architectural fork.
 4. Define the interfaces precisely enough to build against.
 5. Write acceptance criteria a reviewer can check.
 

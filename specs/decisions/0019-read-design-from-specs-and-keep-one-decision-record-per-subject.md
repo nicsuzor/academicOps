@@ -21,7 +21,7 @@ Chosen option: the first. The user's words, then specs, then design theory are w
 
 ### Consequences
 
-- Good, because one place per subject holds its current position, earlier attempts with their measured effect, and the next review, and `INDEX.md` lists them all.
-- Good, because the plugin adds no hook or gate; the one always-loaded change is a sentence in the citation axiom.
+- Good, because one place per subject holds what was tried and its measured effect, and `INDEX.md` lists them all.
+- Good, because no hook or gate is added. Always-loaded text changes in three places: one sentence added to the citation axiom, and two project rules each replaced line for line.
 - Bad, because a register row is quicker to scan than a record.
 - Bad, because no record exists until each subject is seeded, and specs that still carry experiment-record or rejected-choice sections must be converted.

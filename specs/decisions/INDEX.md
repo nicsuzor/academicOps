@@ -17,7 +17,7 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 
 ## Subject Decision Records
 
-Each subject's current position, earlier attempts with their measured effect, and next review live in its spec's `## Decision record` section ([definition](../meta/architectural-decision-records.md)).
+Each subject's decision record ([definition](../meta/architectural-decision-records.md)) is a section of its spec.
 
 | Subject | Record |
 | :- | :- |
