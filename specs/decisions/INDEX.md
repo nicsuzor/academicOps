@@ -15,6 +15,13 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 | [ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md) | 2026-11-30 | Delegates Settle Their Remit, and No Agent Certifies Its Own Work | Accepted (amended 2026-11-30) | Questions go to the delegator, never past it to the user; a relayed "done" needs an independent review. |
 | [ADR-0019](0019-keep-one-current-state-decision-record-per-subject.md) | 2026-12-01 | Keep One Current-State Decision Record per Subject | Proposed | Track each subject's tried changes and measured effect in one rewritten spec section. |
 
+## Subject Decision Records
+
+Each subject's current position, earlier attempts with their measured effect, and next review live in its spec's `## Decision record` section ([definition](../meta/architectural-decision-records.md)).
+
+| Subject | Record | Next review |
+| :- | :- | :- |
+
 ## Guidance for Agents
 
 - **Pre-Design Check**: Start from the subject spec's `## Decision record`, then scan the table above for ADRs it does not link.

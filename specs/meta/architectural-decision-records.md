@@ -64,9 +64,12 @@ To ensure contributors and agents understand settled trade-offs without ballooni
    - Planning and design processes consult `specs/decisions/INDEX.md` during option generation.
    - The full ADR file is loaded only when its scope matches the active subsystem.
 4. **Subject Decision Records**:
-   - Each subject spec carries one `## Decision record` section: **Current position** (at most five lines), **Tried** (one line per attempt: date, change, measured effect, kept or removed, ADR link) and **Next review** (hypothesis, measure, date).
-   - It is the single place the measured effect of changes to that subject is tracked over time. It is rewritten whole at every decision and review, never appended to; git keeps earlier versions.
-   - Design work reads it before proposing and passes it to any agent briefed for options or review; ADRs stay the immutable rationale it links to.
+   - This is the single definition of a subject's decision record. A subject is the mechanism, policy or component a decision changes. Its record is one `## Decision record` section in the subject's spec (never in an instruction file):
+     - **Current position**: what holds now and why, at most five lines.
+     - **Tried**: one line per attempt (date, change, measured effect, kept or removed, ADR link), at most ten lines; fold the oldest into one summary line.
+     - **Next review**: the hypothesis, the one measure that tests it (cost, loops and friction count alongside breaches), and the date.
+   - It is the single place the measured effect of changes to that subject is tracked over time, rewritten whole at every decision and review; git keeps earlier versions. ADRs stay the immutable rationale it links to.
+   - `INDEX.md` lists every subject record with its next review date.
 
 ## Invariants and repository boundaries
 
