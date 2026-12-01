@@ -19,7 +19,7 @@ The dispatch skill told the dispatcher to pass "the deployment's required `envir
 
 Chosen option: "The dispatcher alone chooses the model from the deployment's polecat dispatch policy and passes it to the launcher by the existing route". The user ruled that callers are not trusted to choose where work goes, must carry no instructions that duplicate the dispatcher's, and that the existing way of launching a polecat with a particular model stands (user, 2026-12-01).
 
-- **Dispatch**: callers supply no model, and the dispatcher ignores one if they do. The dispatcher picks the model for the task's complexity and importance from the deployment's polecat dispatch policy in the PKB, the one place the model preferences for polecat dispatch are kept. It passes the model as `AGY_MODEL` in the launch tool's `environment` argument, which is the set of variables the worker container starts with, not the dispatcher's own environment.
+- **Dispatch**: callers supply no model, and the dispatcher ignores one if they do. The dispatcher picks the model for the task's complexity and importance from the PKB note titled `Polecat dispatch policy`, the one place the model preferences for polecat dispatch are kept. It passes the model as `AGY_MODEL` in the launch tool's `environment` argument, which is the set of variables the worker container starts with, not the dispatcher's own environment.
 - **In-session**: the supervisor names a tier (`fast`, `mid-tier`, `flagship`) per `.agents/rules/model-tiers.md` and passes its harness's option for that tier. No PKB or repository lookup is needed.
 
 ### Consequences

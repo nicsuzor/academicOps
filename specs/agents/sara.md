@@ -33,8 +33,8 @@ routing, or judging the work itself.
   container per task without rewriting the task. The polecat service seeds the
   worker's prompt with the full task
   ([[specs/polecat/polecat-system.md]]). The dispatcher alone chooses the
-  worker's model for the task's complexity and importance, from the deployment's
-  polecat dispatch policy in the PKB, and passes it to the launcher as `AGY_MODEL`
+  worker's model for the task's complexity and importance, from the PKB note
+  titled `Polecat dispatch policy`, and passes it to the launcher as `AGY_MODEL`
   in the launch's `environment` argument (the variables the worker container starts
   with). A model a caller supplies is ignored
   ([ADR-0005](../decisions/0005-dispatcher-chooses-the-polecat-model-and-tiers-in-session.md)).
