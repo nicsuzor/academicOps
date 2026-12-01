@@ -63,6 +63,18 @@ source of truth for the built plugin set.
 Each plugin's own `README.md` is the fuller description; this table is not a
 second copy of it.
 
+**Personalities are not skills.** An agent definition sets conduct, judgment
+register and disposition; a skill sets a procedure. Skills are
+personality-agnostic: any capable agent can run any skill, and a skill that
+silently assumes one personality is a defect. Binding a skill to a personality
+is a deliberate, documented exception, made only for earmarking (the skill
+depends on that personality's judgment) or permission control (restricted
+grants that keep reviewer and executor apart). Agent-specific tool and action
+prohibitions live in the agent definitions (`plugins/*/agents/*.md`) and the
+build tool permissions (`build/tool_map.toml`), never in skill procedures.
+Review lenses name what a review must apply, not who carries it; which agent
+carries a lens is a dispatch decision.
+
 ## Hooks
 
 Every plugin hook shares one runtime, `lib/hooks/dispatch.py`, injected at

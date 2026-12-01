@@ -89,6 +89,13 @@ Every consolidated pull request and review comment published to the repository h
 2. **Review Comment Signatures on the Pull Request Thread**:
    - Pre-approval compliance description check: top-level comment containing `## RBG Review: PASS | REVISE | FAIL` and noting scope `Description-only pre-approval check (constituent diffs verified on polecat/* branches)`.
    - Post-approval combined diff review: top-level comment containing `## Strategic Review: PASS | REVISE | FAIL` and `## RBG Review: PASS | REVISE | FAIL` covering the full combined diff against the base branch.
+3. **Risk Tiers**: Reviewing agents classify each pull request by judgment against this taxonomy, never by path heuristics or CI scripts (`judgment-non-delegable`):
+
+| Tier | Scope | Merge authority |
+| :- | :- | :- |
+| **1. Verified QA-merge** | Low-risk changes: pure documentation, formatting, typing stubs. | An independent QA worker verifies; an agent merges only where a standing user ruling names the repository and no external audience exists. Otherwise the user approves. |
+| **2. Operational and behavioural** | Code, workflows, tools, skills, rules, agent definitions, tests. | Reviewer sign-off required; QA posts receipts (held for approval on external-audience repositories) and leaves the PR open. |
+| **3. Critical hazard and public** | Host infrastructure, credentials, manuscripts, public releases, high external blast radius. | The principal alone reviews and merges; agents never merge. |
 
 ## Invariants and security boundaries
 

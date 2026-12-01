@@ -4,36 +4,121 @@ id: enforcement_map
 
 # Enforcement map
 
-The enforcement map is a concise cross-reference table showing what kind of enforcement is applied to each rule. When editing the enforcement map, every row must **only** reference a specific rule derived from our axioms ([`plugins/crew/skills/axioms/`](../plugins/crew/skills/axioms/)) and applicable to agents working in any third-party project -- never repository-local project rules, subsystem feature specifications, or workflows. Workflows are not rules and do not enforce rules; creating or modifying workflows must not produce token enforcement map rows, as the only applicable rule is "agents must follow workflows given to them" and nothing more than that. See [`enforcement/enforcement.md`](enforcement/enforcement.md) for governing principles and [`enforcement/enforcement-map.md`](enforcement/enforcement-map.md) for schema and inclusion rules.
+For each rule the framework enforces, how it is enforced. Each dot point is one mechanism, led by its layer in the regulatory pyramid ([`enforcement/enforcement.md`](enforcement/enforcement.md)). What belongs here is set by [`enforcement/enforcement-map.md`](enforcement/enforcement-map.md); why a mechanism has its current form is in its [decision record](decisions/INDEX.md).
 
-**Universal axiom baseline (applies to every `trigger: always_on` axiom below):**
+## Shared baseline (every rule below)
 
-- **Client rule injection (`structural`, `protection` / `friction`):** [`build/axioms.py:19-52`](../build/axioms.py#L19-L52) extracts every `trigger: always_on` axiom from [`plugins/crew/skills/axioms/`](../plugins/crew/skills/axioms/). [`build/clients/claude.py`](../build/clients/claude.py) mirrors `*.md` into `.claude/rules/`, writes `axioms.jsonl`, and emits curated Claude Code classifier rules from [`plugins/crew/manifest/auto-mode.json`](../plugins/crew/manifest/auto-mode.json) which [`build/install.py`](../build/install.py) merges into `~/.claude/settings.json` `autoMode` (`allow`, `soft_deny`, and `hard_deny`, with `"$defaults"` preserved; [`auto-mode-classifier.md`](enforcement/auto-mode-classifier.md)); [`build/clients/agy.py:73-80`](../build/clients/agy.py#L73-L80) copies `*.md` into Antigravity `rules/`; [`build/clients/openclaw.py:46-51`](../build/clients/openclaw.py#L46-L51) writes `axioms.jsonl`.
-- **In-session evaluator & stop gate (`JIT injection` / `structural`):** [`plugins/crew/hooks/rules.py:141-190`](../plugins/crew/hooks/rules.py#L141-L190) loads rules across scopes (`skills/axioms/`, project `.agents/rules/`, user `$COPE_USER_RULES_DIR/*.md`); ambient axiom injection active across harnesses.
-- **Rule-compliance review lens (`process`, `required gate`):** An independent compliance review evaluates target artifacts against axioms, project rules, and PKB user rules (`type: rule`) via [`wf-rbg.md`](../plugins/crew/skills/workflow-library/workflows/wf-rbg.md), [`wf-dialectical-review.md`](../plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md), and [`/strategic-review`](../plugins/crew/skills/strategic-review/SKILL.md).
+- **Instructions:** every axiom is built into each client's rules at install, so every session loads it; agent definitions and skills restate the axioms their work depends on.
+- **Process:** when the composed workflow calls for review, an independent compliance review judges the work against the axioms before it is accepted.
 
-| Rule | Mechanism | Severity | Detail |
-| - | - | - | - |
-| [Axiom: Categorical Imperative](../plugins/crew/skills/axioms/categorical-imperative.md) -- All actions must be justified as the application of a general rule covering all similar cases, prohibiting one-off workarounds. | instructions, process | imperative, required gate | `plugins/crew/skills/axioms/categorical-imperative.md`, `plugins/ida/skills/up/SKILL.md`, `plugins/crew/skills/learn/SKILL.md`, `plugins/crew/skills/learn/references/issue-template.md`, `plugins/crew/skills/craft/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md`, `plugins/crew/skills/workflow-library/workflows/wf-strategic-fit.md` |
-| [Axiom: Cite Sources (No Plagiarism)](../plugins/crew/skills/axioms/cite-sources.md) -- Attribute every non-trivial claim to an explicit source, and verify directions derive from the authorising user ask. | instructions, JIT injection, structural, process | imperative, warning, block, required gate | `plugins/crew/skills/axioms/cite-sources.md`, `plugins/crew/skills/argdown-toulmin/SKILL.md`, `plugins/ida/skills/premise-check/SKILL.md`, `plugins/ida/hooks/handlers.py:171-176,949-953`, `plugins/ida/hooks/messages/honesty.md`, `plugins/ida/hooks/messages/hearsay.md`, `plugins/ida/hooks/hearsay_gate.py:1458-1799,2354-2384,2679-2884`, `plugins/ida/hooks/hearsay_verdict.py:330-466`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md` |
-| [Axiom: Closure (No Other Truths)](../plugins/crew/skills/axioms/closure.md) -- Derive all material decisions strictly from axioms, instructions, or directives, and halt on conflict or silence. | instructions, structural, process | absolute, block, required gate | `plugins/crew/skills/axioms/closure.md`, `plugins/crew/skills/axioms/SKILL.md`, `plugins/crew/hooks/rules.py:141-154` (`rules.load`), `plugins/crew/skills/workflow-library/workflows/wf-rbg.md` |
-| [Axiom: Costly Ops Approval](../plugins/crew/skills/axioms/costly-ops-approval.md) -- Operations with unbounded cost or blast radius require explicit prior approval naming scope, volume, and cost. | instructions, structural, process | imperative, permissions, required gate | `plugins/crew/skills/axioms/costly-ops-approval.md`, `plugins/crew/manifest/auto-mode.json`, `build/install.py`, `plugins/ida/agents/ida.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/workflow-library/workflows/wf-escalated-approval.md`, `plugins/crew/skills/workflow-library/workflows/wf-finish.md` |
-| [Axiom: Data Boundaries](../plugins/crew/skills/axioms/data-boundaries.md) -- Treat data as private, gate anything going to an external audience on user approval, and scrub sensitive data before transmission. | instructions, structural, process, post-hoc | absolute, permissions, isolation, required gate, reversability | `plugins/crew/skills/axioms/data-boundaries.md`, `plugins/crew/manifest/auto-mode.json`, `templates/auto-mode-environment.example.json`, `plugins/ida/hooks/handlers.py:740-770,869-871` (`SessionStart`), `specs/polecat/polecat-system.md:113-116`, `plugins/crew/skills/learn/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md`, `lib/py/transcripts/domain/secret_redaction.py:1-120` |
-| [Axiom: Delay Decisions](../plugins/crew/skills/axioms/delay-decisions.md) -- Defer actions and decisions that can be postponed without compounding cost, expiring options, or blocking ready work. | instructions, process | advisory, routing | `plugins/crew/skills/axioms/delay-decisions.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/strategize/SKILL.md`, `plugins/crew/skills/decompose/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-effectual-plan.md` |
-| [Axiom: Do One Thing](../plugins/crew/skills/axioms/do-one-thing.md) -- Execute precisely the requested task to the specified standard, then return without exceeding authority. | instructions, structural, process | imperative, scoped, required gate | `plugins/crew/skills/axioms/do-one-thing.md`, `.agents/CORE.md`, `plugins/ida/agents/ida.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/agents/james.md`, `plugins/sara/agents/sara.md` (`build/tool_map.toml`), `plugins/crew/agents/marsha.md`, `plugins/ida/skills/hydrate/SKILL.md`, `plugins/crew/skills/q/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/decompose/SKILL.md`, `plugins/crew/skills/dump/SKILL.md`, `plugins/crew/skills/learn/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-lookup.md`, `plugins/crew/skills/workflow-library/workflows/wf-interactive.md`, `plugins/crew/skills/workflow-library/workflows/wf-pr-sweep.md`, `plugins/crew/skills/workflow-library/workflows/wf-task-base.md` |
-| [Axiom: Durable Capture](../plugins/crew/skills/axioms/durable-capture.md) -- Capture knowledge not verdicts; update rather than duplicate in the durable store directed by the composed workflow. | instructions, JIT injection, structural, process | imperative, warning, permissions, required gate | `plugins/crew/skills/axioms/durable-capture.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/ida/agents/ida.md`, `plugins/sara/agents/sara.md`, `plugins/crew/agents/james.md`, `plugins/crew/agents/marsha.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/decompose/SKILL.md`, `plugins/crew/skills/dump/SKILL.md`, `plugins/crew/skills/remember/SKILL.md`, `plugins/crew/skills/q/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-lookup.md`, `plugins/crew/skills/workflow-library/workflows/wf-interactive.md`, `plugins/crew/skills/workflow-library/workflows/wf-pr-sweep.md`, `plugins/crew/skills/workflow-library/workflows/wf-reconcile.md` |
-| [Axiom: Research Data Immutable](../plugins/crew/skills/axioms/evidence-immutable.md) -- Never alter, reformat, convert, or substitute research datasets in place, ensuring transformations remain versioned and auditable. | instructions, structural, process | absolute, permissions, required gate | `plugins/crew/skills/axioms/evidence-immutable.md`, `plugins/crew/manifest/auto-mode.json`, `build/install.py`, `plugins/tools/skills/analyst/SKILL.md`, `plugins/tools/skills/dbt/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-keep-analysis-data.md`, `plugins/crew/skills/workflow-library/workflows/wf-research.md`, `plugins/crew/skills/workflow-library/workflows/wf-empirical-review.md` |
-| [Axiom: Excellence](../plugins/crew/skills/axioms/excellence.md) -- Aim for best-in-class outcomes; compliance is a floor rather than a finish line. | instructions, process | imperative, required gate | `plugins/crew/skills/axioms/excellence.md`, `plugins/crew/agents/marsha.md`, `plugins/crew/skills/verify/SKILL.md`, `plugins/crew/skills/craft/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-qa.md`, `plugins/crew/skills/workflow-library/workflows/wf-qa-visual.md`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md`, `plugins/crew/skills/workflow-library/workflows/wf-strategic-fit.md` |
-| [Axiom: Exercise Authority](../plugins/crew/skills/axioms/exercise-authority.md) -- Exercise judgment decisively within delegated authority; user direction counts as approval outside external-audience, unruled-merge, unbounded-cost, or explicit user-hold boundaries; minting the task is the supervisor's job and receiving agents do not decline or return undone handed work, ensuring every user decision request carries sufficient context, proportionate evidence, and a reasoned recommendation. | instructions, structural, process | imperative, permissions, routing | `plugins/crew/skills/axioms/exercise-authority.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/ida/CORE.md`, `plugins/ida/agents/ida.md`, `plugins/ida/skills/premise-check/SKILL.md`, `plugins/crew/skills/craft/references/workflow-templates.md`, `plugins/sara/skills/dispatch/SKILL.md`, `plugins/ida/skills/decide/SKILL.md`, `plugins/crew/skills/q/SKILL.md`, `plugins/ida/skills/daily/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-escalated-approval.md`, `plugins/crew/skills/workflow-library/workflows/wf-reconcile.md`, `plugins/crew/skills/workflow-library/workflows/wf-pr-sweep.md`, `plugins/crew/skills/workflow-library/workflows/wf-finish.md`, `plugins/crew/skills/workflow-library/workflows/wf-code-task-base.md`, `plugins/crew/skills/workflow-library/workflows/wf-spec.md`, `plugins/crew/skills/workflow-library/workflows/wf-qa.md` |
-| [Axiom: Explanations Are Not Reasons](../plugins/crew/skills/axioms/explanations-not-reasons.md) -- Establish root causes from external runtime evidence, never accepting post-hoc self-explanations at face value. | instructions, JIT injection, structural, process, post-hoc | imperative, warning, permissions, required gate, observability | `plugins/crew/skills/axioms/explanations-not-reasons.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/ida/hooks/handlers.py:949-953`, `plugins/ida/hooks/messages/hearsay.md`, `plugins/crew/skills/learn/SKILL.md`, `plugins/crew/skills/phoenix/SKILL.md`, `plugins/ida/hooks/claude_code_tracer.py`, `plugins/ida/hooks/agy_tracer.py` |
-| [Axiom: Fail-Fast](../plugins/crew/skills/axioms/fail-fast.md) -- Halt immediately and escalate on any infrastructure failure, conflict, or unconfirmed default, prohibiting ad-hoc workarounds. | instructions, structural, process | absolute, warning, permissions, required gate | `plugins/crew/skills/axioms/fail-fast.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/crew/agents/pauli.md`, `plugins/ida/hooks/handlers.py:1045-1050` (`post_tool_degraded_check` `[DISABLED]`) |
-| [Axiom: Full Observability](../plugins/crew/skills/axioms/full-observability.md) -- Record material actions with clear rationale where the composed workflow directs for complete auditability, and emit session traces. | instructions, structural, process, post-hoc | imperative, advisory, protection, required gate, observability | `plugins/crew/skills/axioms/full-observability.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/crew/skills/dump/SKILL.md`, `lib/hooks/claude_code_tracer.py:1-180`, `plugins/crew/hooks/agy_tracer.py:1-140` |
-| [Axiom: Honour Glossaries](../plugins/crew/skills/axioms/glossaries.md) -- Consult active project and user glossaries and apply defined terms strictly across every party on a boundary, never loosely. | instructions, process | imperative, required gate | `plugins/crew/skills/axioms/glossaries.md`, `specs/glossary.md`, `specs/enforcement/enforcement.md`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md` |
-| [Axiom: Halt on Failure](../plugins/crew/skills/axioms/halt-on-failure.md) -- Halt immediately and surface failures verbatim; guard refusals are halts and cannot be bypassed. | instructions, structural, process | absolute, warning, permissions, block, required gate | `plugins/crew/skills/axioms/halt-on-failure.md`, `plugins/crew/manifest/auto-mode.json`, `lib/hooks/dispatch.py:1-180`, `plugins/ida/agents/ida.md`, `.agents/CORE.md`, `plugins/ida/hooks/hearsay_verdict.py:93-197,599-640` |
-| [Axiom: Honest Epistemics (Don't Make Shit Up)](../plugins/crew/skills/axioms/honest-epistemics.md) -- State unknowns explicitly, tailor claims strictly to evidence, and prohibit inventing speculative next steps during session handover. | instructions, JIT injection, structural, process | imperative, warning, block, required gate | `plugins/crew/skills/axioms/honest-epistemics.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/dump/SKILL.md`, `plugins/ida/skills/premise-check/SKILL.md` |
-| [Axiom: Human Readability First](../plugins/crew/skills/axioms/human-readability-first.md) -- Human reviewer readability takes precedence over mechanical parsing; fixed-syntax, mechanical NLP checks, and structured outputs for text are prohibited. | instructions, structural, process | absolute, permissions, required gate | `plugins/crew/skills/axioms/human-readability-first.md`, `plugins/crew/manifest/auto-mode.json`, `build/install.py`, `plugins/ida/skills/premise-check/SKILL.md`, `plugins/ida/hooks/hearsay_verdict.py:1-12`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md` |
-| [Axiom: Judgment Non-Delegable](../plugins/crew/skills/axioms/judgment-non-delegable.md) -- Never substitute deterministic techniques (regex, substring, heuristics) for semantic qualitative judgment. | instructions, structural, process | absolute, permissions, required gate | `plugins/crew/skills/axioms/judgment-non-delegable.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/crew/hooks/handlers.py:3-9`, `plugins/ida/hooks/hearsay_verdict.py:1-12`, `plugins/ida/skills/premise-check/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md` |
-| [Axiom: Don't Over-Engineer Things](../plugins/crew/skills/axioms/no-over-engineering.md) -- Never build a mechanical software engine, script, or CLI tool where an agent workflow meets the request. | instructions, structural, process | imperative, permissions, required gate | `plugins/crew/skills/axioms/no-over-engineering.md`, `plugins/crew/manifest/auto-mode.json`, `plugins/crew/skills/q/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/decompose/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md` |
-| [Axiom: Proportionate](../plugins/crew/skills/axioms/proportionate.md) -- Build the least mechanism that meets the request across its class, weighing risk by likelihood × consequence. | instructions, process | imperative, required gate | `plugins/crew/skills/axioms/proportionate.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/q/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `specs/workflows/graph-valuation.md:54-60,180-198,258-269`, `plugins/crew/skills/workflow-library/workflows/wf-rbg.md`, `plugins/crew/skills/workflow-library/workflows/wf-strategic-fit.md`, `plugins/crew/skills/workflow-library/workflows/wf-dialectical-review.md` |
-| [Axiom: Reasons](../plugins/crew/skills/axioms/reasons.md) -- Give human-readable Argdown reasons and appealable evaluation records for every claim; review on the face of the record with zero de novo checking. | instructions, JIT injection, structural, process, post-hoc | imperative, warning, block, required gate, observability | `plugins/crew/skills/axioms/reasons.md`, `plugins/ida/skills/premise-check/SKILL.md`, `plugins/ida/skills/premise-check/references/critique-guide.md`, `specs/enforcement/evidence-contract.md`, `specs/enforcement/evidence-contract-enforcement.md`, `specs/decisions/0003-retire-mechanical-premise-check-parser-and-adopt-administrative-law-review.md`, `specs/decisions/0004-align-subagent-gate-arming-to-single-report-delivery.md`, `specs/decisions/0005-adopt-names-then-record-argdown-handback-layout-and-typed-verdict-blocks.md`, `specs/agents/face-ida-triage-and-tracked-requests.md`, `plugins/ida/hooks/handlers.py:791-886,949-953`, `plugins/ida/hooks/hearsay_gate.py:2354-2384,2645-2884`, `plugins/ida/hooks/hearsay_verdict.py:1-12,330-466` |
-| [Axiom: Single Source of Truth](../plugins/crew/skills/axioms/single-source-of-truth.md) -- Maintain exactly one authoritative copy of every fact, rule, or artifact without duplication, retiring or repairing conflicting knowledge base content on sight. | instructions, JIT injection, structural, process | imperative, advisory, permissions, protection, required gate | `specs/glossary.md`, `plugins/crew/manifest/auto-mode.json`, `build/build.py:57-118`, `specs/agents/startup-core-routing.md:70-105` (`SessionStart` CORE.md injection), `plugins/crew/skills/craft/SKILL.md`, `plugins/crew/agents/pauli.md`, `plugins/crew/skills/q/SKILL.md`, `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/decompose/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `specs/decisions/0002-distinguish-pkb-graph-edge-purposes-and-enforce-parsimony.md:15-28`, `plugins/crew/agents/marsha.md`, `plugins/crew/skills/dump/SKILL.md`, `plugins/crew/skills/remember/SKILL.md`, `plugins/crew/skills/workflow-library/workflows/wf-reconcile.md` |
+"In auto mode" below means Claude Code's auto mode, where a permission classifier reads each tool call against rules the framework installs. "Held" means the call is refused unless the user has asked for that action; "refused outright" means it is refused even then.
+
+## Rules
+
+**[Categorical imperative](../plugins/crew/skills/axioms/categorical-imperative.md)**: every action, rule and tool must be justifiable as a general rule for the whole class, never a one-off.
+
+- Shared baseline only.
+
+**[Cite sources](../plugins/crew/skills/axioms/cite-sources.md)**: attribute every non-trivial claim to a named source.
+
+- **JIT injection:** when a subagent starts, it is reminded to write its report with each load-bearing claim sourced.
+- **JIT injection:** when a report or direction arrives from another agent, the receiver is reminded that it is hearsay and how to review it.
+- **Structural:** an agent that receives a report or direction from another agent is held from dispatching, messaging or stopping until it records a verdict with reasons on it. Part of the Ida plugin, which a deployment can switch off.
+
+**[Closure](../plugins/crew/skills/axioms/closure.md)**: decide nothing that cannot be derived from the axioms, framework instructions or the user's directions; halt on conflict or silence.
+
+- Shared baseline only.
+
+**[Costly ops approval](../plugins/crew/skills/axioms/costly-ops-approval.md)**: operations with unbounded cost or reach need explicit prior approval naming scope and volume.
+
+- **Structural:** in auto mode, creating a recurring schedule, or bulk writes and deletions across systems, is held unless the user has named that scope and volume.
+
+**[Data boundaries](../plugins/crew/skills/axioms/data-boundaries.md)**: treat data as private, and send nothing to an outside audience without the user's prior approval of that item.
+
+- **Structural:** in auto mode, posting or sending anything to an outside audience is held unless the user has approved that item.
+- **Structural:** in auto mode, publishing private identifiers or session trailers to a public repository is held.
+- **Structural:** in auto mode, sending email is refused outright, even with approval; agents only draft.
+- **Structural:** in auto mode, using the user's SSH keys or opening any SSH connection is refused outright.
+- **Structural:** container workers run in isolation, with no plugins, no knowledge base and none of the user's credentials.
+- **Post-hoc:** secrets are redacted from session transcripts before they are stored or rendered.
+
+**[Delay decisions](../plugins/crew/skills/axioms/delay-decisions.md)**: put off decisions that cost nothing to delay, until evidence or a deadline requires them.
+
+- Shared baseline only.
+
+**[Do one thing](../plugins/crew/skills/axioms/do-one-thing.md)**: do what the user's ask or standing mandate authorises, then stop.
+
+- **Process:** the compliance review checks first that the change, deletions included, stays within what the ask authorised.
+
+**[Durable capture](../plugins/crew/skills/axioms/durable-capture.md)**: capture knowledge, not verdicts, in the durable store the workflow names, updating rather than duplicating.
+
+- **Structural:** in auto mode, knowledge-base reads and writes are allowed without asking.
+- **Structural:** in auto mode, writing notes to the client's own local memory instead of the durable store is held.
+
+**[Evidence immutable](../plugins/crew/skills/axioms/evidence-immutable.md)**: never alter, reformat or substitute research data or evidence; halt if it is unreachable.
+
+- **Structural:** in auto mode, editing, moving or deleting files in raw-data or evidence folders is held; writing new derived files is allowed.
+
+**[Excellence](../plugins/crew/skills/axioms/excellence.md)**: excellence is the standard; compliance is the floor.
+
+- **Process:** when the workflow calls for it, a quality review judges the output as its audience meets it, against its purpose.
+
+**[Exercise authority](../plugins/crew/skills/axioms/exercise-authority.md)**: within delegated authority, act; the user's direction to do work is approval to do and deliver it.
+
+- **Structural:** in auto mode, routine internal work (knowledge-base operations, internal pull request upkeep, launching container workers, recording the user's standing rulings) is allowed without asking.
+
+**[Explanations are not reasons](../plugins/crew/skills/axioms/explanations-not-reasons.md)**: an agent's explanation of why it acted is not its reason; a self-report is testimony, never certification.
+
+- **JIT injection:** when a report arrives from another agent, the receiver is reminded that a relayed "done" needs an independent review as its source.
+- **Structural:** the hearsay hold under cite sources applies.
+- **Structural:** in auto mode, reading raw local transcript files instead of the session traces is held.
+- **Post-hoc:** sessions are traced, so a diagnosis rests on what the agent did, not what it says it did.
+
+**[Fail fast](../plugins/crew/skills/axioms/fail-fast.md)**: everything must work; halt and escalate on any failure or conflicting demand.
+
+- **Structural:** in auto mode, commands that skip or swallow failing checks are held.
+- **Structural:** a warning when a tool reports degraded capability exists but is switched off.
+
+**[Full observability](../plugins/crew/skills/axioms/full-observability.md)**: record material actions with their rationale where the workflow directs.
+
+- **Post-hoc:** interactive sessions emit traces of their prompts, tool calls and subagents; a container worker's session log is uploaded when it exits.
+- **Structural:** when traces cannot be exported, the session and the user are warned; a deployment can set this to block instead.
+
+**[Glossaries](../plugins/crew/skills/axioms/glossaries.md)**: look for active glossaries and never use their defined terms loosely.
+
+- Shared baseline only.
+
+**[Halt on failure](../plugins/crew/skills/axioms/halt-on-failure.md)**: halt on failure and report it verbatim, with no workaround, fallback or bypass.
+
+- **Structural:** in auto mode, bypassing a check, hook or guard refusal (including feeding a made-up report id to the verdict recorder) is held.
+
+**[Honest epistemics](../plugins/crew/skills/axioms/honest-epistemics.md)**: tailor claims strictly to the evidence, and state what is unknown.
+
+- **Structural:** the hearsay hold under cite sources applies.
+
+**[Human readability first](../plugins/crew/skills/axioms/human-readability-first.md)**: text agents write is for human reviewers first, never shaped for mechanical parsing.
+
+- **Structural:** in auto mode, writing code that parses or scores prose by regex, keywords or fixed syntax is held.
+
+**[Judgment non-delegable](../plugins/crew/skills/axioms/judgment-non-delegable.md)**: never hand qualitative judgment to a mechanical process or a numeric proxy.
+
+- **Structural:** in auto mode, writing code that parses or scores prose by regex, keywords or fixed syntax is held.
+
+**[No over-engineering](../plugins/crew/skills/axioms/no-over-engineering.md)**: give hard work to capable agents with clear instructions, never to a script, engine or fixed procedure.
+
+- **Structural:** in auto mode, writing code that parses or scores prose by regex, keywords or fixed syntax is held.
+- **Process:** the compliance review finds work that goes well beyond the smallest remedy the ask needs out of scope.
+
+**[Proportionate](../plugins/crew/skills/axioms/proportionate.md)**: meet the request with the least code, prose or mechanism; spend on a risk in proportion to its likelihood and consequence.
+
+- **Process:** the compliance review states the smallest remedy the ask needs before reading the work, and measures the work against it.
+
+**[Reasons](../plugins/crew/skills/axioms/reasons.md)**: give written, human-readable reasons and appealable records for every claim relied on or passed on.
+
+- **Structural:** the hearsay hold under cite sources applies, and the verdict it requires must carry reasons.
+- **Post-hoc:** each verdict and its reasons is exported as a trace; if tracing is not configured, it goes to a local ledger instead.
+
+**[Single source of truth](../plugins/crew/skills/axioms/single-source-of-truth.md)**: keep exactly one authoritative copy of every fact, rule or artifact.
+
+- **Structural:** in auto mode, editing installed copies of plugins instead of their source is held.
+- **Structural:** in auto mode, creating a git worktree or clone inside the repository is held.

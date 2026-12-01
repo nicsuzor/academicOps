@@ -1,10 +1,10 @@
 ---
 trigger: always_on
-description: Escalate via enforcement.md; ENFORCEMENT-MAP.md cites axioms only.
+description: Run enforcement changes through enforcement.md; record them in the mechanism's MADR and the map, never as a log.
 ---
 
 ## Enforcement changes
 
-- Default to instructions; escalate via `specs/enforcement/enforcement.md` before mechanical enforcement (needs spec + history).
-- Update `enforcement.md` in same PR when any mechanism changes trigger, surface, or scope.
-- `specs/ENFORCEMENT-MAP.md` cites only `plugins/crew/skills/axioms/`, never local rules, specs, or workflows.
+- Default to instructions; run the options pass in `specs/enforcement/enforcement.md` before any mechanical enforcement (needs a spec and a decision history).
+- When a mechanism changes trigger, surface or scope, in the same PR: update its decision record in `specs/decisions/` (read it first) and its entry in `specs/ENFORCEMENT-MAP.md`. Never add a change entry to `enforcement.md`, which holds theory only.
+- `specs/ENFORCEMENT-MAP.md` lists only the axioms in `plugins/crew/skills/axioms/`, never local rules, specs or workflows.
