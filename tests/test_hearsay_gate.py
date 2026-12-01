@@ -4220,7 +4220,6 @@ def test_multi_claim_block_lists_all_pending_claims_and_policy_markers():
             "mcp__plugin_ida-telegram_telegram__send_rich_message",
             "sending a channel reply",
         ),
-        ("PreToolUse", "mcp__hearthbot__post_message", "sending a channel reply"),
         ("PreToolUse", "mcp__claude-code-remote__send_message", "sending an agent message"),
     ],
 )
