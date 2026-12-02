@@ -26,6 +26,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Accepted | One owner for procedure, so a check asks whether the process was followed. |
 | [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-02 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; record and review before building, full review after. |
 | [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-02 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
+| [ADR-0023](0023-clarify-closure-agent-records-are-leads-never-sources.md) | 2026-12-02 | Clarify Closure: Agent-Written Records Are Leads, Never Sources | Proposed | Clarify `closure` so agent-written records are leads, never sources. |
 
 ## Guidance for Agents
 
