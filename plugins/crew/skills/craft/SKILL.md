@@ -81,7 +81,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 Every agent instruction, skill, persona definition, and subagent prompt satisfies these six quality standards (applied when review or verification is selected by the composed workflow):
 
 1. **Categorical generality (Categorical Imperative)**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off fixes.
-2. **Entity abstraction (Name the process, not the actor)**: Refer to the principal as "the user", never by a personal name; refer to collaborators by role or capability.
+2. **Entity abstraction (Name the process, not the actor)**: Refer to the principal as "the user", never by a personal name. Skills and workflow templates refer to collaborators by role or capability; agent definitions name the agents they hand to (principle 4).
 3. **No PKB leakage (Data Boundaries)**: Never include private PKB IDs (`aops_...`, `task_...`, `mem_...`, `kb_...`) or Obsidian wikilinks (`[[...]]`) in distributed instructions; use standard relative markdown links.
 4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.

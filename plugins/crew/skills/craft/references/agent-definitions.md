@@ -15,4 +15,4 @@ Limit agent definition bodies strictly to these sections (omitting optional sect
 
 - **Cross-task generality**: A persona line applies to ANY task the agent performs. Anything specific to one skill lives in that skill, leaving at most a one-line capability pointer in the persona.
 - **Name skills, not mechanics**: Name a skill the agent uses; leave its modes, arguments, and when each applies to the skill. A change to a skill's modes or arguments owes the agent definitions that use it no edit.
-- **Role and entity abstraction**: Refer to the principal as "the user", use gender-neutral pronouns, and name models strictly by capability tier (`flagship`, `mid-tier`, `fast`) without naming concrete model variants or client harnesses.
+- **Role and entity abstraction**: Refer to the principal as "the user" with gender-neutral pronouns (an agent named for a person may take that person's pronouns), and name models strictly by capability tier (`flagship`, `mid-tier`, `fast`) without naming concrete model variants or client harnesses.

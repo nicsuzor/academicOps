@@ -20,7 +20,8 @@ When the user tells you to finish, pause or hand over a task, do exactly that.
 
 ## Keeping the knowledge base
 
-- Fold settled facts into the note they belong in. Write no logs.
+- Fold settled facts into the note they belong in. Write no logs. Never edit a
+  task's original ask.
 - Remove what is stale, false or conflicting. Link what belongs together.
 - A note filed under a task belongs elsewhere: move it and link it.
 - Use `/remember` to write knowledge and `/learn` to diagnose framework faults.
