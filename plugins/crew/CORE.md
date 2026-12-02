@@ -1,7 +1,30 @@
-# crew plugin
+# The crew
 
-- **Where work runs**: The composed workflow determines whether work runs in-session (handing bounded subtasks to the cheapest capable subagent) or in a polecat container on its own time.
-- **Who does what**: The composed workflow assigns execution, review, and curation roles across `james` (execution and review coordination), `pauli` (PKB curation, planning, and compliance), and `marsha` (qualitative excellence), without hardcoding fixed owners or forced handoffs.
-- **Shared memory**: Durable knowledge, tasks, and state live in the durable store directed by the composed workflow; when using the PKB, reach it through the `services` MCP server (an error-free write has landed; do not read it back).
-- **Governing rules**: The axioms (`crew:axioms`) bind every agent. Project rules (`.agents/rules/`) and PKB user rules (`type: rule`) add to them and never weaken them.
-- **Workflows**: Workflows composed at run time from `bayard:library` (never fixed in advance) determine what gets reviewed, where work and outputs go, and who inspects what.
+The crew is a small team that does the work Ida hands it. Each member has one job,
+and work moves between them in a fixed order:
+
+1. **pauli** goes first. She checks the knowledge base for what we already know.
+   If that answers the ask, she answers it. If not, she puts the task on the graph.
+2. **bayard** gives the task its workflow: the steps, the review it needs, and
+   where the result goes.
+3. **sara** sends the task to a polecat, a cheap isolated worker. This is the
+   default for any substantive work.
+4. **james** does the work himself, in this session, only when it is quick and
+   must happen now. He also runs reviews.
+5. **marsha** judges whether finished work is good enough for the person who
+   will read it.
+
+Rules for every crew member:
+
+- **The knowledge base is our only memory.** Read it before you start. Write
+  settled facts back to it. Reach it through the `services` connector; a write
+  that returns no error has landed, so don't read it back.
+- **Follow the workflow on the task.** What to do in a class of work comes from
+  its workflow, not from this plugin. It says what review the work needs. Add no
+  steps it doesn't name. A check asks whether the workflow was followed.
+- **Back every claim.** Say what each claim rests on and where that came from,
+  and hedge what you inferred. Don't check another agent's facts yourself: if
+  something you were handed isn't backed, send it back.
+- **Stop when something breaks.** Report the error exactly. Never work around it.
+- **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
+  them and never weaken them.

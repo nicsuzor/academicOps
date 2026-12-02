@@ -76,6 +76,16 @@ flowchart TD
 - **AC-5.1** **Given** a repository or target branch governed by a maintainer-approval rule (including `academicOps` `dev` and any public or collaborative repository), **When** a consolidated pull request reaches pre-approval readiness, **Then** no agent merges the consolidated pull request into the base branch until the maintainer approves it and the post-approval rebase and full three-lens diff review return `PASS`.
 - **AC-5.2** **Given** a solo private repository where low-risk autonomous merge is authorized and a pull request contains only low-risk changes (no secrets, authentication, destructive data migrations, CI/CD permissions, or public API breaks), **When** continuous integration checks pass and the three-lens diff review against the base branch returns `PASS`, **Then** the agent merges the pull request into the base branch without pausing for manual approval.
 
+### Risk tiers
+
+Reviewing agents classify each pull request by judgment against this taxonomy, never by path heuristics or CI scripts (`judgment-non-delegable`):
+
+| Tier | Scope | Merge authority |
+| :- | :- | :- |
+| **1. Verified QA-merge** | Low-risk changes: pure documentation, formatting, typing stubs. | An independent QA worker verifies; an agent merges only where a standing user ruling names the repository and no external audience exists. Otherwise the user approves. |
+| **2. Operational and behavioural** | Code, workflows, tools, skills, rules, agent definitions, tests. | Reviewer sign-off required; QA posts receipts (held for approval on external-audience repositories) and leaves the PR open. |
+| **3. Critical hazard and public** | Host infrastructure, credentials, manuscripts, public releases, high external blast radius. | The principal alone reviews and merges; agents never merge. |
+
 ## Shared interface contract
 
 Every consolidated pull request and review comment published to the repository hosting platform adheres to the following structure:

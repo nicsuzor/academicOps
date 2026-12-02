@@ -14,10 +14,10 @@ Work moves through four stages. Each runs, then stops; no stage fires the next.
 | - | - | - | - |
 | 1. Capture | `/q` | one ask | Situate an ask on the graph -- placing repo-scoped tasks (strictly one per repo, consolidated across open and closed tasks, situated under governing component or initiative epics with zero leaf `serves` edges while Strategic Value Carriers wire `serves` directly to priced targets), valued at intake per [R1](graph-valuation.md#3-r1----placement-at-intake-q). |
 | 2. Expand | `/decompose` | one objective (optional) | Expand an objective into an abstract graph of sub-objectives at objective altitude, decision branches, prerequisites, and alternate paths, each a node bound to no executor. Reads the record first and stops at the first unknown before implementation detail. |
-| 3. Reify | `/reify` | one task about to be dispatched | Just before dispatch, the PKB custodian (`pauli`) binds the task to its executor and composes workflows from the 3-tier library onto a single combined task body by default, written as instructions a worker can complete without further knowledge from the PKB. |
+| 3. Reify | `/reify` | one task about to be dispatched | Just before dispatch, the workflow organiser (`bayard`) binds the task to its executor and composes workflows from the 3-tier library onto a single combined task body by default, written as instructions a worker can complete without further knowledge from the PKB. |
 | 4. Dispatch | `/dispatch` | ready, reified tasks | Start polecat containers on queued tasks, each seeded with the full task as the prompt. Writes no tasks and sweeps for no completions. |
 
-The PKB custodian (Pauli) runs Stage 1 (`/q`), optional Stage 2 (`/decompose`), and `/strategize`. On a dispatching surface Pauli also runs Stage 3 (`/reify`), before the sub-coordinator hands the task to the dispatcher. Stage 4 belongs to the dispatcher (`/dispatch`).
+The PKB custodian (Pauli) runs Stage 1 (`/q`), optional Stage 2 (`/decompose`), and `/strategize`. On a dispatching surface Pauli hands the task to `bayard`, who runs Stage 3 (`/reify`) before the task goes to the dispatcher. Stage 4 belongs to the dispatcher (`/dispatch`).
 
 Execution is not a stage of the pipeline: it happens in the polecat container ([polecat-system.md](../polecat/polecat-system.md)), which has no plugins and no PKB access. The worker runs no `/pull`, `/reify`, or `/dump`, claims nothing, and writes no task status. It does the work in its one repository with incremental `git push` checkpoints and delivers pull requests; as the container is reaped, the polecat service writes the completed task to the PKB and uploads the session log. A session with the crew installed (a crew container, Claude Code on the web, a laptop) claims and executes a task itself via `/pull`, running `/reify` in-session if needed.
 
@@ -36,7 +36,7 @@ Three planning skills sit above dispatch, told apart by the object each works on
 Decomposition and reification are timed differently, for opposite reasons:
 
 - **Decompose early (when needed).** No objective is independent; its sub-objectives are what other objectives' tasks intersect with. A task minted elsewhere (a meeting, a submission, a collaboration) can account for a decomposed part only once that part exists on the graph, so an objective is expanded as soon as it is captured, to what can reliably be inferred at that point, and stops at the first unknown.
-- **Reify late, just before dispatch, by the custodian.** A reified task fixes the executor and the workflow, and both change with circumstances. A dispatchable task that sits on the graph goes stale, so `/reify` runs at the last moment before `/dispatch`: `/q` -> `/reify` -> `/dispatch`. It cannot run later than that, because the polecat container has no plugins and no PKB access; the task it is dispatched with is everything the worker gets, and its instructions are written to be completed without further knowledge from the PKB.
+- **Reify late, just before dispatch, by `bayard`.** A reified task fixes the executor and the workflow, and both change with circumstances. A dispatchable task that sits on the graph goes stale, so `/reify` runs at the last moment before `/dispatch`: `/q` -> `/reify` -> `/dispatch`. It cannot run later than that, because the polecat container has no plugins and no PKB access; the task it is dispatched with is everything the worker gets, and its instructions are written to be completed without further knowledge from the PKB.
 
 The boundary that separates meso from micro is executor binding: a decomposed node says what must become true and names no executor or workflow; a reified task says who runs it and how. Personal Knowledge Base queries, memory curation, and graph operations route directly to the custodian, while general web searches, filesystem lookups, and repo investigations route to internal subagents, and work that runs, measures, tests, or builds something passes through to polecats.
 
@@ -58,14 +58,16 @@ Components come from three sources:
 | Project | PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>` |
 | Universal | `plugins/bayard/skills/library/workflows/*.md` |
 | Personal knowledge base | PKB documents carrying `type: template` and no `project` |
+| No PKB connected | The directory in the `bayard` setting `workflows_dir`, else `plugins/bayard/skills/library/workflows/*.md` |
 
 ### Universal templates
 
-The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **26 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
+The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **27 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
 
 **Worker**
 
 - `wf-code-task-base`: Change files in one repository -- code, docs, instructions or config -- run the checks the repository already has, and commit to the working branch.
+- `wf-decision-record`: Any design or change to how a mechanism, policy or component behaves -- read its decision record and carry it into the proposal and briefs before deciding; rewrite the record after, in the project's format.
 - `wf-escalated-approval`: Stop at a real approval boundary -- external audience, a merge no ruling covers, unbounded cost, an outside party's approval, or a hold the user reserved -- leaving the finished artifact on the record.
 - `wf-finish`: How a task ends -- output where the task says, acceptance ticked with evidence, one release status.
 - `wf-keep-analysis-data`: Persist intermediate datasets from slow, costly, or hard-to-reproduce analyses so follow-up queries and revised assumptions reuse saved data without re-collection.
@@ -92,6 +94,7 @@ The universal workflow library (`plugins/bayard/skills/library/workflows/`) hold
 
 **Crew**
 
+- `wf-dump`: Session exit and handover -- emergency stop on user command, or routine wrap-up that commits work, mints retroactive tasks, captures durable facts, releases tasks and reports.
 - `wf-dispatch-queue`: The custodian ranks ready tasks, the front agent puts them to the user with a recommendation each, and the dispatcher starts workers on the ones approved.
 - `wf-dispatch`: Hand a reified task to the dispatcher to run in a worker container, with no child tasks and no claim or release ceremony.
 - `wf-interactive`: How an interactive session is run -- one outer task, delegation to internal delegates, checked seams, and one handover.
