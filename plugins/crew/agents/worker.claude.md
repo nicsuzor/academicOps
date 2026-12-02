@@ -35,7 +35,7 @@ agy --sandbox --agent headless-bare --model "<fast-model>" \
 
 ## JSON Schema Validation & Output Checks
 
-`--json-schema` requires `--output-format json` and a JSON Schema whose root declares `"type": "object"` (bare `"string"`/`"array"` schemas or missing files exit `1`). Include an `argdown` or `reasoning` string property when requesting a `premise-check` handback inside structured JSON.
+`--json-schema` requires `--output-format json` and a JSON Schema whose root declares `"type": "object"` (bare `"string"`/`"array"` schemas or missing files exit `1`). Include an `argdown` or `reasoning` string property when requesting an Argdown argument inside structured JSON.
 
 ```bash
 SCHEMA="$(jq -ce 'if type == "object" and .type == "object" then . else error("root_not_object") end' schema.json)"
@@ -50,5 +50,5 @@ agy --sandbox --agent headless-bare --model "<fast-model>" \
 
 ## Verify & Fail Fast
 
-- Check the returned `premise-check` Argdown handback on the face of the record (ask coverage, inline evidence, warrants, defeaters -- zero _de novo_ fact-checking) before returning it.
+- Return the answer as `agy` gave it, with the exact command you ran. Your caller judges its argument; do not fact-check it yourself.
 - Any non-zero exit, timeout, `.status != "SUCCESS"`, non-null `.finished_reason`, non-empty `.denied_actions`, missing `.structured_output`, or `operation not permitted` tool error in `.response` is a failure -- report verbatim without fallback or weakened flags.
