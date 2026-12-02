@@ -2,7 +2,7 @@
 --   <CHUNK_START>, <CHUNK_END>: ISO-8601 UTC chunk bounds (e.g. '2026-11-22T00:00:00Z').
 --
 -- Never aggregate LLM spans over a full week in one executeSql call: it hits the ~30-60s timeout.
--- Run either query in a sequential Python loop inside phoenix_execute (keeping each call under ~60s,
+-- Run either query in a sequential loop inside one sandbox call (keeping each call under ~60s,
 -- halving chunks on timeout) and sum the returned groups in the caller. Both queries exclude
 -- dual-emitted `claude/%` spans on sessions carrying `claude_code.llm_request` (neutral no-op on
 -- single-emitter deployments).
