@@ -25,11 +25,11 @@ Chosen option 3, because the failure is in the order of work, not in a missing r
 - Option 2 adds always-on text that every session in this repository loads, and still reviews nothing before the build.
 - Option 4 is mechanical enforcement with no pattern of failures under a lighter measure behind it, which the enforcement escalation rules forbid.
 
-The decision record is the strategic document for its subject: the problem as a class, the goal and principles served, the options, the choice and its costs, and what would show it wrong. It is rewritten whole as current state, never appended to.
+The decision record is the strategic document for its subject: the problem as a class, the goal and principles served, the options, the choice and its costs, and what would show it wrong. It states its subject's decision as it currently stands, with earlier positions in its history, as the [decision record spec](../meta/architectural-decision-records.md) sets.
 
 An axiom change is held to more: a pattern of failures across projects, general wording, two blind reviews (one briefed to keep the axioms unchanged), a pull request holding only the proposal, and the owner's approval of the exact wording before it is built. Axioms load into every agent in every project, so a bad one costs the most.
 
-The enforcement map changes only when a rule's enforcement changes, and states the result as current state.
+The enforcement map changes only when an axiom, or a mechanism enforcing one, changes, and states the result as current state.
 
 ### Consequences
 

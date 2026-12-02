@@ -34,7 +34,7 @@ Not an autonomous researcher. Not a replacement for expert judgment. Not speed a
 ## Design principles
 
 1. **Simple wins.** A working simple system beats an elegant complex one. Every component earns its keep: agents use it without being forced, it removes real friction, and it survives neglect. The framework's recurring failure is coordination machinery that costs more than the problem it solves.
-2. **Subtract before adding.** Each line of instruction dilutes every other line. When agents miss a rule, first suspect that it is unclear or buried: sharpen or cut it before writing more.
+2. **Subtract before adding.** Each line of instruction dilutes every other line. When agents miss a rule, first suspect that it is unclear or buried: sharpen or cut it before writing more ([enforcement escalation rules](enforcement/enforcement.md#escalation-rules)).
 3. **General, never specific.** A change must make sense as a rule for the whole class of situations, at the level where it belongs (axiom, plugin, project rule or workflow). A fix shaped around one incident, one user, one tool or one harness is the wrong fix ([categorical imperative](../plugins/crew/skills/axioms/categorical-imperative.md)).
 4. **Govern process, not substance.** The plugins tell agents where to find information and how to work with it. What to do in a particular class of work lives in a replaceable workflow, delivered at the step that needs it.
 5. **Agents judge; mechanisms deliver.** Judgment belongs to capable agents with clear instructions. Code does deterministic work: storing, searching, routing, isolating. Nothing mechanical rules on the quality of work or matches free text to decide ([enforcement](enforcement/enforcement.md)).
@@ -43,4 +43,4 @@ Not an autonomous researcher. Not a replacement for expert judgment. Not speed a
 8. **Know before changing.** The design is what the user said, the specs and the decision records say; code, instruction text and agents' notes are leads to it. Read a subject's decision record before proposing, so a rejected option is never proposed again without new evidence.
 9. **Nothing certifies itself.** Work is ready when someone who did not make it has reviewed it, and a change to how agents behave is proven where it runs.
 10. **Core is small; the rest is replaceable.** Task management, memory and review are the core. Domain skills last only until a better outside tool exists, and the framework should shrink as outside tools improve.
-11. **Current state only.** Instructions and specs say what is true now. Why it changed lives in the subject's decision record and in git.
+11. **Current state only.** Instructions and specs say what is true now. Why it changed lives in the subject's decision record and in git ([current state only](../.agents/rules/current-state-only.md)).
