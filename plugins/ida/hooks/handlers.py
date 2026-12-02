@@ -647,7 +647,7 @@ def _run_pkb_search(
 def search_the_pkb(ctx: HookContext) -> Result | None:
     """Ground every prompt in the PKB before the agent acts on it.
 
-    Returns the output of `pkb search {prompt}` wrapped in
+    Returns the output of PKB MCP `search` for `{prompt}` wrapped in
     `<academicOps PKB search results>` tags when matches are found;
     otherwise returns None. Empty results inject nothing.
     Argument-less slash commands are skipped so they make no PKB call.

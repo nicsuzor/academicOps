@@ -36,7 +36,7 @@ The canonical mapping of project slugs to their GitHub repositories (`owner/repo
 | `ida` | `nicsuzor/ida` |  | Ida personal assistant and orchestrator |
 | `jr` | `nicsuzor/junior` | `junior` | Coordination and junior scratch space |
 | `labeler` | `nicsuzor/labeler` |  | CLI label maker printer tool |
-| `mem` | `nicsuzor/mem` |  | Rust CLI tools (aops, pkb binaries) |
+| `mem` | `nicsuzor/mem` |  | PKB MCP server and `aops` CLI |
 | `omcp` | `nicsuzor/omcp` |  | Outlook MCP server (email & calendar) |
 | `overwhelm-dashboard` | `nicsuzor/overwhelm-dashboard` | `overwhelm` | Overwhelm dashboard -- SvelteKit PKB visualization |
 | `sessions` | `nicsuzor/sessions` |  | academicOps state files and session configs |
