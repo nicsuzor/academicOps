@@ -8,7 +8,7 @@ decision-makers: ["user"]
 
 ## Context and Problem Statement
 
-Agents repeatedly proposed hooks, gates and bespoke rules after single failures, and the enforcement spec grew into a log of them. The user gave a series of rulings on what may be enforced and when force may be added. Where do those rulings come from, and what do they settle?
+Agents repeatedly proposed hooks, gates and bespoke rules after single failures, and the enforcement spec grew into a log of them. The user gave a series of rulings on what may be enforced and when force may be added. How much force may enforcement use, and when may it add more?
 
 ## Considered Options
 
