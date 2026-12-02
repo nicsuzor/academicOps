@@ -12,8 +12,8 @@ Owned by `bayard`. Manage composable workflow templates (`type: template`) acros
 - **PKB connected** (`Project > PKB > Universal`; higher tiers shadow lower tiers completely, never merge text across tiers):
   1. _Project_: PKB templates with `project: "<project>"` (query `type: "template"`, `project: "<project>"`, including completed nodes; strip `<project>-` prefix for the shadowed slug).
   2. _PKB_: PKB templates with `project: null` (query `type: "template"`, including completed nodes, keep `project: null`).
-  3. _Universal_: `workflows/*.md` inside this skill directory, enumerated via native file tools.
-- **No PKB connected**: Run `printenv BAYARD_WORKFLOWS_DIR`. If it prints a directory, read templates from it; otherwise read `workflows/*.md` inside this skill directory.
+  3. _Universal_: the plugin's own templates, `${CLAUDE_PLUGIN_ROOT}/skills/library/workflows/*.md` (where that variable is not filled in, `skills/library/workflows/` under this plugin's install directory), read with native file tools.
+- **No PKB connected**: Run `printenv BAYARD_WORKFLOWS_DIR`. If it prints a directory, read templates from it; otherwise read the plugin's own templates (above).
 
 Templates scoped to foreign projects are out of scope for composition but shown in `list` mode. Both PKB tiers resolve from the graph alone without requiring a repository checkout.
 
