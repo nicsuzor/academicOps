@@ -2,6 +2,7 @@
 
 ## Architecture
 
+- [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
 - [ARCHITECTURE.md](ARCHITECTURE.md) -- repository layout, plugin boundaries, hook set, build stages.
 - [build-and-install.md](build-and-install.md) -- local install and release pipeline.
 - [transcript-pipeline.md](transcript-pipeline.md) -- session-transcript ingestion, normalization, and output.
@@ -32,9 +33,9 @@
 
 ## Enforcement
 
-- [ENFORCEMENT-MAP.md](ENFORCEMENT-MAP.md) -- concise cross-reference table mapping rules to their live enforcement mechanisms.
-- [enforcement/enforcement-map.md](enforcement/enforcement-map.md) -- specification governing the enforcement map schema, inclusion boundaries, and concision invariants.
-- [enforcement/enforcement.md](enforcement/enforcement.md) -- governing principle, regulatory tools, mechanism categories, and proportional intervention.
+- [ENFORCEMENT-MAP.md](ENFORCEMENT-MAP.md) -- each axiom and the mechanisms that enforce it, in plain dot points.
+- [enforcement/enforcement-map.md](enforcement/enforcement-map.md) -- what the enforcement map contains and how each mechanism is described.
+- [enforcement/enforcement.md](enforcement/enforcement.md) -- enforcement theory: governing principle, the regulatory pyramid, proportionality and escalation rules.
 - [enforcement/task-contract.md](enforcement/task-contract.md) -- the work-unit contract (claim → release).
 - [enforcement/workflow.md](enforcement/workflow.md) -- the four-step workflow shape and review-depth call.
 - [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- the universal claim-evidence shape.

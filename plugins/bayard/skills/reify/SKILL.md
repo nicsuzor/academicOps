@@ -1,11 +1,15 @@
 ---
 name: reify
-description: Bind a situated node or directive to its executor and composed workflow on a combined task body. Use before worker execution, during in-session execution, or on planning requests to resolve templates across project, PKB, and universal tiers. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
+description: Owned by bayard. Bind a situated node or directive to its executor and composed workflow on a combined task body, or return ordered steps for an in-session ask. Use before worker execution, during in-session execution, or on planning requests. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
 ---
 
 # /reify -- Compose Dispatchable Workflow
 
-Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; answer in-turn lookups without a task.
+Owned by `bayard`. Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
+
+## In-session ask
+
+For an ask that will run now and is not a tracked task: list template names and descriptions in one call (load order in section 2), pick the ones that fit, read only those, and return their steps in order, each naming the evidence it leaves. Write nothing to the graph. Stop; the rest of this skill is for tracked tasks.
 
 ## 0. Verify Placement
 
@@ -13,23 +17,25 @@ When targeting a tracked task on the graph (rather than an untracked in-session 
 
 ## 1. Search Existing Graph
 
-Search open and completed tasks before composing and cite search findings: update existing matching tasks instead of duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
+For tracked tasks, search open and completed tasks before composing and cite search findings: update existing matching tasks instead of duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
 
 ## 2. Compose Workflows
 
 - **Compose the least that serves the ask**: Fast, small tasks are the default. Select only the templates the task's class needs and write only the steps the ask and those templates require. Never add an unrequested step, stage, check, test, review, approval, sign-off, summary, or delivery "for safety": the composed workflow decides what review, verification, delivery, and execution handoff apply.
 - **Process scales with risk**: Choose delivery and review from the risk of the repository and the change, as review effort scales to stakes. A small, easily undone change in a repository no outside audience sees takes the short path its own rules allow (edit, run its checks, commit to the default branch where it permits that), with no pull request, review task, or reviewer. Add a pull request or independent review only where the risk calls for it: executable code with consequences, a large or hard-to-undo change, an outside audience, or a rule that names one. A merge ruling says who may merge without the user; it never requires a pull request or review.
 - **Single-skill fast-path**: When a task's sole work is `invoke /<skill>`, skip template resolution and report ready.
-- **Three-tier resolution** (`Project > PKB > Universal`; higher tiers shadow completely, never merge across tiers):
-  1. _Project_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix to get the shadowing slug; ignore foreign projects).
-  2. _PKB_: PKB `type: "template"` with `project: null`.
-  3. _Universal_: Core templates in `../workflow-library/workflows/*.md` enumerated and read via native file tools.
-     A slug also resolves through a template's `alias` list. Each description opens with who runs it: `Worker:` templates suit a worker container; `Crew:` templates need privileged access and never go to a worker container; `Review:` templates govern review stages when selected by the composed workflow; `Planning:` templates shape decomposition, not a single task.
+- **Load order & fast lookup**: Fetch template names and descriptions in one call, then read only the full bodies of the templates you select:
+  - **PKB connected** (`Project > PKB > Universal`; higher tiers shadow completely, never merge across tiers):
+    1. _Project_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix to get the shadowing slug; ignore foreign projects).
+    2. _PKB_: PKB `type: "template"` with `project: null`.
+    3. _Universal_: Core templates in `../library/workflows/*.md` enumerated and read via native file tools.
+  - **No PKB connected**: Run `printenv BAYARD_WORKFLOWS_DIR`. If it prints a directory, read templates from it; otherwise read `../library/workflows/*.md`.
+    A slug also resolves through a template's `alias` list. Each description opens with who runs it: `Worker:` templates suit a worker container; `Crew:` templates need privileged access and never go to a worker container; `Review:` templates govern review stages when selected by the composed workflow; `Planning:` templates shape decomposition, not a single task.
+- **Template interpretation & process evidence**: Translate selected template stages into concise numbered imperative steps in `## Instructions` (never copy template prose), naming the concrete evidence each step leaves so a reviewer can verify it as done, skipped, or done differently. Quality and factual reviews happen only where a template step names them. Invoke skills as `invoke /<skill-name>`; compose agent workflows rather than mechanical scripts for qualitative judgment. When composition has a gap, write nothing incomplete to the graph and ask the supervisor for clarification rather than declining the task.
 - **User direction & groundwork-first decisions**: User direction to perform, settle, or deliver work counts as approval across design, architecture, and delivery (`status: "queued"` for agent steps; `done` for already-shipped work once user-informed). Settle unknowns (PKB first, then repository host and traces) and select recommended routes directly without adding class-based holds; set `status: "review"` (`assignee: "user"`) with a recorded recommendation only when groundwork is complete and the work hits an invariant boundary (external audience, unruled merge, unbounded cost) or an explicitly user-reserved pre-action hold/choice.
-- **Template interpretation**: Translate selected template stages into concise numbered imperative steps in `## Instructions` (never copy template prose). Invoke skills as `invoke /<skill-name>`; compose agent workflows rather than mechanical scripts for qualitative judgment. When composition has a gap, write nothing incomplete to the graph and ask the supervisor for clarification rather than declining the task.
-- **Worker-container executor**: A dispatched worker container has no plugins, no PKB access, and usually no right to push or publish; the full task arrives as its prompt. Compose only `Worker:` templates. Write every step out in full with zero `invoke /<skill>` steps, zero PKB lookups, zero claim, status, or release steps, and zero privileged steps (push, opening or merging a PR, publishing, deploying, sending). Its `## Output` is the answer in its final message, commits on its working branch, or a file at a shared location the task names, never only its own container. Put every fact the work depends on in `## Context`, and set `## Report` to the worker's final output message, which the polecat service writes to the task as the container is reaped. Keep the instructions short: the worker is capable, and the composed workflow decides what review, verification, and delivery follow.
+- **Worker-container executor**: A dispatched worker container has no plugins, no PKB access, and usually no right to push or publish; the full task arrives as its prompt. Compose only `Worker:` templates. Write every step out in full with zero `invoke /<skill>` steps, zero PKB lookups, zero claim, status, or release steps, and zero privileged steps (push, opening or merging a PR, publishing, deploying, sending). Its `## Output` is the answer in its final message, commits on its working branch, or a file at a shared location the task names, never only its own container. Put every fact the work depends on in `## Context`, and set `## Report` to the worker's final output message, which the dispatch service writes to the task as the container is reaped.
 
-## 3. Write Each Task
+## 3. Write Each Task (Tracked Work Only)
 
 - **One task, one body**: Write one repo-scoped task (50-150 words atomic, <=300 words composite, `## Ask` aside); include review, verification, or delivery tasks only when the composed workflow specifies them.
 - **Splitting conditions**: Split only when the work needs (1) a different repository (one task per repo) or (2) a wait on something outside the session.
@@ -56,7 +62,7 @@ Fill the canonical structure:
 
 ## Instructions
 
-[ The fewest numbered imperative steps the composed templates require, ending with where the output goes. ]
+[ The fewest numbered imperative steps the composed templates require, each naming the evidence it leaves, ending with where the output goes. ]
 
 ## Output
 
@@ -79,4 +85,4 @@ Fill the canonical structure:
 
 ## 4. Report
 
-Stop once tasks or the composed execution brief are written; the composed workflow decides execution handoff. Return each task's Title, ID, status, open `needs` (when tracked), and composed workflows and skills.
+Stop once tasks or the composed in-session steps are returned; the composed workflow decides execution handoff. For tracked tasks, return each task's Title, ID, status, open `needs`, and composed workflows and skills. For in-session asks, return the selected templates and ordered steps with each step's required evidence.

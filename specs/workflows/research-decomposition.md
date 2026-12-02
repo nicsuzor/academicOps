@@ -51,7 +51,7 @@ research review selects 3–4 plus self-consistency as a background check.
 ## Primitives
 
 Semantic labels on existing task types. No new task types, no schema changes.
-The universal composite `wf-research-output` (`plugins/crew/skills/workflow-library/workflows/`)
+The universal composite `wf-research-output` (`plugins/bayard/skills/library/workflows/`)
 carries these as stages by contract; it is the operational home, this table the vocabulary.
 
 | Primitive | Purpose | Maps to |

@@ -16,6 +16,7 @@ claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 claude plugin marketplace add nicsuzor/academicOps
 claude plugin install ida@academicOps
 claude plugin install crew@academicOps
+claude plugin install bayard@academicOps # workflows; crew needs it
 claude plugin install sara@academicOps   # optional: remote dispatch to polecat containers
 claude plugin install tools@academicOps
 ```
@@ -26,7 +27,7 @@ The `services` MCP server is installed at user level across all surfaces, never 
 - **Claude Code Cloud / Cowork**: The claude.ai account connector named `services`.
 - **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/services.json`).
 
-Plugins install with no `--config`: `ida-telegram` and `aops-debug` install the same way as `ida`, `crew`, `sara` and `tools`.
+Plugins install with no `--config`: `ida-telegram` and `aops-debug` install the same way as `ida`, `crew`, `bayard`, `sara` and `tools`.
 
 Nothing else has a default. Set the environment variables each plugin needs
 before first use -- the per-surface list is in

@@ -8,15 +8,17 @@ Six kinds of document, partitioned by who reads them.
 
 **How to choose**: ask "who reads this?" -- an agent at runtime (instructions), a dev or auditor changing the system (specs), both agents and devs looking up the current truth (state), a script consuming machine output (audit-artifact), a human using the framework (docs), or an engineer tracing historical design rationale (ADRs).
 
+**Which is authoritative**: for what the framework's design is, the user's own words, then `specs/` and each subject's decision record in `specs/decisions/`, then the design theory in the knowledge base. Instructions, code, task bodies and agent notes implement or report the design; they are leads to those sources, never the source.
+
 ## Instructions -- for agents executing
 
-Live in `plugins/<plugin>/agents/<name>.md` (personas, loaded via the `Agent` tool), `plugins/<plugin>/skills/<name>/SKILL.md` (skills, loaded via the `Skill` tool), `plugins/<plugin>/skills/workflow-library/workflows/*.md` (universal process templates, composed in context alongside PKB project and user workflow tiers), and `.agents/CORE.md` + `rules/*.md` (always-on context loaded by the harness).
+Live in `plugins/<plugin>/agents/<name>.md` (personas, loaded via the `Agent` tool), `plugins/<plugin>/skills/<name>/SKILL.md` (skills, loaded via the `Skill` tool), `plugins/bayard/skills/library/workflows/*.md` (universal process templates, composed in context alongside PKB project and user workflow tiers), and `.agents/CORE.md` + `rules/*.md` (always-on context loaded by the harness).
 
 **Generally contain**: who the agent is or what the skill does, what tools and permissions it has, what to do in common situations.
 
 **Shouldn't contain**: dated log entries (git knows), spec-style "how could this work differently" debate (that's a spec), SSoT claims about system facts (that's state), or pasted-in generator output (that's an audit-artifact).
 
-Universal process templates are instructions too, living in `plugins/<plugin>/skills/workflow-library/workflows/` (alongside project-local and user-personal templates stored as `type: template` nodes in the PKB; see [`specs/workflows/workflow.md`](../workflows/workflow.md)). They describe how a class of work proceeds -- a triage sweep, a review pass, a reporting cycle -- and are discovered via `type: template` metadata and composed in context by comprehension rather than hardcoding neighbour slugs or static indexes. They are not a lesser location than `skills/`: a skill is invoked, a template is composed, and which one a procedure wants is a question about how it is reached, not about whether it may be written down. Search active templates before writing a new procedure -- a duplicate of one that already exists is a defect, whichever tier it lands in.
+Universal process templates are instructions too, living in `plugins/bayard/skills/library/workflows/` (alongside project-local and user-personal templates stored as `type: template` nodes in the PKB; see [`specs/workflows/workflow.md`](../workflows/workflow.md)). They describe how a class of work proceeds -- a triage sweep, a review pass, a reporting cycle -- and are discovered via `type: template` metadata and composed in context by comprehension rather than hardcoding neighbour slugs or static indexes. They are not a lesser location than `skills/`: a skill is invoked, a template is composed, and which one a procedure wants is a question about how it is reached, not about whether it may be written down. Search active templates before writing a new procedure -- a duplicate of one that already exists is a defect, whichever tier it lands in.
 
 **Shipped instructions are generic.** Anything under `plugins/` reaches every user, so it carries no person, no organisation, no named collaborator, no address, no timezone, and no local path. Where a procedure needs those, it states what the value is _for_ and leaves the value to the reader's own PKB, which overrides the shipped copy. A generic template a user extends is a feature; a personal workflow shipped to everyone is a defect.
 
@@ -64,7 +66,7 @@ Top-level entry points: README.md, INSTALL.md, CHANGELOG.md. Per plugin: `plugin
 
 ## Architectural Decision Records (ADRs) -- for preserving design choices
 
-Live in `specs/decisions/NNNN-<slug>.md`, indexed by `INDEX.md`. An ADR records a significant architectural decision, the evaluated alternatives, and downstream consequences using the minimal Markdown Architectural Decision Records (MADR) format from [`plugins/tools/skills/madr/SKILL.md`](../../plugins/tools/skills/madr/SKILL.md). Specs state target behavior without provenance; ADRs record the point-in-time rationale and rejected alternatives. See [`architectural-decision-records.md`](architectural-decision-records.md).
+Live in `specs/decisions/NNNN-<slug>.md`, indexed by `INDEX.md`. An ADR records a significant architectural decision, the evaluated alternatives, and downstream consequences using the minimal Markdown Architectural Decision Records (MADR) format from [`plugins/tools/skills/madr/SKILL.md`](../../plugins/tools/skills/madr/SKILL.md). Specs state target behavior without provenance; ADRs record the current rationale and rejected alternatives, with a dated history of earlier positions. See [`architectural-decision-records.md`](architectural-decision-records.md).
 
 For task and file naming standards, see [`specs/meta/naming-and-decisions.md`](naming-and-decisions.md).
 

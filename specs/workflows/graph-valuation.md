@@ -169,7 +169,7 @@ flowchart LR
 | Email placement | correspondence sweep, module C (PKB-tier template `wf-email-sweep`) → `/q` | mailbox, graph | through `/q` only |
 | Densify | pauli, run by universal template `wf-densify` | flow outputs (`stake`), edges | edge proposals (`set_by: agent-proposed`) |
 | Target pricing | pauli, run by universal template `wf-price-targets` | targets, their contributors | writes approximate target worth directly, leaves `intent` untouched |
-| Deadline upkeep | `/reconcile` (`plugins/crew/skills/workflow-library/workflows/wf-reconcile.md`) | `due`, class, history, sent mail | class transitions per R5 |
+| Deadline upkeep | `/reconcile` (`plugins/bayard/skills/library/workflows/wf-reconcile.md`) | `due`, class, history, sent mail | class transitions per R5 |
 | Retirement | `/reconcile` for source-stated closures; pauli for direct instructions | input, world facts | `status: cancelled` + reason |
 
 pauli estimates target worth and edge weights, leaving `intent` untouched. Corrections are made directly on the graph.
@@ -445,13 +445,13 @@ keeps pauli's rule "never raise the same non-blocking concern twice"
 | `plugins/ida/agents/ida.md` | Adds that valuation asks reach the attention queue through routine notice and the digest (R7). Governed by the one decision or question per message rule at :76. |
 | `plugins/crew/skills/remember/SKILL.md` | :22 "carry only graph weights and severity" becomes "carry only worth". :37 "a wikilink … is a real graph edge" is qualified as not read by the flow, pending FQ23. :45 `/pkb:q` becomes `/crew:q`. |
 | `plugins/crew/skills/remember/references/consolidation.md` | Adds a weekly densify stage that runs `wf-densify` (R3). |
-| `plugins/crew/skills/workflow-library/workflows/wf-reconcile.md` | Adds deadline upkeep (R5) and source-stated retirement (R6). :49 reserved fields add `deadline_class: hard` and target worth. |
+| `plugins/bayard/skills/library/workflows/wf-reconcile.md` | Adds deadline upkeep (R5) and source-stated retirement (R6). :49 reserved fields add `deadline_class: hard` and target worth. |
 | `plugins/ida/skills/decide/SKILL.md` | Draws open items from the daily note (which carries ask queue items from reconcile per R7). |
 | `plugins/crew/skills/decompose/SKILL.md` | ADR-0002: Three-Purpose Taxonomy. Competing options stay inside task bodies; probes wire `needs`; contextual citations in `## Pointers`. |
-| `plugins/crew/skills/reify/SKILL.md`, `plugins/sara/skills/dispatch/SKILL.md` | `depends_on` becomes `needs` in :20, :43, :79-80 and dispatch :14. Readiness keeps its meaning (FR:517). |
+| `plugins/bayard/skills/reify/SKILL.md`, `plugins/sara/skills/dispatch/SKILL.md` | `depends_on` becomes `needs` in :20, :43, :79-80 and dispatch :14. Readiness keeps its meaning (FR:517). |
 | `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/dump/SKILL.md` | "wire directed `blocks` edges" becomes "wire a `needs` edge from the blocked task" (FR:334). |
-| `plugins/crew/skills/workflow-library/SKILL.md` and templates `wf-escalated-approval`, `wf-research-and-implement`, `wf-code-task-base`, `wf-finish` | `depends_on` becomes `needs` in the skill and the first three templates. The parent in `wf-finish` follows FQ1. |
-| New universal template `wf-densify` (in `plugins/crew/skills/workflow-library/workflows/`) | R3 as an outline: pool, ordering, granularity, table, reply grammar, exit criteria. |
+| `plugins/bayard/skills/library/SKILL.md` and templates `wf-escalated-approval`, `wf-research-and-implement`, `wf-code-task-base`, `wf-finish` | `depends_on` becomes `needs` in the skill and the first three templates. The parent in `wf-finish` follows FQ1. |
+| New universal template `wf-densify` (in `plugins/bayard/skills/library/workflows/`) | R3 as an outline: pool, ordering, granularity, table, reply grammar, exit criteria. |
 | New universal template `wf-price-targets` (same directory) | R4 as an outline. |
 | PKB-tier template `wf-weight-repair` | Retired in favour of `wf-densify`. Its granularity rule, correction tests and "measure from the source of record" rule move across. |
 | PKB-tier template `wf-email-sweep` | Module C gains R2 steps 1-6. |
