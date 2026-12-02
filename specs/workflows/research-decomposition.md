@@ -61,7 +61,7 @@ carries these as stages by contract; it is the operational home, this table the 
 | **methodology** | Design and justify analytical approach | `task` |
 | **ethics** | IRB, consent, data governance | `task` + gate |
 | **data-collection** | Gathering primary or secondary data | `task` |
-| **analysis** | Running the actual analysis | `task` |
+| **analysis** | Running the actual analysis and producing the workbook at the start of the book | `task` |
 | **writing** | Manuscript, presentation, or report | `task` |
 | **pilot** | Small-scale test of feasibility | `task` |
 | **collaboration** | Gate requiring another person's input | `task` + gate |
@@ -161,6 +161,10 @@ the judgement they demand.
     mechanisms, or probes of tool flags. Those belong to the worker.
 11. **Stop at the first unknown.** When the next step depends on something not yet known, the node
     ends naming that unknown, and no branches beyond it are modelled.
+12. **Anti-run-ahead gates.** Maintain one consolidated approval gate per phase boundary. Gates
+    depend (`needs`) only on proof or preparation work, never on downstream execution, re-run, or
+    data-generation tasks. Hold all downstream collection and analysis tasks at `inbox` behind the
+    gate until the researcher releases them.
 
 ## Output
 

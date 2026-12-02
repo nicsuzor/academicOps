@@ -62,7 +62,7 @@ With a PKB connected, components load from three tiers in this order, each shado
 
 ### Universal templates
 
-The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **27 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
+The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **30 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
 
 **Worker**
 
@@ -72,6 +72,8 @@ The universal workflow library (`plugins/bayard/skills/library/workflows/`) hold
 - `wf-finish`: How a task ends -- output where the task says, acceptance ticked with evidence, one release status.
 - `wf-keep-analysis-data`: Persist intermediate datasets from slow, costly, or hard-to-reproduce analyses so follow-up queries and revised assumptions reuse saved data without re-collection.
 - `wf-research`: Find something out -- answer a question about a system, field or option set from primary evidence, with a recommendation where one is asked for.
+- `wf-research-prove-readonly`: Build a research pipeline's whole data-phase path and prove it live on existing data plus a tiny live sample, adding each proven stage's workbook chapter and ending in a live-proven data-to-analysis contract.
+- `wf-research-workbook`: Build or extend the workbook at the start of a research book -- the academic's stage-by-stage methods beside collection logs, proofs and completeness and quality checks, plus exploratory analyses -- alongside the paper.
 - `wf-spec`: Write a technical specification for a non-trivial feature or change -- problem, users, scope, design, interfaces and acceptance.
 - `wf-structural-map`: Extract a four-part descriptive structural map (Aims, Methodology, Analytical theory, Contribution) of academic work without evaluation or rewriting.
 - `wf-task-base`: The base every task carries -- goal, acceptance, where the output goes, and the report. Use alone for any task no narrower base fits.
@@ -91,6 +93,7 @@ The universal workflow library (`plugins/bayard/skills/library/workflows/`) hold
 
 - `wf-effectual-plan`: Explore strategic uncertainty, surface load-bearing assumptions, and propose bounded high-information next steps without executing them.
 - `wf-research-output`: The stages of an academic output (paper, report, essay, talk, dataset) from question to finished draft. Used to decompose an initiative, not as one worker task.
+- `wf-research-project`: Sequence an empirical or computational research project -- MVP exploration, build and live proof (including a tiny live run), the researcher's sign-off, then data collection and analysis, with a workbook at the start of the book alongside the paper.
 
 **Crew**
 

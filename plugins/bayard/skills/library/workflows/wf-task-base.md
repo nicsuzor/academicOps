@@ -22,6 +22,7 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
 - Read what you change in full before changing it.
 - Needs no privileged access: no pushing, opening or merging pull requests, publishing, deploying, or sending anything to anyone. If the work cannot finish without such a step, stop there and say so in the report.
 - A refusal at the container boundary is a stop, never a workaround.
+- Name phases and steps in plain language or the user's own names; never invent coded labels like `Stage 2` or `Leg 3`.
 
 ## When to include
 

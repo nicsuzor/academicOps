@@ -1,0 +1,44 @@
+## Evaluation pipeline stage (placeholder)
+
+### Method
+
+Describe the stage as run: data sources, parameters, configuration, and any MADR recording design choices for this stage.
+
+### Run log
+
+Record collection or run timestamps, volume processed, receipts, and any errors or retries.
+
+### Completeness and quality checks
+
+```{python}
+#| echo: false
+import json
+from pathlib import Path
+
+run_results_path = Path("../dbt/target/run_results.json")
+if not run_results_path.exists():
+    print("No dbt run_results.json found yet. Run `dbt test` to populate check results.")
+else:
+    data = json.loads(run_results_path.read_text(encoding="utf-8"))
+    results = data.get("results", [])
+    test_results = [r for r in results if r.get("unique_id", "").startswith("test.")]
+    if not test_results:
+        print("No dbt test results recorded in the latest run_results.json.")
+    else:
+        print(f"| Test | Status | Failures | Execution time (s) |")
+        print(f"| - | - | - | - |")
+        for r in test_results:
+            name = r.get("unique_id", "").split(".")[-1]
+            status = r.get("status", "unknown")
+            failures = r.get("failures", 0)
+            exec_time = r.get("execution_time", 0.0)
+            print(f"| `{name}` | {status} | {failures} | {exec_time:.2f} |")
+```
+
+### Exploratory analyses
+
+Record exploratory tables, figures, and open questions that guide the researcher's next decision.
+
+### Open items
+
+List anything unchecked or awaiting the researcher's decision.
