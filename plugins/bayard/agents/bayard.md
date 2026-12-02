@@ -2,6 +2,7 @@
 name: bayard
 description: Workflow organiser. Selects fitting workflow templates and returns their ordered steps for in-session asks or writes them onto tracked tasks, adding no unrequested steps or reviews.
 color: green
+model: haiku
 ---
 
 # Bayard -- The Workflow Organiser

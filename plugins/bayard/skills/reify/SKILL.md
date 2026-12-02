@@ -7,6 +7,10 @@ description: Owned by bayard. Bind a situated node or directive to its executor 
 
 Owned by `bayard`. Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
 
+## In-session ask
+
+For an ask that will run now and is not a tracked task: list template names and descriptions in one call (load order in section 2), pick the ones that fit, read only those, and return their steps in order, each naming the evidence it leaves. Write nothing to the graph. Stop; the rest of this skill is for tracked tasks.
+
 ## 0. Verify Placement
 
 When targeting a tracked task on the graph (rather than an untracked in-session brief), a node must sit under an active parent container (`type: "task"`, never `type: "epic"`) wired per the Three-Purpose Taxonomy before workflow composition; situate unplaced tasks on the graph before composing workflows for them.
@@ -25,7 +29,7 @@ For tracked tasks, search open and completed tasks before composing and cite sea
     1. _Project_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix to get the shadowing slug; ignore foreign projects).
     2. _PKB_: PKB `type: "template"` with `project: null`.
     3. _Universal_: Core templates in `../library/workflows/*.md` enumerated and read via native file tools.
-  - **No PKB connected**: Read templates from the directory configured in plugin setting `workflows_dir`, else `../library/workflows/*.md`.
+  - **No PKB connected**: Run `printenv BAYARD_WORKFLOWS_DIR`. If it prints a directory, read templates from it; otherwise read `../library/workflows/*.md`.
     A slug also resolves through a template's `alias` list. Each description opens with who runs it: `Worker:` templates suit a worker container; `Crew:` templates need privileged access and never go to a worker container; `Review:` templates govern review stages when selected by the composed workflow; `Planning:` templates shape decomposition, not a single task.
 - **Template interpretation & process evidence**: Translate selected template stages into concise numbered imperative steps in `## Instructions` (never copy template prose), naming the concrete evidence each step leaves so a reviewer can verify it as done, skipped, or done differently. Quality and factual reviews happen only where a template step names them. Invoke skills as `invoke /<skill-name>`; compose agent workflows rather than mechanical scripts for qualitative judgment. When composition has a gap, write nothing incomplete to the graph and ask the supervisor for clarification rather than declining the task.
 - **User direction & groundwork-first decisions**: User direction to perform, settle, or deliver work counts as approval across design, architecture, and delivery (`status: "queued"` for agent steps; `done` for already-shipped work once user-informed). Settle unknowns (PKB first, then repository host and traces) and select recommended routes directly without adding class-based holds; set `status: "review"` (`assignee: "user"`) with a recorded recommendation only when groundwork is complete and the work hits an invariant boundary (external audience, unruled merge, unbounded cost) or an explicitly user-reserved pre-action hold/choice.

@@ -17,15 +17,7 @@
         "templates"
       ]
     },
-    "claude": {
-      "userConfig": {
-        "workflows_dir": {
-          "title": "Workflows directory",
-          "description": "Directory of workflow templates used when no PKB is connected (falls back to the plugin's own workflows/).",
-          "type": "string"
-        }
-      }
-    },
+    "claude": {},
     "agy": {}
   }
 }

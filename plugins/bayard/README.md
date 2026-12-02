@@ -9,7 +9,7 @@ flowchart LR
     Trigger["Task ID or in-session ask"] --> Bayard["bayard agent"]
     Bayard -->|"One metadata call"| Resolve{"PKB connected?"}
     Resolve -->|"Yes: Project > PKB > Universal"| Select["Select fitting templates"]
-    Resolve -->|"No: workflows_dir or workflows/"| Select
+    Resolve -->|"No: BAYARD_WORKFLOWS_DIR or workflows/"| Select
     Select -->|"Tracked task (/reify)"| WriteTask["Write ordered steps + evidence onto task"]
     Select -->|"In-session ask"| ReturnSteps["Return ordered steps + evidence (no graph write)"]
     Maint["Library maintenance (/library)"] --> Ops["list / view / new / edit / retire / seed"]
@@ -25,8 +25,8 @@ flowchart LR
 
 ## How it is configured
 
-- **`workflows_dir`** (`userConfig`): Optional directory of workflow templates used when no PKB is connected. If unset, `bayard` falls back to the plugin's own `workflows/` directory. There are no other defaults.
+- **`BAYARD_WORKFLOWS_DIR`** (environment variable, both clients): optional directory of workflow templates used when no PKB is connected. If unset, `bayard` uses the plugin's own `workflows/`. Nothing else is configured.
 
 ## What it depends on
 
-- **PKB (`services` MCP)**: Used when connected to resolve Project and PKB `type: template` nodes, write reified tasks, and seed missing universal templates. Works standalone without PKB using `workflows_dir` or `workflows/`.
+- **PKB (`services` MCP)**: Used when connected to resolve Project and PKB `type: template` nodes, write reified tasks, and seed missing universal templates. Works without a PKB using `BAYARD_WORKFLOWS_DIR` or `workflows/`.

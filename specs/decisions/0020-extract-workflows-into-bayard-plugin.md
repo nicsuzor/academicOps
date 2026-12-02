@@ -1,21 +1,21 @@
-# Extract workflow composition and template library into bayard plugin
+# Put workflows in their own plugin, bayard
 
 ## Context and Problem Statement
 
-Workflow composition (`reify`) and universal workflow templates (`workflow-library`) previously lived inside `plugins/crew` alongside the execution, review, and knowledge-base agents (`james`, `marsha`, `pauli`) and hooks. Coupling workflow assembly to `crew` meant any environment wanting workflow composition or universal templates had to carry all of `crew`, and blurred the boundary between planning/custody (`pauli`) and pure workflow assembly.
+Procedure was spread through agent and skill instructions, so checking work meant re-judging it against prose. The user wants procedure in workflows, so a check becomes "was the proper process followed". Workflow assembly and the template library sat inside `crew`, shared with other jobs.
 
 ## Considered Options
 
-- Keep `reify` and `workflow-library` inside `plugins/crew`
-- Extract workflow composition and universal templates into a dedicated standalone plugin, `bayard`
+- Keep `reify` and the template library in `crew` and add an agent.
+- Move them into a plugin of their own, `bayard`, whose one agent alone assembles workflows.
 
 ## Decision Outcome
 
-Chosen option: "Extract workflow composition and universal templates into a dedicated standalone plugin, `bayard`", because isolating workflow assembly and templates into a hookless, `CORE.md`-free plugin (`plugins/bayard`) keeps `crew` focused on execution, review, and PKB custody while allowing `bayard` to run both with a connected PKB and standalone (via `workflows_dir` or its built-in `workflows/`).
+Chosen option: a plugin of its own, `bayard`, because one owner for workflows keeps procedure in one place, where each step names its evidence and a check reads done, skipped or done differently.
 
 ### Consequences
 
-- Good, because `bayard` has one agent (`bayard`), two skills (`reify` and `library`), and the universal workflow templates (`workflows/`, including `wf-dump.md`), with no hooks or `CORE.md`.
-- Good, because `bayard` resolves templates in one metadata call (`Project > PKB > Universal` when PKB is connected; `workflows_dir` then built-in `workflows/` when disconnected), adds no unrequested steps or reviews, and writes nothing to the graph for in-session asks.
-- Good, because `library` gains a `seed` mode to populate missing universal templates into the PKB without overwriting existing ones, and `crew:dump` becomes a pointer to the universal `wf-dump` template.
-- Bad, because existing references to `plugins/crew/skills/reify`, `plugins/crew/skills/workflow-library`, and `crew:workflow-library` across specs, CI workflows, and docs had to be updated to `bayard`.
+- Good, because in-session assembly is one list call, then reading only the templates picked, with nothing written to the graph.
+- Good, because it works without a PKB: templates come from `BAYARD_WORKFLOWS_DIR`, else the plugin's own `workflows/`.
+- Good, because `library` can seed universal templates into the PKB without overwriting the user's own.
+- Bad, because `crew` now needs `bayard` installed: pauli and james hand work to it, and `dump` is a `bayard` template.
