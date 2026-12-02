@@ -136,19 +136,13 @@ When the diagram already exists and the ask changes the plan or state it shows, 
 - **Removed** thing: `delete-elem` it, and its bound text and arrows.
 - **Genuinely new** thing: `add-node` only for this.
 
-Keep the `id` of every surviving element. `pkb excalidraw diff` and `sync` match canvas elements to PKB nodes by `id`; a replaced element reads as a deletion plus an unrelated addition.
+Keep the `id` of every surviving element; a replaced element reads as a deletion plus an unrelated addition.
 
 **Anti-pattern -- the parallel system.** Do not draw a fresh set of elements beside the old ones to depict the new state. It leaves two contradictory versions on one canvas, hides what changed, and severs every `id` binding. Before adding any element, check whether an existing element already represents that thing; if one does, edit it.
 
-### PKB export and sync
+### PKB sync
 
-```bash
-pkb excalidraw export <output_path> [--focus <node_id>] [--hops <H>]
-pkb excalidraw diff <canvas_path> [--base <snapshot>] [--json]
-pkb excalidraw sync <canvas_path> [--base <snapshot>] [--dry-run]
-```
-
-Reconcile user canvas edits with `diff` and `sync` back to markdown frontmatter rather than clobbering.
+Read and update PKB notes and task records through the PKB MCP tools (`pkb_get_document`, `pkb_update_body`, `pkb_create`) rather than clobbering markdown frontmatter.
 
 ## Palette
 
