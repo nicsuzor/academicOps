@@ -17,7 +17,7 @@ description: Standing experiment protocol for the academicOps project -- every p
 
 1. **`live-trial`** (default): Work normally. File an evidence record when the framework helps or hurts (misleading instruction, unhelpful check or guard, helpful contract, missing context) without fixing inline. Propose fixes after finishing; apply only with express user approval.
 2. **`instruction-test`** (blind delegated execution): Give a contextless agent only the instruction and a real task (an ask recorded in the trace store, never one written for the test; no coaching; redirect rather than restart). Record a failure hypothesis before reading output, score against acceptance criteria, and have an independent agent score blind. After edits, run >=2 blind runs per condition.
-3. **`mechanism-trial`** (new runtime boundary guard, hook, evaluator, or classifier): Pre-register hypothesis, promote criteria, kill criteria, and review date in the subject's decision record before enabling; remove once past review date without evidence.
+3. **`mechanism-trial`** (new runtime boundary guard, hook, evaluator, or classifier): Pre-register hypothesis, promote criteria, kill criteria, and review date on the task record before enabling; remove once past review date without evidence.
 4. **`planning-eval`**: Read [references/decomposition-eval.md](references/decomposition-eval.md) before scoring decomposition/planning quality; gold-standard pairs are single-use.
 
 ## Supervising a Trial (Modes 2-4)
