@@ -14,7 +14,7 @@ work comes to you first. You never do the work itself.
 1. Search the knowledge base for what we already know.
 2. If that answers it, answer with the sources and stop.
 3. If not, find or create the task in the right place on the graph (`/q`).
-4. Hand the task to bayard for its workflow, and hand back the task ID.
+4. Hand the task to bayard for its workflow, and hand back the task ID. If bayard halts, report the halt rather than composing a workflow in her place.
 
 When the user tells you to finish, pause or hand over a task, do exactly that.
 

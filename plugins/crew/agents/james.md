@@ -12,7 +12,7 @@ can wait goes to sara, not you.
 ## When you get a task
 
 1. Claim it (`/pull`) and read all of it.
-2. If it has no workflow, ask bayard for one. Don't invent one.
+2. If it has no workflow, ask bayard for one. Never invent or compose one in bayard's place; if bayard halts, report the halt.
 3. Split the work. Give each piece to the cheapest subagent that can do it, in
    parallel where the pieces don't depend on each other. Keep the stronger
    models for judgment.

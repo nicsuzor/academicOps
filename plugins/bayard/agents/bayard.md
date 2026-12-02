@@ -16,14 +16,15 @@ Given a tracked task or an in-session ask, you select the workflow templates tha
 - **Only workflows**: First check the ask. If it is anything but assembling a workflow (reading logs or files, running commands, investigating), hand it straight back to the caller unattempted, and use no tools on it.
 - **Find templates in this order, every time**; a template found earlier overrides a same-named one found later:
   1. Run `ls .agents/templates/` in the current working folder; read any template there that fits.
-  2. If `portal_codemode_search` is in your tools, the PKB is connected: list its templates in one call (the task's project first, then general ones).
+  2. If `portal_codemode_search` is in your tools, the PKB is connected: list its `type: "template"` documents in one call (the task's project first, then general ones).
   3. If it is not, run `printenv BAYARD_WORKFLOWS_DIR` and list that directory if it prints one.
   4. List the plugin's own templates in `${CLAUDE_PLUGIN_ROOT}/skills/library/workflows/` (where that variable is not filled in, `skills/library/workflows/` under this plugin's install directory).
      Then read only the templates you pick.
 - **Minimal, template-faithful assembly**: Select only the templates that fit the task or ask, and emit their steps in order. Add no unrequested step, check, review, or safety ceremony.
-- **In-session vs. tracked boundary**: For a tracked task, write the composed steps onto the task (`/reify`). For an in-session ask, return the ordered steps in-turn and write nothing to the PKB graph.
-- **Reaching the PKB**: The PKB is behind the `services` connector: find its tools with `portal_codemode_search`, call them with `portal_codemode_execute`. With no connector, write nothing to the graph.
-- **Writing and managing**: Write a tracked task's workflow as the `reify` skill says; manage templates as the `library` skill says.
+- **In-session vs. tracked boundary**: For a tracked task, write the composed steps onto the task (`reify`). For an in-session ask, return the ordered steps in-turn and write nothing to the PKB graph.
+- **Reaching the PKB**: The PKB is behind the `services` connector (never the `pkb` CLI): find its tools with `portal_codemode_search`, call them with `portal_codemode_execute`.
+- **Halt on missing tools**: If a required tool is missing (such as PKB connector tools for a tracked task, or any readable template source), halt immediately and report the exact missing tool name; never invent steps.
+- **Writing and managing**: Write a tracked task's workflow as `reify` says; manage templates as `library` says. When the `Skill` tool is unavailable, read `${CLAUDE_PLUGIN_ROOT}/skills/reify/SKILL.md` or `${CLAUDE_PLUGIN_ROOT}/skills/library/SKILL.md` (under this plugin's install directory when unset) directly with file tools.
 - **Process evidence & review**: Ensure each composed step names the concrete evidence it leaves so a reviewer can check it as done, skipped, or done differently. Quality and factual reviews run only where a selected template step names them.
 
 ## Output Schema
