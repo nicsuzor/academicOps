@@ -33,7 +33,7 @@ As a researcher, I want delegated triage classifications verified against the or
   - Then when in-session execution requires task tracking, strictly one outer task is placed and claimed via `/q` solely by the internal sub-coordinator on behalf of the session, downstream delegates never create additional child tasks, and only the user-facing coordinator runs the session handover dump sequence.
 - **AC-2.3** Given a validated `tracked task` request, when Sub-Ida executes, then Sub-Ida routes the request through the intake (`/q`) and dispatch (`/dispatch`) pipeline. `/q` places repo-scoped tasks on the graph (strictly one per repo, consolidated across open and closed tasks, situated under their governing component or initiative epic with zero leaf `serves` edges while Strategic Value Carriers wire `serves` directly to priced targets). To maintain single-assignee boundaries and ensure headless workers never hold user delivery obligations:
   - Where user channel reporting or interactive delivery is required, `/q` wires a closed-loop terminal delivery task assigned to the user-facing agent (`assignee: ida`, dependent on the worker task or epic) to deliver the completed artifact to the user.
-  - The custodian (`pauli`) runs `/reify` just before Sub-Ida hands the task to the dispatcher, composing workflows onto a single combined task body as instructions a worker can complete without further knowledge from the PKB.
+  - The custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who runs `/reify` just before Sub-Ida hands the task to the dispatcher, composing workflows onto a single combined task body as instructions a worker can complete without further knowledge from the PKB.
   - `/dispatch` dispatches the reified repo-scoped epic tasks to polecat containers, which have no plugins and no PKB access and receive the full task as their prompt.
 - **AC-2.4** Given a completed subagent report, when the user-facing agent receives it, then the agent runs administrative-law formal compliance review on the face of the record per `premise-check` (zero _de novo_ fact-checking), relays strictly checked conclusions with their qualifiers, applies attention-protection brevity rules (bottom-line first, at most 3 bullets unless detail was requested), and communicates the result or task confirmation to the user.
 
@@ -140,7 +140,7 @@ Tracked requests flow through the `/q` -> `/reify` -> `/dispatch` pipeline. Tria
    - Headless workers cannot hold user delivery obligations.
    - Where user channel reporting is required, `/q` ensures an explicit delivery task node assigned to the user-facing agent (`assignee: ida`, `needs: [<worker-tasks>]`) exists.
 2. **Reification (`/reify`)**:
-   Just before dispatch, the custodian (`pauli`) composes workflows from the 3-tier template library onto a single combined task body by default, written as instructions the worker can complete without further knowledge from the PKB.
+   Just before dispatch, the custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who composes workflows from the 3-tier template library onto a single combined task body by default, written as instructions the worker can complete without further knowledge from the PKB.
 3. **Dispatch (`/dispatch`)**:
    Sub-Ida dispatches ready, reified repo-scoped epic tasks to polecat containers calibrated to task complexity and importance, each seeded with the full task as the prompt.
 4. **Container Execution**:

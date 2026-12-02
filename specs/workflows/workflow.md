@@ -51,14 +51,14 @@ Two things keep a component composable:
 
 Carries `type: template`. An agent reads a component and composes it in context, by comprehension -- never parsed, never solved.
 
-Components come from three sources:
+With a PKB connected, components load from three tiers in this order, each shadowing the next: project templates, then general PKB templates, then universal templates. With no PKB connected, they load from one directory.
 
-| Source | Where |
-| - | - |
-| Project | PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>` |
-| Universal | `plugins/bayard/skills/library/workflows/*.md` |
-| Personal knowledge base | PKB documents carrying `type: template` and no `project` |
-| No PKB connected | The directory in the `bayard` setting `workflows_dir`, else `plugins/bayard/skills/library/workflows/*.md` |
+| Order | Source | Where |
+| - | - | - |
+| 1 | Project (PKB connected) | PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>`; shadow general PKB templates |
+| 2 | General (PKB connected) | PKB documents carrying `type: template` and no `project`; shadow universal templates |
+| 3 | Universal (PKB connected) | `plugins/bayard/skills/library/workflows/*.md` |
+| - | No PKB connected | The directory in the `bayard` setting `workflows_dir`, else `plugins/bayard/skills/library/workflows/*.md` |
 
 ### Universal templates
 

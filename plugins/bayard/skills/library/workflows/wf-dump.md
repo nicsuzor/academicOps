@@ -9,17 +9,33 @@ tags: [wf-template, dump, handover, lifecycle]
 
 ## What this step does
 
-Governs session exit and handover. On user-invoked emergency handover, halts active execution immediately and wraps up work as it stands; on routine wrap-up, finishes handover steps in order.
+Governs session exit and handover. On a user-invoked emergency handover, stop all execution (no new reviews, dispatches, tests or remaining steps), tell active subagents to finish their turn and return current state, cancel timers and background tasks, then wrap up work as it stands, releasing `partial` unless every criterion was already verified. On routine wrap-up, run the steps in order.
 
 ## Procedure
 
-1. **Save and push work**: Stage specific modified files (never `add -A`), commit with partial state noted if incomplete, and push or persist non-git outputs only at the shared location specified by the composed workflow or `## Output`. Evidence: branch name and commit SHA.
-2. **Retroactive tasks (interactive sessions only)**: Where task tracking applies and an interactive session edited repository files without an assigned task or recovered from a significant operational fault, mint a retroactive task (`classification: chore|implementation`, 5-section body) and release it `done`. Isolated workers never mint retroactive tasks. Evidence: task ID or `none`.
-3. **Capture durable facts**: Persist settled decisions, constraints, verified current-state findings, or KB corrections (excluding exploratory thinking aloud) to the durable store directed by the composed workflow, or record them under `Durable facts` in `## Report` when isolated. Evidence: note/store pointer or `none`.
-4. **Release claimed tasks (children first)**: Refetch each claimed task, update `## Report` with original ask/criteria, release outcome (`done`, `partial`, `failed`, `cancelled`, or `in_progress` -- never `review`), and inline deciding evidence, then call the session's release mechanism. Evidence: task ID and release status.
-5. **Workflow-directed summary updates**: Update external summaries or daily notes only where the composed workflow specifies; isolated workers place the entry under `Summary update` in `## Report`. Evidence: target pointer or `none`.
-6. **Next-step determination**: List pre-existing dependent task pointers, coordinator-queued follow-up IDs, a 2-4 sentence resumption prompt if `partial`/`in_progress`, or `None` if `done`. Never invent speculative follow-ups.
-7. **Emit final handover report**: State task ID, release status, original ask and acceptance criteria with primary evidence, limitations, durable facts, next step, summary entry, and any disclosed rule violations.
+1. **Save and push work**: Stage specific modified files (never `add -A`) and commit, noting partial state when incomplete. Push commits, open draft PRs, or persist non-git outputs only at the shared location the composed workflow or `## Output` names; ephemeral scratch paths vanish on exit. Evidence: branch name and commit SHA, plus PR or artifact link.
+2. **Retroactive tasks (interactive sessions only)**: Where task tracking applies and an interactive session edited repository files with no assigned task, or recovered from a significant operational fault (outage, crashed daemon, credential failure, root-caused defect), mint a retroactive task parented to its project or operational parent (`classification: chore|implementation`; body `Goal`, `Deliverable`, `Scope`, `Acceptance criteria`, `Pointers`) and release it `done` with SHA or health-check evidence. Routine health checks, status pings and minor edits are exempt. Route code bugs as the composed workflow directs. Isolated workers on assigned tasks never mint retroactive tasks: they record containment breaches and release `partial` or `failed`. Evidence: task ID, or `none` with the exemption named.
+3. **Capture durable facts**: Offer settled decisions, constraints, verified current-state findings and KB corrections (6-month horizon; never exploratory thinking aloud) with source pointers to the durable store the composed workflow names; an isolated worker records them under `Durable facts` in `## Report`. Evidence: note pointer, or `none`.
+4. **Release claimed tasks, children first**: Refetch each task's current state, write `## Report`, then release it with the status below. Evidence: task ID and release status.
+   - `done`: every in-scope criterion has primary evidence in `## Report` and deliverables sit where the composed workflow or `## Output` says. Never wait for CI, review, merge, or proof of user installation. A worker releases `done` when its in-session deliverables finish and out-of-session work is queued as follow-up tasks.
+   - `partial`: the worker's own criteria or in-session subtasks remain (blocker, scope seam, missing tool, pre-work approval boundary), or a criterion can only be met after exit. Finish the reachable work, leave that item unticked, and cite it in `reason`.
+   - `failed`: unrecoverable blocker or failed check. `cancelled`: obsolete or invalidated. `in_progress`: an active successor session continues immediately.
+   - Never release `review` (a human hold only).
+5. **Report skeleton** (the content of `## Report`):
+   ```markdown
+   - **Original Ask (`<task-id>/AC1`)**: <acceptance criterion in full>
+   - **Outcome**: Task `<task-id>` (<title>) released as `<status>` on `<branch>` (`<sha>`, `<pr-url or artifact>`), subject to `<limitations or none>`.
+   - **Deliverable Verification**: per criterion, the deciding command output, count, test receipt or artifact link inline; plus `none observed` or each rule violation disclosed with its citation.
+   - **Handover Disposition**:
+     - Durable facts: <facts with pointers, or none>
+     - Next step: <existing task-id | 2-4 sentence resumption prompt | none>
+     - Summary update (only if the composed workflow specifies): <entry for its summary target>
+   ```
+6. **Summary updates**: Update an external summary or daily note only where the composed workflow specifies, in its format and target. An isolated worker places the entry under `Summary update` in `## Report` and mutates no shared note. Evidence: target pointer, or `none`.
+7. **Next step**: List existing dependent task pointers, coordinator-queued follow-up IDs, a self-contained 2-4 sentence resumption prompt when `partial` or `in_progress`, or `None` when `done`. Never invent speculative follow-ups.
+8. **Final handover report**:
+   - Agent-to-agent (workers, subagents, container coordinators): task ID and release status (`done | partial | failed | cancelled | in_progress`), original ask and criteria with sourced primary evidence (branch, SHA, PR or artifact link, test receipts), limitations, durable facts, next step (`task-id` link | resumption prompt | none), any summary entry, and disclosed rule violations.
+   - User-facing: a concise Markdown handover of task, status, outputs, verified evidence, next step, durable facts, limitations and disclosed rule violations.
 
 ## When to include
 
