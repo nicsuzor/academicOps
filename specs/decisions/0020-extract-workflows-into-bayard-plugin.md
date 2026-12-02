@@ -1,3 +1,9 @@
+---
+status: "accepted"
+date: 2026-12-02
+decision-makers: ["framework-architect"]
+---
+
 # Put workflows in their own plugin, bayard
 
 ## Context and Problem Statement
@@ -19,3 +25,8 @@ Chosen option: a plugin of its own, `bayard`, because one owner for workflows ke
 - Good, because it works without a PKB: templates come from `BAYARD_WORKFLOWS_DIR`, else the plugin's own `workflows/`.
 - Good, because `library` can seed universal templates into the PKB without overwriting the user's own.
 - Bad, because `crew` now needs `bayard` installed: pauli and james hand work to it, and `dump` is a `bayard` template.
+- Bad, because `bayard:library` still takes its authoring standard for templates from `crew:craft`, so `bayard` does not yet stand alone.
+
+## History
+
+- 2026-12-02: adopted as a trial; no prior record on this subject and no evidence yet.
