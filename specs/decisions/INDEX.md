@@ -24,6 +24,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0016](0016-propose-an-obvious-next-step-once-when-answering-a-question.md) | 2026-11-20 | Propose an Obvious Next Step Once When Answering a Question | Accepted | Forbid acting ahead and nagging, not a single proposal. |
 | [ADR-0019](0019-read-design-from-authoritative-sources-and-the-decision-record-first.md) | 2026-12-01 | Read Design From Authoritative Sources and the Decision Record First | Proposed | Specs over code and notes; design starts from the subject's record via a seed workflow. |
 | [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Extract workflow composition and template library into bayard plugin | Accepted | Isolate workflow assembly (`bayard`, `reify`, `library`, and universal `workflows/` including `wf-dump.md`) from `crew` into a standalone hookless plugin. |
+| [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-02 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; record and review before building, full review after. |
 
 ## Guidance for Agents
 
