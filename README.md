@@ -2,8 +2,6 @@
 
 You can delegate execution to AI without delegating judgment.
 
-The framework's goals and the design principles every change is judged against are in [`specs/VISION.md`](specs/VISION.md).
-
 ## What academicOps is
 
 > In some ways it's middleware, but what it really is, is a principled, integrated approach to unpacking a highly opinionated view of what academic integrity requires, and operationalising that in a distributed workflow.

@@ -2,7 +2,6 @@
 
 ## Architecture
 
-- [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
 - [ARCHITECTURE.md](ARCHITECTURE.md) -- repository layout, plugin boundaries, hook set, build stages.
 - [build-and-install.md](build-and-install.md) -- local install and release pipeline.
 - [transcript-pipeline.md](transcript-pipeline.md) -- session-transcript ingestion, normalization, and output.
