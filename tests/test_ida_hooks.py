@@ -907,7 +907,7 @@ def test_agy_session_start_renders_metadata_system_message(monkeypatch: pytest.M
     if len(steps) > 1:
         eph_step = steps[1]
         assert "ephemeralMessage" in eph_step
-        assert "# crew plugin" in eph_step["ephemeralMessage"]
+        assert "# The crew" in eph_step["ephemeralMessage"]
         assert "Pass active `session_id`" not in eph_step["ephemeralMessage"]
 
 

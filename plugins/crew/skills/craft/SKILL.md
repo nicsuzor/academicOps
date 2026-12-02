@@ -13,7 +13,7 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 1. **Trust the harness, not today's quirks**: Write for durable capabilities; avoid workarounds for transient model behaviors.
 2. **Specify process, not keystrokes**: State when to invoke a capability and what outcome proves it worked; omit sub-steps or flags the agent already knows.
 3. **One component, one job**: Keep each component focused on a single purpose. Dispatch to peer skills rather than summarizing their internals; name hand-offs, never how another agent works.
-4. **State the contract, not the neighbour**: Specify input and output contracts; never couple to specific neighbour slugs. Composing agents decide what fills each slot.
+4. **Name who you hand to**: An agent definition says plainly what the agent does and names the agents it takes work from and hands work to, in order. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow.
 5. **Decouple persona from execution (Who vs How)**: Personas define identity, authority, and tone; skills define reusable execution recipes. Skills owned by one agent name that owner in one line and remain otherwise agent-agnostic.
 6. **Progressive disclosure over monolithic injection**: Expose routing metadata upfront, load procedural bodies just-in-time, and offload dense references to on-demand files.
 7. **Write for a headless worker**: Assume unattended execution with no human in the loop. Never pause or wait mid-task; end at approval boundaries and wire dependent work as blocked.
