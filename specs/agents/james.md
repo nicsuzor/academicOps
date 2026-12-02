@@ -31,9 +31,11 @@ fire-and-forgotten.
 ## Routing: Surface and Cadence
 
 Work is done in the session or sent to a polecat, with no third route. Inside the
-session the supervisor hands every bounded subtask it can to a cheap generic
-subagent: pure reading and editing subtasks run on the fast model tier, and stronger
-tiers are kept for judgment-heavy, ambiguous, or high-risk work.
+session the supervisor hands bounded, read-only, under-5-minute subtasks to
+`worker` by default (never invoking `agy` directly), and uses cheap generic
+subagents where `agy` is unavailable or edits are needed: pure reading and editing
+subtasks run on the fast model tier, and stronger tiers are kept for
+judgment-heavy, ambiguous, or high-risk work.
 
 Knowledge tasks (questions, finding things, web research, GitHub lookups, read-only
 code inspections, and configuration lookups) route to the custodian (`pauli`);
