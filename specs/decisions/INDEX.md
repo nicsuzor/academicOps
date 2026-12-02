@@ -22,6 +22,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0014](0014-curate-the-auto-mode-classifier-rules-per-action.md) | 2026-11-23 | Curate the Auto-Mode Classifier Rules per Action | Accepted | Per-action allow and deny rules replace axiom slogans. |
 | [ADR-0015](0015-deliver-hearsay-gate-notices-to-the-agent-only.md) | 2026-11-24 | Deliver Hearsay Gate Notices to the Agent Only | Accepted | No user-visible gate noise; refusals name the stopped action. |
 | [ADR-0016](0016-propose-an-obvious-next-step-once-when-answering-a-question.md) | 2026-11-20 | Propose an Obvious Next Step Once When Answering a Question | Accepted | Forbid acting ahead and nagging, not a single proposal. |
+| [ADR-0018](0018-govern-process-not-substance.md) | 2026-12-01 | Govern Process, Not Substance | Proposed | Plugins say where to find information and how to use it; substance lives in replaceable seed workflows, the primary just-in-time carrier. |
 
 ## Guidance for Agents
 
