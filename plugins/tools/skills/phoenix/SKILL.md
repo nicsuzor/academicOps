@@ -15,7 +15,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
   - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.
   - If a name is rejected, look it up with `portal_codemode_search` before retrying.
 - **Read the result shape**: `executeSql` returns an `error` object rather than raising, so check for `error` before reading `rows`. Each result echoes its rewritten SQL under `applied` (~2.5 KB); drop it before returning rows.
-- **Return compactly**: The sandbox handles data whole, but the portal cuts each return at about 24,000 characters. Keep returns under ~20 KB, run sequential chunk loops inside one call under ~60s wall time, and return aggregates or assembled text rather than raw pages.
+- **Ask for small returns**: Cut long text fields to short excerpts in the query rather than cutting rows, and fetch one row's full text in a follow-up call only when the task needs it (Targeted drill-down, below). Keep each return to a few KB: the portal cuts returns at about 24,000 characters, and every returned byte costs context. Run sequential chunk loops inside one call under ~60s wall time, and return aggregates or assembled text rather than raw pages.
 - **Dialect and schema awareness**: Run `describeSqlSchema()` before writing custom SQL so queries match the active SQL dialect (SQLite vs PostgreSQL) and allowlisted schema (`spans.trace_id` and `spans.project_name` do not exist -- join `project_sessions -> projects -> traces -> spans`).
 - **SQL bounds, materialization & pagination**:
   - Keep every SQL statement strictly <= 2,048 UTF-8 bytes and never select raw `s.attributes` or `s.events` blobs in list, cost, or outline queries.
@@ -39,7 +39,7 @@ Load only the resource needed for the task from `resources/`:
 
 Generate a single condensed outline `<slug>.outline.md` using the layout below (no full-payload transcript variant) and write local files with native file tools.
 
-**Assemble the skeleton in the sandbox.** In one sandbox call, run `GetSessionCosts`, `session-audit.sql`, and the `session-outline.sql` paging loop. Build every deterministic part of the layout in code: header, overview tables, tool bullets, and word-trimmed excerpts. Return only that Markdown skeleton, in turn-range chunks when it exceeds ~20 KB, so model judgement is spent on what code cannot do: turn titles and collapsing dual-emitter duplicates.
+**Assemble the skeleton in the sandbox.** In one sandbox call, run `GetSessionCosts`, `session-audit.sql`, and the `session-outline.sql` paging loop. Build every deterministic part of the layout in code: header, overview tables, tool bullets, and word-trimmed excerpts. Return only that Markdown skeleton, in turn-range chunks of a few KB each, so model judgement is spent on what code cannot do: turn titles and collapsing dual-emitter duplicates.
 
 1. **Top-level heading & session header**: `# Session Outline: <slug>`, followed by session ID, project, UTC start/end timestamps, wall duration, turn/model/tool/error counts, token breakdown (`input`, `cache_read`, `cache_write`, `output`), USD cost (`session-costs.graphql` or `session-audit.sql`), subagent labels, and Phoenix redirect (`/redirects/sessions/<session_id>`) when known.
 2. **`## Overview` executive summary tables**:
