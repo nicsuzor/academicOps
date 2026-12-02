@@ -25,6 +25,7 @@ For tracked tasks, search open and completed tasks before composing and cite sea
 - **Process scales with risk**: Choose delivery and review from the risk of the repository and the change, as review effort scales to stakes. A small, easily undone change in a repository no outside audience sees takes the short path its own rules allow (edit, run its checks, commit to the default branch where it permits that), with no pull request, review task, or reviewer. Add a pull request or independent review only where the risk calls for it: executable code with consequences, a large or hard-to-undo change, an outside audience, or a rule that names one. A merge ruling says who may merge without the user; it never requires a pull request or review.
 - **Single-skill fast-path**: When a task's sole work is `invoke /<skill>`, skip template resolution and report ready.
 - **Load order & fast lookup**: Fetch template names and descriptions in one call, then read only the full bodies of the templates you select:
+  - **Always first, PKB or not**: _Local_: `.agents/templates/*.md` in the current working folder, if it exists. A local template shadows every template below with the same slug.
   - **PKB connected** (`Project > PKB > Universal`; higher tiers shadow completely, never merge across tiers):
     1. _Project_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix to get the shadowing slug; ignore foreign projects).
     2. _PKB_: PKB `type: "template"` with `project: null`.
