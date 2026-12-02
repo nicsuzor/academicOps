@@ -59,7 +59,7 @@ before entering the graph. Flow maths is kept unpolluted by subjective risk gati
 
 **Retirement of `supports` and tracking-task boundaries.** `supports` / `soft_depends_on` is retired. A tracking or coordination task does NOT wire frontmatter edges to the tasks it tracks (tracking makes zero difference to the tracked task's difficulty; tracked tasks are referenced via markdown body `[[wikilinks]]`); when a standalone tracking initiative is valued, it serves the strategic target of user understanding / observability directly.
 
-**Decisions and empirical probes.** Competing architectural or design options stay inside the body of the scoping task or ADR until chosen. When chosen, only the selected option is reified into an actionable task under `parent: <task_id>`. Empirical probes are active investigative tasks (`classification: probe`) wired to the scoping task via standard `needs: [<probe_task_id>]`.
+**Decisions and empirical probes.** Competing architectural or design options stay inside the body of the scoping task or ADR until chosen. When chosen, only the selected option is reified into an actionable task under the governing parent (linked via `needs` from the scoping task where separate). Empirical probes are active investigative tasks (`classification: probe`) wired to the scoping task via standard `needs: [<probe_task_id>]`.
 
 **Opening futures and capital stocks (S27).** Foundational investments (reputation, funding reserves,
 infrastructure, relationships) that expand future optionality are wired to capital stock hubs. Rather than
@@ -227,7 +227,7 @@ Covers U8, U9, U10, U11, S7, S24, S27, I7, I9.
     commitment to doing anything immediately beyond choosing, keep the choices and instructions on how to make
     the decision inside the single task body without subtasks or option nodes. Competing options remain in the
     task body or ADR until chosen. When chosen, only the selected option is reified into an actionable task under
-    `parent: <task_id>`. Empirical probes are active investigative tasks (`classification: probe`) wired to the
+    the governing parent (linked via `needs` from the scoping task where separate). Empirical probes are active investigative tasks (`classification: probe`) wired to the
     scoping task via standard `needs: [<probe_task_id>]`. Stored `alternative` and `settles` edges are prohibited.
 13. **Do not write:**
     - `intent` (FQ10), `severity` (FQ24), `stakeholder` as a weight (FQ25), target worth, `supports`, `soft_depends_on`, or `supersedes` (FR:448).
@@ -401,7 +401,7 @@ ranking. Agents do not ask "is this still ripe?" on a timer (S6; age is not stal
 
 Covers U12, I10, ADR-0002.
 
-Standalone decision backlog nodes with stored `alternative` and `settles` edges are prohibited. When a task requires selecting among competing design or architectural options with no commitment beyond choosing, the candidate options and evaluation criteria remain inside the body of the scoping task or ADR. When chosen, only the selected option is reified into an actionable task under `parent: <task_id>`. Empirical probes or spikes are active tasks (`classification: probe`) wired to the scoping task via standard `needs: [<probe_task_id>]`. No agent authors stored `alternative` or `settles` edges.
+Standalone decision backlog nodes with stored `alternative` and `settles` edges are prohibited. When a task requires selecting among competing design or architectural options with no commitment beyond choosing, the candidate options and evaluation criteria remain inside the body of the scoping task or ADR. When chosen, only the selected option is reified into an actionable task under the governing parent (linked via `needs` from the scoping task where separate). Empirical probes or spikes are active tasks (`classification: probe`) wired to the scoping task via standard `needs: [<probe_task_id>]`. No agent authors stored `alternative` or `settles` edges.
 
 ### 7.4 Explaining a weight
 
