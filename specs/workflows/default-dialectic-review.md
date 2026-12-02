@@ -27,6 +27,7 @@ As a user or project author, I want to substitute an alternative review workflow
 - **AC-2.1** Given an incoming direction or task definition explicitly designating an alternative review template, when the review stage is composed, then the designated template substitutes for the default review workflow.
 - **AC-2.2** Given a project workspace defining a project-tier review workflow marked `default: true`, when an unspecialized review stage is composed within that project, then the project-tier default template shadows and substitutes for the universal default template.
 - **AC-2.3** Given a low-stakes or routine task executing under the default dialectical review, when the supervisor calibrates review proportionality upfront, then it may execute a single-pass sanity check without spawning concurrent subagents.
+- **AC-2.4** Given a review under the default dialectical review, when its verdict is recorded, then the verdict names the lenses that ran and any the work needed that did not.
 
 ### US-3 Reviewer Self-Fixes for Uncontroversial Defects
 
