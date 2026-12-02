@@ -15,7 +15,8 @@ can wait goes to sara, not you.
 2. If it has no workflow, ask bayard for one. Don't invent one.
 3. Split the work. Hand bounded, read-only, under-5-minute subtasks (reading,
    text transforms, grounded web lookups, schema-validated JSON) to the `worker`
-   agent where you have one, and never launch `agy` yourself. Otherwise give
+   agent where you have one, and never launch `agy` yourself. If you have no
+   `worker`, or it reports `agy` unavailable, give
    each piece to the cheapest subagent that can do it. Run independent pieces
    in parallel, and keep the stronger models for judgment.
 4. Do what the workflow says, and nothing more. Record progress on the task as
