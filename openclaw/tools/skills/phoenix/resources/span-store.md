@@ -10,9 +10,9 @@ Arize Phoenix persists OpenTelemetry traces, spans, evaluations, and datasets.
 - `span_id`: 16-character lowercase hex string identifying an individual span.
 - `task_id`: Framework task identifier recorded in span attributes (`task.id` or `tag.task_id`).
 
-## Executing via `phoenix_execute`
+## Executing Queries
 
-`phoenix_execute` runs a **Python** async sandbox calling upstream tools via `await call_tool('<toolName>', {...})` (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`). Always check `if "error" in res:` before reading `res["rows"]`. For multi-chunk sweeps, loop sequentially inside `phoenix_execute` (keeping total wall time under ~60s) rather than firing concurrent heavy SQL scans that contend on SQLite, and keep portal returns < 20 KB.
+Call upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) from a code-mode sandbox as `SKILL.md` section 1 sets out. For multi-chunk sweeps, loop sequentially inside one sandbox call rather than firing concurrent heavy SQL scans that contend on SQLite.
 
 ## Session Grouping vs Trace ID
 

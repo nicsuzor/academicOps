@@ -9,16 +9,13 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
 
 ## 1. Core Query Discipline
 
-- **Authenticated MCP perimeter**: Execute all reads via `phoenix_execute` (or structured Phoenix MCP tools). Surface errors verbatim; never fall back to local `.jsonl` files, invent default URLs, or guess project names.
-- **`phoenix_execute` sandbox syntax**: `phoenix_execute` runs **Python** where upstream Phoenix tools are invoked via `await call_tool('<toolName>', {...})`:
-  ```python
-  # pick one:
-  res = await call_tool('describeSqlSchema', {})
-  res = await call_tool('executeSql', {'sql': sql})
-  res = await call_tool('executeGraphqlQuery', {'query': gql, 'variables': {...}})
-  return res
-  ```
-  `executeSql` returns an error dictionary rather than raising -- always check `if 'error' in res:` before reading `res['rows']`. Keep sequential chunk loops inside one `phoenix_execute` call under ~60s total wall time; when invoked through a JS MCP code-mode portal, keep returned payloads compact (< 20 KB, since portals truncate around ~24 KB).
+- **Authenticated MCP perimeter**: Execute all reads through the Phoenix MCP tools in a code-mode sandbox. Surface errors verbatim; never fall back to local `.jsonl` files, invent default URLs, or guess project names.
+- **Two sandbox surfaces, one call shape**: Use whichever is attached; both take `describeSqlSchema`, `executeSql` (`sql`), and `executeGraphqlQuery` (`query`, `variables`).
+  - _Behind the `services` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
+  - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.
+  - If a name is rejected, look it up with `portal_codemode_search` before retrying.
+- **Read the result shape**: `executeSql` returns an `error` object rather than raising, so check for `error` before reading `rows`. Each result echoes its rewritten SQL under `applied` (~2.5 KB); drop it before returning rows.
+- **Ask for small returns**: Cut long text fields to short excerpts in the query rather than cutting rows, and fetch one row's full text in a follow-up call only when the task needs it (Targeted drill-down, below). Keep each return to a few KB: the portal cuts returns at about 24,000 characters, and every returned byte costs context. Run sequential chunk loops inside one call under ~60s wall time, and return aggregates or assembled text rather than raw pages.
 - **Dialect and schema awareness**: Run `describeSqlSchema()` before writing custom SQL so queries match the active SQL dialect (SQLite vs PostgreSQL) and allowlisted schema (`spans.trace_id` and `spans.project_name` do not exist -- join `project_sessions -> projects -> traces -> spans`).
 - **SQL bounds, materialization & pagination**:
   - Keep every SQL statement strictly <= 2,048 UTF-8 bytes and never select raw `s.attributes` or `s.events` blobs in list, cost, or outline queries.
@@ -40,7 +37,9 @@ Load only the resource needed for the task from `resources/`:
 
 ## 3. Generating & Persisting `<slug>.outline.md`
 
-Generate a single condensed outline `<slug>.outline.md` using the layout below (no full-payload transcript variant) and write local files with native file tools:
+Generate a single condensed outline `<slug>.outline.md` using the layout below (no full-payload transcript variant) and write local files with native file tools.
+
+**Assemble the skeleton in the sandbox.** In one sandbox call, run `GetSessionCosts`, `session-audit.sql`, and the `session-outline.sql` paging loop. Build every deterministic part of the layout in code: header, overview tables, tool bullets, and word-trimmed excerpts. Return only that Markdown skeleton, in turn-range chunks of a few KB each, so model judgement is spent on what code cannot do: turn titles and collapsing dual-emitter duplicates.
 
 1. **Top-level heading & session header**: `# Session Outline: <slug>`, followed by session ID, project, UTC start/end timestamps, wall duration, turn/model/tool/error counts, token breakdown (`input`, `cache_read`, `cache_write`, `output`), USD cost (`session-costs.graphql` or `session-audit.sql`), subagent labels, and Phoenix redirect (`/redirects/sessions/<session_id>`) when known.
 2. **`## Overview` executive summary tables**:
@@ -50,10 +49,10 @@ Generate a single condensed outline `<slug>.outline.md` using the layout below (
 3. **Chronological turn sections (`<a id="t<n>"></a>`, `## Turn <n> · <title>`)**:
    - Turn metadata line (UTC timestamp, duration, model/tool counts, turn cost, `[session]` and `[span]` `/redirects/spans/<root_span_id>` links when UI URL is known) and substantive prompt blockquote (stripping `<system-reminder>`, `<skill>`, and `<ADDITIONAL_METADATA>` wrappers).
    - Ordered model prose steps (`<a id="t<n>-<m>"></a>`, `### <n>.<m>`) showing model, measured duration (omit if `NULL`), cost, tokens, and assistant reasoning from `reasoning_excerpt` / `output_excerpt`.
-   - Omit raw tool-call JSON and prose-free tool-only headings, collapse duplicate hook/native pairs, and trim truncated `...` excerpts back to the last complete word.
+   - Omit raw tool-call JSON and prose-free tool-only headings, collapse duplicate hook/native pairs, and trim excerpts that were cut (excerpt shorter than its `*_len`) back to the last complete word.
    - Interleaved single-line tool/subagent bullets (`* <a id="t<n>-<m>"></a><n>.<m>`) with action summary, tool/service, duration, error status, and single-line target/args, plus `### Turn <n> reply` blockquote when final reply differs from the last model step.
 
 ### Durable Persistence & Targeted Drill-Down
 
-- **Durable persistence**: Save `<slug>.outline.md` to the durable destination specified by the composed workflow and task (for example, a PKB knowledge note with `~/...` host paths sanitized, or a designated repository path) rather than leaving it only in ephemeral scratch.
+- **Durable persistence**: Save `<slug>.outline.md` to the durable destination specified by the composed workflow and task (for example, a PKB knowledge note with `~/...` host paths sanitized, or a designated repository path) rather than leaving it only in ephemeral scratch. A PKB create call requires `slug` (at most 30 characters): pass `out-<slug>` as both `id` and `slug`.
 - **Targeted drill-down**: When answering a decision question requires untruncated payload text at step `#t<n>-<m>`, execute Query 3 in `resources/cross-session-search.sql` for that `span_id` only and cite `#t<n>-<m>`.
