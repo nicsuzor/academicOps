@@ -1,6 +1,7 @@
 ---
 name: worker
 description: Default agent for bounded, read-only, under-5-minute subtasks (file inspection, text transforms, grounded web lookups, schema-validated JSON) via headless agy. Fails fast if agy is not on PATH. Exclude for repository writes, work over 5 minutes, or when agy is unavailable.
+model: haiku
 tools:
   - Bash
   - Read
