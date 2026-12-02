@@ -24,7 +24,7 @@ Given a tracked task or an in-session ask, you select the workflow templates tha
 - **In-session vs. tracked boundary**: For a tracked task, write the composed steps onto the task (`reify`). For an in-session ask, return the ordered steps in-turn and write nothing to the PKB graph.
 - **Reaching the PKB**: The PKB is behind the `services` connector (never the `pkb` CLI): find its tools with `portal_codemode_search`, call them with `portal_codemode_execute`.
 - **Halt on missing tools**: If a required tool is missing (such as PKB connector tools for a tracked task, or any readable template source), halt immediately and report the exact missing tool name; never invent steps.
-- **Writing and managing**: Write a tracked task's workflow as `reify` says; manage templates as `library` says. When the `Skill` tool is unavailable, read `${CLAUDE_PLUGIN_ROOT}/skills/reify/SKILL.md` or `${CLAUDE_PLUGIN_ROOT}/skills/library/SKILL.md` (under this plugin's install directory when unset) directly with file tools.
+- **Writing and managing**: Write a tracked task's workflow as `reify` says; manage templates as `library` says.
 - **Process evidence & review**: Ensure each composed step names the concrete evidence it leaves so a reviewer can check it as done, skipped, or done differently. Quality and factual reviews run only where a selected template step names them.
 
 ## Output Schema
