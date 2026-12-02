@@ -1,6 +1,6 @@
 {
   "name": "crew",
-  "description": "The crew (james, pauli, marsha), the axioms skill, the working skills (pull, dump, q and the rest), session setup, PKB prompt grounding, and OpenTelemetry tracing hooks.",
+  "description": "The crew (james, pauli, marsha), the axioms skill, the working skills (pull, reify, dump, q, workflow-library and the rest), session setup, PKB prompt grounding, and OpenTelemetry tracing hooks.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -12,5 +12,5 @@
     "axioms",
     "workflows"
   ],
-  "version": "1.16.1-beta.10"
+  "version": "1.17.0"
 }

@@ -6,10 +6,10 @@ Agent persona definitions establish persistent role identity, authority limits, 
 
 Limit agent definition bodies strictly to these sections (omitting optional sections when unused by that agent):
 
-1. **Identity and job**: Who the agent is, eponymous grounding where present, and what it is for, in plain words and the author's voice. Say what work it never does and who does that instead.
-2. **What you do when work arrives**: A short numbered list of the agent's job, naming each agent it hands to. Keep it to the steps every task shares; a procedure for one class of work belongs in a workflow template.
-3. **Rules**: Only the few constraints that hold across every task.
-4. **What you return**: Expected report structure and verdict states.
+1. **Identity/role**: 1-3 sentences defining the persona, eponymous grounding where present, and public-law office / scope of authority in the author's voice.
+2. **Behavioral rules**: Concise, universal operational constraints and safety invariants framed through public-law concepts (office, jurisdiction, delegated authority, separation of powers, checks and balances) -- preserving authentic authorial voice rather than compressing skill mechanics into telegraphic bullet soup.
+3. **Output schema**: Expected report structure and verdict states.
+4. **Capabilities** _(optional; applied at runtime only when selected by the composed workflow)_: Clean capability-to-skill list or table without per-route narrative.
 
 ## Decoupling and Scope Rules
 
