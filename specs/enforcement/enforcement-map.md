@@ -1,11 +1,12 @@
 ---
 title: What the Enforcement Map Holds
 status: ready
+decisions: [ADR-0022]
 ---
 
 # What the Enforcement Map Holds
 
-The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced and where it leaks. It is one table, a row per rule, with three columns: the rule; how it is enforced, one line per mechanism, each a plain description of one mechanism as an abstract workflow (what sets it off, what happens, and what that stops or shows); and leakage. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files (Nic, by Telegram, date not recorded; and Claude project chat, 2026-12-01). The leakage column records whether a rule reaches sessions it is not meant for (Nic, Claude project chat, 2026-12-02: "i want a new column here (and in aops, put a thread on it) that evaluates leakage. in this case, a thread would get a rule that should only apply to coordinators. that's a bad thing.").
+The enforcement map ([`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md)) is one short page that tells a reader, for each rule the framework enforces, how it is enforced and where it leaks. It is one table, a row per rule, with three columns: the rule; how it is enforced, one line per mechanism, each a plain description of one mechanism as an abstract workflow (what sets it off, what happens, and what that stops or shows); and leakage. It is a cross-reference showing what kind of enforcement applies to each rule, not a summary of specs or workflows and not an index of files. The leakage column records whether a rule reaches sessions it is not meant for. The rulings behind this shape are in [ADR-0022](../decisions/0022-enforce-proportionately-by-the-regulatory-pyramid.md).
 
 ## User stories
 

@@ -25,6 +25,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0019](0019-read-design-from-authoritative-sources-and-the-decision-record-first.md) | 2026-12-01 | Read Design From Authoritative Sources and the Decision Record First | Proposed | Specs over code and notes; design starts from the subject's record via a seed workflow. |
 | [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Accepted | One owner for procedure, so a check asks whether the process was followed. |
 | [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-02 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; record and review before building, full review after. |
+| [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-02 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
 
 ## Guidance for Agents
 
