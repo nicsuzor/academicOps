@@ -207,16 +207,7 @@ jobs:
             gh release create "$TAG" --title "$TAG" --notes "AcademicOps $TAG" $PRERELEASE_FLAG $ARCHIVES
           fi
 
-      # Only a stable release goes to `main`, the branch Claude Code installs and
-      # auto-updates from, so `main` always carries the last stable release.
-      # A pre-release (a beta or release candidate) is for testing and lives on
-      # its GitHub pre-release only: it is never published to `main`.
-      # Runs after the GitHub Release, so `main` never carries a build the
-      # release feed lacks.
-      # The script comes from the commit this workflow runs from: a manual run
-      # builds an older tag, whose tree may predate the script.
       - name: Publish distribution to main
-        if: steps.ctx.outputs.release_type == 'stable'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
