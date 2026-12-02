@@ -13,8 +13,6 @@ This spec holds no live state. Which mechanism enforces which rule today is the 
 
 ## Governing principle: agents all the way down
 
-Played out, agents all the way down means **we govern process, not substance** ([rule](../../.agents/rules/runtime-workflow-composition.md), [ADR-0018](../decisions/0018-govern-process-not-substance.md)); [what may be enforced](#what-may-be-enforced-framework-process-not-workflow-substance) applies it to rules.
-
 - **No programmatic, deterministic or mechanical verdict on quality or process.** Whether work is good, or whether a rule was followed, is always an agent's judgment, held to a world-leading bar, never technically acceptable.
 - **Mechanisms deliver; agents decide.** Hooks, server contracts and configuration remind, route and make things visible. They never rule on the quality of work.
 - **Structural prevention is the only mechanical enforcement.** Isolation of credentials and workspaces, guards on where work can be delivered, and pinned models prevent a breach by construction. Never reactive detection, never content-sniffing, never a pass/fail on the substance of an agent's work.
