@@ -9,7 +9,7 @@ Owned by `bayard`. Bind one situated node or directive to an executor class and 
 
 ## In-session ask
 
-For an ask that will run now and is not a tracked task: list template names and descriptions in one call (load order in section 2), pick the ones that fit, read only those, and return their steps in order, each naming the evidence it leaves. Write nothing to the graph. Stop; the rest of this skill is for tracked tasks.
+For an ask that will run now and is not a tracked task: list template names and descriptions from every source in the order of section 2 (local folder first, never skipped), pick the ones that fit, read only those, and return their steps in order, each naming the evidence it leaves. Write nothing to the graph. Stop; the rest of this skill is for tracked tasks.
 
 ## 0. Verify Placement
 

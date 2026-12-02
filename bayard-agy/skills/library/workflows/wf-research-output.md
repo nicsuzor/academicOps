@@ -28,7 +28,7 @@ Submitting, publishing or sending it to anyone outside is the author's act, not 
 
 ## Composition
 
-Cut the chain into separate tasks only at a stage 4 approval, or where the user has reserved a choice. Return to an earlier stage when a later one changes what it rests on.
+Cut the chain into separate tasks only at a stage 4 approval, or where the user has reserved a choice. Return to an earlier stage when a later one changes what it rests on. Stages overlap and inform each other; drafting may run alongside prior work, design and evidence.
 
 ## When to include
 
