@@ -14,7 +14,7 @@ Changes to this repository were being designed while they were built, so a chang
 
 1. **Change nothing.** Rely on the axioms, project rules and post-build review already in place.
 2. **Clarify existing text.** Add the principles to `.agents/CORE.md` and sharpen the rules that already exist.
-3. **One goals page and one change workflow.** Put the goals and principles on one page (`specs/VISION.md`), and route every change through a single project workflow: read the page, decide in the subject's decision record, pass an alignment and axiom review of that record before building, build to the craft standard, and pass a full review posted on the pull request. Reviews are sized to risk. Rule changes run the enforcement options pass; axiom changes take a heavier path.
+3. **One goals page and one change workflow.** Put the goals and principles on one page (`specs/VISION.md`), and route every larger change through a single project workflow: read the page, decide in the subject's decision record, pass an alignment and axiom review of that record before building, build to the craft standard, and pass a full review posted on the pull request. Reviews are sized to risk. Rule changes run the enforcement options pass; axiom changes take a heavier path.
 4. **A mechanism.** A hook or required check that blocks a pull request lacking a record or a review.
 
 ## Decision Outcome
@@ -29,7 +29,7 @@ The decision record is the strategic document for its subject: the problem as a 
 
 An axiom change is held to more: a pattern of failures across projects, general wording, two blind reviews (one briefed to keep the axioms unchanged), a pull request holding only the proposal, and the owner's approval of the exact wording before it is built. Axioms load into every agent in every project, so a bad one costs the most.
 
-Reviews are sized to risk. A small, safe fix gets one light check by someone who did not make it. Any larger change keeps both reviews, before and after building.
+Reviews are sized to risk. A small, safe fix, one that changes no rule, axiom or design decision, gets one light check by someone who did not make it. Any larger change keeps both reviews, before and after building.
 
 The enforcement map changes only when an axiom, or a mechanism enforcing one, changes, and states the result as current state.
 
@@ -39,7 +39,7 @@ The enforcement map changes only when an axiom, or a mechanism enforcing one, ch
 - Good, because every step leaves something on the pull request, so checking the work means checking that the process was followed.
 - Good, because the goals and principles have one home that specs, workflows and reviewers point to.
 - Bad, because larger changes now take two reviews. A small, safe fix takes one light check, and a fix that restores what a record already says leaves the record unchanged.
-- Bad, because it depends on agents classifying a change correctly. The alignment review rules on the classification.
+- Bad, because it depends on agents classifying a change correctly. The alignment review rules on the classification, or, for a small fix, its one check.
 - It is failing if pull requests are still closed as over-specific or out of keeping after passing the alignment review, or if small fixes stall on ceremony.
 
 ## History
