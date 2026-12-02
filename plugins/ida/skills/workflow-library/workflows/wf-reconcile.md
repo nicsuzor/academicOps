@@ -14,7 +14,7 @@ Maintains truth over the task graph: establishes facts about in-flight work and 
 
 ## Obligations
 
-1. **Load active and failed tasks**: Read non-terminal tasks across active statuses AND tasks marked `failed` within the sweep window. Closures made directly by the principal are self-authorizing and presumed intentional (no worker completion receipts required; never demote or flag).
+1. **Load active and failed tasks**: Read non-terminal tasks across active statuses AND tasks marked `failed` within the sweep window. In a code-mode sandbox, keep each return to a few KB--well below the ~24,000-character portal truncation threshold--by projecting minimal scalar fields and excerpting long text inside the query or sandbox rather than cutting rows, fetching a single task's full record only when a decision requires it, and looking up unknown tool names via schema search instead of dumping all tool schemas. Closures made directly by the principal are self-authorizing and presumed intentional (no worker completion receipts required; never demote or flag).
 2. **Reconcile pull requests**: Match closed pull requests to tasks by structured indicators (`pr_url`, body task ID, recorded branch, `polecat/` prefix, exact title).
    - **Merged PRs**: Write `status: done` unconditionally on an observed merged PR (`pr_url`, merge timestamp, branch). Do not re-judge acceptance criteria. Where a merged PR resolves part of a multi-component task or user request, itemize completed versus incomplete elements in the task record; uncompleted components remain active or carry over as open work.
    - **Closed without merge**: Surface for routing; never auto-complete or auto-requeue.
