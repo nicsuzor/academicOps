@@ -16,7 +16,7 @@ Answers a question from primary evidence: the code, data, docs, literature or ou
 ## Procedure
 
 1. State the question in the ask's own terms.
-2. Look at what bears on it, and cite each finding to its source (path, command output, link, reference). For what a system's design is, follow the project's order of authoritative sources and cite the one you relied on.
+2. Look at what bears on it, and cite each finding to its source (path, command output, link, reference).
 3. Where options compete, compare them on what matters to the ask and say which you recommend and why.
 
 ## Output contract

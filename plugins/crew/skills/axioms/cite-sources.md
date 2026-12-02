@@ -7,7 +7,7 @@ trigger: always_on
 
 Attribute every non-trivial claim to an explicit source.
 
-- Every factual, analytic, or attributive statement should be supported by cited authority (`path:line`, quoted text, axiom slug, URL, or record of relayed finding). Code, instruction text and another agent's notes show what is implemented or claimed, never what the design is: for that, cite the project's authoritative sources, specification first.
+- Every factual, analytic, or attributive statement should be supported by cited authority (`path:line`, quoted text, axiom slug, URL, or record of relayed finding).
 - Never separate or strip citation information from its attached text.
 - Propagate all citations that are relayed to you and are (even loosely) relevant to your work.
 - When sending a direction derived from the user's ask, attach a short citation pointing to the user ask that authorises it (a pointer and concise recomposed ask with message id, not a verbatim record) to set out your authority while minimising overhead: e.g. `'direction...' (derived from: ask summary [source:id])`. Restatements are judged by fidelity to meaning and distinctions, not by wording; fault only for lost, added, or distorted meaning.
