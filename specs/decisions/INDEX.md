@@ -24,6 +24,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0016](0016-propose-an-obvious-next-step-once-when-answering-a-question.md) | 2026-11-20 | Propose an Obvious Next Step Once When Answering a Question | Accepted | Forbid acting ahead and nagging, not a single proposal. |
 | [ADR-0019](0019-read-design-from-authoritative-sources-and-the-decision-record-first.md) | 2026-12-01 | Read Design From Authoritative Sources and the Decision Record First | Proposed | Specs over code and notes; design starts from the subject's record via a seed workflow. |
 | [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Accepted | One owner for procedure, so a check asks whether the process was followed. |
+| [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-02 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
 
 ## Guidance for Agents
 
