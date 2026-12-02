@@ -56,12 +56,12 @@ Components come from three sources:
 | Source | Where |
 | - | - |
 | Project | PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>` |
-| Universal | `plugins/crew/skills/workflow-library/workflows/*.md` |
+| Universal | `plugins/bayard/skills/library/workflows/*.md` |
 | Personal knowledge base | PKB documents carrying `type: template` and no `project` |
 
 ### Universal templates
 
-The universal workflow library (`plugins/crew/skills/workflow-library/workflows/`) holds **25 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
+The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **26 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
 
 **Worker**
 

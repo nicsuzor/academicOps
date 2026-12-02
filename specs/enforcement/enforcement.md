@@ -186,7 +186,7 @@ A single incident that is a **bug** is fixed immediately from one report. A sing
 
 ## PR Risk Taxonomy Enforcement
 
-Pull request review and merge authority is governed by a three-tier risk taxonomy. Because evaluating the operational hazard, semantic intent, and blast radius of a change inherently requires qualitative judgment, risk tier classification is executed natively by agentic verification workflows ([`wf-finish.md`](../../plugins/crew/skills/workflow-library/workflows/wf-finish.md), [`wf-code-task-base.md`](../../plugins/crew/skills/workflow-library/workflows/wf-code-task-base.md), [`wf-qa.md`](../../plugins/crew/skills/workflow-library/workflows/wf-qa.md)) rather than deterministic CI scripts or path heuristics ([`judgment-non-delegable`](../../plugins/crew/skills/axioms/judgment-non-delegable.md)):
+Pull request review and merge authority is governed by a three-tier risk taxonomy. Because evaluating the operational hazard, semantic intent, and blast radius of a change inherently requires qualitative judgment, risk tier classification is executed natively by agentic verification workflows ([`wf-finish.md`](../../plugins/bayard/skills/library/workflows/wf-finish.md), [`wf-code-task-base.md`](../../plugins/bayard/skills/library/workflows/wf-code-task-base.md), [`wf-qa.md`](../../plugins/bayard/skills/library/workflows/wf-qa.md)) rather than deterministic CI scripts or path heuristics ([`judgment-non-delegable`](../../plugins/crew/skills/axioms/judgment-non-delegable.md)):
 
 | Tier | Category | Scope / Characteristics | Merge Authority | Carrier Mechanism |
 | :- | :- | :- | :- | :- |

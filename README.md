@@ -20,7 +20,7 @@ academicOps is a streamlined suite of six plugins for Claude Code and Antigravit
 ```mermaid
 flowchart TD
     U([User Prompt]) --> P1["<b>1. Ground & Situate</b><br/>(crew / UserPromptSubmit)<br/>Grounds prompt in PKB history"]
-    P1 --> P2["<b>2. Compose Workflow</b><br/>(crew / reify)<br/>Selects risk-matched QA assurance depth"]
+    P1 --> P2["<b>2. Compose Workflow</b><br/>(bayard / reify)<br/>Selects risk-matched QA assurance depth"]
     P2 --> P3["<b>3. Dispatch & Containerize</b><br/>(sara / polecat)<br/>Runs isolated in Docker container,<br/>updates PKB, commits & pushes"]
     
     subgraph Enforcement["<b>4. Dual-Layer Rule Enforcement</b>"]
@@ -89,7 +89,8 @@ Install what you need -- plugins are separately installable and loosely coupled:
 | Plugin | Owns |
 | - | - |
 | `ida` | ida, the interactive face and the only agent that talks to you; [`argdown-toulmin`](plugins/ida/skills/argdown-toulmin/SKILL.md) (the one Argdown grammar for both standalone maps and shallower handbacks); [`premise-check`](plugins/ida/skills/premise-check/SKILL.md) (the [hearsay rule](#the-hearsay-rule-ida) and how to review); and the hooks that hold an agent until it has checked a report it received. |
-| `crew` | james, pauli, and marsha; the axioms; the working skills (intake, planning, reify, pull, review, memory); session setup, PKB prompt grounding, and tracing. |
+| `crew` | james, pauli, and marsha; the axioms; the working skills (intake, planning, pull, review, memory); session setup, PKB prompt grounding, and tracing. |
+| `bayard` | bayard, the workflow organiser agent; `reify` and `library` with universal workflow templates. |
 | `sara` | Polecat dispatch and nothing else: sara launches isolated containers on tasks that are ready to run. |
 | `tools` | Domain research skills (analyst, peer-review, pdf, diagram, and the rest). |
 | `ida-telegram` | Ida's Telegram channel and Mini App. |

@@ -1,0 +1,31 @@
+{
+  "manifestVersion": "1.0",
+  "name": "bayard",
+  "clients": {
+    "__base__": {
+      "name": "bayard",
+      "description": "Workflow composition and template management: the bayard workflow organiser agent, reify, and library with universal workflow templates.",
+      "author": {
+        "name": "Nicolas Suzor"
+      },
+      "license": "MIT",
+      "keywords": [
+        "academicOps",
+        "aops",
+        "bayard",
+        "workflows",
+        "templates"
+      ]
+    },
+    "claude": {
+      "userConfig": {
+        "workflows_dir": {
+          "title": "Workflows directory",
+          "description": "Directory of workflow templates used when no PKB is connected (falls back to the plugin's own workflows/).",
+          "type": "string"
+        }
+      }
+    },
+    "agy": {}
+  }
+}

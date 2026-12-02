@@ -53,7 +53,7 @@ As a developer or operator running Arize Phoenix across local or hosted environm
   - `spend-by-harness-model.sql` -- chunked server-side token sums grouped by surface and model (deduplicated on `llm.message.id`), plus daily built-in `span_costs` rollups by model with zero JSON reads.
   - `cross-session-search.sql` -- time-bounded server-side error, `MATERIALIZED` user-prompt and tool-argument searches, windowed prompt/reply sweeps, subagent-correlation, and single-span detail lookups.
   - `span-store.md` -- identifier shapes, session-vs-trace grouping rules, dual-emitter and subagent correlation semantics, and query size bounds.
-- **Decision-trace workflow**: `plugins/crew/skills/workflow-library/workflows/trace-decision.md` defines the input/output contract (`<slug>.outline.md` persisted durably plus an answer anchored to `#t<turn>-<step>`).
+- **Decision-trace workflow**: `plugins/bayard/skills/library/workflows/trace-decision.md` defines the input/output contract (`<slug>.outline.md` persisted durably plus an answer anchored to `#t<turn>-<step>`).
 
 ### Session outline document contract (`<slug>.outline.md`)
 

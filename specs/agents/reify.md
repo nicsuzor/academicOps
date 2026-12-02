@@ -42,13 +42,13 @@ making further routing decisions:
 
 ## Workflow Resolution: Three-Tier Template Library
 
-`/reify` absorbs 3-tier template resolution (`Project > PKB > Universal`) from `/workflow-library`:
+`/reify` absorbs 3-tier template resolution (`Project > PKB > Universal`) from `/library`:
 
 - **Fast-Path**: If the task already carries a composed workflow (`## Instructions` and `## Appendix: Sources`) or requires invoking a single skill (`invoke /<skill>`), skip redundant re-composition and proceed directly to planning.
 - **3-Tier Resolution**:
   1. `Project`: PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>`.
   2. `PKB`: PKB documents carrying `type: template` and no `project`.
-  3. `Universal`: Built-in templates in `plugins/crew/skills/workflow-library/workflows/wf-*.md`.
+  3. `Universal`: Built-in templates in `plugins/bayard/skills/library/workflows/wf-*.md`.
 
 Selection is interpretive, not mechanical: `/reify` reads the template and generates steps for the specific request. A plan that instructs the main agent to go read a workflow file has failed -- the whole cost saving is that the reading already happened.
 
