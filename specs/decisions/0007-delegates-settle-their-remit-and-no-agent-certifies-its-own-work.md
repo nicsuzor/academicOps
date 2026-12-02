@@ -4,7 +4,6 @@
 - Date: 2026-11-30
 - Decider: Nic (Claude project "AcademicOps framework", 2026-11-30 16:39, 16:40, 16:48, 16:52 and 16:53 Brisbane)
 - Amended: 2026-11-30 (Nic). The outgoing review gate is removed, so delta 5 is withdrawn and no hook enforces these rules on messages sent straight to the user. The rules in the axioms and `premise-check` stand.
-- Amended: 2026-12-01 (proposed for Nic's review), delta 6. A change that put a decision its owner already held into its callers' hands, and delivered a value by injecting container variables where a plain instruction would do, passed one quality review and was put to Nic for approval; he caught both defects ("that problem should have been picked up by reviewers as duplicating information and violating SSoT"; "If reviewers aren't doing their job properly, I want to know about it"). A review by someone other than the author satisfied "testimony is not certification", so it let the work through; the only lens that holds his design standards was optional, it judged the diff rather than the design, and single source of truth read as copies of facts, not owners of decisions.
 
 ## Context and Problem Statement
 
@@ -29,7 +28,6 @@ Deltas against what existed:
 3. **`premise-check`**: the hearsay rule gains "Testimony is not certification" (a relayed "done" passes only with an independent review of the deliverable named as its source; otherwise `REVISE`, cured by commissioning that review), and review step 4 checks authority both ways (no _ultra vires_ and no abdicated question). The critique guide gains the Self-Certification and Abdicated Question defect classes. The gate's arming, blocked and send-check messages carry both checks.
 4. **`ida` agent**: "Command what you delegate": every brief hands over authority and names the review; the briefing agent answers settled questions itself and sends unreviewed "done" back for review.
 5. **Outgoing review gate**: the refusal now mints the report id (`outgoing-<first 12 hex of the text digest>`), saves the exact text beside the gate state, and prints the full `verdict.py` command with `--judged-file`, so no checker invents an id.
-6. **Review that holds the user's standards** (2026-12-01): `wf-rbg` loads the user's rulings, states the plainest design from the ask before reading the work or its reasoning, treats anything beyond it as a breach unless the plain design is shown to fail, reads the components a change hands work to, and judges each changed file against its class standard (restoring Nic's "check all changed files against their CLASS spec"); `wf-rbg`'s When-to-include now names work going to the user for approval, so composers select it there. `wf-dialectical-review` verdicts name the lenses that ran and any the work needed that did not. `single-source-of-truth` adds one owner per decision. How the coordinator acts on a verdict that names a missing lens, and how review misses reach the user, are left to the coordinator's own instructions (the `ida` plugin is switched off). Rejected: a new gate or check (no new mechanism); making the coordinator re-review the work (one component, one job).
 
 ### Consequences
 
