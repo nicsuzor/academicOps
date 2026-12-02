@@ -1,6 +1,6 @@
 [project]
 name = "bayard"
-version = "1.17.1-beta.3"
+version = "1.17.1-beta.4"
 description = "Workflow composition and template management: the bayard workflow organiser agent, reify, and library with universal workflow templates."
 requires-python = ">=3.11"
 dependencies = [

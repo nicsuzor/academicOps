@@ -3,6 +3,8 @@
 The crew that works alongside ida: the james, pauli and marsha agents, the `axioms` skill, and two in-session rule-checking hooks.
 
 - **james**: lead executor and dialectical review supervisor (`agents/james.md`).
+- **worker**: Claude-only launcher for bounded, read-only, under-5-minute subtasks via headless `agy` (`agents/worker.claude.md`).
+- **headless-bare**: `agy`-only low-context read-only headless profile launched by `worker` (`agents/headless-bare.agy.md`).
 - **pauli**: PKB custodian, planning lead, and strategic-fit reviewer (`agents/pauli.md`).
 - **marsha**: qualitative quality and excellence reviewer (`agents/marsha.md`).
 
