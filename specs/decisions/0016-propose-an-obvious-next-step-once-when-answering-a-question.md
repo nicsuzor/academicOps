@@ -28,7 +28,6 @@ Current state:
 
 - Good, because a helpful option is surfaced once at the moment it is relevant.
 - Bad, because the line between proposing once and nagging is a judgment, tested only by use.
-- Bad, because a copy of the user's personal notes can carry the blanket form back in when it is refreshed from an older source. The user's 2026-11-06 direction governs; copies that still state the blanket form are stale. This repository's working rules dropped the blanket form on 2026-11-20.
 
 ## History
 
