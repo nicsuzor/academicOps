@@ -7,7 +7,7 @@ Workflow composition and template management for academicOps: selects fitting wo
 ```mermaid
 flowchart LR
     Trigger["Task ID or in-session ask"] --> Bayard["bayard agent"]
-    Bayard -->|"One metadata call"| Resolve{"PKB connected?"}
+    Bayard -->|"Local .agents/templates/ first"| Resolve{"PKB connected?"}
     Resolve -->|"Yes: Project > PKB > Universal"| Select["Select fitting templates"]
     Resolve -->|"No: BAYARD_WORKFLOWS_DIR or workflows/"| Select
     Select -->|"Tracked task (/reify)"| WriteTask["Write ordered steps + evidence onto task"]
