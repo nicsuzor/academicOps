@@ -28,7 +28,7 @@ Spawn independent shell agents in the background without polling or sleeping; wa
 ## Tracking and Epistemics
 
 - **Refresh current-state notes**: Search the PKB for a current-state note on target surfaces, treat it as a dated observation for its named build, re-run relied cells, and rewrite the note in place.
-- **Create a tracking task before return**: Link a parent in the PKB naming the dispatch, expected output, and acceptance criteria from `specs/` or the PKB (inability to locate a spec is itself a framework finding).
+- **Create a tracking task before return**: Have `pauli` create a single-session tracking task under a governing parent in the PKB naming the dispatch, expected output, and acceptance criteria from `specs/` or the PKB (inability to locate a spec is itself a framework finding).
 - **Discriminate before scoring**: Name the observation separating your verdict from the rival explanation (file `undetermined` if absent). For broken-mechanism asks (auth, tokens, services), trace the full lifecycle -- prior failing logs/traces, token refresh, state transitions, and read-only mounts -- rather than treating a fresh startup check as refutation.
 - **Score tool records, never self-reports**: Verify execution via `tools:phoenix` spans, `agy` `transcript_full.jsonl` (`tool_calls`), or `claude` session JSONL (`tool_use`); agents can read stale files and report cached output as live calls.
 - **Audit on completion**: Claim the tracking record, assess outputs against acceptance criteria, audit and correct the worker's task state, and route significant lessons to `learn`.

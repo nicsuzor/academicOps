@@ -22,7 +22,7 @@ Chosen option: the third, because it keeps the search-first and file-in-place di
 
 Current state:
 
-- Intake searches open and closed tasks and related targets, starting from the verbatim ask and its source identifiers, before minting any task.
+- Intake searches open and closed tasks and related targets, starting from the verbatim ask and its source identifiers, before minting any task; task creation routes through `pauli` at agent-definition and PKB-connected project-rule boundaries while universal skills keep role-based workflow routing ([ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md)).
 - Agents offer settled durable facts (decisions, constraints, verified current-state findings and corrections), never exploratory thinking aloud, to the curation role or durable store the composed workflow names, or record them in their handover when isolated.
 - The custodian files facts search-first into the existing note for the subject, keeps one note per subject, and retires conflicting, false, unnecessary or stale content on sight, deciding archive or delete by the knowledge-base spec.
 - Framework faults found by diagnosis are persisted where the composed workflow directs, not filed directly as issues.
@@ -38,3 +38,4 @@ Current state:
 - 2026-11-20: offering, filing and retiring of durable facts defined ([offering-filing-and-retiring-pkb-facts](../agents/offering-filing-and-retiring-pkb-facts.md)); diagnosis faults queued as knowledge-base tasks rather than issues (academicOps #3670). No evidence or effect recorded.
 - 2026-11-28: the custodian's distillation skill removed in the plugin split (academicOps #3762). No evidence or effect recorded.
 - 2026-11-28: fixed routes to the custodian replaced by the composed workflow (academicOps #3779). Effect on duplicate tasks not measured.
+- 2026-12-02: reconciled explicit custodian task-creation routing at agent and PKB-connected project-rule boundaries with workflow-governed intake routing in universal skills ([ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md)). Effect not measured.

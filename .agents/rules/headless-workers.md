@@ -6,5 +6,5 @@ description: Workers never pause or release review; hand back on record.
 ## Headless workers
 
 - Never pause, ask approval, or escalate to the user; hand back on record.
-- Workers deliver in-session and queue follow-ups only if cross-repo, delayed, or external, using composite parent tasks (`type: task`, never `type: epic`) with `needs` edges and zero leaf `serves` edges.
+- Isolated container workers without PKB access create no tasks and return follow-up work in their final output message; in PKB-connected sessions, route follow-up task creation through `pauli` only when cross-repo, delayed, or external, placed under the governing parent (`type: task`, never `type: epic`) with `needs` edges and zero leaf `serves` edges -- never under the task that found it (child tasks are exclusively for work the parent cannot finish without in the same session).
 - Release failures as `failed` and approval boundaries as `partial` (never `review`).
