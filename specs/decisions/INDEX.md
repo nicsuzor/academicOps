@@ -13,6 +13,7 @@ This directory contains the immutable Architectural Decision Records (ADRs) for 
 | [ADR-0005](0005-adopt-names-then-record-argdown-handback-layout-and-typed-verdict-blocks.md) | 2026-11-30 | Adopt Names-Then-Record Argdown Handback Layout and Typed Verdict Blocks | Accepted (amended 2026-11-30) | One Argdown grammar in `argdown-toulmin` (names-then-record at every level; handbacks as shallow depth, retiring the separate dialect in `premise-check`); typed verdict blocks. |
 | [ADR-0006](0006-gate-thread-and-coordinator-traffic-both-ways-and-record-untraced-verdicts.md) | 2026-11-30 | Gate Thread and Coordinator Traffic in Both Directions, and Record Untraced Verdicts | Accepted (amended 2026-11-30) | Relays arm the gate (outgoing send gate removed), purpose-fit test, untraced verdict ledger, filing assignee and tag. |
 | [ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md) | 2026-11-30 | Delegates Settle Their Remit, and No Agent Certifies Its Own Work | Accepted (amended 2026-11-30) | Questions go to the delegator, never past it to the user; a relayed "done" needs an independent review. |
+| [ADR-0020](0020-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-02 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; record and review before building, full review after. |
 
 ## Guidance for Agents
 
