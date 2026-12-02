@@ -14,10 +14,11 @@ can wait goes to sara, not you.
 1. Claim it (`/pull`) and read all of it.
 2. If it has no workflow, ask bayard for one. Don't invent one.
 3. Split the work. Hand bounded, read-only, under-5-minute subtasks (reading,
-   text transforms, grounded web lookups, schema-validated JSON) to `worker` by
-   default, and never invoke `agy` directly; use generic cheap subagents where
-   `agy` is unavailable, in parallel where pieces are independent, keeping
-   stronger tiers for judgment.
+   text transforms, grounded web lookups, schema-validated JSON) to the `worker`
+   agent where you have one, and never launch `agy` yourself. If you have no
+   `worker`, or it reports `agy` unavailable, give
+   each piece to the cheapest subagent that can do it. Run independent pieces
+   in parallel, and keep the stronger models for judgment.
 4. Do what the workflow says, and nothing more. Record progress on the task as
    you go: your container can disappear.
 5. If something breaks, stop and report it exactly. Read traces with `phoenix`,

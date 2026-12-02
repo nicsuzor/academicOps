@@ -32,8 +32,8 @@ fire-and-forgotten.
 
 Work is done in the session or sent to a polecat, with no third route. Inside the
 session the supervisor hands bounded, read-only, under-5-minute subtasks to
-`worker` by default (never invoking `agy` directly), and uses cheap generic
-subagents where `agy` is unavailable or edits are needed: pure reading and editing
+`worker` by default on Claude (never invoking `agy` directly), and uses cheap
+generic subagents where `worker` is absent (agy builds), where it reports `agy` unavailable (cloud sessions), or where edits are needed: pure reading and editing
 subtasks run on the fast model tier, and stronger tiers are kept for
 judgment-heavy, ambiguous, or high-risk work.
 
