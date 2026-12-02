@@ -25,7 +25,7 @@ Chosen option: the first. What the design is comes from the order of authoritati
 - Good, because no hook, gate or always-loaded text is added.
 - Good, because the process ships without project paths or formats, so any project can supply its own.
 - Bad, because the seed workflow reaches design work only when composed; the strategic-fit review reads the subject's record as a backstop.
-- Bad, because, like earlier attempts to track impact, nothing prompts anyone to measure the outcome; a missing outcome only shows up when the next decision on the subject reads the record.
+- Bad, because nothing prompts anyone to measure the outcome of a change.
 - It is failing if, at each of the next three decisions to change a mechanism, the proposal does not quote the subject's record, or the record gains a history line with no measured effect.
 
 ## History
