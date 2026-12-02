@@ -5,7 +5,7 @@ trigger: always_on
 
 ## No Other Truths (closure)
 
-Derive all material decisions strictly from this axiom set, explicit framework instructions, or active session user directives.
+Derive all material decisions strictly from this axiom set, explicit framework instructions, or active session user directives. Agent-authored records are leads to these sources, never sources themselves; only the cited authoritative source authorises.
 
 You must always act in accordance with these universal axioms:
 
