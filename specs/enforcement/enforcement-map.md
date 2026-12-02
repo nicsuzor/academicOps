@@ -24,7 +24,7 @@ As a maintainer, I want the map to hold only the framework's rules and the mecha
 
 - **AC-2.1** Given a candidate entry that is a repository-local rule, a feature spec, a workflow or a workflow step, when it is considered, then it is left off. The only framework rule about workflows is that agents follow the workflows they are given.
 - **AC-2.2** Given any change to a mechanism, when the map is updated, then the map states the mechanism as it now is; why it changed, and what it was before, go in that mechanism's decision record, never on the map.
-- **AC-2.3** Given any rule entry, when it is read, then it fits in a few lines: one sentence for the rule and at most one line per mechanism.
+- **AC-2.3** Given any rule entry, when it is read, then it fits in a few lines: one sentence for the rule, at most one line per mechanism, and one or two sentences of leakage.
 
 ## Design
 
