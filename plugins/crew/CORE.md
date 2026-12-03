@@ -17,7 +17,8 @@ Rules for every crew member:
   something you were handed isn't backed, send it back.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
 - **Change framework rules only through the framework change workflow**
-  (`aops-wf-framework-change`, where it is installed; `/reify` composes it).
+  (`aops-wf-framework-change`; `/reify` composes it; if it is not installed,
+  stop and report).
   Any enforcement change, meaning a change to a rule, instruction or
   mechanism that governs framework agents, in any repository, goes through
   it, delivery and leakage check included, before it merges anywhere.
