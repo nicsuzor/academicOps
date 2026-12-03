@@ -22,7 +22,7 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
 - Read what you change in full before changing it.
 - Needs no privileged access: no pushing, opening or merging pull requests, publishing, deploying, or sending anything to anyone. If the work cannot finish without such a step, stop there and say so in the report.
 - A refusal at the container boundary is a stop, never a workaround.
-- Abstract upwards. Name the widest general class the ask belongs to without reaching cases or sessions it is not meant for, and work at that level. When fixing a fault or changing a rule, fix what should have prevented it rather than patching the instance.
+- Abstract upwards. When the work makes or changes a rule, instruction, tool or fix, place it at the widest class it governs that reaches no case or session it is not meant for. When fixing a fault, fix what should have prevented it, not only the instance.
 
 ## When to include
 

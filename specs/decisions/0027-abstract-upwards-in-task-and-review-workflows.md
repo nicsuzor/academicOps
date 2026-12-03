@@ -24,7 +24,7 @@ Evaluated lightest-first under [`specs/enforcement/enforcement.md`](../enforceme
 
 ## Delivery and Leakage Check
 
-- **Audience**: Every session shaping, executing, or compliance-reviewing a task, fix, or rule, plus coordinator sessions handing off a user ask. The fault-and-rule clause applies only when fixing a fault or changing a rule.
+- **Audience**: Every session shaping, executing, or compliance-reviewing a task, fix, or rule, plus coordinator sessions handing off a user ask. The upward-abstraction rule applies when the work makes or changes a rule, instruction, tool, or fix.
 - **Coverage and gaps**:
 
 | Surface | Reached via | Unreached (by design) |
@@ -32,21 +32,21 @@ Evaluated lightest-first under [`specs/enforcement/enforcement.md`](../enforceme
 | **Crew and polecat workers** | `bayard` compiles [`wf-task-base.md`](../../plugins/bayard/skills/library/workflows/wf-task-base.md) into `/reify` tasks, reaching polecat prompts ([`dispatch/SKILL.md`](../../plugins/sara/skills/dispatch/SKILL.md), [`polecat-system.md`](../polecat/polecat-system.md), read), `/pull` tasks (read), and composed in-session asks (read). | `/q` intake ([`q/SKILL.md`](../../plugins/crew/skills/q/SKILL.md), read), `Single-skill fast-path` ([`reify/SKILL.md`](../../plugins/bayard/skills/reify/SKILL.md), read), pre-composed `/pull` tasks omitting `wf-task-base` (read), and `claude` subagents lacking `SessionStart` (`hooks.json`, read, [ADR-0004](0004-align-subagent-gate-arming-to-single-report-delivery.md); `agy` subagents get `SessionStart`, observed). |
 | **Compliance reviews** | Reviewers read [`wf-rbg.md`](../../plugins/bayard/skills/library/workflows/wf-rbg.md) when compliance review is composed or dispatched (read). | Changes merged without compliance review. |
 | **Coordinator handoffs** | `bayard` loads [`wf-interactive.md`](../../plugins/bayard/skills/library/workflows/wf-interactive.md) only when invoked to compose an interactive session or ask (`reify/SKILL.md`, read; `plugins/bayard/manifest/` lacks startup hooks, observed). | Un-composed initial handoffs such as Face `ida` -> `sub-ida` ([`ida.md`](../../plugins/ida/agents/ida.md), [`face-ida-triage-and-tracked-requests.md`](../agents/face-ida-triage-and-tracked-requests.md), read; unreached beyond explicit composition, inferred). |
-| **Project threads** | Threads running `bayard`-composed tasks or compliance reviews (read). | Un-composed cloud threads without `bayard`, while `academicOps#3851` remains unmerged on `dev` (inferred). |
+| **Project threads** | Threads running `bayard`-composed tasks or compliance reviews (read). | Un-composed cloud threads without `bayard` (inferred). |
 
 - **Packaging and rollout**: [`build/marketplace.toml`](../../build/marketplace.toml) ships `bayard` (read); `.agents/templates/` is absent (observed); none of 86 knowledge-base `type: template` entries (81 non-archived, 77 active excluding cancelled and retired) shadows these three templates (observed). Under [`build-and-install.md`](../build-and-install.md) and [`polecat-system.md`](../polecat/polecat-system.md) (read), edits reach containers, hosts, and cloud sessions after merge to `dev`, release to `main`, and image rebuild or sync.
-- **Leakage**: `wf-task-base.md` and `wf-rbg.md` load only for composed tasks and compliance reviews, with fault-fixing conditional. `wf-interactive.md` reaches coordinator sessions when composed (its intended handoff audience) and also reaches non-delegating interactive main sessions composed with it, where `"The coordinator's brief..."` is **self-scoped** ([`enforcement-map.md`](../enforcement/enforcement-map.md)). Unreached paths are omitted rather than leaked.
+- **Leakage**: Every line reaches only sessions the axiom binds, and the coordinator-brief line in `wf-interactive.md` reaches coordinator sessions when composed and is written as a condition on that role: None.
 - **Placement rationale**: Keeping the definition in `wf-task-base.md` satisfies `single-source-of-truth`, avoids duplicating existing class notes in `reify` and `learn`, preserves [`plugins/crew/CORE.md`](../../plugins/crew/CORE.md)'s 20-line budget ([`startup-core-routing.md`](../agents/startup-core-routing.md)), and avoids targeting one coordinator persona (`ida.md`). Unreached paths stay excluded under proportionality until measured.
 
 ## Decision Outcome
 
-Chosen option: **Option 4**. Updates `wf-task-base.md`, `wf-rbg.md`, and `wf-interactive.md`, and replaces `Shared baseline only.` in the `Categorical imperative` row of [`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md) (adding beside `academicOps#3851`'s two `Instructions (crew)` lines when integrated onto `beta`).
+Chosen option: **Option 4**. Updates `wf-task-base.md`, `wf-rbg.md`, and `wf-interactive.md`, and replaces `Shared baseline only.` in the `Categorical imperative` row of [`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md).
 
 ### Consequences
 
 - Good, because one authoritative rule avoids multi-file drift while review and handoff checks close the asymmetry and slice-quoting gaps without boilerplate.
 - Good, because isolated container workers receive the rule directly in their composed task prompt.
-- Bad, because un-composed paths remain uncovered until measured, and `wf-interactive.md` self-scopes its coordinator-brief line on non-delegating interactive sessions.
+- Bad, because un-composed paths remain uncovered until measured.
 
 ### What Would Show This Decision Wrong
 
@@ -54,7 +54,7 @@ If composed tasks, PR reviews, or `bayard`-composed handoffs keep producing inst
 
 ## History
 
-- 2026-12-03: Proposed nine-file coverage (`academicOps#3852`); revised on coordinator review (`academicOps#3852#issuecomment-7367801621`) to consolidated three-file placement, with leakage updated for coordinator and interactive sessions. Effect not measured.
+- 2026-12-03: Proposed nine-file coverage (`academicOps#3852`); revised on coordinator review (`academicOps#3852#issuecomment-7367801621`) and full review (`#issuecomment-7368581285`) to consolidated three-file placement scoped to rule/instruction/tool/fix work, with leakage `None`. Effect not measured.
 
 ## Next review
 
