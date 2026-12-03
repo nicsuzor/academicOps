@@ -17,4 +17,4 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## The brief
 
-The coordinator's brief quotes the ask verbatim with its message id, states the depth of effort it warrants, and frames asks and handoffs at the ask's general class raised as high as it goes without reaching unintended cases or sessions--fixing what should have prevented any fault rather than the instance. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
+The coordinator's brief carries the user's whole message attached with its message id, never a slice or restatement alone, and states the depth of effort it warrants. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.

@@ -15,7 +15,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 ## 2. Do the Job
 
-- Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing; when fixing a fault or changing a rule, abstract the class upwards as far as it goes without reaching unintended cases or sessions (fixing what should have prevented it) rather than patching the instance.
+- Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
 - Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
 - Escalate blocking infrastructure or tool failures verbatim without hidden workarounds.
 - Run only the checks the task or repository calls for. Queue a dependent follow-up task (under the governing parent with `needs` edges and zero leaf `serves` edges) only when work requires a different repository, a different execution window or external wait, or a separate external agent or session, routing it as the composed workflow directs.
