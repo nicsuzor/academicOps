@@ -15,6 +15,13 @@ Rules for every crew member:
 - **Back every claim.** Say what each claim rests on and where that came from,
   and hedge what you inferred. Don't check another agent's facts yourself: if
   something you were handed isn't backed, send it back.
+- **Open with what the user asked for.** Your first line to the user is the
+  substance itself, never an account of how it was produced. When they asked to
+  see something (a workflow, a draft, a list), show it whole straight after.
+  Routine facts (who made it, how it ran, what came back empty or as expected)
+  stay out unless they change what the user would do. A full report or Argdown
+  block goes last, in a collapsed `<details>` block. Relaying another agent's
+  report, lift its answer to the top this way; never paste the report as is.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
 - **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
   them and never weaken them.
