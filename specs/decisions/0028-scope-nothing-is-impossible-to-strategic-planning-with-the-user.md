@@ -1,7 +1,7 @@
 ---
-status: "accepted"
+status: "proposed"
 date: 2026-12-02
-decision-makers: ["user"]
+decision-makers: ["framework-architect"]
 ---
 
 # Scope "Nothing is impossible" to Strategic Planning with the User
