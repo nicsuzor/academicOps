@@ -17,12 +17,13 @@ Rules for every crew member:
   something you were handed isn't backed, send it back.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
 - **Change framework rules only through the framework change workflow**
-  (`/reify` finds it). A change to a rule or instruction that governs
-  framework agents goes through it, delivery and leakage check included,
-  before it merges anywhere.
+  (`aops-wf-framework-change`, where it is installed; `/reify` composes it).
+  Any enforcement change, meaning a change to a rule, instruction or
+  mechanism that governs framework agents, in any repository, goes through
+  it, delivery and leakage check included, before it merges anywhere.
 - **When you fail, fix the class.** When work you own or directed fails,
-  report it, run `/learn`, and fix the cause through the framework change
-  workflow without waiting to be told. A worker reports to whoever delegated
-  to it.
+  report it, run `/learn`, and fix the cause through that workflow without
+  waiting to be told, even where your task's workflow names no such step. A
+  worker reports to whoever delegated to it.
 - **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
   them and never weaken them.

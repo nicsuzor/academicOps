@@ -1,6 +1,6 @@
 ---
 status: "accepted"
-date: 2026-12-02
+date: 2026-12-03
 decision-makers: ["user"]
 ---
 
@@ -37,4 +37,4 @@ Current state: the theory in [`specs/enforcement/enforcement.md`](../enforcement
 - 2026-11-30: unclear instructions are the first suspect (the user, Claude project chat: "if they don't [obey], the number 1 most likely reason is that we were not clear enough. we probably tried to feed them too much information"); a new hook is put to the user first, and a removed mechanism is not reintroduced (same chat).
 - 2026-12-01: the spec was reduced to theory, its change log moved into ADR-0008 to 0016, and the enforcement map became a plain cross-reference of mechanisms per axiom, not an index of files (the user, by Telegram, date not recorded, and Claude project chat; academicOps #3819). Effect not measured.
 - 2026-12-02: the map gained a leakage column (the user, Claude project chat: "i want a new column here (and in aops, put a thread on it) that evaluates leakage. in this case, a thread would get a rule that should only apply to coordinators. that's a bad thing."). Effect not measured.
-- 2026-12-03: when the user has asked for the causes of an agent's own failures to be fixed, diagnosis routes the fix to the framework change workflow, kept to instructions; flow 2 still judges anything heavier (ADR-0021). The user, Claude project chat: "when you fuck up, i want the framework improved EVERY SINGLE FUCKING TIME."
+- 2026-12-03: when the user has asked for the causes of an agent's own failures to be fixed, diagnosis routes the fix to the framework change workflow, kept to instructions; flow 2 still judges anything heavier (ADR-0021, academicOps#3851). Not measured. The user, Claude project chat: "when you fuck up, i want the framework improved EVERY SINGLE FUCKING TIME."

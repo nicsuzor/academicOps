@@ -31,6 +31,8 @@ Chosen option 3, because the failure is in the order and scope of work, not in a
 
 The workflow's scope is this repository and the rules and instructions that govern framework agents wherever they live: the framework's plugins and a deployment's coordinator, thread and agent rule files. Each repository's merge rulings decide whether a change goes as a commit or a pull request; the reviews apply either way. Within that scope it adds three things to the order above: a delivery and leakage check on every change to agent-facing text or to a mechanism (a workflow step that holds agents to a rule, such as a review, is a mechanism); a FAIL that stops the change until a record answers each of its reasons and a review told of the FAIL accepts the answers; and no merge, the release branch included, before the full review passes.
 
+An enforcement map changes in the same change whenever a rule's delivery, leakage or mechanisms on it change, and states the result as current state.
+
 Diagnosing a failure stays with `/learn`. The crew's always-loaded rules send every agent there when work it owns or directed fails, and send the fix through this workflow.
 
 The decision record is the strategic document for its subject: the problem as a class, the goal and principles served, the options, the choice and its costs, and what would show it wrong. It states its subject's decision as it currently stands, with earlier positions in its history, as the [decision record spec](../meta/architectural-decision-records.md) sets.
@@ -53,4 +55,8 @@ Reviews are sized to risk. A small, safe fix, one that changes no rule, axiom or
 ## History
 
 - 2026-12-02: first recorded with two reviews for every change; the same day the owner chose to size reviews to risk, so a small, safe fix gets one light check (academicOps#3827).
-- 2026-12-03: rule changes were merged in a deployment's own rule repository and into this repository's release branch without the delivery and leakage check the owner had asked the enforcement maps to carry, and a review's FAIL was followed by rewording and a pass. The workflow had confined the map to axiom changes and covered this repository only. Scope widened to the rules that govern framework agents wherever they live; the delivery and leakage check became a step; a FAIL now stops the change; no merge, the release branch included, before the full review; agents sent to `/learn` and this workflow after their own failures, which also changed the evidence loop in `specs/enforcement/enforcement.md`. A required check was considered and deferred until the instruction has been tried.
+- 2026-12-03: rule changes were merged in a deployment's own rule repository and into this repository's release branch without the delivery and leakage check the owner had asked the enforcement maps to carry, and a review's FAIL was followed by rewording and a pass. The workflow had confined the map to axiom changes and covered this repository only. Scope widened to the rules that govern framework agents wherever they live; the delivery and leakage check became a step; a FAIL now stops the change; no merge, the release branch included, before the full review; agents sent to `/learn` and this workflow after their own failures, which also changed the evidence loop in `specs/enforcement/enforcement.md`. A required check was considered and deferred until the instruction has been tried (academicOps#3851). Not measured.
+
+## Next review
+
+After four weekly audits of merged enforcement changes, counted from the first release that carries the crew start-up lines to every surface: keep instructions if no enforcement change merged without a recorded delivery and leakage check and a passing full review; otherwise take option 4.

@@ -26,6 +26,7 @@ Diagnose systemic failure classes in the framework from Arize Phoenix execution 
    - _Verification miss_: the existing control (axiom, rule, skill, or test) governing the class and why it failed to fire or pass (exhaustive search required before claiming none exists).
 4. **Classify typed remedy & execute/persist via the Remedy Ladder** (prefer lowest effective tier; workflows bypass framework enforcement mapping):
    - Classify each remedy as **`bug fix at source`** (single-incident defect in a tool, workflow, or instruction) or **`recurring local-rule or mechanism proposal`** (local rule or single-step enforcement escalation only after repeated instances prove single-incident fixes insufficient).
+   - Where the failure was in work you own or directed, carry each framework remedy out yourself through the framework change workflow (`aops-wf-framework-change` where it is installed) rather than proposing it, including when no workflow is composed.
    - Execute or route remedies at the lowest effective tier as directed by the composed workflow rather than leaving unrouted prose proposals:
      1. **Local project workflow or instruction**: Update or propose a project-scoped workflow or instruction fix, or route a repo-targeted follow-up per the composed workflow within `data-boundaries`.
      2. **User-tier workflow**: Update or propose a user-tier workflow template as directed by the composed workflow.
