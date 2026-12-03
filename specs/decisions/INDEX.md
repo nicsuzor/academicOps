@@ -29,7 +29,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0023](0023-adopt-role-scoped-micro-portals-and-off-agy-sweep-routing.md) | 2026-12-02 | Adopt Role-Scoped Micro-Portals and Off-agy Sweep Routing | Accepted | Split portal by role; route high-volume sweeps off agy. |
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
 | [ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md) | 2026-12-02 | Scope Tasks to One Session and Route Task Creation Through the Custodian | Proposed | Bound tasks to one session; route creation through custodian. |
-| [ADR-0026](0026-bind-all-instruction-texts-to-axioms-and-test-vires-in-review.md) | 2026-12-03 | Bind All Instruction Texts to Axioms and Restore Craft Review | Accepted | Clarify axiom scope over subordinate texts; restore `craft` evaluation in `wf-qa`. |
+| [ADR-0026](0026-bind-all-instruction-texts-to-axioms-and-test-vires-in-review.md) | 2026-12-03 | Bind All Instruction Texts to Axioms at Session Start and Restore Craft Review | Proposed (amended 2026-12-03) | Deliver _ultra vires_ rule at session start via `closure.md`; restore `craft` in `wf-qa`. |
 
 ## Guidance for Agents
 
