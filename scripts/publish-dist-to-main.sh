@@ -21,7 +21,7 @@
 #
 # A candidate is pushed to `main` directly; a full release goes through a pull
 # request merged at once, so claude.ai's organisation marketplace syncs it
-# (specs/decisions/0025-publish-releases-to-main-through-a-merged-pull-request.md).
+# (specs/decisions/0029-publish-releases-to-main-through-a-merged-pull-request.md).
 set -euo pipefail
 
 DIST="$(realpath "${1:?usage: publish-dist-to-main.sh <dist-dir> <version>}")"
