@@ -22,9 +22,9 @@ Diagnose systemic failure classes in the framework from Arize Phoenix execution 
    - **Workflow compliance vs missing rules**: Diagnose skipped or misapplied workflow steps as workflow compliance or unclear wording, never propose per-workflow enforcement rules or map rows.
    - **Auth failures are configuration failures**: Stop immediately on login/auth failures and report as a configuration failure; file no issue and post no comment.
 3. **Generalise the instance**: Even if already fixed, state both:
-   - _General bug_: the mechanism that produced this instance and will produce others like it.
+   - _General bug_: the mechanism that produced this instance and will produce others like it, raised as high as it goes without reaching unintended cases or sessions, naming what in the framework should have prevented it.
    - _Verification miss_: the existing control (axiom, rule, skill, or test) governing the class and why it failed to fire or pass (exhaustive search required before claiming none exists).
-4. **Classify typed remedy & execute/persist via the Remedy Ladder** (prefer lowest effective tier; workflows bypass framework enforcement mapping):
+4. **Classify typed remedy & execute/persist via the Remedy Ladder** (prefer the widest non-leaking instruction or workflow tier that prevents the fault class before mechanical escalation; workflows bypass framework enforcement mapping):
    - Classify each remedy as **`bug fix at source`** (single-incident defect in a tool, workflow, or instruction) or **`recurring local-rule or mechanism proposal`** (local rule or single-step enforcement escalation only after repeated instances prove single-incident fixes insufficient).
    - Execute or route remedies at the lowest effective tier as directed by the composed workflow rather than leaving unrouted prose proposals:
      1. **Local project workflow or instruction**: Update or propose a project-scoped workflow or instruction fix, or route a repo-targeted follow-up per the composed workflow within `data-boundaries`.

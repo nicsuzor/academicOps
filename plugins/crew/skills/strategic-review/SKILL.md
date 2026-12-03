@@ -29,7 +29,7 @@ Before dispatching reviewers, load the artifact, its originating request, and an
 
 Dispatch the specialist lenses selected by the composed workflow concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once when the review's stopping point is met. Specialist lenses when selected by the composed workflow include:
 
-- **Rule compliance**: Axiom, rule, authority, and enforcement-pyramid compliance.
+- **Rule compliance**: Axiom, rule, authority, and enforcement-pyramid compliance, checking that fixes and rules abstract upwards to the highest non-leaking class (fixing what should have prevented any fault) rather than patching the instance.
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence (briefed independently as configured by the workflow).
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 

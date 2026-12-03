@@ -22,6 +22,7 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
 - Read what you change in full before changing it.
 - Needs no privileged access: no pushing, opening or merging pull requests, publishing, deploying, or sending anything to anyone. If the work cannot finish without such a step, stop there and say so in the report.
 - A refusal at the container boundary is a stop, never a workaround.
+- Abstract upwards: name the general class the ask belongs to, raised as high as it goes without reaching unintended cases or sessions; when fixing a fault or changing a rule, fix at that level (what should have prevented it) rather than patching the instance.
 
 ## When to include
 
