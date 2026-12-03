@@ -26,7 +26,8 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Accepted | One owner for procedure, so a check asks whether the process was followed. |
 | [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-02 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; record and review before building, full review after. |
 | [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-02 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
-| [ADR-0028](0028-scope-nothing-is-impossible-to-strategic-planning-with-the-user.md) | 2026-12-02 | Scope "Nothing is impossible" to Strategic Planning with the User | Proposed | Scope "Nothing is impossible" to user planning, never execution. |
+| [ADR-0023](0023-adopt-role-scoped-micro-portals-and-off-agy-sweep-routing.md) | 2026-12-02 | Adopt Role-Scoped Micro-Portals and Off-agy Sweep Routing | Accepted | Split portal by role; route high-volume sweeps off agy. |
+| [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
 
 ## Guidance for Agents
 
