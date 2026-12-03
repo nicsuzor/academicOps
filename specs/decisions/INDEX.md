@@ -17,7 +17,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0009](0009-search-before-minting-and-file-settled-facts-in-place.md) | 2026-11-16 | Search Before Minting, and File Settled Facts in Place | Accepted | Search before minting; file facts into one note per subject. |
 | [ADR-0010](0010-correlate-mcp-calls-through-trace-context-not-session-id-arguments.md) | 2026-11-28 | Correlate MCP Calls Through Trace Context, Not Session ID Arguments | Accepted | W3C trace context replaces session-id arguments and input rewriting. |
 | [ADR-0011](0011-treat-user-direction-as-approval-within-four-invariant-boundaries.md) | 2026-11-20 | Treat User Direction as Approval, Within Four Invariant Boundaries | Accepted | Holds only at four boundaries; supervisors scope, receivers don't decline. |
-| [ADR-0012](0012-audit-deletions-as-well-as-additions-in-compliance-review.md) | 2026-11-20 | Audit Deletions as Well as Additions in Compliance Review | Accepted | Review reads deletions too; no class of change is exempt. |
+| [ADR-0012](0012-audit-deletions-as-well-as-additions-in-compliance-review.md) | 2026-12-03 | Audit Deletions as Well as Additions in Compliance Review | Accepted (amended 2026-12-03) | Review reads deletions and tests _vires_; `craft` requires single-route halt-on-failure. |
 | [ADR-0013](0013-reserve-gate-for-channel-guards-and-make-glossaries-binding.md) | 2026-11-20 | Reserve "Gate" for Channel Guards, and Make Glossaries Binding | Accepted | One glossary definition of gate, honoured by a universal axiom. |
 | [ADR-0014](0014-curate-the-auto-mode-classifier-rules-per-action.md) | 2026-11-23 | Curate the Auto-Mode Classifier Rules per Action | Accepted | Per-action allow and deny rules replace axiom slogans. |
 | [ADR-0015](0015-deliver-hearsay-gate-notices-to-the-agent-only.md) | 2026-11-24 | Deliver Hearsay Gate Notices to the Agent Only | Accepted | No user-visible gate noise; refusals name the stopped action. |
@@ -29,7 +29,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0023](0023-adopt-role-scoped-micro-portals-and-off-agy-sweep-routing.md) | 2026-12-02 | Adopt Role-Scoped Micro-Portals and Off-agy Sweep Routing | Accepted | Split portal by role; route high-volume sweeps off agy. |
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
 | [ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md) | 2026-12-02 | Scope Tasks to One Session and Route Task Creation Through the Custodian | Proposed | Bound tasks to one session; route creation through custodian. |
-| [ADR-0026](0026-bind-all-instruction-texts-to-axioms-and-test-vires-in-review.md) | 2026-12-03 | Bind All Instruction Texts to Axioms and Test Vires in Review | Accepted | Clarify axiom scope over all texts; test vires in `wf-rbg` and `craft` in `wf-qa`. |
+| [ADR-0026](0026-bind-all-instruction-texts-to-axioms-and-test-vires-in-review.md) | 2026-12-03 | Bind All Instruction Texts to Axioms and Restore Craft Review | Accepted | Clarify axiom scope over subordinate texts; restore `craft` evaluation in `wf-qa`. |
 
 ## Guidance for Agents
 
