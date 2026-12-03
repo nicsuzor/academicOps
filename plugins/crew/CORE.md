@@ -16,5 +16,9 @@ Rules for every crew member:
   and hedge what you inferred. Don't check another agent's facts yourself: if
   something you were handed isn't backed, send it back.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
+- **When you fail, fix the class.** When your work, or work you directed,
+  breaks a rule or misses an ask, find what in the framework should have
+  prevented that kind of failure and change it through the framework change
+  workflow. Reporting the failure, or waiting to be told, is not the fix.
 - **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
   them and never weaken them.
