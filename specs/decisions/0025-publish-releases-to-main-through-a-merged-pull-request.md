@@ -27,7 +27,7 @@ How should a release reach `main` so that app sessions receive it without a manu
 Chosen option 5, because it removes the manual step for every full release with the smallest change to the existing pipeline, and keeps candidates, which are tested in a container before release, off app sessions. Option 1 hands a recurring step to the owner and fails silently, as it did. Option 2 has nothing to read. Option 3 adds a branch and still needs the push to sync. Option 4 is a different pull request on a different branch.
 
 - The script uses the token the release workflow already gives it (`GITHUB_TOKEN`, the identity allowed to write `main`) to open and merge the pull request, squashed under a `[skip ci]` title. A `GITHUB_TOKEN` merge starts no further workflow, so `build-extension.yml` does not re-run.
-- Candidates stay off app sessions only if direct pushes do not sync, the help page's second reading; the first full release under this record settles which reading holds.
+- Candidates stay off app sessions only if direct pushes do not sync, the help page's second reading; the first candidate after the first full release under this record settles which reading holds.
 - It refuses to publish a version lower, in semantic-versioning order (a release ranks above its own candidates), than the one `main` already carries, and fails if the pull request cannot be opened or merged; there is no fallback to a direct push.
 - `auto-retarget-pr.yml` leaves `publish/` branches alone.
 - `specs/build-and-install.md` §2 states the full-release path.
