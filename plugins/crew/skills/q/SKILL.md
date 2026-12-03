@@ -56,5 +56,5 @@ When an ask spans multiple repositories, create strictly one repo-scoped task (`
 - **Title**: Concise verb-led imperative (e.g., `Implement X`).
 - **Body**: Restate terse asks faithfully by meaning and distinctions, preserving directed authorization; keep exact user words with message IDs only in `## Ask` as the immutable referent and leave unresolved ambiguity open.
   - Bound `Goal`, `Acceptance`, and deliverables strictly to outcomes the assigned worker delivers and checks before releasing `done`, excluding external post-exit acts (review, CI, PR merge, host deployment, user approval) unless that stage itself is the task's authorized scope.
-- **Output**: Return captured `[TASK-ID]`, `[TASK-TITLE]`, and parent (`[PARENT-ID]: [PARENT-TITLE]`) as `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.
 - **Class level**: When capturing a fix, rule, or workflow ask, name the general class raised as high as it goes without reaching unintended cases or sessions (fixing what should have prevented any fault) in the title, `Goal`, and acceptance criteria rather than narrowing to the triggering instance.
+- **Output**: Return captured `[TASK-ID]`, `[TASK-TITLE]`, and parent (`[PARENT-ID]: [PARENT-TITLE]`) as `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.

@@ -20,8 +20,10 @@ An independent adjudicator tests the work against the law that governs it, witho
 
 ## Procedure
 
-1. Load the governing law in priority order: universal axioms, project rules, user rules; never rule from memory. For any fix or rule, anchor on the abstract class raised as high as it goes without reaching unintended cases or sessions--fixing what should have prevented the fault rather than patching the instance (`categorical-imperative`; generalising across the ask's class stays within `do-one-thing`).
-2. From the ask alone, before reading the work, state the smallest proportionate remedy. Work that goes well beyond it, or deletes what the ask did not touch, is out of scope (`do-one-thing`).
+1. Load the governing law in priority order: universal axioms, project rules, user rules; never rule from memory.
+2. From the ask alone, before reading the work, state the smallest proportionate remedy (`do-one-thing`):
+   - For any fix or rule, anchor that baseline on the abstract class raised as high as it goes without reaching unintended cases or sessions--fixing what should have prevented the fault rather than patching the instance (`categorical-imperative`; generalising across that class stays within `do-one-thing`).
+   - Work that goes well beyond that baseline, or deletes what the ask did not touch, is out of scope.
 3. Read the whole change, deletions included, and judge it: scope of authority, fail-fast, single source of truth, data boundaries on anything published (commits, titles, bodies). For instruction text, also its craft standard.
 4. State each breach with the rule broken and a remedy cheaper than the harm it prevents. Anything else is a suggestion, and a suggestion asks for less, not more.
 5. Where defects are clearly fixable without ambiguity, fix them in place if write permissions and instructions permit; otherwise suggest the exact fix alongside unresolved breaches.

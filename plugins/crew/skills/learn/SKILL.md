@@ -5,7 +5,7 @@ description: Diagnose systemic root causes of framework faults from session exec
 
 # Learn
 
-Diagnose systemic failure classes in the framework from Arize Phoenix execution traces (or `gh` PR diffs, review comments, check runs, and instructions solely for non-traced CI / CI-workflow runs), verify outline persistence where the composed workflow directs, and execute or persist minimally effective remedies as the composed workflow directs.
+Diagnose systemic failure classes in the framework from Arize Phoenix execution traces (or `gh` PR diffs, review comments, check runs, and instructions solely for non-traced CI / CI-workflow runs), verify outline persistence where the composed workflow directs, and execute or persist proportionate remedies at the widest non-leaking tier as the composed workflow directs.
 
 - **Scope**: Framework faults only (including local workflow, rule, or instruction defects surfaced in third-party repos), never third-party repo bugs, external tools, models, or services.
 - **Prerequisites**: Access to framework governance documents, `crew:axioms`, and the execution traces or CI artifacts under investigation.
@@ -24,9 +24,9 @@ Diagnose systemic failure classes in the framework from Arize Phoenix execution 
 3. **Generalise the instance**: Even if already fixed, state both:
    - _General bug_: the mechanism that produced this instance and will produce others like it, raised as high as it goes without reaching unintended cases or sessions, naming what in the framework should have prevented it.
    - _Verification miss_: the existing control (axiom, rule, skill, or test) governing the class and why it failed to fire or pass (exhaustive search required before claiming none exists).
-4. **Classify typed remedy & execute/persist via the Remedy Ladder** (prefer the widest non-leaking instruction or workflow tier that prevents the fault class before mechanical escalation; workflows bypass framework enforcement mapping):
+4. **Classify typed remedy & execute/persist via the Remedy Ladder** (prefer the widest instruction or workflow tier that prevents the fault class without reaching unintended cases or sessions before mechanical escalation; workflows bypass framework enforcement mapping):
    - Classify each remedy as **`bug fix at source`** (single-incident defect in a tool, workflow, or instruction) or **`recurring local-rule or mechanism proposal`** (local rule or single-step enforcement escalation only after repeated instances prove single-incident fixes insufficient).
-   - Execute or route remedies at the lowest effective tier as directed by the composed workflow rather than leaving unrouted prose proposals:
+   - Execute or route remedies at the widest non-leaking instruction or workflow tier (tiers 1-3, reserving tier 4 as a last resort for universal axioms, security bounds, or structural controls) as directed by the composed workflow rather than leaving unrouted prose proposals:
      1. **Local project workflow or instruction**: Update or propose a project-scoped workflow or instruction fix, or route a repo-targeted follow-up per the composed workflow within `data-boundaries`.
      2. **User-tier workflow**: Update or propose a user-tier workflow template as directed by the composed workflow.
      3. **Universal workflow**: Patch or route a follow-up for the universal workflow template as directed by the composed workflow.

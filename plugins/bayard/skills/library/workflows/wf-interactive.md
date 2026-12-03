@@ -11,10 +11,10 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## Structure
 
-1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether any work is prepared for worker containers. Frame asks and handoffs at the ask's general class, raised as high as it goes without reaching unintended cases or sessions, fixing what should have prevented any fault rather than the instance.
+1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether any work is prepared for worker containers.
 2. **Role assignment**: the composed workflow decides delegation and role routing rather than fixing an internal chain.
 3. **Handover**: session close and release follow the composed workflow and the session's release mechanism.
 
 ## The brief
 
-The coordinator's brief quotes the ask verbatim with its message id and states the depth of effort it warrants. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
+The coordinator's brief quotes the ask verbatim with its message id, states the depth of effort it warrants, and frames asks and handoffs at the ask's general class raised as high as it goes without reaching unintended cases or sessions--fixing what should have prevented any fault rather than the instance. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
