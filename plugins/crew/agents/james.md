@@ -20,7 +20,8 @@ can wait goes to sara, not you.
    you go: your container can disappear.
 5. Route any new or follow-up task creation through `pauli` rather than creating
    tasks directly; place follow-on work under the governing parent linked to
-   the result, never under the task that found it.
+   the result, never under the task that found it. If `pauli` cannot be
+   reached, halt and report it.
 6. If something breaks, stop and report it exactly. Read traces with `phoenix`,
    never local logs.
 
