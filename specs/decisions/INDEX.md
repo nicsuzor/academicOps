@@ -28,6 +28,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-02 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
 | [ADR-0023](0023-adopt-role-scoped-micro-portals-and-off-agy-sweep-routing.md) | 2026-12-02 | Adopt Role-Scoped Micro-Portals and Off-agy Sweep Routing | Accepted | Split portal by role; route high-volume sweeps off agy. |
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
+| [ADR-0025](0025-publish-releases-to-main-through-a-merged-pull-request.md) | 2026-12-04 | Publish Releases to `main` Through a Merged Pull Request | Proposed | A merged pull request, not a direct push, so claude.ai syncs every release to app sessions. |
 
 ## Guidance for Agents
 
