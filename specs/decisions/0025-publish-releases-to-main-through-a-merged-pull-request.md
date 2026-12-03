@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-04
+date: 2026-12-03
 decision-makers: ["framework-owner"]
 ---
 
@@ -8,34 +8,43 @@ decision-makers: ["framework-owner"]
 
 ## Context and Problem Statement
 
-Claude app sessions (coordinators, threads, scheduled runs) load the framework's plugins from the claude.ai organisation's synced copy of the marketplace on `main`. claude.ai syncs that copy automatically only when a pull request carrying a plugin version bump is merged into the branch it follows; a direct push does not sync it ([Manage plugins for your organization](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization)). Every release, candidates included, reached `main` as a direct push from `scripts/publish-dist-to-main.sh`. So app sessions stayed on whatever version the owner last synced by hand, while releases and candidates went on landing on `main`: no rule change in a release reached an app session until someone pressed Update. Any instruction the framework ships, a rule for every agent included, was therefore undelivered to a whole surface for an unbounded time. How should a release reach `main` so that every surface that installs from `main` receives it without a manual step?
+Each surface takes the framework's plugins from one place: command-line hosts with marketplace auto-update, and crew and polecat containers built from them, from academicOps `main` at session start; Antigravity from the GitHub Release tarballs; Claude app sessions (coordinators, threads, scheduled runs) from the claude.ai organisation's synced copy of the marketplace on `main`.
+
+That synced copy lags. A fresh app coordinator on 2026-12-03 started with plugins 1.16.0, published to `main` on 2026-11-30, while `main` had since received 1.16.1 candidates, 1.17.0 and five 1.17.1 candidates, every one by direct push from `scripts/publish-dist-to-main.sh`. The owner's organisation help page says, in one place, that a sync runs on a merged pull request or a direct push, and in its "once enabled" paragraph that automatic sync "runs when a pull request that includes a plugin version bump is merged to the repository's default branch. Direct pushes to the default branch don't trigger a sync" ([Manage plugins for your organization](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization)). The history fits the second reading with one manual sync after 1.16.0; it also fits automatic sync being switched off, which only the owner can see. Either way, a rule shipped in a release does not reach app sessions until someone presses Update, so app sessions can run without rules every other surface has, for an unbounded time.
+
+How should a release reach `main` so that app sessions receive it without a manual step, without making them the test bed for unreleased candidates?
 
 ## Considered Options
 
 1. **Change nothing.** The owner presses Update in organisation settings after each release.
-2. **A scheduled or manual sync job.** No API triggers a claude.ai sync, so nothing can be scheduled.
-3. **Publish through a merged pull request.** The publish script commits the build to a `publish/v<version>` branch, opens a pull request into `main`, and merges it at once, so the merge is the event claude.ai syncs on.
+2. **Alert when the synced version lags.** No API reports the synced version; the only reading is an app session's own start-up line.
+3. **Point claude.ai at a stable-only branch.** Needs a second published branch and the owner to repoint the marketplace; the push to it would still be direct.
+4. **Use release-please's pull request.** That pull request merges into `dev`, not `main`, and carries source, not the built marketplace.
+5. **Publish full releases through a merged pull request.** For a full release, the publish script commits the build to a `publish/v<version>` branch, opens a pull request into `main` and merges it at once, so the merge is the event claude.ai syncs on. Candidates keep the direct push and do not sync.
 
 ## Decision Outcome
 
-Chosen option 3, because it makes delivery to app sessions part of every release, with no step for a person. Option 1 hands a recurring step to the owner and fails silently whenever it is missed, as it did. Option 2 has no mechanism to call.
+Chosen option 5, because it removes the manual step for every full release with the smallest change to the existing pipeline, and keeps candidates, which are tested in a container before release, off app sessions. Option 1 hands a recurring step to the owner and fails silently, as it did. Option 2 has nothing to read. Option 3 adds a branch and still needs the push to sync. Option 4 is a different pull request on a different branch.
 
-- The merge uses the release automation's own token, the identity already allowed to write `main`, and is squashed with a `[skip ci]` title so it starts no further build.
-- If the pull request cannot be opened or merged, the publish step fails and the release run goes red; there is no fallback to a direct push.
+- The script uses the token the release workflow already gives it (`GITHUB_TOKEN`, the identity allowed to write `main`) to open and merge the pull request, squashed under a `[skip ci]` title. A `GITHUB_TOKEN` merge starts no further workflow, so `build-extension.yml` does not re-run.
+- It refuses to publish a version lower than the one `main` already carries, and fails if the pull request cannot be opened or merged; there is no fallback to a direct push.
 - `auto-retarget-pr.yml` leaves `publish/` branches alone.
+- `specs/build-and-install.md` §2 states the full-release path.
+
+Preconditions, checked on the first full release: the repository lets Actions open and merge pull requests into `main`; nothing on `main` requires a review the automation cannot give; claude.ai's "Sync automatically" is on for the marketplace.
 
 ### Consequences
 
-- Good, because every surface that installs from `main` gets each release, candidates included, on the release run itself.
-- Good, because a failure to publish is visible on the release run.
-- Bad, because publishing now needs the repository to let its automation open and merge pull requests into `main`; if a setting forbids it, releases fail until it is changed.
-- Bad, because claude.ai syncs only if its "Sync automatically" setting is on, which only the owner can see.
-- It is failing if an app session's start-up shows a plugin version older than the newest release on `main` a day after that release.
+- Good, because app sessions get each full release on the release run itself, with no step for a person.
+- Good, because a failed publish shows on the release run.
+- Bad, because a rule merged into `beta` reaches app sessions only at the next full release.
+- Bad, because the three preconditions cannot be read from here; the first full release will fail red if one does not hold.
+- It is failing if an app session's start-up line shows a plugin version older than the newest full release a day after that release.
 
 ## Next review
 
-After the first release published this way: check the version an app session loads at start against the release, and keep or revert.
+After the first full release published this way: compare the version an app session loads at start with the release; keep or revert.
 
 ## History
 
-- 2026-12-04: app sessions were still on 1.16.0 while `main` carried 1.17.0 and five 1.17.1 candidates, all published by direct push; a fresh app coordinator's start-up text lacked rules merged since. Publishing moved to a merged pull request (academicOps#PR). Not measured.
+- 2026-12-03: proposed after a fresh app coordinator's start-up lacked rules merged that day and its plugins were behind `main` by release 1.17.0 and several candidates. Not measured.
