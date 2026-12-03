@@ -52,6 +52,15 @@ Specifically:
 
 This decision is failing if, across observed sessions after deployment, tasks, routine prompts, or subagent briefs continue to assign ongoing state responsibility or frame input guards as session blockers, follow-on work continues to be parented under completed discovery/review tasks, or agents routinely bypass the custodian to create tasks directly.
 
+### Basis in the user's rulings
+
+The user's rulings of 2026-12-03 08:51 Brisbane: "when an agent created the instructions for the dashboard assessment, it wrote confusing instructions that led the agent to think it was responsible for ensuring the state of the dashboard was correct. that's not something it can do in one session ... its job was only to review and launch some fixes, after which its task was done. but another task with a longer term target should be cut into tasks that can be done in one session anyway." and "a child task exists only for the reason above: that it has to be done in the same session to satisfy the parent task. agents should be using pauli to create tasks, and pauli should know that tasks like 'fix x' dont belong as children of the 'review x' task, because 'review x' is complete as soon as the review is completed."
+
+- Rule 1 states the first ruling. It covers routine and scheduled prompts because the instructions in the ruling were a recurring routine's stored prompt. Wording input guards as what to judge is a reading of it: in that case a guard written as a requirement is what made the agent treat a finding as a reason to hold the task open.
+- The governing-parent part of rule 2 is a reading of "a longer term target should be cut into tasks that can be done in one session": the target those tasks are cut from is their governing parent. The child rule is the second ruling as worded.
+- Rule 3 states "agents should be using pauli to create tasks".
+
 ## History
 
 - 2026-12-02: Proposed after unbounded routine/brief phrasing and follow-on child-task creation blocked parent completion across reviewed tasks; effect not measured.
+- 2026-12-03: The enforcement map's delivery and leakage check found that a Worker template told isolated workers, which have no knowledge base, to route task creation. It now has them name follow-on work in their report. Agents told to route through `pauli` now halt when she cannot be reached.
