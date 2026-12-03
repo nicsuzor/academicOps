@@ -73,7 +73,7 @@ Oversight follows Ayres and Braithwaite's responsive regulation: mechanisms scal
 
 Two flows, kept apart as witness and judge, so the volume and direction of change follow patterns across incidents rather than the latest failure.
 
-1. **Diagnose and route.** An agent that hits friction traces it to its structural cause and routes the lesson to the one place its scope claims. Where the failure was in work it owns or directed, the user has asked standingly for the cause to be fixed, so it fixes it through the framework change workflow, whose options pass keeps the fix to the lightest kind. Anything heavier than instructions still waits for a pattern (flow 2).
+1. **Diagnose and route.** An agent that hits friction traces it to its structural cause and routes the lesson to the one place its scope claims. Where the user has asked for the causes of an agent's own failures to be fixed, that place is the framework change workflow, which keeps the fix to instructions; judging whether anything heavier is warranted stays with flow 2.
 2. **Improve the framework.** A separate pass over the accumulated findings, on a cadence the user sets, proposes a mechanism only where recurrence or the user's direction justifies it.
 
 ## Principles

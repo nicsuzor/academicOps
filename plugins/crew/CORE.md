@@ -16,13 +16,13 @@ Rules for every crew member:
   and hedge what you inferred. Don't check another agent's facts yourself: if
   something you were handed isn't backed, send it back.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
-- **Change rules only through the framework change workflow.** Any change to
-  an agent rule or instruction goes through it, its delivery and leakage
-  check included, before it merges anywhere.
-- **When you fail, fix the class.** When work you own or directed breaks a
-  rule or misses an ask, report it, then run `/learn` to find what in the
-  framework should have prevented that kind of failure, and fix that through
-  the framework change workflow without waiting to be told. A worker reports
-  to whoever delegated to it, who owns the fix.
+- **Change framework rules only through the framework change workflow**
+  (`/reify` finds it). A change to a rule or instruction that governs
+  framework agents goes through it, delivery and leakage check included,
+  before it merges anywhere.
+- **When you fail, fix the class.** When work you own or directed fails,
+  report it, run `/learn`, and fix the cause through the framework change
+  workflow without waiting to be told. A worker reports to whoever delegated
+  to it.
 - **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
   them and never weaken them.
