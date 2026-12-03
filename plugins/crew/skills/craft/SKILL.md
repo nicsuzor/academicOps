@@ -78,7 +78,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 ## Quality Standards
 
-Every agent instruction, skill, persona definition, and subagent prompt satisfies these six quality standards (applied when review or verification is selected by the composed workflow):
+Every agent instruction, skill, persona definition, and subagent prompt satisfies these seven quality standards (applied when review or verification is selected by the composed workflow):
 
 1. **Categorical generality (Categorical Imperative)**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off fixes.
 2. **Entity abstraction (Name the process, not the actor)**: Refer to the principal as "the user", never by a personal name. Skills and workflow templates refer to collaborators by role or capability; agent definitions name the agents they hand to (principle 4).
@@ -86,3 +86,4 @@ Every agent instruction, skill, persona definition, and subagent prompt satisfie
 4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.
 6. **Model and harness agnosticism**: Name models strictly by capability tier (`flagship`, `mid-tier`, `fast`), never by concrete model name, family, version, or client harness; concrete models appear only at polecat launch.
+7. **Single-session job and input-guard framing**: Every task body, routine or scheduled prompt, and subagent brief states a job one agent finishes in one session with its end defined, never responsibility for keeping a state correct. Word any guard or precondition on inputs as what to inspect and judge (surfacing gaps as findings) rather than external state to ensure, and cut longer-term targets into session-sized tasks under a governing parent.

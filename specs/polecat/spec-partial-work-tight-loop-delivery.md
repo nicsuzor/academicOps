@@ -132,7 +132,7 @@ abandonment:
   only for the worker's own unfinished acceptance items -- never for a complete
   deliverable waiting on an independent follow-up.
 - **vs abandonment** -- clause 4 and the backstop below guarantee a live follow-up
-  exists. A `partial` with no live child is itself a gate failure.
+  exists. A `partial` with no live follow-up task is itself a checkpoint failure.
 
 `partial` is therefore a legitimate place for an autonomous worker to **stop** -- it
 satisfies the Stop hook's "done-pending-more-work", the worker having shipped a
