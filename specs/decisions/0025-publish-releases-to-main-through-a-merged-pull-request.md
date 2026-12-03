@@ -27,7 +27,8 @@ How should a release reach `main` so that app sessions receive it without a manu
 Chosen option 5, because it removes the manual step for every full release with the smallest change to the existing pipeline, and keeps candidates, which are tested in a container before release, off app sessions. Option 1 hands a recurring step to the owner and fails silently, as it did. Option 2 has nothing to read. Option 3 adds a branch and still needs the push to sync. Option 4 is a different pull request on a different branch.
 
 - The script uses the token the release workflow already gives it (`GITHUB_TOKEN`, the identity allowed to write `main`) to open and merge the pull request, squashed under a `[skip ci]` title. A `GITHUB_TOKEN` merge starts no further workflow, so `build-extension.yml` does not re-run.
-- It refuses to publish a version lower than the one `main` already carries, and fails if the pull request cannot be opened or merged; there is no fallback to a direct push.
+- Candidates stay off app sessions only if direct pushes do not sync, the help page's second reading; the first full release under this record settles which reading holds.
+- It refuses to publish a version lower, in semantic-versioning order (a release ranks above its own candidates), than the one `main` already carries, and fails if the pull request cannot be opened or merged; there is no fallback to a direct push.
 - `auto-retarget-pr.yml` leaves `publish/` branches alone.
 - `specs/build-and-install.md` §2 states the full-release path.
 
@@ -39,11 +40,11 @@ Preconditions, checked on the first full release: the repository lets Actions op
 - Good, because a failed publish shows on the release run.
 - Bad, because a rule merged into `beta` reaches app sessions only at the next full release.
 - Bad, because the three preconditions cannot be read from here; the first full release will fail red if one does not hold.
-- It is failing if an app session's start-up line shows a plugin version older than the newest full release a day after that release.
+- It is failing if an app session's start-up line shows a plugin version older than the newest full release a day after that release, or shows a candidate version.
 
 ## Next review
 
-After the first full release published this way: compare the version an app session loads at start with the release; keep or revert.
+After the first full release published this way: compare the version an app session loads at start with the release, and after the next candidate check that app sessions did not take it, which settles whether direct pushes sync; keep or revert.
 
 ## History
 
