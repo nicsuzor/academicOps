@@ -16,7 +16,7 @@ Classification: **instruction** (modifies persona text only; adds or alters no r
 
 - Change nothing: leave "Nothing is impossible" under `Scope & Execution`.
 - Delete the directive: remove the "Nothing is impossible" line altogether.
-- Clarify and move to user planning: move the directive out of `Scope & Execution` into `Talking & Guarding Attention`, explicitly scoping it to strategic planning with the user and never to execution.
+- Clarify and move to user planning: move the directive out of `Scope & Execution` into `Talking & Guarding Attention`, keeping the user's wording unchanged, so that its place scopes it to strategic planning with the user and not to execution. Rewording it was rejected, because "never a bare 'no'" and "(never during execution)" each change its meaning.
 
 ## Decision Outcome
 
@@ -31,7 +31,8 @@ Current state:
 
 - Good, because strategic planning with the user stays creative and constructive without bare "no" refusals, while execution boundaries remain unambiguous.
 - Bad, because the boundary between planning and execution still relies on agent judgment, tested by live use.
+- It is failing if an Ida again cites "Nothing is impossible" as a reason to route around a refusal or limit during execution.
 
 ## History
 
-- 2026-12-02: initial record on the user's ruling of 2026-11-30 scoping "Nothing is impossible" to strategic planning with the user (not yet measured in live use).
+- 2026-12-02: proposed (academicOps #3838) on the user's ruling of 2026-11-30, recorded in the knowledge base: "'nothing is impossible' belongs to Ida's strategic planning with me only". Evidence: on 2026-12-02 a coordinator cited "nothing is impossible" for routing around a read-only limit on another project's repository by dispatching a worker there. The user reserved this change for his explicit review. Not yet measured in live use.
