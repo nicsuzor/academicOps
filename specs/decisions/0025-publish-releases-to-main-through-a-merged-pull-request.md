@@ -26,6 +26,8 @@ How should a release reach `main` so that app sessions receive it without a manu
 
 Chosen option 5, because it removes the manual step for every full release with the smallest change to the existing pipeline, and keeps candidates, which are tested in a container before release, off app sessions. Option 1 hands a recurring step to the owner and fails silently, as it did. Option 2 has nothing to read. Option 3 adds a branch and still needs the push to sync. Option 4 is a different pull request on a different branch.
 
+- Class: a mechanism, the delivery channel for every rule to one surface. Audience: every session that installs from `main`, app sessions included; delivered by the release run; leakage none, provided direct pushes do not sync (below).
+- A version with a pre-release part or build metadata keeps the direct push; only a plain `X.Y.Z` goes through the pull request.
 - The script uses the token the release workflow already gives it (`GITHUB_TOKEN`, the identity allowed to write `main`) to open and merge the pull request, squashed under a `[skip ci]` title. A `GITHUB_TOKEN` merge starts no further workflow, so `build-extension.yml` does not re-run.
 - Candidates stay off app sessions only if direct pushes do not sync, the help page's second reading; the first candidate after the first full release under this record settles which reading holds.
 - It refuses to publish a version lower, in semantic-versioning order (a release ranks above its own candidates), than the one `main` already carries, and fails if the pull request cannot be opened or merged; there is no fallback to a direct push.
@@ -40,6 +42,7 @@ Preconditions, checked on the first full release: the repository lets Actions op
 - Good, because a failed publish shows on the release run.
 - Bad, because a rule merged into `beta` reaches app sessions only at the next full release.
 - Bad, because the three preconditions cannot be read from here; the first full release will fail red if one does not hold.
+- Bad, because a candidate on `main` numbered ahead of the next full release would make that release refuse to publish; candidates are numbered from the next patch, so this needs a deliberate jump.
 - It is failing if an app session's start-up line shows a plugin version older than the newest full release a day after that release, or shows a candidate version.
 
 ## Next review
@@ -48,4 +51,4 @@ After the first full release published this way: compare the version an app sess
 
 ## History
 
-- 2026-12-03: proposed after a fresh app coordinator's start-up lacked rules merged that day and its plugins were behind `main` by release 1.17.0 and several candidates. Not measured.
+- 2026-12-03: proposed after a fresh app coordinator's start-up lacked rules merged that day and its plugins were behind `main` by release 1.17.0 and several candidates (academicOps#3857; alignment review REVISE, REVISE, PASS; full review on the pull request). Not measured.

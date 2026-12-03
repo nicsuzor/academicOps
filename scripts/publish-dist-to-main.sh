@@ -106,7 +106,7 @@ fi
 # a direct push. No fallback: if the pull request cannot be opened or merged,
 # this fails and the release run goes red.
 case "$VERSION" in
-*-*)
+*-* | *+*)
     git push "$REMOTE" HEAD:main
     echo "Published candidate v$VERSION to main ($(git rev-parse --short HEAD))"
     exit 0
@@ -117,19 +117,30 @@ esac
 export GH_TOKEN="$GITHUB_TOKEN"
 BRANCH="publish/v$VERSION"
 git push --force "$REMOTE" "HEAD:refs/heads/$BRANCH"
-PR="$(gh api "repos/$REPO/pulls" -f head="$BRANCH" -f base=main \
-    -f title="chore: publish v$VERSION distribution to main" \
-    -f body="Release v$VERSION, published by the release pipeline. Merged at once so claude.ai syncs it." \
-    --jq .number)" || {
-    echo "::error::could not open the publish pull request for v$VERSION into main; check that GitHub Actions may create pull requests in this repository" >&2
-    exit 1
-}
-gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash \
-    -f commit_title="chore: publish v$VERSION distribution to main [skip ci]" \
-    --jq .sha >/dev/null || {
+# A re-run after a failed merge reuses the pull request it already opened.
+PR="$(gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:$BRANCH" --jq '.[0].number // empty')"
+if [ -z "$PR" ]; then
+    PR="$(gh api "repos/$REPO/pulls" -f head="$BRANCH" -f base=main \
+        -f title="chore: publish v$VERSION distribution to main" \
+        -f body="Release v$VERSION, published by the release pipeline. Merged at once so claude.ai syncs it." \
+        --jq .number)" || {
+        echo "::error::could not open the publish pull request for v$VERSION into main; check that GitHub Actions may create pull requests in this repository" >&2
+        exit 1
+    }
+fi
+# GitHub may still be computing mergeability just after the pull request opens.
+merged=""
+for attempt in 1 2 3 4 5; do
+    if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash \
+        -f commit_title="chore: publish v$VERSION distribution to main [skip ci]" \
+        --jq .sha >/dev/null; then
+        merged=yes
+        break
+    fi
+    sleep $((attempt * 5))
+done
+[ -n "$merged" ] || {
     echo "::error::could not merge publish pull request #$PR for v$VERSION into main" >&2
     exit 1
 }
-gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" >/dev/null ||
-    echo "::warning::published, but could not delete branch $BRANCH" >&2
 echo "Published v$VERSION to main through pull request #$PR"
