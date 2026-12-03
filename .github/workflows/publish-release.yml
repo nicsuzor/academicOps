@@ -72,6 +72,7 @@ jobs:
     if: ${{ !cancelled() && needs.test.result == 'success' }}
     permissions:
       contents: write
+      pull-requests: write # a full release reaches main through a merged pull request
     steps:
       - name: Resolve build context
         id: ctx

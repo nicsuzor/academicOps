@@ -110,9 +110,9 @@ automation (GitHub Actions integration id 2921286) allowed to bypass.
 1. **Active development and validation.** Work proceeds on `dev`.
    Pull requests into `dev` run the full `pr-pipeline.yml` suite (Lint, Type Check, Pytest).
 2. **Publishing release candidates.** Release candidates are published via GitHub pre-releases:
-   - **Trigger conditions**: Pushing an RC tag matching `v*-rc*` (or pre-release tags `v*-*`, `v*rc*`, `v*beta*`, `v*alpha*`, `v*dev*`) on `dev` or a release line, or manually triggering `.github/workflows/publish-release.yml` via `workflow_dispatch` with an RC `tag` input.
+   - **Trigger conditions**: Pushing a pre-release tag of the form `vX.Y.Z-<label>.<n>` (such as `v1.17.1-beta.4`) on `dev` or a release line, or manually triggering `.github/workflows/publish-release.yml` via `workflow_dispatch` with such a `tag` input. Other forms (`v1.0-rc6`, `v1.17.1rc1`) build but cannot publish to `main`: the publish script cannot order them against `main`'s version and fails.
    - **Flags and options**: The workflow runs Pytest, validates PEP 440 version formatting (`build.version --validate`), builds distribution archives with `uv run python -m build.build --set-version <version>`, and attaches the tarballs (`dist/*.tar.gz`) to a GitHub Release marked explicitly with `--prerelease` (`gh release create ... --prerelease` or `gh release edit ... --prerelease`). Stable manifest coherence checks (G2) are skipped for RC builds as pre-releases are not tracked by `.release-please-manifest.json`.
-   - **Publish to `main`**: after the GitHub Release, the same build is committed to `main` by `scripts/publish-dist-to-main.sh`, so the Claude Code marketplace on `main` always serves the newest release, candidates included. A manual run checks out the tag it names, not the branch it was started from.
+   - **Publish to `main`**: after the GitHub Release, the same build is committed to `main` by `scripts/publish-dist-to-main.sh`, so the Claude Code marketplace on `main` always serves the newest release, candidates included. A candidate is pushed to `main` directly; a full release goes through a `publish/v<version>` pull request merged at once, the event on which the claude.ai organisation marketplace syncs to app sessions ([ADR-0029](decisions/0029-publish-releases-to-main-through-a-merged-pull-request.md)). The script refuses a version lower than `main` carries. A manual run checks out the tag it names, not the branch it was started from.
    - **Publish constraints**: RC builds never publish to container registries (GHCR).
 3. **Publishing stable release to `main`.** Stable releases reach `main` via `release-please`
    (triggered on pushes to `dev`) or a forced manual build pipeline executing
@@ -124,7 +124,9 @@ automation (GitHub Actions integration id 2921286) allowed to bypass.
    - Publishes with `scripts/publish-dist-to-main.sh`, which replaces each built directory
      (`<plugin>-claude/`, `<plugin>-agy/`, `<plugin>-openclaw/`, `cowork/`) whole at the root of
      `main`, writes `.claude-plugin/marketplace.json` and `.aops-image-metadata.json`, and commits
-     on the tip of `main` with `[skip ci]`.
+     on the tip of `main` with `[skip ci]`. A version computed this way carries build metadata
+     (`+g<sha>`), so it is never sent down the pull-request path; the script refuses it when it
+     ranks below the version `main` carries.
    - Writes only to `main` (no writes to `dist` or `nicsuzor/aops`).
 5. **Stable GitHub Releases.** Annotated release tags (`vX.Y.Z`) pushed on `main` trigger `.github/workflows/publish-release.yml` to upload tarball archives (`dist/*.tar.gz`) to a stable GitHub Release.
 

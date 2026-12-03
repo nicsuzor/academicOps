@@ -45,6 +45,7 @@ jobs:
     # tag-triggered deploys were cancelled (v0.3.49→v0.3.69 all cancelled unpublished).
     permissions:
       contents: write
+      pull-requests: write # a full release reaches main through a merged pull request
       packages: write # push ghcr.io/nicsuzor/aops-crew on stable tags (A3)
     steps:
       - name: Resolve build context
