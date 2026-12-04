@@ -7,11 +7,11 @@ tags: [workflow, dispatch, worker, fast-path]
 
 ## What this step does
 
-Sends existing work to a worker container. The worker has no plugins and no PKB access; the prepared task is its whole prompt, and its final message is written back to the task by the dispatch service.
+Sends existing work to a polecat worker container. Polecats live in totally disposable containers (loading the image's baked read-only plugin build with worker-scoped credentials and zero access to interactive-container `scratch` folders); nothing persists on exit except what is saved to GitHub or the PKB.
 
 ## Requirements
 
-1. The task carries standalone instructions prepared per the composed workflow just before dispatch, so it is complete without PKB access.
+1. The task carries standalone instructions prepared per the composed workflow just before dispatch, referencing zero interactive-container `scratch` or local-only paths.
 2. Start the worker against the existing task; no child tasks are minted.
 3. Claim and release follow the framework's release boundary, with no separate claim or release ceremony inside the worker.
 4. Report the dispatch outcome.

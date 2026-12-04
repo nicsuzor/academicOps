@@ -64,11 +64,12 @@ surface: a missing endpoint or a failed export warns, unless
 refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
 
 **Polecat containers have no column.** A polecat is a headless, totally
-disposable worker container with strictly limited permissions: it installs no
-plugins, has no direct PKB access, cannot access interactive-container `scratch`
-folders, and receives its instructions as its prompt. No hook runs there, so
-nothing below is read there. Nothing inside the container persists on exit
-except what is saved to GitHub or written to the PKB by the dispatch service
+disposable worker container with strictly limited permissions: its image bakes
+one read-only framework plugin build (excluding crew-only dispatch and channel
+plugins), the launcher injects a fixed worker-scoped environment allowlist, it
+mounts no host or crew/interactive-container directories (such as `scratch`
+folders), and it receives its instructions as its prompt. Nothing written inside
+the container persists on exit except what is saved to GitHub or the PKB
 (alongside the batch-uploaded session log).
 
 ### Tracing (crew)

@@ -11,12 +11,10 @@ tags: [spec, polecat, architecture]
 # Polecat System: Ephemeral Agent Containers
 
 Polecat runs one agent CLI invocation inside a totally disposable Docker container, on an
-isolated throwaway git clone, so dispatched work never touches the caller's own checkout or
-host credentials. Nothing written inside a polecat container or its clone is persisted on
-exit except what is saved to GitHub or written to the PKB (alongside host-harvested session
-logs); interactive-container `scratch` folders belong strictly to interactive containers and
-are never mounted in or accessible to polecats. It is a single command -- `polecat run` --
-not a task-claiming service. A polecat container has strictly limited permissions: it runs only the
+isolated throwaway git clone, so dispatched work never touches the caller's own checkout,
+host credentials, or interactive-container `scratch` folders, and nothing written locally
+survives container exit outside GitHub or the PKB (Guarantee 1). It is a single command --
+`polecat run` -- not a task-claiming service. A polecat container has strictly limited permissions: it runs only the
 framework build baked into its image (Guarantee 5) and holds only the forwarded
 credentials (Guarantee 2). The worker receives the full task as its
 prompt, in an `agy` session calibrated to task complexity and importance, and does

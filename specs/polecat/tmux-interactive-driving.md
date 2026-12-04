@@ -275,7 +275,7 @@ tool call, or hook spans in the trace store.
 
 A driving session that wants to keep probe output (`pane.log`, a copy of host-side
 session state) writes it in the driving session's own interactive `scratch` space.
-Interactive-container `scratch` folders belong strictly to interactive containers
-and are never mounted in or accessible to polecat containers, which run in totally
-disposable containers where nothing persists on exit except what is saved to GitHub
-or the PKB. Nothing is written automatically and no location is reserved.
+Nothing is written automatically and no location is reserved. Interactive-container
+`scratch` folders belong strictly to interactive containers and are never mounted in
+or accessible to polecat containers, which run in totally disposable containers where
+nothing persists on exit except what is saved to GitHub or the PKB.
