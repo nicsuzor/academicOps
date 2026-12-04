@@ -7,7 +7,7 @@ description: Start isolated worker containers on queued tasks without rewriting 
 
 The task record is the whole message to the isolated worker container; dispatch ready tasks without rewriting them when the composed workflow routes work here.
 
-Every dispatched worker container receives the full task as its prompt. The container has no plugins and claims nothing or writes task status itself; as each container is reaped, the polecat service records completion and outputs where configured by the workflow and dispatch service.
+Every dispatched polecat lives in a totally disposable container and receives the full task as its prompt. Interactive-container `scratch` folders belong strictly to interactive containers and are inaccessible to polecats; nothing in a polecat container is persisted except what is saved to GitHub or the PKB (including the worker's final output message recorded on the PKB task as the container is reaped). The container has no plugins and claims nothing or writes task status itself.
 
 ## 1. Verify Readiness & Satisfiability
 
@@ -15,7 +15,7 @@ Read each named task (or ready children of a parent container). A task is ready 
 
 Start a worker on the handed task unless a constitutional halt binds (`closure`, `data-boundaries`, or `exercise-authority` Exceptions 1-4):
 
-- **Gap or external post-exit criteria**: If a criterion appears unreachable before releasing `done` (independent review, PR merge, host deployment, user approval) or the task has a gap outside those constitutional halts, start the worker on the handed task and send the gap to the caller as a clarification -- never decline handed work.
+- **Gap or external post-exit criteria**: If a criterion appears unreachable before releasing `done` (independent review, PR merge, host deployment, user approval, or an interactive-container `scratch` or local-only path inaccessible to a disposable polecat) or the task has a gap outside those constitutional halts, start the worker on the handed task and send the gap to the caller as a clarification -- never decline handed work.
 
 ## 2. Launch Containers
 

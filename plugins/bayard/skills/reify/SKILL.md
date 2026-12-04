@@ -34,7 +34,7 @@ For tracked tasks, search open and completed tasks before composing and cite sea
     A slug also resolves through a template's `alias` list. Each description opens with who runs it: `Worker:` templates suit a worker container; `Crew:` templates need privileged access and never go to a worker container; `Review:` templates govern review stages when selected by the composed workflow; `Planning:` templates shape decomposition, not a single task.
 - **Template interpretation & process evidence**: Translate selected template stages into concise numbered imperative steps in `## Instructions` (never copy template prose), naming the concrete evidence each step leaves so a reviewer can verify it as done, skipped, or done differently. Quality and factual reviews happen only where a template step names them. Invoke skills as `invoke /<skill-name>`; compose agent workflows rather than mechanical scripts for qualitative judgment. When composition has a gap, write nothing incomplete to the graph and ask the supervisor for clarification rather than declining the task.
 - **User direction & groundwork-first decisions**: User direction to perform, settle, or deliver work counts as approval across design, architecture, and delivery (`status: "queued"` for agent steps; `done` for already-shipped work once user-informed). Settle unknowns (PKB first, then repository host and traces) and select recommended routes directly without adding class-based holds; set `status: "review"` (`assignee: "user"`) with a recorded recommendation only when groundwork is complete and the work hits an invariant boundary (external audience, unruled merge, unbounded cost) or an explicitly user-reserved pre-action hold/choice.
-- **Worker-container executor**: A dispatched worker container has no plugins, no PKB access, and usually no right to push or publish; the full task arrives as its prompt. Compose only `Worker:` templates. Write every step out in full with zero `invoke /<skill>` steps, zero PKB lookups, zero claim, status, or release steps, and zero privileged steps (push, opening or merging a PR, publishing, deploying, sending). Its `## Output` is the answer in its final message, commits on its working branch, or a file at a shared location the task names, never only its own container. Put every fact the work depends on in `## Context`, and set `## Report` to the worker's final output message, which the dispatch service writes to the task as the container is reaped.
+- **Worker-container executor**: A dispatched polecat worker lives in a totally disposable container where nothing is persisted except what is saved to GitHub or the PKB (including the worker's final output message, which the dispatch service writes to the PKB task as the container is reaped). Interactive-container `scratch` folders belong strictly to interactive containers and are inaccessible to polecats -- never reference `scratch` or any local/container filesystem path as an input or output. A dispatched worker container has no plugins, no direct PKB access, and usually no right to push or publish; the full task arrives as its prompt. Compose only `Worker:` templates. Write every step out in full with zero `invoke /<skill>` steps, zero PKB lookups, zero claim, status, or release steps, and zero privileged steps (push, opening or merging a PR, publishing, deploying, sending) beyond what the composed workflow and container credentials grant. Its `## Output` is the answer in its final message (recorded on the PKB task) or commits/branches saved to GitHub where authorized -- never a local container path or "shared location". Put every fact the work depends on in `## Context`, and set `## Report` to the worker's final output message.
 
 ## 3. Write Each Task (Tracked Work Only)
 
@@ -55,7 +55,7 @@ Fill the canonical structure:
 
 ## Context
 
-[ Facts/decisions the worker cannot discover itself (omit if none). ]
+[ Facts/decisions or committed repo/PKB inputs the worker cannot discover itself -- never interactive-container `scratch` paths (omit if none). ]
 
 ## Acceptance
 
@@ -67,7 +67,7 @@ Fill the canonical structure:
 
 ## Output
 
-[ The final report, the working branch, or a named shared location. ]
+[ Durable destination in GitHub or the PKB (e.g., final report recorded on the PKB task, PKB note, or pushed GitHub branch / PR) -- never a container path or interactive `scratch` folder. ]
 
 ## Report
 

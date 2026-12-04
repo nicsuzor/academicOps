@@ -73,7 +73,7 @@ As a user relying on root-cause analysis, I want the knowledge base custodian (`
 3. **Anti-Sprawl Filing & Concision Standard**:
    - **Search-First, Augment-in-Place**: The custodian searches for existing topic notes before creating any document. One canonical note per topic. New documents are created only for novel concepts with zero semantic overlap with existing topics.
    - **One Note Per Subject by Knowledge Base Specification Reference**: Decisions on one note per subject are governed by the rules in the governing knowledge base specification, stating the rule neither a second time nor authoring competing definitions in custodian instructions or skills. Substantive rulings and operational or enforcement status live together in the same note, and duplicate notes on an existing subject are merged immediately.
-   - **High-Density Invariants**: Notes capture durable invariants, operational contracts, and transferable principles. Operational noise (execution transcripts, stack traces, temporary line numbers, environment-specific scratch paths) is stripped prior to writing.
+   - **High-Density Invariants**: Notes capture durable invariants, operational contracts, and transferable principles. Operational noise (execution transcripts, stack traces, temporary line numbers, environment-specific or interactive-container `scratch` paths -- which belong strictly to interactive containers and are inaccessible to disposable polecat containers) is stripped prior to writing.
    - **Concision Ceiling**: Notes are bounded to 30–80 lines (<1,500 characters) so that documents can be read and rewritten whole.
 
 4. **Unified Four-Category Retirement Rule**:

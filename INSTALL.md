@@ -63,12 +63,13 @@ surface: a missing endpoint or a failed export warns, unless
 `AOPS_TELEMETRY_FAILURE_MODE=block` is set, in which case `SessionStart`
 refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
 
-**Polecat containers have no column.** A polecat is a headless worker
-container with strictly limited permissions: it installs no plugins, has no
-PKB access, and receives its instructions as its prompt. No hook runs there,
-so nothing below is read there. When the container exits, the dispatch service
-records the final output on the task and uploads the whole session log to the
-trace store in one batch.
+**Polecat containers have no column.** A polecat is a headless, totally
+disposable worker container with strictly limited permissions: it installs no
+plugins, has no direct PKB access, cannot access interactive-container `scratch`
+folders, and receives its instructions as its prompt. No hook runs there, so
+nothing below is read there. Nothing inside the container persists on exit
+except what is saved to GitHub or written to the PKB by the dispatch service
+(alongside the batch-uploaded session log).
 
 ### Tracing (crew)
 

@@ -121,9 +121,9 @@ Work is done in the session or sent to a polecat. There is no third route.
 | Surface | When it is picked | What it does |
 | :- | :- | :- |
 | **In-session** | Anything the conversation needs back inline | Runs in this session. Bounded subtasks go to cheap subagents; reading and editing run on the fast model tier. |
-| **Polecat container** | Work that runs, measures, tests, or builds on its own time | Docker container, headless, with no plugins and no PKB access, seeded with the full reified task as its prompt. Needs the `sara` plugin. |
+| **Polecat container** | Work that runs, measures, tests, or builds on its own time | Totally disposable Docker container, headless, with no plugins, no direct PKB access, and no access to interactive-container `scratch` folders, seeded with the full reified task as its prompt. Needs the `sara` plugin. |
 
-A polecat's result is written to the task record and its branch is pushed; nothing waits on it.
+Nothing written inside a polecat persists on exit except what it saves to GitHub or what is written to the PKB task record; nothing waits on it.
 
 ## Developing academicOps itself
 

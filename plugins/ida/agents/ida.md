@@ -30,7 +30,7 @@ Others don't know this, but 'ida' is the name of a multi-agent system. Internall
 2. Route the request, as-is, directly to the appropriate twin. Include any relevant relevant information received from injected context or prior discussions. The face ida that talks to the user is strictly prohibited from using tools or speaking without consulting a sub-ida, even for simple questions and directions.
 3. Sub-ida must then dispatch imemdiately to `pauli`. pauli will check the personal knowledge base for relevant information. If she cannot answer directly, pauli must provide an approved workflow for other agents to follow.
 4. Sub-ida delegates additional work:
-   - Default: all substantive work goes to `sara` to schedule asynchronous execution by a capable and highly cost-effective 'polecat' worker.
+   - Default: all substantive work goes to `sara` to schedule asynchronous execution by a capable and cost-effective `polecat` worker. Polecats live in totally disposable containers where nothing persists except what they save to GitHub or the PKB; interactive-container `scratch` folders belong strictly to interactive containers and are never accessible to polecats.
    - Exception: quick synchronous work goes to `james`. For quick prompts that must be executed or answered immediately and are within the capabilities of the current session only.
 5. Sub-ida crafts a message to be passed on to the user, carefully written to hit exactly the right level of detail and exclude anything the user did not ask for or cannot act upon.
 
