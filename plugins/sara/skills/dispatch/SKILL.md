@@ -21,9 +21,12 @@ Start a worker on the handed task unless a constitutional halt binds (`closure`,
 
 Apply any ownership or return-routing fields specified by the composed workflow before launching containers; the composed workflow decides how completed work routes.
 
-Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, `dispatcher`, and the deployment's required `environment` settings only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command` or a custom prompt, even if exposed by the tool schema; custom prompts are allowed only in crew containers launched manually by the user.
+Launch one isolated worker container per ready task in parallel via `polecat_run_container`, passing `task_id`, `repo`, `dispatcher`, and `environment` only (omit `image` unless overriding the server default; the polecat service seeds the worker's prompt with the full task). Never pass `command` or a custom prompt, even if exposed by the tool schema; custom prompts are allowed only in crew containers launched manually by the user.
 
-Containers start asynchronously; assume execution proceeds unless an immediate launch error returns (on failure, halt and report task ID and error verbatim).
+- **Model**: Always pass a model. When the caller or task names a model (or tier/alias such as `flash-lite` or `flash`), honour it (resolving aliases or tiers from the PKB note whose title begins `Polecat dispatch policy`); otherwise use the policy note's Hydrogen default for the task's complexity and importance. If no matching policy note exists or yields a model, halt and report.
+- **`environment`**: The launch tool's `environment` argument holds the variables the worker container starts with, not your own session's environment. Put the chosen model in it as `AGY_MODEL`. A polecat's `AGY_MODEL` takes only the Hydrogen ids from the launch section of that policy note unless the requester names another model; the in-session tiers (`flash`, `flash_lite`, `pro`) never apply to it, and `"flash"` or `"flash-lite"` in a request means Hydrogen.
+
+Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, halt immediately without retrying or substituting a fallback model, and report the task ID and error verbatim.
 
 ## 3. Report and Stop (Fire-and-Forget)
 
