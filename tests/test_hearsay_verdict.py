@@ -855,3 +855,55 @@ def test_resolve_session_id_raises_on_corrupt_slot_json(monkeypatch):
 
     with pytest.raises(json.JSONDecodeError):
         hv.resolve_session_id("", "report-any")
+
+
+def test_record_verdict_logs_full_judged_text_and_linking_metadata(monkeypatch, tmp_path):
+    """hearsay_verdict span includes full judged_text and gate linking metadata in one call."""
+    monkeypatch.setenv("AOPS_HEARSAY_STATE_DIR", str(tmp_path))
+    import types
+
+    tracer = types.ModuleType("claude_code_tracer")
+    tracer._truncate = lambda s: s
+    tracer._build_tool_span_record = lambda **kw: {
+        "name": kw["tool_name"],
+        "attributes": {
+            "input.value": json.dumps(kw["tool_input"]),
+            "output.value": json.dumps(kw["tool_response"]),
+        },
+    }
+    tracer.load_config = lambda: {}
+    tracer.discover_config = lambda: {}
+    tracer._new_trace_id = lambda: "0" * 32
+    tracer._new_span_id = lambda: "0" * 16
+    tracer._load_state = lambda sid: {}
+    tracer._resolve_session_metadata = lambda *a, **kw: {}
+    tracer._resolve_agent_and_parent_ids = lambda state, data=None, session_key="session_id": (
+        state.get("phoenix_session_id") or state.get("session_id"),
+        state.get("session_id"),
+        state.get("parent_session_id"),
+    )
+
+    exported_calls: list[dict[str, Any]] = []
+    tracer._build_and_export_spans = lambda **kw: (exported_calls.append(kw), True)[1]
+
+    handback_text = "Full handback text\n+ [evidence]: primary locator\n" + ("x" * 200)
+    report_id = "report-pair-01"
+    hg.arm(
+        session_id="sess-pair",
+        report_id=report_id,
+        judged_text=handback_text,
+        judged_ref=report_id,
+    )
+    res = hv.record_verdict(
+        session_id="sess-pair",
+        report_id=report_id,
+        verdict="PASS",
+        reason="All claims backed by primary locators.",
+        tracer_mod=tracer,
+    )
+    assert res["ok"] is True
+    assert len(exported_calls) == 1
+    attrs = exported_calls[0]["span_records"][0]["attributes"]
+    assert attrs["hearsay.judged_text"] == handback_text
+    assert attrs["hearsay.armed_at"]
+    assert json.loads(attrs["input.value"])["judged_text"] == handback_text

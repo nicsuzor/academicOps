@@ -236,6 +236,8 @@ def emit_verdict_span(
     tool_input: dict[str, Any] = {"report_id": report_id, "verdict": verdict, "reason": reason}
     if title:
         tool_input["title"] = title
+    if attributes and "hearsay.judged_text" in attributes:
+        tool_input["judged_text"] = attributes["hearsay.judged_text"]
     tool_response: dict[str, Any] = {"status": "recorded"}
     if verification_id:
         tool_response["verification_id"] = verification_id
@@ -432,6 +434,17 @@ def record_verdict(
             else ""
         ),
     }
+    if judged_text is not None:
+        attributes["hearsay.judged_text"] = judged_text
+    if state.get("armed_at"):
+        attributes["hearsay.armed_at"] = str(state["armed_at"])
+    if state.get("event"):
+        attributes["hearsay.event"] = str(state["event"])
+    if state.get("parent_session_id"):
+        attributes["hearsay.parent_session_id"] = str(state["parent_session_id"])
+    entry_armed_at = (judged_map.get(cid) or {}).get("armed_at")
+    if entry_armed_at:
+        attributes["hearsay.judged_entry_armed_at"] = str(entry_armed_at)
     if machine:
         attributes["hearsay.machine"] = True
 
