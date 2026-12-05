@@ -5,7 +5,7 @@ status: ready
 
 # Startup Core Routing
 
-Framework agents receive shared core instructions, operational invariants, and repository mappings through the workspace startup file (`CLAUDE.md` and/or `AGENTS.md`) loaded by the runtime harness into ambient session context at session initialization.
+Framework agents receive shared core instructions, operational invariants, and repository mappings through the workspace startup file (`AGENTS.md`, or `CLAUDE.md` where used) and workspace `.agents/CORE.md` injection via `plugins/ida`'s `SessionStart` hook at session initialization.
 
 ## User stories
 
@@ -13,7 +13,7 @@ Framework agents receive shared core instructions, operational invariants, and r
 
 As the user, I want every agent executing within a workspace to receive shared core operational rules and project context automatically from the ambient startup file, so that all sessions operate under consistent constraints.
 
-- **AC-1.1** Given an execution session initialized under Claude Code, when the harness starts, then it loads `CLAUDE.md` and expands the `@` import directive pointing to `CORE.md` into ambient session context.
+- **AC-1.1** Given an execution session initialized under Claude Code with `plugins/ida` installed, when `SessionStart` runs in a repository workspace, then `plugins/ida` injects workspace `.agents/CORE.md` (when present) into ambient session context alongside any root `AGENTS.md` / `CLAUDE.md` startup file.
 - **AC-1.2** Given an execution session initialized under Antigravity, when the session begins, then the harness loads `AGENTS.md` and its referenced `CORE.md` rules into ambient instruction context.
 - **AC-1.3** Given an execution session initialized under OpenClaw, when the session initializes, then the harness loads the root workspace startup file (`CLAUDE.md` / `AGENTS.md`) and resolves core rules into session context.
 
@@ -102,11 +102,11 @@ Every startup-injected plugin `CORE.md` is evaluated against the four tests for 
 
 Downstream implementation of this design must satisfy the following verifiable outcome-level criteria:
 
-#### Goal 1: Startup File Links `CORE.md`
+#### Goal 1: Startup File Links and Workspace `CORE.md` Injection
 
-- **OBC-1.1**: The root workspace startup file (`CLAUDE.md`) contains a valid, resolvable import pointing to `CORE.md`.
-- **OBC-1.2**: The root workspace startup file (`AGENTS.md`) contains a valid, resolvable import pointing to `CORE.md`.
-- **OBC-1.3**: In all framework environments and templates, the workspace startup file maintains the single link to `CORE.md` within the 4-hop limit.
+- **OBC-1.1**: Workspaces operating without a root `CLAUDE.md` rely on `AGENTS.md` paired with `plugins/ida` `SessionStart` injection of `.agents/CORE.md` (or a root `CLAUDE.md` `@` import where used) so Claude Code sessions load workspace core instructions cleanly at startup.
+- **OBC-1.2**: The root workspace startup file (`AGENTS.md`) contains a valid, resolvable link pointing to `.agents/CORE.md`.
+- **OBC-1.3**: In all framework environments and templates, workspace startup routing reaches `.agents/CORE.md` (or `CORE.md`) within any native import hop limit.
 
 #### Goal 2: Modular Agent Definitions
 
@@ -128,7 +128,7 @@ The following extract defines the enforcement register row for downstream merge 
 
 | Rule | Mechanism | Severity | Detail |
 | :- | :- | :- | :- |
-| `[Startup Core Routing](agents/startup-core-routing.md)` -- Every harness loads CORE.md at session start through workspace startup files and startup-injecting plugin `CORE.md` files via SessionStart hooks. | instructions, JIT injection | imperative, advisory | `specs/agents/startup-core-routing.md`: Workspace startup files provide canonical entry points to workspace `CORE.md`; startup-injecting plugin SessionStart hooks (`ida`, `ida-telegram`) inject plugin-scoped `CORE.md` files (≤ 20 lines) into ambient session context at initialization, while `tools` remains hookless. |
+| `[Startup Core Routing](startup-core-routing.md)` -- Every harness loads CORE.md at session start through workspace startup files and startup-injecting plugin `CORE.md` files via SessionStart hooks. | instructions, JIT injection | imperative, advisory | `specs/agents/startup-core-routing.md`: Workspace startup files provide canonical entry points to workspace `.agents/CORE.md`; startup-injecting plugin SessionStart hooks (`ida`, `ida-telegram`) inject plugin-scoped `CORE.md` files (≤ 20 lines) and workspace `.agents/CORE.md` into ambient session context at initialization, while `tools` remains hookless. |
 
 ## Enforcement Options Pass & Evidence for the Move
 

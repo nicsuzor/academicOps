@@ -28,4 +28,4 @@ Superseded by [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-la
 ## History
 
 - 2026-12-02: adopted as a trial; no prior record on this subject and no evidence yet.
-- 2026-12-06: superseded by ADR-0032; bayard folded into ida in `7cd65297` and consolidated seam implemented on `refactor/slim` (commits `0f31a519c` and `570d4fa64`; prior position: separate `bayard` plugin owning `reify` and `library` because one owner for workflows kept procedure in one place, creating a circular dependency on `crew:craft`; not measured).
+- 2026-12-06: superseded by ADR-0032; bayard folded into ida in `7cd65297` and consolidated seam implemented on `refactor/slim` in PR #3867 (commits `0f31a519c` and `570d4fa64`; prior position: separate `bayard` plugin owning `reify` and `library` because one owner for workflows kept procedure in one place, creating a circular dependency on `crew:craft`; not measured).

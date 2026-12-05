@@ -1,11 +1,11 @@
 ---
 name: reify
-description: Owned by bayard. Bind a situated node or directive to its executor and composed workflow on a combined task body, or return ordered steps for an in-session ask. Use before worker execution, during in-session execution, or on planning requests. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
+description: Owned by the workflow-composer role in ida. Bind a situated node or directive to its executor and composed workflow on a combined task body, or return ordered steps for an in-session ask. Use before worker execution, during in-session execution, or on planning requests. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
 ---
 
 # /reify -- Compose Dispatchable Workflow
 
-Owned by `bayard`. Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
+Owned by the workflow-composer role. Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
 
 ## In-session ask
 

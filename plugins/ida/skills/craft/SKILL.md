@@ -21,32 +21,11 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 9. **Verification must be real**: Demand direct inspection of live artifacts (outputs, logs, diffs) rather than compliance checklists.
 10. **Conceptual density over bureaucratic padding**: Maximize conceptual leverage per token and strip incident stories, post-mortems, and boilerplate filler, while explicitly preserving distinctive authorial voice and high-leverage public-law vocabulary (constitutionalism, democratic theory, separation of powers, administrative law -- e.g., _ultra vires_, _abdication_, _ministerial_, _jurisdiction_, _delegated authority_, _standing mandate_, _duty to give reasons_, _hearsay_, _seamless web_, _checks and balances_). Jurisprudential concepts activate deep latent model priors around authority limits, institutional separation of powers, and non-delegable discretion that bloodless corporate prose forfeits; terse never means telegraphic.
 
-## The Deletion Test
+## Persona, Skill & Disclosure Boundaries
 
-Delete or relocate any line whose removal leaves the median task unaffected. Confine rare paths and deep schemas to progressive reference files, and state current rules only.
-
-## Persona vs. Skill Boundaries
-
-Maintain strict separation between agent definitions and skill instructions:
-
-1. **Agent Personas (The "Who")**: Persistent system instructions loaded on every turn (5-10% of base token budget). Define role identity (1-3 sentences), authority limits, behavioral postures, output schemas, and safety invariants. A persona line applies across any task; anything that applies only inside one skill lives in that skill (with at most one capability line in the persona).
-2. **Skills (The "How")**: Modular, transient workflow packages loaded just-in-time. Define procedures, tool sequences, input/output contracts, and validation criteria.
-3. **Linking and Decoupling**:
-   - **Personas never inline skill mechanics**: Name available skills or tool access without prescribing internal steps, modes, or flags.
-   - **Skills name an owner, never a persona's mechanics**: Define objective contracts executable by any capable agent. A skill one agent owns states that owner once (description and opening line); the procedure carries no persona-specific assumptions.
-
-### Progressive Disclosure
-
-Structure skill packages in three tiers:
-
-- **Level 1 (Router)**: Frontmatter `name` and `description` loaded into the system prompt.
-- **Level 2 (`SKILL.md`)**: Operational procedure loaded just-in-time, keeping structural shapes inline and median paths within the 30-80 line budget.
-- **Level 3 (`references/`, `scripts/`)**: Exhaustive schemas or off-median branches stored one directory deep. Load via imperative procedural routing (`If <condition>, read references/<file>.md before <action>`), never passive suggestions ("see...").
-
-## Type-Specific References
-
-- If authoring or reviewing a workflow template, read `references/workflow-templates.md` before writing.
-- If authoring or reviewing an agent definition, read `references/agent-definitions.md` before writing.
+- **Personas (`references/agent-definitions.md`)**: Persistent identity (1-3 sentences), authority limits, safety invariants, and output schema applied across every task; name skills without inlining their mechanics.
+- **Skills (`SKILL.md` + `references/`)**: Modular just-in-time procedures, input/output contracts, and validation criteria executable by any capable agent (naming any owning role once in `description` and opening line).
+- **Progressive disclosure**: Keep `description` (Level 1) as the router, median paths in `SKILL.md` (Level 2, `<= 80` lines), and deep schemas in `references/` (Level 3) loaded imperatively (`If <condition>, read references/<file>.md before <action>`). Read `references/workflow-templates.md` before authoring or reviewing workflow templates, and `references/agent-definitions.md` for agent definitions.
 
 ## Length Budgets by Instruction Type
 
@@ -72,7 +51,7 @@ Frontmatter descriptions are the primary routing surface (150-400 chars, ceiling
 Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 - **Structural anchoring & caching**: Place critical invariants first and stopping rules at the start or end (U-shaped attention); emit static rules/templates before variable tail content to maximize prompt caching.
-- **Shape, not logic**: Provide structural skeletons rather than exhaustive worked examples; define strict schemas with `required` fields and `additionalProperties: false`.
+- **Deletion test & schemas**: Delete or relocate any line whose removal leaves the median task unaffected, provide structural skeletons (`required` fields, `additionalProperties: false`) rather than exhaustive examples, and state current rules only.
 - **Positive imperatives with functional reasoning**: Frame rules around what to do ("Use X because Y"), pairing any prohibition with its mandatory alternative. Strip boilerplate padding without flattening distinctive authorial voice or public-law terminology.
 - **Scannable clauses, no walls of text**: Split dense multi-clause obligations into focused sentences or indented sub-bullets rather than packing 400+ character single-line bullets.
 
@@ -86,5 +65,5 @@ Every agent instruction, skill, persona definition, and subagent prompt satisfie
 4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.
 6. **Model, harness, OS, and shell agnosticism**: Stay harness-, model-, OS-, and shell-agnostic unless the file is an explicit adapter. Name models strictly by capability tier -- `flagship` (highest-capability synthesis), `mid-tier` (general tasks and coordination), or `fast` (lightweight or high-volume steps) -- never by concrete model name, family, or version; a polecat launch is the sole exception.
-7. **Single-session job and input-guard framing**: Every task body, routine or scheduled prompt, and subagent brief states a job one agent finishes in one session with its end defined, never responsibility for keeping a state correct. Word any guard or precondition on inputs as what to inspect and judge (surfacing gaps as findings) rather than external state to ensure, and cut longer-term targets into session-sized tasks under a governing parent.
-8. **Runtime workflow composition**: Workflows determine what gets reviewed, where work goes, and who reviews what. Universal plugin files (agents, skills, hooks, templates, specs) never hardcode review routing, destinations, or reviewer identity, and never name or chain workflow templates (composers select at run time from index and description); templates state input/output contracts only, with only claim and release fixed.
+7. **Single-session job and input-guard framing**: Frame every task body, routine prompt, and subagent brief as a single-session bounded job with its end stated (never ongoing responsibility to maintain state), wording input guards as what to inspect and judge; template-only rules (approval cuts, `tests`, `Worker:`/`Crew:` labels, `wf-` prefix) live in `references/workflow-templates.md`.
+8. **Runtime workflow composition**: Workflows determine what gets reviewed, where work goes, and who reviews what. Universal plugin files (agents, skills, hooks, templates, specs) never hardcode review routing, destinations, reviewer identity, or template chains (see `references/workflow-templates.md` for template contracts).

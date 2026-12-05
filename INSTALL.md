@@ -41,9 +41,9 @@ No value is given here; every one is the installer's choice.
 
 **Surfaces.** _Laptop_ is Claude Code on the user's own machine (CLI or the
 desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
-`ida-telegram` channel. _Crew container_ is a long-lived container running the
-crew with the user's directions. _Web_ is Claude Code on the web, which runs
-the crew. _agy_ is an interactive Antigravity session. A crew container that carries the
+`ida-telegram` channel. _Core (ida)_ is a long-lived container running the
+framework with the user's directions. _Web_ is Claude Code on the web, which runs
+the framework. _agy_ is an interactive Antigravity session. A core container that carries the
 Telegram channel takes the Telegram column too. In a Cowork session the hooks
 do nothing (see [`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md#hooks)), so
 none of this applies there.
@@ -72,7 +72,7 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 ### Tracing (ida)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `GENAI_ENGINE_TRACE_ENDPOINT`, else `OTEL_EXPORTER_OTLP_ENDPOINT`, else `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` -- OTLP collector; first one set wins | `lib/hooks/claude_code_tracer.py` `discover_config`, `is_telemetry_configured`; `plugins/ida/hooks/handlers.py` `_format_session_metadata` | optional | required | required | required | optional |
 | `GENAI_ENGINE_TRACE_PROTOCOL`, else `OTEL_EXPORTER_OTLP_PROTOCOL`, else `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | `lib/hooks/claude_code_tracer.py` `discover_config` | optional | optional | optional | optional | optional |
@@ -90,7 +90,7 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 ### PKB, sessions and credentials (ida)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `PKB_MCP_URL` -- PKB MCP endpoint; `SessionStart` raises without it | `plugins/ida/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | required | required | required | required | required |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/ida/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
@@ -106,7 +106,7 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 ### Hearsay gate (ida)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `HEARSAY_MODE` | `plugins/ida/hooks/hearsay_gate.py` `hearsay_handler` | optional | optional | optional | optional | optional |
 | `AOPS_HEARSAY_DIR` -- gate state | `plugins/ida/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
@@ -131,7 +131,7 @@ environment, then `$STATE_DIR/.env`) unless noted. Every other surface: not set.
 
 ### Other plugins
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `ACA_DATA` -- user data root (signature image for `pdf`) | `plugins/tools/skills/pdf/scripts/generate_pdf.py` | optional | optional | optional | optional | optional |
 | `COPE_EVALUATOR_OTEL_TRACE_PATH` -- the rule evaluator's OTel file; the evaluator is not wired | `lib/hooks/dispatch.py` `_get_evaluator_otel_trace` | not set | not set | not set | not set | not set |
@@ -155,7 +155,7 @@ service-token pair, named after the HTTP headers it becomes:
 
 - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` -- sent as
   `CF-Access-Client-Id` and `CF-Access-Client-Secret` on PKB/MCP calls and on
-  OTLP trace export. The launching context (interactive shell, crew
+  OTLP trace export. The launching context (interactive shell, core
   container, launchd, CI) decides which stored service token fills the pair;
   least privilege is the launcher's job (for example, a worker container gets
   a token without polecat dispatch access). Nothing reads the token from

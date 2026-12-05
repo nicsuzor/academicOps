@@ -170,8 +170,12 @@ def pristine_dist(build_once) -> Path:
     return build_once("pristine-dist", _build_real_plugins)
 
 
+def _marketplace_entries() -> list[dict]:
+    return load_marketplace_toml(_MARKETPLACE)["plugins"]
+
+
 def _marketplace_names() -> list[str]:
-    return [entry["name"] for entry in load_marketplace_toml(_MARKETPLACE)["plugins"]]
+    return [entry["name"] for entry in _marketplace_entries()]
 
 
 def _build_dirs(dist_root: Path) -> list[tuple[str, str, Path]]:
@@ -999,7 +1003,7 @@ def test_registered_handler_events_are_exactly_the_wired_events(dist_root):
 
 
 def _declared_hook_plugins() -> set[str]:
-    """Every marketplace plugin whose own manifest/hooks.template.json
+    """Every marketplace plugin whose own manifest/hooks.json (or hooks.template.json)
     declares at least one hook for at least one client.
 
     Read from each plugin's source manifest, independently of the built
@@ -1007,10 +1011,12 @@ def _declared_hook_plugins() -> set[str]:
     dropped shows up here without anyone having to update a literal.
     """
     declared = set()
-    for name in _marketplace_names():
-        manifest = _REPO_ROOT / "plugins" / name / "manifest" / "hooks.json"
+    for entry in _marketplace_entries():
+        name = entry["name"]
+        directory = entry["directory"]
+        manifest = _REPO_ROOT / "plugins" / directory / "manifest" / "hooks.json"
         if not manifest.is_file():
-            manifest = _REPO_ROOT / "plugins" / name / "manifest" / "hooks.template.json"
+            manifest = _REPO_ROOT / "plugins" / directory / "manifest" / "hooks.template.json"
         if not manifest.is_file():
             continue
         config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -1025,11 +1031,7 @@ def _declared_hook_plugins() -> set[str]:
 def test_hook_bearing_plugins_all_present(dist_root):
     """Guards the loop above against silently checking nothing: the built
     tree's hook-bearing plugins must match what each plugin's own manifest
-    declares.
-
-    Equality against the declared set, not a literal, so a plugin that stops
-    shipping hooks — or whose build stops matching its own manifest — fails
-    here rather than quietly dropping out of the coverage loop above.
+    declares and exclude policy-hookless plugins.
     """
     hook_plugins = {
         name
@@ -1037,28 +1039,13 @@ def test_hook_bearing_plugins_all_present(dist_root):
         if _hooks_config(client, build_dir)
     }
     assert hook_plugins == _declared_hook_plugins()
-    assert hook_plugins == {"ida", "ida-telegram"}
+    hookless = set(_policy.get("plugins", {}).get("hookless", []))
+    assert hook_plugins.isdisjoint(hookless)
 
 
-def test_consolidated_plugins_hooks_and_core_md_behavior(pristine_dist, dist_root):
-    """All 3 plugins behave per role: ida ships hooks+CORE.md; tools ships 0 hooks and no CORE.md;
-    ida-telegram (claude only) ships session-start.js injecting its CORE.md."""
-    assert set(_marketplace_names()) == {"ida", "tools", "ida-telegram"}
-
-    for client in _CLIENTS:
-        assert (pristine_dist / f"ida-{client}" / "CORE.md").is_file()
-        assert _hook_commands(client, pristine_dist / f"ida-{client}")
-
-        tools_dir = pristine_dist / f"tools-{client}"
-        assert tools_dir.is_dir()
-        assert not (tools_dir / "hooks").exists()
-        assert not (tools_dir / "hooks.json").exists()
-        assert not (tools_dir / "CORE.md").exists()
-        assert _hook_commands(client, tools_dir) == []
-
-    assert not (pristine_dist / "ida-telegram-agy").exists()
+def test_ida_telegram_session_start_hook_injects_core_md(dist_root):
+    """Runtime execution of ida-telegram's shipped session-start.js injects its CORE.md."""
     tg_dir = dist_root / "ida-telegram-claude"
-    assert (tg_dir / "CORE.md").is_file()
     tg_cmd = _command_for("claude", tg_dir, "SessionStart")
     proc = _run_shipped_hook("claude", tg_dir, tg_cmd, _PAYLOADS["SessionStart"])
     assert proc.returncode == 0, proc.stderr

@@ -9,6 +9,7 @@ builder end to end until they land.
 
 import json
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -24,6 +25,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TESTDATA = PROJECT_ROOT / "build" / "testdata"
 MARKETPLACE = TESTDATA / "marketplace.toml"
 REAL_MARKETPLACE = PROJECT_ROOT / "build" / "marketplace.toml"
+POLICY_FILE = PROJECT_ROOT / "tests" / "policy.toml"
 VERSION = "0.0.0.dev0"
 
 
@@ -58,12 +60,10 @@ def test_shared_single_file_injected_both_clients(built):
 
 def test_pyproject_toml_included_in_built_distributions(built_real):
     """AC4: Build must ensure pyproject.toml is generated and included in built plugin distributions."""
-    for name, clients in (
-        ("ida", CLIENTS),
-        ("tools", CLIENTS),
-        ("ida-telegram", ("claude", "openclaw")),
-    ):
-        for client in clients:
+    decl = load_marketplace_toml(REAL_MARKETPLACE)
+    for entry in decl["plugins"]:
+        name = entry["name"]
+        for client in entry.get("clients", CLIENTS):
             build_dir = built_real / f"{name}-{client}"
             pyproject = build_dir / "pyproject.toml"
             assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
@@ -73,52 +73,99 @@ def test_pyproject_toml_included_in_built_distributions(built_real):
 
 
 def test_consolidated_three_plugins_build_structure(built_real):
-    """Consolidated 3-plugin build: ida (hooks+CORE+axioms+autoMode), hookless tools (no hooks, no CORE.md), ida-telegram (claude/openclaw only)."""
-    # 1. ida builds for claude, agy, openclaw with hooks, CORE.md, and axioms
-    for client in CLIENTS:
-        assert (built_real / f"ida-{client}" / "CORE.md").is_file()
-        assert (built_real / f"ida-{client}" / "hooks" / "dispatch.py").is_file()
-        assert (built_real / f"ida-{client}" / "hooks" / "handlers.py").is_file()
-    assert (built_real / "ida-claude" / ".claude-plugin" / "plugin.json").is_file()
-    assert (built_real / "ida-claude" / "hooks" / "hooks.json").is_file()
-    assert (built_real / "ida-claude" / "hooks" / "claude_code_tracer.py").is_file()
-    assert (built_real / "ida-claude" / "axioms.jsonl").is_file()
-    assert (built_real / "ida-claude" / "auto-mode.json").is_file()
-    assert (built_real / "ida-agy" / "plugin.json").is_file()
-    assert (built_real / "ida-agy" / "hooks.json").is_file()
-    assert (built_real / "ida-agy" / "hooks" / "agy_tracer.py").is_file()
-    assert (built_real / "ida-agy" / "rules").is_dir()
-    assert not (built_real / "ida-agy" / "auto-mode.json").exists()
+    """Built distributions and marketplace catalogs match build/marketplace.toml, plugin manifests, and tests/policy.toml."""
+    decl = load_marketplace_toml(REAL_MARKETPLACE)
+    policy = tomllib.loads(POLICY_FILE.read_text(encoding="utf-8")).get("plugins", {})
+    hookless_policy = set(policy.get("hookless", []))
+    no_core_policy = set(policy.get("no_core_md", []))
+    excluded_clients_policy = policy.get("excluded_clients", {})
 
-    # 2. tools builds for claude, agy, openclaw, is hookless, and has no CORE.md
-    for client in CLIENTS:
-        tools_dir = built_real / f"tools-{client}"
-        assert tools_dir.is_dir()
-        assert not (tools_dir / "hooks").exists()
-        assert not (tools_dir / "hooks.json").exists()
-        assert not (tools_dir / "CORE.md").exists()
-        assert not (tools_dir / "auto-mode.json").exists()
-        assert (tools_dir / "skills" / "analyst" / "SKILL.md").is_file()
-    assert (built_real / "tools-claude" / ".claude-plugin" / "plugin.json").is_file()
-    assert (built_real / "tools-agy" / "plugin.json").is_file()
+    expected_by_client: dict[str, set[str]] = {client: set() for client in CLIENTS}
+    for entry in decl["plugins"]:
+        name = entry["name"]
+        src_dir = PROJECT_ROOT / "plugins" / entry["directory"]
+        expected_clients = tuple(entry.get("clients", CLIENTS))
+        for client in excluded_clients_policy.get(name, []):
+            assert client not in expected_clients, (
+                f"{name}: excluded client {client!r} still listed in marketplace.toml"
+            )
 
-    # 3. ida-telegram builds for claude and openclaw only (never agy)
-    for client in ("claude", "openclaw"):
-        tg_dir = built_real / f"ida-telegram-{client}"
-        tg_plugin = json.loads(
-            (tg_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
-        )
-        assert "telegram" in tg_plugin.get("mcpServers", {})
-        assert (tg_dir / "hooks" / "hooks.json").is_file()
-        assert (tg_dir / "hooks" / "session-start.js").is_file()
-        assert (tg_dir / "CORE.md").is_file()
-    assert not (built_real / "ida-telegram-agy").exists()
+        has_core = (src_dir / "CORE.md").is_file()
+        has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
+        has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
+        has_axioms = (src_dir / "skills" / "axioms").is_dir()
+        has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
+        if name in hookless_policy:
+            assert not has_hooks, f"{name}: policy requires hookless plugin"
+        if name in no_core_policy:
+            assert not has_core, f"{name}: policy requires no CORE.md"
 
-    # 4. Marketplace catalogs match the 3-plugin layout
+        plugin_manifest = json.loads((src_dir / "manifest" / "plugin.json").read_text("utf-8"))
+        manifest_clients = plugin_manifest.get("clients", {})
+
+        for client in CLIENTS:
+            build_dir = built_real / f"{name}-{client}"
+            if client not in expected_clients:
+                assert not build_dir.exists(), (
+                    f"unexpected build dir for unlisted client: {build_dir}"
+                )
+                continue
+
+            expected_by_client[client].add(name)
+            assert build_dir.is_dir()
+            assert (build_dir / "CORE.md").is_file() == has_core
+
+            if client == "agy":
+                assert (build_dir / "plugin.json").is_file()
+            else:
+                built_manifest = json.loads(
+                    (build_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+                )
+                expected_mcp = manifest_clients.get(client, {}).get("mcpServers", {})
+                for server in expected_mcp:
+                    assert server in built_manifest.get("mcpServers", {})
+
+            if has_hooks:
+                if client == "agy":
+                    assert (build_dir / "hooks.json").is_file()
+                else:
+                    assert (build_dir / "hooks" / "hooks.json").is_file()
+                if has_python_hooks:
+                    assert (build_dir / "hooks" / "dispatch.py").is_file()
+                    assert (build_dir / "hooks" / "handlers.py").is_file()
+                    if client == "claude":
+                        assert (build_dir / "hooks" / "claude_code_tracer.py").is_file()
+                    elif client == "agy":
+                        assert (build_dir / "hooks" / "agy_tracer.py").is_file()
+                else:
+                    for hook_file in (src_dir / "hooks").iterdir():
+                        if hook_file.is_file():
+                            assert (build_dir / "hooks" / hook_file.name).is_file()
+            else:
+                assert not (build_dir / "hooks").exists()
+                assert not (build_dir / "hooks.json").exists()
+
+            if has_axioms:
+                if client == "agy":
+                    assert (build_dir / "rules").is_dir()
+                else:
+                    assert (build_dir / "axioms.jsonl").is_file()
+
+            if client == "claude":
+                assert (build_dir / "auto-mode.json").is_file() == has_auto_mode
+            else:
+                assert not (build_dir / "auto-mode.json").exists()
+
+            skills_dir = src_dir / "skills"
+            if skills_dir.is_dir():
+                for skill in skills_dir.iterdir():
+                    if (skill / "SKILL.md").is_file():
+                        assert (build_dir / "skills" / skill.name / "SKILL.md").is_file()
+
     claude_mkt = json.loads((built_real / ".claude-plugin" / "marketplace.json").read_text())
-    assert {p["name"] for p in claude_mkt["plugins"]} == {"ida", "tools", "ida-telegram"}
+    assert {p["name"] for p in claude_mkt["plugins"]} == expected_by_client["claude"]
     agy_plugins = {p.name for p in (built_real / "plugins").iterdir() if p.is_dir()}
-    assert agy_plugins == {"ida", "tools"}
+    assert agy_plugins == expected_by_client["agy"]
 
 
 # --- stage 3: manifest rendering --------------------------------------------

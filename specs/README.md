@@ -17,8 +17,8 @@
 ## Agents
 
 - [agents/james.md](agents/james.md) -- the supervisor: delegate-and-verify orchestration, and routing work between the session and polecats.
-- [agents/sara.md](agents/sara.md) -- the dispatcher: launches polecat containers on reified tasks and does nothing else.
-- [agents/reify.md](agents/reify.md) -- binding a node to an executor and composed three-tier workflow just before dispatch, in a crew session, or in planning.
+- [agents/sara.md](agents/sara.md) -- retired dispatcher plugin (`superseded`); `dispatch` skill and `wf-dispatch` template now live in `plugins/ida/`.
+- [agents/reify.md](agents/reify.md) -- binding a node to an executor and composed three-tier workflow just before dispatch, in an interactive `ida` session, or in planning.
 - [agents/prompt-hydration.md](agents/prompt-hydration.md) -- prompt hydration.
 - [agents/sleep-cycle.md](agents/sleep-cycle.md) -- the periodic consolidation agent.
 - [agents/ida-interaction-rules.md](agents/ida-interaction-rules.md) -- presentation standards, conversational pacing, subagent delegation boundaries, and channel hygiene for Ida.

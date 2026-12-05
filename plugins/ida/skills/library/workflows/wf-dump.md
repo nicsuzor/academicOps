@@ -3,7 +3,7 @@ title: Session exit and handover
 type: template
 id: wf-dump
 alias: [dump, wf-dump]
-description: "Crew: session exit and handover -- emergency stop on user command or routine wrap-up committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a handover report. Runs in any session with the crew installed; one that cannot write shared notes puts facts and summary entries in its report instead."
+description: "Crew: session exit and handover -- emergency stop on user command or routine wrap-up committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a handover report. Runs in any session with the framework plugin installed; one that cannot write shared notes puts facts and summary entries in its report instead."
 tags: [wf-template, dump, handover, lifecycle]
 ---
 

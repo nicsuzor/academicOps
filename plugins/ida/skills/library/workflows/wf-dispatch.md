@@ -8,16 +8,16 @@ tags: [wf-template, workflow, dispatch, worker, fast-path]
 
 ## What this step does
 
-Sends existing work to a polecat worker container. Polecats live in totally disposable containers (loading the image's baked read-only plugin build with worker-scoped credentials and zero access to interactive-container `scratch` folders); nothing persists on exit except what is saved to GitHub or the PKB.
+Sends a prepared task to an isolated disposable polecat container (baked read-only plugin build, worker-scoped credentials, zero interactive `scratch` access, persisting only to GitHub or the PKB).
 
 ## Requirements
 
-1. The task carries standalone instructions prepared per the composed workflow just before dispatch, so it is complete without PKB access and references zero interactive-container `scratch` or local-only paths.
+1. Verify the task already carries standalone instructions prepared per the composed workflow with durable GitHub or PKB outputs (no local-only or interactive `scratch` paths).
 2. When the deployment routes completions through the unhandled-completion feed, ensure `origin_agent` is stamped on the task with the owning coordinator handle before launch (preserving any handle already set by the caller).
-3. Keep model references in task instructions tier-agnostic (`flagship`, `mid-tier`, `fast`); resolve a concrete model ID only at container launch from the deployment's configured launch policy.
+3. Resolve any concrete model ID strictly at container launch from the deployment's configured launch policy.
 4. Start the worker against the existing task asynchronously in the background; mint no child tasks.
-5. Claim and release follow the framework's release boundary, with no separate claim or release ceremony inside the worker.
-6. Report the dispatch outcome and end the turn immediately -- never block on event streams or write shell `while`, `until`, or `sleep` polling loops (rely on native completion notifications).
+5. Leave claim and release to the framework's release boundary, with no extra worker ceremony.
+6. Report the dispatch outcome and end the turn immediately without blocking or polling; rely on native completion notifications.
 
 ## When to include
 

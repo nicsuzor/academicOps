@@ -67,3 +67,11 @@ override_vars = [
 ]
 armed_indicator = "Hearsay gate armed by"
 direction_checklist_indicator = "frozen acceptance checklist"
+
+[plugins]
+# Architectural plugin policy inputs asserted against real built distributions.
+hookless = ["tools"]
+no_core_md = ["tools"]
+
+[plugins.excluded_clients]
+ida-telegram = ["agy"]

@@ -45,7 +45,7 @@ this contract does not restate.
 
 - **Premise judgment** -- no longer a standalone gate at `claim_task`. The
   assessment happens earlier, in [`/q`](../../plugins/ida/skills/q/SKILL.md), which places and values
-  repo-scoped tasks per [R1](../workflows/graph-valuation.md#3-r1----placement-at-intake-q) under governing component or initiative epics with zero leaf `serves` edges (reserving `serves -> target` links for Strategic Value Carriers). Dispatch surfaces ([`/dispatch`](../../plugins/ida/skills/dispatch/SKILL.md)) trust that rather than re-judging the premise themselves. The crew reifies each task ([`/reify`](../../plugins/ida/skills/reify/SKILL.md)) just before dispatch; a polecat container has no plugins and no PKB access, and receives the reified instructions as its prompt.
+  repo-scoped tasks per [R1](../workflows/graph-valuation.md#3-r1----placement-at-intake-q) under governing component or initiative epics with zero leaf `serves` edges (reserving `serves -> target` links for Strategic Value Carriers). Dispatch surfaces ([`/dispatch`](../../plugins/ida/skills/dispatch/SKILL.md)) trust that rather than re-judging the premise themselves. The workflow-composer role reifies each task ([`/reify`](../../plugins/ida/skills/reify/SKILL.md)) just before dispatch; a polecat container has no plugins and no PKB access, and receives the reified instructions as its prompt.
 - **Task-binding invariant** -- no mutating work without a task bound to the
   session via `claim_task`, never an environment variable naming the task.
   One session claims exactly one task, possibly multiple same-session subtasks of it. In
@@ -54,7 +54,7 @@ this contract does not restate.
 - **Claim at launch** -- a dispatch whose loss would matter beyond its own
   session has its claim written to the graph before the worker starts: who it
   went to, under which session and surface, and when. A worker in a session
-  with the crew installed still calls `claim_task` from inside its session, and
+  with `ida` installed still calls `claim_task` from inside its session, and
   that is what moves the status; a polecat worker has no PKB access and never
   claims. The launch-time record exists so that a worker which died before ever
   claiming is legible as an unanswered dispatch rather than as work nobody
@@ -83,8 +83,8 @@ this contract does not restate.
   [spec-partial-work-tight-loop-delivery.md](../polecat/spec-partial-work-tight-loop-delivery.md#the-partial-terminal-state)
   (the existing terminal status in the canonical taxonomy -- a partial handback
   is a legal terminal outcome, not a failure; that spec owns partial
-  semantics, which this bullet does not restate). `/pull` mandates invoking
-  `/dump` for the final handover and for logging results at the end of every
+  semantics, which this bullet does not restate). `/pull` mandates running
+  the composed workflow's session-exit handover (`/dump`) for the final handover and for logging results at the end of every
   job, whatever its release status (`done`, `partial`, `failed`,
   `cancelled`, or `in_progress`), and `/dump`'s `release_task` body update
   includes a report argument (per [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md))
