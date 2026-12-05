@@ -47,6 +47,9 @@ class _StubTracer:
     def _load_state(self, session_id):
         return {}
 
+    def _redact_secrets(self, value: Any) -> str:
+        return json.dumps(value) if not isinstance(value, str) else value
+
     def _truncate(self, value):
         return value if isinstance(value, str) else str(value)
 
@@ -855,3 +858,124 @@ def test_resolve_session_id_raises_on_corrupt_slot_json(monkeypatch):
 
     with pytest.raises(json.JSONDecodeError):
         hv.resolve_session_id("", "report-any")
+
+
+def test_record_verdict_logs_full_judged_text_and_linking_metadata(monkeypatch, tmp_path):
+    """hearsay_verdict span includes redacted full judged_text and gate linking metadata."""
+    monkeypatch.setenv("AOPS_HEARSAY_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("TEST_HEARSAY_API_KEY", "secret-token-xyz-999")
+    lib_hooks = str(_REPO_ROOT / "lib" / "hooks")
+    if lib_hooks not in sys.path:
+        sys.path.insert(0, lib_hooks)
+    import importlib
+
+    import claude_code_tracer as real_tracer
+
+    monkeypatch.setattr(real_tracer, "_MAX_ATTR_BYTES", 64)
+    importlib.invalidate_caches()
+
+    exported_calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        real_tracer, "discover_config", lambda: {"endpoint": "http://localhost:4317"}
+    )
+    monkeypatch.setattr(
+        real_tracer,
+        "_load_state",
+        lambda sid: {
+            "session_id": sid,
+            "phoenix_session_id": "parent-root-sess",
+            "parent_session_id": "parent-root-sess",
+        },
+    )
+    monkeypatch.setattr(
+        real_tracer,
+        "_build_and_export_spans",
+        lambda **kw: (exported_calls.append(kw), True)[1],
+    )
+
+    handback_text = "Full handback text secret-token-xyz-999\n+ [evidence]: primary locator\n" + (
+        "x" * 200
+    )
+    expected_redacted = handback_text.replace("secret-token-xyz-999", "<REDACTED_SECRET>")
+    report_id = "report-pair-01"
+    hg.arm(
+        session_id="sess-pair",
+        report_id=report_id,
+        judged_text=handback_text,
+        judged_ref=report_id,
+        armed_via="PostToolUse",
+    )
+    res = hv.record_verdict(
+        session_id="sess-pair",
+        report_id=report_id,
+        verdict="PASS",
+        reason="All claims backed by primary locators.",
+        tracer_mod=real_tracer,
+    )
+    assert res["ok"] is True
+    assert len(exported_calls) == 1
+    attrs = exported_calls[0]["span_records"][0]["attributes"]
+    assert "secret-token-xyz-999" not in attrs["hearsay.judged_text"]
+    assert attrs["hearsay.judged_text"] == expected_redacted
+    assert attrs["hearsay.armed_at"]
+    assert attrs["hearsay.event"] == "PostToolUse"
+    assert attrs["hearsay.parent_session_id"] == "parent-root-sess"
+    assert attrs["hearsay.judged_entry_armed_at"]
+    parsed_input = json.loads(attrs["input.value"])
+    assert parsed_input["judged_text"] == expected_redacted
+    assert "secret-token-xyz-999" not in attrs["input.value"]
+
+
+def test_out_of_band_verdict_after_disarm_omits_stale_gate_timestamps(monkeypatch, tmp_path):
+    """Unrelated out-of-band task verdicts after disarm do not inherit prior gate armed_at."""
+    monkeypatch.setenv("AOPS_HEARSAY_STATE_DIR", str(tmp_path))
+    tracer = _configured_tracer()
+    session_id = "sess-stale-ts"
+
+    hg.arm(
+        session_id=session_id,
+        report_id="report-old-1",
+        judged_text="Prior report",
+        judged_ref="report-old-1",
+        armed_via="UserPromptSubmit",
+    )
+    hv.record_verdict(
+        session_id=session_id,
+        report_id="report-old-1",
+        verdict="PASS",
+        reason="Prior report verified.",
+        tracer_mod=tracer,
+    )
+    assert hg.is_armed(session_id) is False
+
+    hv.record_verdict(
+        session_id=session_id,
+        report_id="task_oob_001",
+        verdict="PASS",
+        reason="Out-of-band task check verified.",
+        tracer_mod=tracer,
+    )
+    oob_attrs = tracer.exported[1]["spans"][0]["attributes"]
+    assert "hearsay.armed_at" not in oob_attrs
+    assert "hearsay.event" not in oob_attrs
+    assert "hearsay.judged_entry_armed_at" not in oob_attrs
+
+    # Also when gate is armed for a DIFFERENT report, out-of-band task verdict omits its armed_at
+    hg.arm(
+        session_id=session_id,
+        report_id="report-other-2",
+        judged_text="Other report",
+        judged_ref="report-other-2",
+        armed_via="PostToolUse",
+    )
+    hv.record_verdict(
+        session_id=session_id,
+        report_id="task_oob_002",
+        verdict="PASS",
+        reason="Unrelated task check verified while another report is armed.",
+        tracer_mod=tracer,
+    )
+    oob2_attrs = tracer.exported[2]["spans"][0]["attributes"]
+    assert "hearsay.armed_at" not in oob2_attrs
+    assert "hearsay.event" not in oob2_attrs
+    assert "hearsay.judged_entry_armed_at" not in oob2_attrs
