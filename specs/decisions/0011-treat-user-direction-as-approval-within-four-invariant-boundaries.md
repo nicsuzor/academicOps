@@ -24,7 +24,6 @@ Current state (`exercise-authority`):
 - A user's direction to perform, settle or deliver work authorises execution, design and route decisions, and standard delivery, whatever the task class.
 - Pre-action holds and review assigned to the user are reserved for four boundaries: items for an external audience (`data-boundaries`), repository merges no standing ruling covers, operations with unbounded cost (`costly-ops-approval`), and choices the user has explicitly reserved.
 - Minting and scoping the task is the supervisor's job. A receiving agent tests the logic and asks the supervisor for what is missing, but does not decline, refuse or hand back undone work, except where a constitutional halt binds (`closure`, `data-boundaries`, or the four boundaries).
-
 - Standing authority reaches only as far as the work the user directed and the user's own rulings, traceable to their message. An agent-written record the user has not ruled on is not a ruling, and a defect found outside the directed work is reported, not fixed (Ida's persona, "Settle within standing authority").
 
 How questions travel between delegates and delegators, and what authority a brief carries, is [ADR-0007](0007-delegates-settle-their-remit-and-no-agent-certifies-its-own-work.md).
