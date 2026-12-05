@@ -10,7 +10,7 @@ Covers:
    fails the verdict call and leaves the gate armed.
 4. hearsay_handler refuses the next dispatch, message or stop while
    armed, allows it once disarmed, and respects mode=warn/off and overrides.
-5. hearsay_arm arms only for the gated agents (ida, sara), and only on
+5. hearsay_arm arms uniformly across agents, and only on
    an incoming peer or worker report -- never on the agent's own outgoing tool
    calls, subagent dispatches included, and never on the user's own messages.
 """
@@ -522,7 +522,7 @@ def test_handler_holds_regardless_of_agent_type():
     session_id = "sess-gate-4"
     hg.arm(session_id, report_id="report-7")
 
-    ctx = _agent_dispatch_ctx(session_id, agent_type="aops:james")
+    ctx = _agent_dispatch_ctx(session_id, agent_type="ida:james")
     res = hg.hearsay_handler(ctx)
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
@@ -681,17 +681,17 @@ _SPAWN_ACKS = {
         {
             "description": "Why mini app broke again",
             "prompt": "diagnose",
-            "name": "sara-mini",
+            "name": "ida-mini",
             "run_in_background": "true",
         },
         {
             "status": "teammate_spawned",
             "prompt": "diagnose",
-            "agentId": "asara-mini-0000000000000001",
-            "teammate_id": "sara-mini@session-x",
-            "agent_id": "asara-mini-0000000000000001",
-            "agent_type": "sara:sara",
-            "name": "sara-mini",
+            "agentId": "aida-mini-0000000000000001",
+            "teammate_id": "ida-mini@session-x",
+            "agent_id": "aida-mini-0000000000000001",
+            "agent_type": "ida:ida",
+            "name": "ida-mini",
             "team_name": "session-x",
         },
     ),
@@ -840,7 +840,7 @@ def test_arriving_report_or_direction_arms_gate(kind):
 def test_spawn_while_claim_pending_keeps_that_claim_and_its_verdict_records():
     session_id = "sess-pending-spawn"
     report = (
-        f'<teammate-message teammate_id="sara" id="why-mini-app">report'
+        f'<teammate-message teammate_id="peer" id="why-mini-app">report'
         f"{_SAMPLE_VALID_BLOCK}</teammate-message>"
     )
     hg.hearsay_arm(_prompt_ctx(session_id, report))
@@ -1078,7 +1078,7 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="sara:sara",
+        agent_type="ida:ida",
         transcript_path=str(transcript_full),
         raw={
             "invocationNum": 0,
@@ -1113,7 +1113,7 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="sara:sara",
+        agent_type="ida:ida",
         transcript_path=str(transcript_full),
         raw={
             "invocationNum": 0,
@@ -1476,8 +1476,8 @@ def test_users_message_does_not_disarm_a_pending_check():
     assert hg.is_armed(session_id) is True
 
 
-@pytest.mark.parametrize("agent_type", ["sara:sara", "sara"])
-def test_sara_is_gated_like_ida(agent_type):
+@pytest.mark.parametrize("agent_type", ["ida:ida", "ida", "ida:james"])
+def test_named_agents_are_gated(agent_type):
     session_id = f"sess-{agent_type}"
     hg.hearsay_arm(
         _prompt_ctx(
@@ -1999,7 +1999,7 @@ def test_teammate_message_to_teammate_arms_gate_and_records_verdict():
         f"{report_text}\n"
         "</teammate-message>"
     )
-    # The receiving agent is a teammate, not ida or sara
+    # The receiving agent is a teammate, not ida
     ctx = _prompt_ctx(session_id, prompt, agent_type="researcher-worker")
     arm_res = hg.hearsay_arm(ctx)
     assert arm_res is not None
@@ -2612,7 +2612,7 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
         tool_response={"success": True, "message": "Report delivered to your caller."},
         tool="SubagentHandback",
         agent_id=child_id,
-        agent_type="crew:pauli",
+        agent_type="ida:pauli",
         tool_use_id="toolu_hb_fg",
     )
     # Must stay silent for the child itself
@@ -2827,7 +2827,7 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         tool_response={"success": True, "message": "Report delivered to your caller."},
         tool="SubagentHandback",
         agent_id=child_id,
-        agent_type="crew:pauli",
+        agent_type="ida:pauli",
         tool_use_id="toolu_hb1",
     )
     assert handlers.post_tool(hb1_ctx) is None
@@ -3381,7 +3381,7 @@ def test_armed_direction_brief_blocks_send_message_until_verdict_disarms(
         event="PreToolUse",
         tool="send_message",
         session_id=sess_revise,
-        agent_type="rbg:rbg",
+        agent_type="bayard:bayard",
     )
     refused_rev = hg.hearsay_handler(send_rev_ctx)
     assert refused_rev is not None and refused_rev.kind == dispatch.Kind.REFUSE
@@ -3419,7 +3419,7 @@ def test_armed_direction_brief_blocks_send_message_until_verdict_disarms(
         "## Ask\nReview `specs/enforcement/evidence-contract.md` on branch feat/demo.\n"
         "</cross-session-message>"
     )
-    arm_pass = hg.hearsay_arm(_prompt_ctx(sess_pass, peer_brief, agent_type="rbg:rbg"))
+    arm_pass = hg.hearsay_arm(_prompt_ctx(sess_pass, peer_brief, agent_type="bayard:bayard"))
     assert arm_pass is not None
     assert hg.is_armed(sess_pass) is True
     claim_pass = hg.get_state(sess_pass)["report_id"]
@@ -3430,7 +3430,7 @@ def test_armed_direction_brief_blocks_send_message_until_verdict_disarms(
         event="PreToolUse",
         tool="SendMessage",
         session_id=sess_pass,
-        agent_type="rbg:rbg",
+        agent_type="bayard:bayard",
     )
     refused_pass = hg.hearsay_handler(send_pass_ctx)
     assert refused_pass is not None and refused_pass.kind == dispatch.Kind.REFUSE

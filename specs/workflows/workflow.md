@@ -19,9 +19,9 @@ Work moves through four stages. Each runs, then stops; no stage fires the next.
 
 The PKB custodian (Pauli) runs Stage 1 (`/q`), optional Stage 2 (`/decompose`), and `/strategize`. On a dispatching surface Pauli hands the task to `bayard`, who runs Stage 3 (`/reify`) before the task goes to the dispatcher. Stage 4 belongs to the dispatcher (`/dispatch`).
 
-Execution is not a stage of the pipeline: it happens in the polecat container ([polecat-system.md](../polecat/polecat-system.md)), a totally disposable container running one baked read-only plugin build with worker-scoped credentials and zero access to interactive-container `scratch` folders. Nothing written inside a polecat persists on exit except what is saved to GitHub or the PKB: the worker does the work in its one repository with incremental `git push` checkpoints and delivers pull requests or PKB records, and as the container is reaped, the polecat service records completion and uploads the session log. A session with the crew installed (a crew container, Claude Code on the web, a laptop) claims and executes a task itself via `/pull`, running `/reify` in-session if needed.
+Execution is not a stage of the pipeline: it happens in the polecat container ([polecat-system.md](../polecat/polecat-system.md)), a totally disposable container running one baked read-only plugin build with worker-scoped credentials and zero access to interactive-container `scratch` folders. Nothing written inside a polecat persists on exit except what is saved to GitHub or the PKB: the worker does the work in its one repository with incremental `git push` checkpoints and delivers pull requests or PKB records, and as the container is reaped, the polecat service records completion and uploads the session log. A session with `ida` installed (a framework container, Claude Code on the web, a laptop) claims and executes a task itself via `/pull`, running `/reify` in-session if needed.
 
-The stages are operative instructions and live in `plugins/crew/skills/` and `plugins/sara/skills/`. This spec does not restate them.
+The stages are operative instructions and live in `plugins/ida/skills/`. This spec does not restate them.
 
 ## Altitude: what each planning skill is about
 
@@ -58,12 +58,12 @@ Local templates in the current working folder load first and shadow everything e
 | 0 | Local (always) | `.agents/templates/*.md` in the current working folder; shadow every other source |
 | 1 | Project (PKB connected) | PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>`; shadow general PKB templates |
 | 2 | General (PKB connected) | PKB documents carrying `type: template` and no `project`; shadow universal templates |
-| 3 | Universal (PKB connected) | `plugins/bayard/skills/library/workflows/*.md` |
-| - | No PKB connected | The directory in environment variable `BAYARD_WORKFLOWS_DIR`, else `plugins/bayard/skills/library/workflows/*.md` |
+| 3 | Universal (PKB connected) | `plugins/ida/skills/library/workflows/*.md` |
+| - | No PKB connected | The directory in environment variable `BAYARD_WORKFLOWS_DIR`, else `plugins/ida/skills/library/workflows/*.md` |
 
 ### Universal templates
 
-The universal workflow library (`plugins/bayard/skills/library/workflows/`) holds **27 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
+The universal workflow library (`plugins/ida/skills/library/workflows/`) holds **27 templates**, grouped by the label that opens each description (who runs it). Work templates carry no review stage: handed-back work is reviewed separately, by the `Review:` templates.
 
 **Worker**
 
@@ -110,7 +110,7 @@ The universal workflow library (`plugins/bayard/skills/library/workflows/`) hold
 
 1. **Outline, not script.** Enumerate the steps the class of work requires, each stated as an outcome the caller can recognise as met -- never the specific tool calls or prose that satisfy it this time. Several components must fit in one context window together; target ≲100 lines. Substance that outgrows that belongs in a skill the component points at -- a component orchestrates, a skill executes.
 2. **Name the blanks.** Every point where a step depends on something the caller supplies -- a lens, a depth, a sibling component, an artifact shape -- is stated as a blank in that step, not silently assumed.
-3. **No history or meta-commentary in the body.** A component states the current process only, per [`current-state-only`](../../.agents/rules/current-state-only.md) -- never why a step was added, what it replaced, or how the template evolved. That belongs in git.
+3. **No history or meta-commentary in the body.** A component states the current process only, per [Current State Only](../VISION.md#design-principles) -- never why a step was added, what it replaced, or how the template evolved. That belongs in git.
 4. **Revisable.** Components are standardised work, not law: versioned, and improved from execution feedback.
 
 ## Existence, not registration

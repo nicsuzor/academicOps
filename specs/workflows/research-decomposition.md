@@ -25,9 +25,9 @@ What the `/q` → `/decompose` → `/brief` pipeline and the conceptual review w
 domain is academic research: domain primitives, sequencing rules, review lenses, and two
 maturity-gated modes. It replaces no stage of that pipeline and restates none of them.
 
-- `plugins/crew/skills/q/SKILL.md` -- placement and valuation
-- `plugins/crew/skills/decompose/SKILL.md` -- assumption sorting, fork ranking, probe design
-- `plugins/crew/skills/q/SKILL.md` -- process composition, placement, and sizing; cuts to the primitives
+- `plugins/ida/skills/q/SKILL.md` -- placement and valuation
+- `plugins/ida/skills/decompose/SKILL.md` -- assumption sorting, fork ranking, probe design
+- `plugins/ida/skills/q/SKILL.md` -- process composition, placement, and sizing; cuts to the primitives
   below and records review obligations as acceptance criteria on the task body
 - `specs/workflows/conceptual-review-workflow.md` -- the review layer; runs the lenses below in
   place of its general registry, with its critique protocol, convergence rules, and formality
@@ -51,7 +51,7 @@ research review selects 3–4 plus self-consistency as a background check.
 ## Primitives
 
 Semantic labels on existing task types. No new task types, no schema changes.
-The universal composite `wf-research-output` (`plugins/bayard/skills/library/workflows/`)
+The universal composite `wf-research-output` (`plugins/ida/skills/library/workflows/`)
 carries these as stages by contract; it is the operational home, this table the vocabulary.
 
 | Primitive | Purpose | Maps to |
@@ -239,6 +239,6 @@ seedling they chose to develop, or an existing plan needing restructuring.
 ## Related
 
 - [[specs/workflows/conceptual-review-workflow.md]] -- the review layer this spec instantiates
-- [[plugins/crew/agents/pauli.md]] -- strategic planning; specialised here for research
+- [[plugins/ida/agents/pauli.md]] -- strategic planning; specialised here for research
 - [[specs/polecat/polecat-system.md]] -- execution layer; consumes decomposed task graphs
 - PKB task-graph MCP tools (`mcp__services__*`) -- structured task-graph output

@@ -2,27 +2,23 @@
 # This file centralizes architectural invariants, enforcement levels, and message
 # requirements so they can be modified without altering the test code itself.
 
-[crew.stop_gate]
-# Events that the crew stop gate will block on. Currently empty because crew hooks are disabled.
+[ida.stop_gate]
+# Events that the cope stop gate will block on. Currently empty because cope hooks are disabled.
 stop_events = []
 
-[crew.inject_ruleset]
+[ida.inject_ruleset]
 # The UserPromptSubmit/PreInvocation rule set injector is currently disabled
 enabled = false
 
 [hooks.messages]
 # Messages that ship with no .user.md because they have no second reader
-no_user_counterpart = { "crew: ruleset" = "agy-only injection; agy has no user channel", "crew: classifier-prompt" = "evaluator request payload, never injected into a session" }
+no_user_counterpart = { "ida: ruleset" = "agy-only injection; agy has no user channel", "ida: classifier-prompt" = "evaluator request payload, never injected into a session" }
 # Messages that ship user-blind and SHOULD NOT (defect list)
-known_user_blind = { "crew: rule-check" = "stop-side block with no line for the person; needs the pair, not [0]" }
+known_user_blind = { "ida: rule-check" = "stop-side block with no line for the person; needs the pair, not [0]" }
 
 [hooks.degraded_capability]
 # Keys in tool response that indicate degraded capability failure
 degraded_keys = ["voiceError", "transcript_error"]
-
-[pkb]
-# Is search_the_pkb enabled and returning a Result?
-search_the_pkb_enabled = true
 
 [aops.taxonomy]
 # Closed 12-value status set from the PKB taxonomy
@@ -40,19 +36,16 @@ valid_statuses = [
   "failed",
 ]
 
-[crew.evaluate]
+[ida.evaluate]
 # The PreToolUse rule evaluator (cope) is currently disabled
 enabled = false
 
-[crew.rules]
+[ida.rules]
 user_rules_env = "COPE_USER_RULES_DIR"
 
 [ida]
-strip_the_reply_enabled = true
 search_the_pkb_enabled = true
-
-[orchestrate]
-rule_against_hearsay_enabled = false
+rule_against_hearsay_enabled = true
 # honest_output is registered on SubagentStart for the claude client,
 # so the shipped-hooks equality check binds on this event.
 honest_output_enabled = true
@@ -74,3 +67,11 @@ override_vars = [
 ]
 armed_indicator = "Hearsay gate armed by"
 direction_checklist_indicator = "frozen acceptance checklist"
+
+[plugins]
+# Architectural plugin policy inputs asserted against real built distributions.
+hookless = ["tools"]
+no_core_md = ["tools"]
+
+[plugins.excluded_clients]
+ida-telegram = ["agy"]

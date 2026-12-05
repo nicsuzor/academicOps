@@ -21,8 +21,7 @@ prompt, in an `agy` session calibrated to task complexity and importance, and do
 the work in its one repository. Task lifecycle is the polecat service's job: as
 each container is reaped, it writes the completed task to the PKB, with the
 worker's final output message, and uploads the whole session log to the trace
-store in one batch. The crew, which claims tasks and reviews work, runs in crew
-containers, not in polecats.
+store in one batch. Interactive and coordinator sessions (running `ida`) claim tasks and review work; polecat containers do not.
 
 This file is the umbrella. The individual designs are
 [base-ref resolution](spec-base-ref-resolution.md),
@@ -36,7 +35,7 @@ This file is the umbrella. The individual designs are
 
 The container launcher (`scripts/polecat`) and worker image are maintained outside this repository and supplied by the installer, together with the Docker MCP server (`polecat_run_container`) registered behind the `services` portal.
 
-- [[plugins/sara/skills/dispatch/SKILL.md]] -- coordinator-side: the dispatch skill that starts
+- [[plugins/ida/skills/dispatch/SKILL.md]] -- coordinator-side: the dispatch skill that starts
   polecat workers on queued tasks via the Docker MCP server (`polecat_run_container`) or the
   host launcher (`scripts/polecat`)
 - [[.agents/skills/debug/SKILL.md]] -- the operational skill for driving a
