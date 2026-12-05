@@ -25,3 +25,7 @@ Chosen option: "Extend the slim-task invariant to open tasks with canonical-note
 - Good, because open tasks consolidated against a canonical note retain every pending build and operation step in order while eliminating duplicated specification prose.
 - Good, because diffing the regenerated checklist against the old checklist catches steps that existed only in the task before stripping.
 - Bad, because consolidation passes that touch open tasks must read and derive steps from the canonical note rather than copying the task's prior checklist.
+
+## History
+
+- 2026-12-01: Accepted decision extending slim-task checklist regeneration to open tasks consolidated against canonical notes.

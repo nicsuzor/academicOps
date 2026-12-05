@@ -4,11 +4,11 @@ date: 2026-12-05
 decision-makers: ["user"]
 ---
 
-# Restrict Generic Workers to James and Enforce Subagent Delegation
+# Restrict Generic Worker Agents and Enforce Subagent Delegation
 
 ## Grounding and Classification
 
-- **Goal:** Ensure `james` delegates bounded execution, fact-finding, and editing to subagents rather than using tools directly; restrict generic worker agents to `james` only; and ensure `ida` delegates to `james`, `pauli`, or `sara` (or to the `worker` agent where available for a structured handback), never calling raw `agy` CLI/tools or generic worker agents directly.
+- **Goal:** Ensure `james` delegates bounded execution, fact-finding, and editing to subagents rather than using tools directly; restrict built-in generic worker agents and scope the `worker` agent to `james` (primary) and `ida` (structured handback); and ensure `ida` delegates to `james`, `pauli`, or `sara` (or to the `worker` agent where available for a structured handback), never calling raw `agy` CLI/tools or built-in generic worker agents directly.
 - **Principles (`specs/VISION.md`):** Simple wins; subtract before adding; general never specific; say what and why not how; authority is what was asked; know before changing; current state only.
 - **Heaviest change class:** `rule` (behavioural rule in agent instructions, `Instructions` kind in the regulatory pyramid).
 

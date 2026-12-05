@@ -862,7 +862,7 @@ def test_resolve_session_id_raises_on_corrupt_slot_json(monkeypatch):
 
 def test_record_verdict_logs_full_judged_text_and_linking_metadata(monkeypatch, tmp_path):
     """hearsay_verdict span includes redacted full judged_text and gate linking metadata."""
-    monkeypatch.setenv("AOPS_HEARSAY_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     monkeypatch.setenv("TEST_HEARSAY_API_KEY", "secret-token-xyz-999")
     lib_hooks = str(_REPO_ROOT / "lib" / "hooks")
     if lib_hooks not in sys.path:
@@ -928,7 +928,7 @@ def test_record_verdict_logs_full_judged_text_and_linking_metadata(monkeypatch, 
 
 def test_out_of_band_verdict_after_disarm_omits_stale_gate_timestamps(monkeypatch, tmp_path):
     """Unrelated out-of-band task verdicts after disarm do not inherit prior gate armed_at."""
-    monkeypatch.setenv("AOPS_HEARSAY_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     tracer = _configured_tracer()
     session_id = "sess-stale-ts"
 
