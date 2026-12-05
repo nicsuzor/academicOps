@@ -17,9 +17,9 @@ Verify `command -v agy` succeeds before building a command. If `agy` is not on `
 
 ## Invocation Flags
 
-Always pass `--agent headless-bare`, `--sandbox`, and `--disable-slash-commands`:
+Always pass `--agent headless-bare` and `--disable-slash-commands`:
 
-- `--sandbox`: Mandatory. Never pass `--dangerously-skip-permissions` or `--mode accept-edits`.
+- `--sandbox`: Pass when running on a host; a worker already running in a container needs no sandbox flag. Never pass `--dangerously-skip-permissions` or `--mode accept-edits`.
 - `--disable-slash-commands`: Mandatory. Prevents leading `/` paths or diffs from firing as CLI directives. Do not combine with `--mode plan`.
 - `--model <model>`: Pin an explicit model from `agy models` -- start at `fast` tier and escalate to `mid-tier` or `flagship` when task complexity requires it.
 - `--effort <level>`: Optional (`low`, `medium`, `high`, `xhigh`, `max`) only for models supporting adjustable effort; when `agy models` lists effort-suffixed entries, select that entry via `--model` without adding `--effort`.
@@ -28,7 +28,7 @@ Always pass `--agent headless-bare`, `--sandbox`, and `--disable-slash-commands`
 - **Unprivileged containers (`CapEff: 0`)**: `run_command` inside `agy` fails with `operation not permitted` without flipping `.status` or `.denied_actions`; name explicit file paths for `view_file` or embed diffs/matches in `-p`.
 
 ```bash
-agy --sandbox --agent headless-bare --model "<fast-model>" \
+agy --agent headless-bare --model "<fast-model>" \
   --disable-slash-commands --print-timeout 5m --output-format json \
   -p "<goal, scope, and evidence needed>"
 ```
@@ -39,7 +39,7 @@ agy --sandbox --agent headless-bare --model "<fast-model>" \
 
 ```bash
 SCHEMA="$(jq -ce 'if type == "object" and .type == "object" then . else error("root_not_object") end' schema.json)"
-agy --sandbox --agent headless-bare --model "<fast-model>" \
+agy --agent headless-bare --model "<fast-model>" \
   --disable-slash-commands --print-timeout 5m \
   --output-format json --json-schema "$SCHEMA" -p "<prompt>"
 ```
