@@ -30,6 +30,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
 | [ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md) | 2026-12-02 | Scope Tasks to One Session and Route Task Creation Through the Custodian | Proposed | Bound tasks to one session; route creation through custodian. |
 | [ADR-0027](0027-abstract-upwards-in-task-and-review-workflows.md) | 2026-12-03 | Abstract Upwards in Task and Review Workflows | Proposed | One rule in task base; review and handoff checks. |
+| [ADR-0030](0030-restrict-generic-workers-and-enforce-subagent-delegation.md) | 2026-12-05 | Restrict Generic Workers to James and Enforce Subagent Delegation | Accepted | Clarify agent instructions to enforce delegation boundaries |
 | [ADR-0031](0031-rebuild-open-task-checklists-from-canonical-note-during-consolidation.md) | 2026-12-01 | Rebuild Open-Task Checklists from Canonical Note During Consolidation | Accepted | Extend slim-task invariant to open tasks; regenerate checklist in order from canonical note and preserve actionable prose as steps. |
 
 ## Guidance for Agents
