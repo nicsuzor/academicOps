@@ -17,7 +17,7 @@ This repository holds the `academicOps` (`aops`) framework.
 - **Plugin isolation**: A plugin never reads another plugin's files (only `lib/`).
 - **No hardcoded defaults**: Endpoints, URLs, hosts, paths, tokens, and credentials come from the environment or client `userConfig`, never hardcoded in shipped artifacts.
 - **Installed runtime plugins are read-only**: Never modify `~/.gemini/config/plugins/` or `~/.claude/plugins/`; edit only the source repository.
-- **Scratch files**: Write scratch and temporary validation files inside `scratch/`, never `/tmp` or external scratchpads.
+- **Scratch files & disposable polecats**: Write temporary validation files inside repo-local `scratch/` (gitignored), never `/tmp` or external scratchpads. Neither repo-local `scratch/` nor any interactive-container `scratch` folder is accessible to polecats; polecats live in totally disposable containers where nothing persists except what they save to GitHub or the PKB.
 - **Workspaces and worktrees**: Create git worktrees and clones under `$POLECAT_HOME/worktrees`, never inside the repository or `.agents/`.
 
 ## Build and Test

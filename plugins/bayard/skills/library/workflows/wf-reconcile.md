@@ -22,7 +22,7 @@ Makes the graph true to the world. Acts only on what the record shows; never re-
 6. **Failed tasks**: read the report and reason, then queue a remediation task, cancel what the failure invalidated, or surface a user-reserved choice where the composed workflow specifies.
 7. **Evidence on its face**: a `done` whose recorded evidence does not address its criteria goes back to `queued` or `partial`. A task held open only to prove a user installed something is `done`.
 8. **Stale and moot**: reset `in_progress` tasks untouched for 24 hours with no live session or worker to `queued`. Demote stale `ready`/`queued` tasks (over 14 days, enduring components exempt) to `inbox` with a note. Cancel only on evidence in the body (referent gone, superseded, premise falsified, user dropped it), with a reason starting `not ripe:`.
-9. **Writes**: body first, then status, one task at a time; no bulk status changes, no read-backs. Write decisions, open asks, and follow-up tasks only to the destinations the composed workflow specifies.
+9. **Writes**: body first, then status, one task at a time; no bulk status changes, no read-backs. Write decisions, open asks, and follow-up tasks only to the destinations the composed workflow specifies, routing follow-on or remediation tasks through the graph-custodian role under the governing parent linked to the result (never under the discovering or finished task).
 
 ## Output contract
 

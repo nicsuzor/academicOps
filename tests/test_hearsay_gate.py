@@ -109,6 +109,9 @@ class _StubTracer:
     def _load_state(self, session_id):
         return {}
 
+    def _redact_secrets(self, value: Any) -> str:
+        return json.dumps(value) if not isinstance(value, str) else value
+
     def _truncate(self, value):
         return value if isinstance(value, str) else str(value)
 
@@ -1737,6 +1740,7 @@ def _make_stub_tracer_dir(target_dir: Path) -> Path:
     stub_dir.mkdir(parents=True, exist_ok=True)
     (stub_dir / "claude_code_tracer.py").write_text(
         '"""Stub tracer for out-of-process CLI tests."""\n'
+        "import json\n"
         "def discover_config(data=None):\n"
         '    return {"endpoint": "http://test-collector:4318", "project_name": "test"}\n'
         "def _new_trace_id():\n"
@@ -1745,6 +1749,8 @@ def _make_stub_tracer_dir(target_dir: Path) -> Path:
         '    return "2" * 16\n'
         "def _load_state(session_id):\n"
         "    return {}\n"
+        "def _redact_secrets(value):\n"
+        "    return json.dumps(value) if not isinstance(value, str) else value\n"
         "def _truncate(value):\n"
         "    return str(value)\n"
         "def _build_tool_span_record(**kwargs):\n"

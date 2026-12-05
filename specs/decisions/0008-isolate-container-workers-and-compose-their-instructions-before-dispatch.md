@@ -25,7 +25,7 @@ Current state:
 - When work goes to a container, the crew composes the workflow onto a single combined task body just before dispatch, written so the worker can finish it without further knowledge-base context.
 - The worker runs on its own throwaway clone, with one baked, read-only build of the framework plugins ([polecat system](../polecat/polecat-system.md), Guarantee 5). It has no knowledge-base or trace-store credentials and never receives the user's SSH agent, git credential helpers or client configuration; it holds only an allowlisted set of forwarded tokens (Guarantee 2).
 - The worker creates no tasks and writes no task status. Follow-up work it finds goes in its final output message for the crew to place.
-- A crew worker in a session with knowledge-base access creates follow-up tasks only when work cannot be finished in that session: a different repository, a different time, or a separate external agent.
+- A crew worker in a session with knowledge-base access routes follow-up task creation through the custodian (`pauli`) only when work cannot be finished in that session (a different repository, a different time, or a separate external agent), placing follow-on work under the governing parent linked to the result rather than under the task that found it ([ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md)).
 
 ### Consequences
 
@@ -38,3 +38,4 @@ Current state:
 - 2026-11-24: supervise merged into pull; dispatched work runs from one combined task body, with proportionate fan-out by the lead executor (academicOps #3752). Effect not measured.
 - 2026-11-28: the choice of route moved from the plugins to the composed workflow (academicOps #3779). Effect not measured.
 - 2026-11-29: the polecat spec records that workers load one baked, read-only plugin build; earlier text saying workers had no plugins was stale (academicOps #3786). A correction of the record, not a change of position; no effect to measure.
+- 2026-12-02: crew-session follow-up task creation updated to route through the custodian under the governing parent rather than direct creation, preserving isolated worker behaviour ([ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md)). Effect not measured.
