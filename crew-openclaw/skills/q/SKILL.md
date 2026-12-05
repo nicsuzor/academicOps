@@ -17,10 +17,10 @@ Situate natural-language asks on the task graph: parented, connected, and valued
    - _Consolidate or resume_: Extend an open or in-progress task covering the topic or repository scope rather than creating a duplicate.
    - _Reopen or close_: Reopen a closed task needing follow-up (`queued` for directed work, or `ready` only when held at an external or explicit user-reserved boundary). If the deliverable already shipped and the user is informed, mark tracking and work tasks `done` rather than holding them open to verify user installation or deployment.
    - _Mint a new task_: Create a task (`type: "task"`, never `type: "epic"`) parented under its governing enduring component parent (`status: "ready"`, weighted via `serves` to `type: target`) or multi-session initiative (`parent: <parent_id>`) with zero leaf `serves` edges.
-     - Only child tasks that are direct, separate steps of a parent task may be parented under a task; never create notes or other non-task node types under a task (link them via `[[wikilink]]` or `source` instead).
+     - Place session-sized tasks and follow-on work under their governing parent (component or initiative); parent a child task under a session-scoped task only when that parent cannot be completed without it in the same session. Place follow-on work a task's result calls for (such as a fix found by a review) under the governing parent linked to the result (`needs` or pointer), never under the task that found it, and never create notes or other non-task node types under a task (link them via `[[wikilink]]` or `source` instead).
      - If an architectural subsystem lacks a component parent, create and weight it first; parent minor isolated tweaks under the project's general infrastructure parent with zero leaf `serves` edges.
      - Do groundwork first (PKB, then live repository host and traces): set `status: "queued"` for ready agent work, reserve `ready`/`inbox` for held or blocked items, and set `status: "review"` (`assignee: "user"`) only after groundwork and a reasoned recommendation are recorded and an invariant boundary or explicitly user-reserved pre-action hold remains.
-4. **Workflow-directed delivery**: When the composed workflow requires reporting results back on a channel, add a dependent delivery task (`needs: [<repo-task-id>]`, zero `serves` edges) as the workflow specifies. Executor responsibility ends once the task's own deliverables are shipped.
+4. **Workflow-directed delivery**: When the composed workflow requires reporting results back on a channel, add a dependent delivery task under the governing parent (`needs: [<repo-task-id>]`, zero `serves` edges) as the workflow specifies. Executor responsibility ends once the task's own deliverables are shipped.
 
 ## 2. Multi-Repository Scoping
 
@@ -38,7 +38,7 @@ When an ask spans multiple repositories, create strictly one repo-scoped task (`
 - **Dates & effort**: Record dates as `due` with `deadline_class` (`fake` default, `soft` if accepted, `hard` if explicitly hard or published real-loss; never from urgency). Record `effort` when stated or known.
 - **Groundwork & decisions**: User direction to perform, settle, or deliver work (including outcome-review phrasing) authorizes execution, route choices, and delivery (`status: "queued"` for concrete agent steps) rather than creating held goals or `status: "review"` tasks.
   - Settle unknowns before filing; reserve pre-action holds or `status: "review"` (`assignee: "user"`) strictly for completed-groundwork items hitting an invariant boundary (external audience, unruled merge, unbounded cost) or an explicitly user-reserved hold/choice.
-  - Keep competing options inside one scoping task or ADR until chosen, reifying only the chosen route under `parent: <task_id>` at `status: "queued"`, and model unknowns as `classification: probe` (`needs: [<probe_task_id>]`).
+  - Keep competing options inside one scoping task or ADR until chosen, reifying only the chosen route under the governing parent (linked via `needs` from the scoping task where separate) at `status: "queued"`, and model unknowns as `classification: probe` (`needs: [<probe_task_id>]`).
   - Never write `intent`, `severity`, `stakeholder`, target worth, `set_by: user`, `supports`, `soft_depends_on`, `supersedes`, stored `alternative`/`settles` edges, or leaf `serves` edges.
 
 ## 4. Headless Intake (Email, Mobile Capture)
@@ -55,5 +55,6 @@ When an ask spans multiple repositories, create strictly one repo-scoped task (`
 
 - **Title**: Concise verb-led imperative (e.g., `Implement X`).
 - **Body**: Restate terse asks faithfully by meaning and distinctions, preserving directed authorization; keep exact user words with message IDs only in `## Ask` as the immutable referent and leave unresolved ambiguity open.
+  - Scope every task body (and any routine or scheduled prompt) to a job one agent finishes in one session with its end stated, never ongoing responsibility for keeping a state correct. Word any guard or precondition on inputs as what to inspect and judge (reporting gaps as findings) rather than external state the worker must make true, and cut longer-term targets into session-sized tasks under a governing parent.
   - Bound `Goal`, `Acceptance`, and deliverables strictly to outcomes the assigned worker delivers and checks before releasing `done`, excluding external post-exit acts (review, CI, PR merge, host deployment, user approval) unless that stage itself is the task's authorized scope.
 - **Output**: Return captured `[TASK-ID]`, `[TASK-TITLE]`, and parent (`[PARENT-ID]: [PARENT-TITLE]`) as `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.

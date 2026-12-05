@@ -9,7 +9,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 ## 1. Claim & Assemble
 
-- Claim the assigned task via `pkb_claim_task` (`assignee` set to your agent or role), looking it up by exact ID or title (`pkb_get_task`); if invoked on an untracked directive without a task ID, ensure a task exists on the graph per the composed workflow before claiming it.
+- Claim the assigned task via `pkb_claim_task` (`assignee` set to your agent or role), looking it up by exact ID or title (`pkb_get_task`); if invoked on an untracked directive without a task ID, ensure a task exists on the graph via the graph-custodian role per the composed workflow before claiming it.
 - Verify deliverables as a frozen `## Acceptance` checklist before starting work. If the task lacks `## Instructions` and `## Appendix: Sources` (and is not `invoke /<skill>`), compose its workflow via the active workflow-composition mechanism. Execute the composed workflow's steps and nothing more: the composed workflow decides what gets reviewed, verified, and delivered.
 - Keep the PKB task updated after major stages so progress survives container pre-emption.
 
@@ -18,7 +18,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 - Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
 - Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
 - Escalate blocking infrastructure or tool failures verbatim without hidden workarounds.
-- Run only the checks the task or repository calls for. Queue a dependent follow-up task (under the governing parent with `needs` edges and zero leaf `serves` edges) only when work requires a different repository, a different execution window or external wait, or a separate external agent or session, routing it as the composed workflow directs.
+- Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or a separate external agent or session, route follow-up task creation through the graph-custodian role as the composed workflow directs (placed under the governing parent linked to the result via `needs` with zero leaf `serves` edges, never parented under the task that found it; child tasks exist only when the parent cannot finish without them in the same session).
 
 ## 3. Consolidate Findings & Durable Facts
 

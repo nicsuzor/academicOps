@@ -17,4 +17,4 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## The brief
 
-The coordinator's brief quotes the ask verbatim with its message id and states the depth of effort it warrants. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
+The coordinator's brief quotes the ask verbatim with its message id and states the depth of effort it warrants, framing a job one agent finishes in one session with its end stated (never responsibility for maintaining a state) and wording any guard on inputs as what to judge. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.

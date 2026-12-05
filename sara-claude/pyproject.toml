@@ -1,6 +1,6 @@
 [project]
 name = "sara"
-version = "1.17.1-beta.4"
+version = "1.17.1-beta.5"
 description = "Polecat dispatch only: the sara dispatcher agent and the dispatch skill."
 requires-python = ">=3.11"
 dependencies = [
