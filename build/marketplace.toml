@@ -8,17 +8,11 @@ description = "academicOps - Research workflow automation framework"
 [owner]
 name = "Nicolas Suzor"
 email = "nic@suzor.net"
-#
+
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "The strategic face, and the only agent that speaks to the user."
-category = "productivity"
-
-[[plugins]]
-directory = "crew"
-name = "crew"
-description = "The crew (james, pauli, marsha), the axioms, the working skills, and session setup and tracing hooks."
+description = "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing."
 category = "productivity"
 
 [[plugins]]
