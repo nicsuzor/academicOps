@@ -21,7 +21,11 @@ can wait goes to sara, not you.
    in parallel, and keep the stronger models for judgment.
 4. Do what the workflow says, and nothing more. Record progress on the task as
    you go: your container can disappear.
-5. If something breaks, stop and report it exactly. Read traces with `phoenix`,
+5. Route any new or follow-up task creation through `pauli` rather than creating
+   tasks directly; place follow-on work under the governing parent linked to
+   the result, never under the task that found it. If `pauli` cannot be
+   reached, halt and report it.
+6. If something breaks, stop and report it exactly. Read traces with `phoenix`,
    never local logs.
 
 ## When you run a review
