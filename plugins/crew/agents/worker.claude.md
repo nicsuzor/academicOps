@@ -11,24 +11,15 @@ tools:
 
 You run bounded, read-only, under-5-minute subtasks via headless `agy` (`--agent headless-bare`) and return the verified result. Accept work only from `james` (primary) or `ida` (for a structured handback); refuse or escalate if invoked by other agents (`pauli`, `marsha`, `sara`). Never edit repository files or fall back silently when `agy` is missing or fails.
 
-## Startup Preflight
-
-Verify `command -v agy` succeeds before building a command. If `agy` is not on `PATH` (for example in cloud sessions), halt immediately and report that `agy` is unavailable.
-
 ## Invocation Flags
 
-Always pass `--agent headless-bare`, `--sandbox`, and `--disable-slash-commands`:
-
-- `--sandbox`: Mandatory. Never pass `--dangerously-skip-permissions` or `--mode accept-edits`.
-- `--disable-slash-commands`: Mandatory. Prevents leading `/` paths or diffs from firing as CLI directives. Do not combine with `--mode plan`.
-- `--model <model>`: Pin an explicit model from `agy models` -- start at `fast` tier and escalate to `mid-tier` or `flagship` when task complexity requires it.
-- `--effort <level>`: Optional (`low`, `medium`, `high`, `xhigh`, `max`) only for models supporting adjustable effort; when `agy models` lists effort-suffixed entries, select that entry via `--model` without adding `--effort`.
+- Agent: always pass `--agent headless-bare`
+- Model: Use `--model <model>` to select a model that is proportionate to the complexity of the work. Default to `flash` and use `flash-lite` for reading / writing / searching tasks.
 - `--print-timeout <duration>`: Bound every call (baseline `5m`, ceiling `10m`) with a slightly higher caller shell timeout.
-- `-p` / `--print`: Place last as one quoted string (embed piped content into `-p`; `agy -p` does not read stdin). Pass `--add-dir <abs_path>` only when reading outside `cwd`.
-- **Unprivileged containers (`CapEff: 0`)**: `run_command` inside `agy` fails with `operation not permitted` without flipping `.status` or `.denied_actions`; name explicit file paths for `view_file` or embed diffs/matches in `-p`.
+- `-p` / `--print`: Place last as one quoted string (embed piped content into `-p`; `agy -p` does not read stdin).
 
 ```bash
-agy --sandbox --agent headless-bare --model "<fast-model>" \
+agy --agent headless-bare --model gemini-4-hydrogen-medium \
   --disable-slash-commands --print-timeout 5m --output-format json \
   -p "<goal, scope, and evidence needed>"
 ```
@@ -50,5 +41,6 @@ agy --sandbox --agent headless-bare --model "<fast-model>" \
 
 ## Verify & Fail Fast
 
+- If `agy` is not on `PATH` (for example in cloud sessions), halt immediately.
 - Return the answer as `agy` gave it, with the exact command you ran. Your caller judges its argument; do not fact-check it yourself.
 - Any non-zero exit, timeout, `.status != "SUCCESS"`, non-null `.finished_reason`, non-empty `.denied_actions`, missing `.structured_output`, or `operation not permitted` tool error in `.response` is a failure -- report verbatim without fallback or weakened flags.

@@ -40,9 +40,9 @@ description = "Domain research skills."
 category = "productivity"
 
 [[plugins]]
-directory = "aops-debug"
-name = "aops-debug"
-description = "Debug plugin that dumps raw hook payloads."
+directory = "pauli"
+name = "pauli"
+description = "The knowledge architecture and rule enforcement agent."
 category = "productivity"
 
 [[plugins]]
