@@ -22,27 +22,9 @@ description = "The crew (james, pauli, marsha), the axioms, the working skills, 
 category = "productivity"
 
 [[plugins]]
-directory = "bayard"
-name = "bayard"
-description = "Workflow composition and template management: the bayard workflow organiser agent, reify, and library with universal workflow templates."
-category = "productivity"
-
-[[plugins]]
-directory = "sara"
-name = "sara"
-description = "Polecat dispatch only: the sara dispatcher agent and the dispatch skill."
-category = "productivity"
-
-[[plugins]]
 directory = "tools"
 name = "tools"
 description = "Domain research skills."
-category = "productivity"
-
-[[plugins]]
-directory = "pauli"
-name = "pauli"
-description = "The knowledge architecture and rule enforcement agent."
 category = "productivity"
 
 [[plugins]]
