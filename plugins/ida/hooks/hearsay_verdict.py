@@ -169,6 +169,12 @@ def _export_tool_span(
         trace_id = current_trace["trace_id"]
         parent_span_id = current_trace["root_span_id"]
 
+    attrs_to_apply = dict(attributes)
+    if "hearsay.judged_text" in attrs_to_apply:
+        attrs_to_apply["hearsay.judged_text"] = tracer_mod._redact_secrets(
+            attrs_to_apply["hearsay.judged_text"]
+        )
+
     record = tracer_mod._build_tool_span_record(
         tool_name=tool_name,
         tool_input=tool_input,
@@ -179,11 +185,15 @@ def _export_tool_span(
         root_span_id=parent_span_id,
     )
     surface = _surface(state)
-    record["attributes"].update(attributes)
+    record["attributes"].update(attrs_to_apply)
+    if isinstance(tool_input, dict) and "judged_text" in tool_input:
+        record["attributes"]["input.value"] = tracer_mod._redact_secrets(tool_input)
     record["attributes"]["service.name"] = "aops-verdict-hooks"
     record["attributes"]["aops.surface"] = surface
     if resolved_agent_id:
         record["attributes"]["hearsay.recipient_agent_id"] = resolved_agent_id
+    if parent_session_id and not record["attributes"].get("hearsay.parent_session_id"):
+        record["attributes"]["hearsay.parent_session_id"] = str(parent_session_id)
 
     username = os.environ.get("USER") or os.environ.get("USERNAME") or None
     export_kwargs: dict[str, Any] = {
@@ -436,15 +446,18 @@ def record_verdict(
     }
     if judged_text is not None:
         attributes["hearsay.judged_text"] = judged_text
-    if state.get("armed_at"):
-        attributes["hearsay.armed_at"] = str(state["armed_at"])
-    if state.get("event"):
-        attributes["hearsay.event"] = str(state["event"])
-    if state.get("parent_session_id"):
-        attributes["hearsay.parent_session_id"] = str(state["parent_session_id"])
-    entry_armed_at = (judged_map.get(cid) or {}).get("armed_at")
-    if entry_armed_at:
-        attributes["hearsay.judged_entry_armed_at"] = str(entry_armed_at)
+    if is_active_in_slot:
+        if state.get("armed_at"):
+            attributes["hearsay.armed_at"] = str(state["armed_at"])
+        judged_entry = judged_map.get(cid) or {}
+        event = judged_entry.get("armed_via") or state.get("event")
+        if event:
+            attributes["hearsay.event"] = str(event)
+        if state.get("parent_session_id"):
+            attributes["hearsay.parent_session_id"] = str(state["parent_session_id"])
+        entry_armed_at = judged_entry.get("armed_at")
+        if entry_armed_at:
+            attributes["hearsay.judged_entry_armed_at"] = str(entry_armed_at)
     if machine:
         attributes["hearsay.machine"] = True
 

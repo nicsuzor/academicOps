@@ -640,6 +640,9 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
         def _load_state(self, _session_id):
             return {}
 
+        def _redact_secrets(self, value: object) -> str:
+            return json.dumps(value) if not isinstance(value, str) else value
+
         def _truncate(self, value: str, *_a, **_kw) -> str:
             return value
 
