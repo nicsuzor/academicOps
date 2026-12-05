@@ -32,9 +32,17 @@ routing, or judging the work itself.
 - **Action**: stamps `origin_agent` on the task, then launches one polecat
   container per task without rewriting the task. The polecat service seeds the
   worker's prompt with the full task
-  ([[specs/polecat/polecat-system.md]]).
-- **Output**: for each task, its ID, whether the launch succeeded, and the launch
-  parameters chosen. The dispatcher returns as soon as the launch call returns.
+  ([[specs/polecat/polecat-system.md]]). The dispatcher always supplies
+  `AGY_MODEL` in the launch's `environment` argument (the variables the worker
+  container starts with), resolving it from the PKB note whose title begins
+  `Polecat dispatch policy`: defaulting to Hydrogen for the task's complexity and
+  importance, and honouring an explicit model or tier/alias (mapping `flash` and
+  `flash-lite` to Hydrogen) when the caller or task names one. If no matching
+  policy note exists or yields a model, the dispatcher halts and reports
+  ([ADR-0027](../decisions/0027-dispatcher-chooses-polecat-model-and-halts-on-launch-failure.md)).
+- **Output**: for each task, its ID, whether the launch succeeded (or the
+  verbatim error if it failed), and the launch parameters chosen. The dispatcher
+  returns as soon as the launch call returns.
 - **Not ready**: a task without composed instructions goes back to the supervisor
   as a clarification; the dispatcher does not reify it.
 - **Everything else is refused**: no in-session execution, no local command-line
