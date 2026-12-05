@@ -28,10 +28,12 @@ plugins/                Plugin sources. Only what a client needs.
                         skills; session and premise-check hooks.
   crew/                 The crew: james, marsha and pauli (the custodian for
                         PKB graph, planning, and all knowledge tasks); the
-                        axioms skill and the working skills (pull, reify, dump,
-                        workflow-library, review, capture, memory,
-                        planning); session setup, PKB
+                        axioms skill and the working skills (pull, dump,
+                        review, capture, memory, planning); session setup, PKB
                         prompt grounding, and the OTel tracing hooks.
+  bayard/               Workflow composition and template management: the
+                        bayard agent, reify, and library with universal
+                        workflow templates.
   sara/                 Polecat dispatch only: the sara agent and the
                         dispatch skill.
   tools/                Domain research skills.
@@ -55,13 +57,26 @@ source of truth for the built plugin set.
 | - | - |
 | `plugins/ida` | ida (`plugins/ida/agents/ida.md`) -- the interactive face and the only agent that talks to the user; the `argdown-toulmin` and `premise-check` skills; session and premise-check hooks. |
 | `plugins/sara` | Polecat dispatch and nothing else: sara (`plugins/sara/agents/sara.md`) and the `dispatch` skill (`plugins/sara/skills/dispatch/`), which launches isolated polecat containers on reified tasks. One `SessionStart` hook that injects its `CORE.md`. |
-| `plugins/crew` | The crew: james (`plugins/crew/agents/james.md`), marsha (`plugins/crew/agents/marsha.md`), and pauli (`plugins/crew/agents/pauli.md`) -- the knowledge base custodian for memory, planning, decomposition, graph writes, and every knowledge task (questions, finding things, web, GitHub, read-only code inspections, and config lookups); the `axioms` skill whose files are the axioms (`plugins/crew/skills/axioms/`); the working skills (`plugins/crew/skills/`: pull, reify, dump, q, decompose, strategize, remember, learn, craft, verify, strategic-review, and workflow-library); session setup, PKB prompt grounding, and the OTel tracing hooks -- the only plugin that registers them. |
+| `plugins/crew` | The crew: james (`plugins/crew/agents/james.md`), marsha (`plugins/crew/agents/marsha.md`), and pauli (`plugins/crew/agents/pauli.md`) -- the knowledge base custodian for memory, planning, decomposition, graph writes, and every knowledge task (questions, finding things, web, GitHub, read-only code inspections, and config lookups); the `axioms` skill whose files are the axioms (`plugins/crew/skills/axioms/`); the working skills (`plugins/crew/skills/`: pull, dump, q, decompose, strategize, remember, learn, craft, verify, and strategic-review); session setup, PKB prompt grounding, and the OTel tracing hooks -- the only plugin that registers them. |
+| `plugins/bayard` | Workflow composition and template management: bayard (`plugins/bayard/agents/bayard.md`), `reify` (`plugins/bayard/skills/reify/`), and `library` (`plugins/bayard/skills/library/`) with universal workflow templates (`workflows/`). No hooks, no `CORE.md`. |
 | `plugins/tools` | Domain research skills (data analysis, document conversion, diagramming, peer review, project scaffolding). |
 | `plugins/aops-debug` | Debug plugin that dumps raw hook payloads. |
 | `plugins/ida-telegram` | Ida's custom Telegram channel and Mini App plugin: stdio MCP channel server, progressive disclosure with expandable blockquotes, async question broker, feedback trace collection, Mini App (Details, Review, Questions, Anchor), voice notes, and role-gated polling. |
 
 Each plugin's own `README.md` is the fuller description; this table is not a
 second copy of it.
+
+**Personalities are not skills.** An agent definition sets conduct, judgment
+register and disposition; a skill sets a procedure. Skills are
+personality-agnostic: any capable agent can run any skill, and a skill that
+silently assumes one personality is a defect. Binding a skill to a personality
+is a deliberate, documented exception, made only for earmarking (the skill
+depends on that personality's judgment) or permission control (restricted
+grants that keep reviewer and executor apart). Agent-specific tool and action
+prohibitions live in the agent definitions (`plugins/*/agents/*.md`) and the
+build tool permissions (`build/tool_map.toml`), never in skill procedures.
+Review lenses name what a review must apply, not who carries it; which agent
+carries a lens is a dispatch decision.
 
 ## Hooks
 

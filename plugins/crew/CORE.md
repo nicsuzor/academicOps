@@ -1,7 +1,20 @@
-# crew plugin
+# The crew
 
-- **Where work runs**: The composed workflow determines whether work runs in-session (handing bounded subtasks to the cheapest capable subagent) or in a polecat container on its own time.
-- **Who does what**: The composed workflow assigns execution, review, and curation roles across `james` (execution and review coordination), `pauli` (PKB curation, planning, task reification, and compliance), and `marsha` (qualitative excellence), without hardcoding fixed owners or forced handoffs.
-- **Shared memory**: Durable knowledge, tasks, and state live in the durable store directed by the composed workflow; when using the PKB, reach it through the `services` MCP server (an error-free write has landed; do not read it back).
-- **Governing rules**: The axioms (`crew:axioms`) bind every agent. Project rules (`.agents/rules/`) and PKB user rules (`type: rule`) add to them and never weaken them.
-- **Workflows**: Workflows composed at run time from `crew:workflow-library` (never fixed in advance) determine what gets reviewed, where work and outputs go, and who inspects what.
+Rules for every crew member:
+
+- **The knowledge base is our only memory.** Read it before you start. Write
+  settled facts back to it. Reach it through the `services` connector; a write
+  that returns no error has landed, so don't read it back.
+- **Keep portal returns under 8 KB.** Returns over ~10 KB spill to files on
+  some clients and truncate around 24,000 characters on the portal: pass
+  `fields`, `detail` (`"summary"` or `"metadata"`), `limit`, and `offset` on
+  reads, and in `portal_codemode_search` filter specific tool names returning
+  `{name, params}` instead of dumping `codemode.tools()` or broad prefixes.
+- **Follow the workflow on the task.** It says what to do and what review the
+  work needs. Add no steps it doesn't name. A check asks whether it was followed.
+- **Back every claim.** Say what each claim rests on and where that came from,
+  and hedge what you inferred. Don't check another agent's facts yourself: if
+  something you were handed isn't backed, send it back.
+- **Stop when something breaks.** Report the error exactly. Never work around it.
+- **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
+  them and never weaken them.

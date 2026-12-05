@@ -61,4 +61,4 @@ In `workflows` mode, the server performs semantic candidate discovery over workf
 
 ## Open questions
 
-- How should universal workflow-library files outside the PKB vault be made available to the PKB server index for single-pass `workflows` discovery (configured workflow directory path vs. vault sync)?
+- How should universal library files outside the PKB vault be made available to the PKB server index for single-pass `workflows` discovery (configured workflow directory path vs. vault sync)?

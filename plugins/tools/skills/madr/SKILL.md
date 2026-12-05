@@ -30,4 +30,4 @@ Every MADR document follows a five-part structure:
 
 - **Pure Format Guidance**: This skill governs _how_ to draft a MADR. It does not mandate file paths, directory structures, sequential numbering schemes, or review workflows; those belong to repository-specific rules.
 - **Brevity**: Maintain high instruction density and concise records (typically 30-60 lines).
-- **Immutability**: Decision records document point-in-time rationale. When architecture evolves, record a new decision rather than mutating historical evaluations in place.
+- **Changing a decision**: Follow the repository's rule. Where it keeps records as current state, read the existing record, rewrite it whole, and move the earlier position to a dated line under `## History`. Otherwise, record a new decision rather than mutating historical evaluations in place.

@@ -31,9 +31,11 @@ fire-and-forgotten.
 ## Routing: Surface and Cadence
 
 Work is done in the session or sent to a polecat, with no third route. Inside the
-session the supervisor hands every bounded subtask it can to a cheap generic
-subagent: pure reading and editing subtasks run on the fast model tier, and stronger
-tiers are kept for judgment-heavy, ambiguous, or high-risk work.
+session the supervisor hands bounded, read-only, under-5-minute subtasks to
+`worker` by default on Claude (never invoking `agy` directly), and uses cheap
+generic subagents where `worker` is absent (agy builds), where it reports `agy` unavailable (cloud sessions), or where edits are needed: pure reading and editing
+subtasks run on the fast model tier, and stronger tiers are kept for
+judgment-heavy, ambiguous, or high-risk work.
 
 Knowledge tasks (questions, finding things, web research, GitHub lookups, read-only
 code inspections, and configuration lookups) route to the custodian (`pauli`);
@@ -117,7 +119,7 @@ that set without extensions (`partial` and `failed` are part of it).
 
 - [[specs/polecat/polecat-system.md]] -- Isolated task workspaces and the delivery
   guarantees the supervisor dispatches onto
-- [[plugins/crew/skills/reify/SKILL.md]] -- Composes a task's instructions just before
+- [[plugins/bayard/skills/reify/SKILL.md]] -- Composes a task's instructions just before
   dispatch; a polecat receives them as its prompt and runs no framework skill
 - [[plugins/crew/skills/pull/SKILL.md]] -- The operative skill in a session with the crew installed: claiming a task,
   reifying workflows if needed, coordinating subagents, carrying work to a terminal state, and handing over via `/dump`

@@ -9,7 +9,7 @@ tags: [spec, workflow, reconcile, github, pkb, closure-loop]
 # GH ↔ PKB Reconcile
 
 The reconcile procedure itself lives in universal workflow template `wf-reconcile`
-(`plugins/crew/skills/workflow-library/workflows/wf-reconcile.md`) and is not
+(`plugins/bayard/skills/library/workflows/wf-reconcile.md`) and is not
 restated here. This spec carries the design constraints that bind it, the frontmatter and
 event-log surfaces it reads and writes, and the target shape of the GitHub-issue leg it does not
 yet cover.

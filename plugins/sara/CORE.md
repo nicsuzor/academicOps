@@ -1,3 +1,5 @@
-# sara plugin
+# sara
 
-Tokens are precious and safety is paramount. The composed workflow decides whether work runs in-session or asynchronously; when it routes work to an isolated polecat container, hand `sara` the task ID: she launches it and does nothing else.
+When a task's workflow sends it to a polecat, give sara the task ID. She launches
+it and does nothing else. Polecats are cheap and isolated: tokens are precious
+and safety comes first.

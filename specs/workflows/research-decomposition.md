@@ -51,7 +51,7 @@ research review selects 3–4 plus self-consistency as a background check.
 ## Primitives
 
 Semantic labels on existing task types. No new task types, no schema changes.
-The universal composite `wf-research-output` (`plugins/crew/skills/workflow-library/workflows/`)
+The universal composite `wf-research-output` (`plugins/bayard/skills/library/workflows/`)
 carries these as stages by contract; it is the operational home, this table the vocabulary.
 
 | Primitive | Purpose | Maps to |
@@ -77,7 +77,7 @@ graph LR
     ethics --> datacollection[data-collection]
     pilot -.soft.-> datacollection
     datacollection --> analysis
-    analysis --> writing
+    analysis -.soft.-> writing
     probe -.soft.-> methodology
     litreview -.soft.-> analysis
     collaboration --> methodology
@@ -94,6 +94,7 @@ graph LR
   agreement on design) or writing (co-author approval).
 - **lit-review has a soft dependency on analysis.** Findings may reveal connections to work not
   identified initially, or contradict studies assumed to support the hypothesis.
+- **analysis → writing is soft.** Writing runs alongside lit-review, methodology and analysis, and each informs the others.
 
 Deviate where the project shape demands it:
 
