@@ -31,6 +31,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md) | 2026-12-02 | Scope Tasks to One Session and Route Task Creation Through the Custodian | Proposed | Bound tasks to one session; route creation through custodian. |
 | [ADR-0026](0026-bind-all-instruction-texts-to-axioms-and-test-vires-in-review.md) | 2026-12-03 | Bind All Instruction Texts to Axioms and Restore Craft Review | Accepted | Clarify axiom scope over subordinate texts; restore `craft` evaluation in `wf-qa`. |
 | [ADR-0029](0029-publish-releases-to-main-through-a-merged-pull-request.md) | 2026-12-03 | Publish Releases to `main` Through a Merged Pull Request | Proposed | Full releases reach `main` by a merged pull request, so claude.ai syncs them to app sessions; candidates stay off app sessions. |
+| [ADR-0030](0030-exempt-containerized-agy-workers-from-sandbox-flag.md) | 2026-12-05 | Exempt Containerized agy Workers from Mandatory `--sandbox` Flag | Accepted | Exempt `agy` workers already running in containers from `--sandbox`; keep `--sandbox` outside containers. |
 
 ## Guidance for Agents
 
