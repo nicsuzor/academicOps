@@ -23,7 +23,7 @@ Write and consolidate knowledge notes under `synthesize-not-accrete`: state curr
 ## Capture & Graph Integration
 
 1. **Search**: Query existing topic notes and scan closed tasks or handover summaries for unfiled durable facts.
-2. **Augment canonical note or create**: Update the matching topic note in place within 30-80 lines and mark incorporated task facts; create `type: knowledge` or atomic `type: memory` nodes only when no canonical topic exists. Grounding evidence lives in its own node linked by `[[wikilink]]`.
+2. **Augment canonical note or create**: Rewrite the entire affected section in place (never patch with line-level `edit_body` or `append` beside a sentence a new fact contradicts, and follow any `[[wikilink]]` in that section to update the linked canonical note in the same pass) within 30-80 lines and mark incorporated task facts; create `type: knowledge` or atomic `type: memory` nodes only when no canonical topic exists. Grounding evidence lives in its own node linked by `[[wikilink]]`.
 3. **Destination-first persistence**: Write the destination knowledge note before rewriting or deleting any source record.
 4. **Densify inline**: Place `[[wikilink]]` edges inside the prose that needs them; never add trailing `## Relationships`, `## Related`, `## See also`, or `## References` lists. Express task relationships via graph edges, never prose.
 5. **Frontmatter & parent**: Node creation accepts `title`, `type`, `tags`, `confidence` (float 0-1), and `source` (single string). Set `parent` only to a project or index node to file into a sub-project directory, or pass a PKB-relative artefact path in `source`; reserve task `parent` exclusively for direct child task steps.
