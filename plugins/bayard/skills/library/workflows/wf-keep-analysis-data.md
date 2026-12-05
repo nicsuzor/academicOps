@@ -15,7 +15,7 @@ Preserves intermediate collected data from non-trivial analyses in a queryable s
 ## Procedure
 
 1. **Assess collection cost**: Skip this step if collection is fast, cheap, and trivial to re-run; proceed when collection is slow, costly, rate-limited, or hard to reproduce.
-2. **Persist intermediate data**: Save the intermediate dataset in a queryable location the task names (on the working branch or a shared location, never only in the container), keeping raw source data immutable.
+2. **Persist intermediate data**: Save the dataset in a queryable GitHub or PKB destination named by the task (a committed and pushed repository path where size and data boundaries permit, or the PKB), keeping raw source data immutable. Interactive `scratch` folders are inaccessible to disposable polecats, where nothing local persists outside GitHub or the PKB.
 3. **Record location**: Document the storage path, format, and scope in the task result so downstream analyses can query it directly.
 
 ## Output contract

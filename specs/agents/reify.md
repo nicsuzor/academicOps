@@ -11,12 +11,12 @@ without gathering context again.
 
 Reification works on one node at the moment it is next to run (the micro
 altitude of the planning pipeline). `/reify` runs on the crew's side just before
-`/dispatch`, inside `/pull`, or on explicit planning request. A polecat container
-has no plugins and no PKB access, so the PKB custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who binds the task to its executor and
+`/dispatch`, inside `/pull`, or on explicit planning request. Because a polecat
+container runs in isolation with its baked read-only plugin build and worker-scoped
+credentials, the PKB custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who binds the task to its executor and
 composes its workflow from the template library at the last moment before dispatch,
 avoiding premature reification and stale tasks on the graph, and writes the result as
-instructions the worker can complete without further knowledge from the PKB: the
-polecat receives the full task as its prompt. In a session with the crew installed,
+self-contained instructions: the polecat receives the full task as its prompt. In a session with the crew installed,
 the lead executor (`james`) runs `/reify` inside `/pull` on the task it claimed. A node whose prerequisites are outside
 the graph's control stays unreified until they clear. Expanding an objective into
 the nodes themselves is the preceding stage (decomposition), which binds nothing
@@ -36,7 +36,7 @@ making further routing decisions:
 | Component | Content |
 | - | - |
 | Intent | What the user actually wants, stated plainly |
-| Workflow | The selected template from the workflow catalog, plus its quality gate |
+| Workflow | The selected template from the workflow catalog, plus its quality check |
 | Execution steps | The workflow interpreted for _this_ request as concrete numbered steps, `CHECKPOINT:`-prefixed where the workflow mandates verification |
 | Guardrails | The constraints the selected workflow imposes |
 
@@ -63,9 +63,9 @@ Task bodies are strictly concise: 50-150 words for atomic tasks, and up to 300 w
 
 Step inlining is interpretive, not mechanical transcription:
 
-- Workflow templates (`wf-*`) cannot be invoked by workers, and a polecat worker cannot invoke skills or read the PKB either: a task reified for a polecat carries every step and every needed fact in its own body, with no `invoke /<skill>` step and no claim, status, or release step. Each composed template stage, obligation, and quality gate is interpreted into a concise numbered imperative step in Instructions.
+- Workflow templates (`wf-*`) cannot be invoked directly by workers: a task reified for a polecat carries every step and every needed fact in its own body as a self-contained prompt. Because polecats run in totally disposable containers where interactive-container `scratch` folders are inaccessible and nothing persists on exit except what is saved to GitHub or the PKB, reified tasks never reference interactive `scratch` or local container paths as inputs or outputs. Each composed template stage, obligation, and quality check is interpreted into a concise numbered imperative step in Instructions.
 - Inlining distills the required outcome or verification checkpoint for each stage; it omits narrative prose, rationale, background explanations, and implementation methods the worker can determine for itself.
-- Every composed template stage and finish obligation is represented as a concrete step so no required process or gate is lost, while staying strictly within the 300-word ceiling for composite workflows (or 150 words for atomic tasks).
+- Every composed template stage and finish obligation is represented as a concrete step so no required process or check is lost, while staying strictly within the 300-word ceiling for composite workflows (or 150 words for atomic tasks).
 - Outcome-oriented single-session criteria: Reified tasks, routine or scheduled prompts, and briefs define a job one agent finishes in one session with its end stated (never ongoing responsibility for maintaining a state), wording any guard on inputs as what to inspect and judge and cutting longer-term targets into session-sized tasks under a governing parent. Line numbers, line ranges, and narrow code slice prescriptions are strictly forbidden in `Goal`, `Acceptance criteria`, and `Execution steps` / `Instructions`.
 - Combined single-session task body by default: `/reify` writes a single combined repo-scoped task body by default, keeping design, subagent dialectical review, build, incremental `git push` checkpoints, and PR verification inside the single supervised session rather than mandating separate Stage 1 Design / Stage 2 Build / QA child tasks.
 
