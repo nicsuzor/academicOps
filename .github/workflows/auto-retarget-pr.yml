@@ -29,8 +29,7 @@ jobs:
   retarget:
     if: >-
       github.event.pull_request.base.ref == 'main' &&
-      !startsWith(github.event.pull_request.head.ref, 'release-please') &&
-      !startsWith(github.event.pull_request.head.ref, 'publish/')
+      !startsWith(github.event.pull_request.head.ref, 'release-please')
     runs-on: ubuntu-latest
     steps:
       - name: Flip base main -> dev

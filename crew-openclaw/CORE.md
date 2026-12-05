@@ -17,14 +17,17 @@ Rules for every crew member:
   something you were handed isn't backed, send it back.
 - **Stop when something breaks.** Report the error exactly. Never work around it.
 - **Change framework rules only through the framework change workflow**
-  (`aops-wf-framework-change`; `/reify` composes it; if it is not installed,
+  (`/reify` composes it; if it is not installed,
   stop and report).
-  Any enforcement change, meaning a change to a rule, instruction or
-  mechanism that governs framework agents, in any repository, goes through
-  it, delivery and leakage check included, before it merges anywhere.
-- **When you fail, fix the class.** When work you own or directed fails,
-  report it, run `/learn`, and fix the cause through that workflow without
-  waiting to be told, even where your task's workflow names no such step. A
-  worker reports to whoever delegated to it.
+  Binds only agents working on the aOps projects (`academicOps` and deployment
+  rule files governing framework agents): any enforcement change, meaning a
+  change to a rule, instruction or mechanism that governs framework agents, in
+  any repository, goes through it, delivery and leakage check included, before
+  it merges anywhere.
+- **When you fail in aOps work, fix the class.** When work you own or
+  directed on an aOps project fails, report it, run `/learn`, and fix the
+  cause through that workflow without waiting to be told, even where your
+  task's workflow names no such step. A worker reports to whoever delegated
+  to it.
 - **The axioms bind everyone** (`crew:axioms`). Project and user rules add to
   them and never weaken them.

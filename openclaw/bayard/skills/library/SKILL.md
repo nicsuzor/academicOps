@@ -30,7 +30,7 @@ Templates scoped to foreign projects are out of scope for composition but shown 
 ## Constraints
 
 - A slug also resolves through a template's `alias` list; retiring a template folds its slug into the survivor's `alias`.
-- Every description opens with who runs it: `Worker:` (fits a worker container: no PKB, plugins, push or publish), `Crew:` (needs privileged access), `Review:` (review stages selected by the composed workflow), or `Planning:` (shapes decomposition).
+- Every description opens with who runs it: `Worker:` (suits a totally disposable worker container where interactive `scratch` is inaccessible and nothing persists outside GitHub or the PKB, requiring no extra privileges unless the workflow grants them), `Crew:` (needs crew-level privileges), `Review:` (review stages selected by the composed workflow), or `Planning:` (shapes decomposition).
 - Query tiers dynamically using metadata/summary detail in one call for lists, and read full bodies only for `view`, `edit`, or `seed`; read universal templates with native file tools rather than shell loops.
 - Keep templates focused on stage contracts, obligations, and exit criteria without naming neighbour templates; leave operational method to skills.
 - Never mint tasks or dispatch work during library maintenance.

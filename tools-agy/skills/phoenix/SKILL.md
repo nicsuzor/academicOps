@@ -54,5 +54,6 @@ Generate a single condensed outline `<slug>.outline.md` using the layout below (
 
 ### Durable Persistence & Targeted Drill-Down
 
-- **Durable persistence**: Save `<slug>.outline.md` to the durable destination specified by the composed workflow and task (for example, a PKB knowledge note with `~/...` host paths sanitized, or a designated repository path) rather than leaving it only in ephemeral scratch. A PKB create call requires `slug` (at most 30 characters): pass `out-<slug>` as both `id` and `slug`.
+- **Durable persistence**: Save `<slug>.outline.md` to the PKB or GitHub destination specified by the composed workflow and task (e.g., PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed and pushed repository path).
+  - Never leave outlines in ephemeral `scratch` or local container paths: interactive-container `scratch` folders belong strictly to interactive containers and are inaccessible to polecats, which live in totally disposable containers persisting nothing outside GitHub or the PKB.
 - **Targeted drill-down**: When answering a decision question requires untruncated payload text at step `#t<n>-<m>`, execute Query 3 in `resources/cross-session-search.sql` for that `span_id` only and cite `#t<n>-<m>`.

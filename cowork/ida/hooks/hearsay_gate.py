@@ -428,7 +428,11 @@ def _arm_locked(
         judged = state.get("judged") or {}
         raw_prev = judged.get(cid)
         prev: dict[str, Any] = raw_prev if isinstance(raw_prev, dict) else {}
-        entry: dict[str, Any] = {**prev, "ref": judged_ref or prev.get("ref") or cid}
+        entry: dict[str, Any] = {
+            **prev,
+            "ref": judged_ref or prev.get("ref") or cid,
+            "armed_at": prev.get("armed_at") or state["armed_at"],
+        }
         if source_agent_id:
             entry["source_agent_id"] = source_agent_id
         if caller_notified is not None:

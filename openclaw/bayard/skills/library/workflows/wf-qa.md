@@ -22,7 +22,7 @@ Judge what the real pipeline produced from real inputs, obtained where its audie
 
 ## Procedure
 
-1. Take the requirements from the ask and acceptance criteria; where none are set, judge against a standard reasonable for the work's purpose and audience. For agent-facing instruction text (skills, agent definitions, briefs, workflow templates), judge against the `craft` quality standards.
+1. Take the requirements from the ask and acceptance criteria; where none are set, judge against a standard reasonable for the work's purpose and audience.
 2. Check each requirement on the real artifact: run it, open it, look at what it renders. Run the repository's existing tests where there are any.
 3. Judge whether it serves its purpose, not only whether it looks right.
 
