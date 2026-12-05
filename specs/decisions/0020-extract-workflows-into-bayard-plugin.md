@@ -1,5 +1,5 @@
 ---
-status: "accepted"
+status: "superseded by ADR-0032"
 date: 2026-12-02
 decision-makers: ["framework-architect"]
 ---
@@ -17,17 +17,15 @@ Procedure was spread through agent and skill instructions, so checking work mean
 
 ## Decision Outcome
 
-Chosen option: a plugin of its own, `bayard`, because one owner for workflows keeps procedure in one place, where each step names its evidence and a check reads done, skipped or done differently.
+Superseded by [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md): `bayard`, `reify`, `library`, and universal workflow templates now reside inside the consolidated `ida` core plugin (`plugins/ida/`), eliminating the separate plugin boundary and circular dependency on `craft`.
 
 ### Consequences
 
-- Good, because in-session assembly is one list call, then reading only the templates picked, with nothing written to the graph.
-- Good, because it works without a PKB: templates come from `BAYARD_WORKFLOWS_DIR`, else the plugin's own `workflows/`.
-- Good, because `library` can seed universal templates into the PKB without overwriting the user's own.
-- Bad, because `crew` now needs `bayard` installed: pauli and james hand work to it, and `dump` is a `bayard` template.
-- Bad, because `bayard:library` still takes its authoring standard for templates from `crew:craft`, so `bayard` does not yet stand alone.
+- Good, because workflow composition and authoring (`reify`, `library`, `craft`) now sit in the single core `ida` plugin with zero cross-plugin coupling.
+- Good, because templates remain discoverable from `$BAYARD_WORKFLOWS_DIR`, PKB, `.agents/templates/`, or `plugins/ida/skills/library/workflows/`.
+- Bad, because `ida` now carries workflow orchestration alongside face-agent and hearsay responsibilities.
 
 ## History
 
 - 2026-12-02: adopted as a trial; no prior record on this subject and no evidence yet.
-- 2026-12-06: commit `7cd65297` dissolved the `bayard` plugin directory in code and moved its skills and workflows into `ida`; remains `accepted` until [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) is implemented and accepted, when this record becomes `superseded by ADR-0032`.
+- 2026-12-06: superseded by ADR-0032; bayard folded into ida in `7cd65297` and consolidated seam implemented on `refactor/slim` (commits `0f31a519c` and `570d4fa64`; prior position: separate `bayard` plugin owning `reify` and `library` because one owner for workflows kept procedure in one place, creating a circular dependency on `crew:craft`; not measured).

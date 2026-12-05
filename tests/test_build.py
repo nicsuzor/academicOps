@@ -35,16 +35,14 @@ def built(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="module")
-def built_orchestrate(tmp_path_factory) -> Path:
-    """The real ida and crew plugins, not fixtures — their agents carry the
-    per-client frontmatter semantics these tests assert."""
-    dist_root = tmp_path_factory.mktemp("build-dist-ida")
+def built_real(tmp_path_factory) -> Path:
+    """All real plugins from build/marketplace.toml across every client."""
+    dist_root = tmp_path_factory.mktemp("build-dist-real")
     build_all(
         PROJECT_ROOT,
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
         clients=CLIENTS,
-        plugins=["ida", "crew"],
         version=VERSION,
     )
     return dist_root
@@ -58,15 +56,69 @@ def test_shared_single_file_injected_both_clients(built):
         assert (built / f"fixture-alpha-{client}" / "hooks" / "hook.py").is_file()
 
 
-def test_pyproject_toml_included_in_built_distributions(built_orchestrate):
+def test_pyproject_toml_included_in_built_distributions(built_real):
     """AC4: Build must ensure pyproject.toml is generated and included in built plugin distributions."""
+    for name, clients in (
+        ("ida", CLIENTS),
+        ("tools", CLIENTS),
+        ("ida-telegram", ("claude", "openclaw")),
+    ):
+        for client in clients:
+            build_dir = built_real / f"{name}-{client}"
+            pyproject = build_dir / "pyproject.toml"
+            assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
+            content = pyproject.read_text(encoding="utf-8")
+            assert f'name = "{name}"' in content
+            assert "opentelemetry" in content
+
+
+def test_consolidated_three_plugins_build_structure(built_real):
+    """Consolidated 3-plugin build: ida (hooks+CORE+axioms+autoMode), hookless tools (no hooks, no CORE.md), ida-telegram (claude/openclaw only)."""
+    # 1. ida builds for claude, agy, openclaw with hooks, CORE.md, and axioms
     for client in CLIENTS:
-        build_dir = built_orchestrate / f"ida-{client}"
-        pyproject = build_dir / "pyproject.toml"
-        assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
-        content = pyproject.read_text(encoding="utf-8")
-        assert 'name = "ida"' in content
-        assert "opentelemetry" in content
+        assert (built_real / f"ida-{client}" / "CORE.md").is_file()
+        assert (built_real / f"ida-{client}" / "hooks" / "dispatch.py").is_file()
+        assert (built_real / f"ida-{client}" / "hooks" / "handlers.py").is_file()
+    assert (built_real / "ida-claude" / ".claude-plugin" / "plugin.json").is_file()
+    assert (built_real / "ida-claude" / "hooks" / "hooks.json").is_file()
+    assert (built_real / "ida-claude" / "hooks" / "claude_code_tracer.py").is_file()
+    assert (built_real / "ida-claude" / "axioms.jsonl").is_file()
+    assert (built_real / "ida-claude" / "auto-mode.json").is_file()
+    assert (built_real / "ida-agy" / "plugin.json").is_file()
+    assert (built_real / "ida-agy" / "hooks.json").is_file()
+    assert (built_real / "ida-agy" / "hooks" / "agy_tracer.py").is_file()
+    assert (built_real / "ida-agy" / "rules").is_dir()
+    assert not (built_real / "ida-agy" / "auto-mode.json").exists()
+
+    # 2. tools builds for claude, agy, openclaw, is hookless, and has no CORE.md
+    for client in CLIENTS:
+        tools_dir = built_real / f"tools-{client}"
+        assert tools_dir.is_dir()
+        assert not (tools_dir / "hooks").exists()
+        assert not (tools_dir / "hooks.json").exists()
+        assert not (tools_dir / "CORE.md").exists()
+        assert not (tools_dir / "auto-mode.json").exists()
+        assert (tools_dir / "skills" / "analyst" / "SKILL.md").is_file()
+    assert (built_real / "tools-claude" / ".claude-plugin" / "plugin.json").is_file()
+    assert (built_real / "tools-agy" / "plugin.json").is_file()
+
+    # 3. ida-telegram builds for claude and openclaw only (never agy)
+    for client in ("claude", "openclaw"):
+        tg_dir = built_real / f"ida-telegram-{client}"
+        tg_plugin = json.loads(
+            (tg_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+        )
+        assert "telegram" in tg_plugin.get("mcpServers", {})
+        assert (tg_dir / "hooks" / "hooks.json").is_file()
+        assert (tg_dir / "hooks" / "session-start.js").is_file()
+        assert (tg_dir / "CORE.md").is_file()
+    assert not (built_real / "ida-telegram-agy").exists()
+
+    # 4. Marketplace catalogs match the 3-plugin layout
+    claude_mkt = json.loads((built_real / ".claude-plugin" / "marketplace.json").read_text())
+    assert {p["name"] for p in claude_mkt["plugins"]} == {"ida", "tools", "ida-telegram"}
+    agy_plugins = {p.name for p in (built_real / "plugins").iterdir() if p.is_dir()}
+    assert agy_plugins == {"ida", "tools"}
 
 
 # --- stage 3: manifest rendering --------------------------------------------
@@ -87,7 +139,7 @@ def test_template_renders_the_client_section(tmp_path):
         tmp_path,
         {
             "manifestVersion": "1.0",
-            "name": "aops-debug",
+            "name": "ida",
             "clients": {
                 "claude": {"hooks": {"SessionStart": [], "Stop": []}},
                 "agy": {"hooks": {"PreToolUse": []}},
@@ -117,7 +169,7 @@ def test_base_section_merges_under_the_client_section(tmp_path):
 def test_template_without_clients_is_a_hard_error(tmp_path):
     """Rendering it empty would be indistinguishable from a plugin that
     genuinely has no hooks on any client."""
-    path = _template(tmp_path, {"manifestVersion": "1.0", "name": "aops-debug"})
+    path = _template(tmp_path, {"manifestVersion": "1.0", "name": "ida"})
     with pytest.raises(BuildError, match="clients"):
         render_template(path, "claude")
 
@@ -399,7 +451,7 @@ def test_agy_agent_tool_names_are_translated(built):
     ]
 
 
-def test_agent_no_tools_key_semantics(built_orchestrate):
+def test_agent_no_tools_key_semantics(built_real):
     """marsha.md sets no `tools:` key in source frontmatter.
     Claude: leaves tools unset (inherits everything).
     agy: emits full 21 accepted tools vocabulary.
@@ -410,25 +462,25 @@ def test_agent_no_tools_key_semantics(built_orchestrate):
 
     accepted_tools, _ = load_tool_config()
 
-    claude_agent = built_orchestrate / "crew-claude" / "agents" / "marsha.md"
+    claude_agent = built_real / "ida-claude" / "agents" / "marsha.md"
     claude_fm = yaml.safe_load(claude_agent.read_text().split("---")[1])
     assert "tools" not in claude_fm
 
-    agy_agent = built_orchestrate / "crew-agy" / "agents" / "marsha.md"
+    agy_agent = built_real / "ida-agy" / "agents" / "marsha.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == accepted_tools
 
 
-def test_agy_agent_carries_source_color_through_unmodified(built_orchestrate):
+def test_agy_agent_carries_source_color_through_unmodified(built_real):
     """Client-agnostic frontmatter fields like `color` are not touched by the
     per-client adapters. The expected value is read from the source agent
     file, not restated, so this only fails if the build actually changes it."""
     import yaml
 
-    source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
+    source_marsha = PROJECT_ROOT / "plugins" / "ida" / "agents" / "marsha.md"
     source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
 
-    agy_marsha = built_orchestrate / "crew-agy" / "agents" / "marsha.md"
+    agy_marsha = built_real / "ida-agy" / "agents" / "marsha.md"
     agy_marsha_fm = yaml.safe_load(agy_marsha.read_text().split("---")[1])
     assert agy_marsha_fm["color"] == source_fm["color"]
 
@@ -1171,8 +1223,8 @@ def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
         load_marketplace_toml(_fixture_marketplace(tmp_path, "[]"))
 
 
-def test_crew_auto_mode_manifest_emitted_for_claude_only(tmp_path):
-    """Curated Claude Code autoMode rules ship in crew-claude/auto-mode.json
+def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
+    """Curated Claude Code autoMode rules ship in ida-claude/auto-mode.json
     and are not emitted to agy."""
     dist_root = tmp_path / "dist"
     build_all(
@@ -1180,10 +1232,10 @@ def test_crew_auto_mode_manifest_emitted_for_claude_only(tmp_path):
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
         clients=("claude", "agy"),
-        plugins=["crew"],
+        plugins=["ida"],
         version=VERSION,
     )
-    claude_auto_mode = dist_root / "crew-claude" / "auto-mode.json"
+    claude_auto_mode = dist_root / "ida-claude" / "auto-mode.json"
     assert claude_auto_mode.is_file()
     data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
     # A settings fragment usable as a managed-settings.d drop-in: every
@@ -1191,4 +1243,4 @@ def test_crew_auto_mode_manifest_emitted_for_claude_only(tmp_path):
     for section in ("allow", "soft_deny", "hard_deny"):
         assert data[section][0] == "$defaults"
         assert len(data[section]) > 1
-    assert not (dist_root / "crew-agy" / "auto-mode.json").exists()
+    assert not (dist_root / "ida-agy" / "auto-mode.json").exists()

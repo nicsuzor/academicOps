@@ -24,7 +24,7 @@ This spec holds no live state. Which mechanism enforces which rule today is the 
 
 Enforcement covers framework process rules only.
 
-- **Framework process rules** derive from the [axioms](../../plugins/crew/skills/axioms/) and bind agents in any project, whatever the repository or task: how work is claimed, sourced, verified, bounded, reviewed and reported.
+- **Framework process rules** derive from the [axioms](../../plugins/ida/skills/axioms/) and bind agents in any project, whatever the repository or task: how work is claimed, sourced, verified, bounded, reviewed and reported.
 - **Workflow substance** is what a particular workflow does in a particular domain: email sweeps, message formats, data transformations, search strategies. It lives as instructions inside its workflow or skill, never as an enforced rule, never in `specs/enforcement/`, and never on the enforcement map.
 - **The only framework rule about workflows is that agents follow the workflows they are given.** When an agent fails to, the cause is unclear or missing workflow instructions or poor compliance, not a missing rule. A bespoke rule, gate, spec or map entry for one workflow is over-engineering.
 

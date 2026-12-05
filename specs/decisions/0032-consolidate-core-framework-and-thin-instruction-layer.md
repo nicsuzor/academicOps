@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
 decision-makers: ["framework-architect"]
 ---
@@ -10,7 +10,7 @@ decision-makers: ["framework-architect"]
 
 Splitting framework orchestration, axioms, hooks, and domain skills across overlapping plugins while duplicating guidance across startup files and project rules causes circular coupling, broken checks, context dilution, and delivery leakage into unrelated sessions. Every design choice answers to `specs/VISION.md`: `Simple wins`, `Subtract before adding`, `Govern process, not substance`, `Agents judge; mechanisms deliver`, `Core is small; the rest is replaceable`, and `Current state only`.
 
-This record proposes a `rule`-class change (seam consolidation and instruction/rule reduction). The 23 axioms in `plugins/ida/skills/axioms/` remain untouched in this PR under `ADR-0021` so any axiom addition, removal, or rewording goes in its own isolated proposal PR awaiting user approval before building. Separately, the question of where checked handbacks operate (work boundaries vs. each conversational turn) remains open with the user pending empirical hearsay evaluation; this record keeps existing per-turn hooks intact without pre-judging that boundary.
+This record governs a `rule`-class change (seam consolidation and instruction/rule reduction). The 23 axioms in `plugins/ida/skills/axioms/` remain untouched under `ADR-0021` so any axiom addition, removal, or rewording goes in its own isolated proposal PR awaiting user approval before building. Separately, the question of where checked handbacks operate (work boundaries vs. each conversational turn) remains open with the user pending empirical hearsay evaluation; this record keeps existing per-turn hooks intact without pre-judging that boundary.
 
 Prior positions and changed empirical evidence force consolidation:
 
@@ -34,7 +34,7 @@ Prior positions and changed empirical evidence force consolidation:
 
 ## Decision Outcome
 
-Chosen option: **4 (Three-plugin runtime seam plus thin required-assurance instructions)**. It fulfills `Simple wins`, `Subtract before adding`, `Govern process, not substance`, `Agents judge; mechanisms deliver`, `Core is small; the rest is replaceable`, and `Current state only`.
+Chosen option: **4 (Three-plugin runtime seam plus thin required-assurance instructions)**. Implemented on `refactor/slim`: plugins consolidated from 4 to 3 (`ida`, `tools`, `ida-telegram`), `.agents/rules/` thinned from 17 files to 4 required-assurance and boundary files (`enforcement-changes.md`, `headless-workers.md`, `rule-waivers.md`, `tests-verify-behaviour.md`), `plugins/ida/CORE.md` reduced to 8 lines (down from 17 alongside removed `plugins/crew/CORE.md` and `plugins/tools/CORE.md`), and displaced authoring and workflow practices moved into `plugins/ida/skills/library/workflows/wf-*.md` and `plugins/ida/skills/craft/SKILL.md`. It fulfills `Simple wins`, `Subtract before adding`, `Govern process, not substance`, `Agents judge; mechanisms deliver`, `Core is small; the rest is replaceable`, and `Current state only`.
 
 ### Enforcement Options Pass
 
@@ -55,12 +55,12 @@ Per [`specs/enforcement/enforcement-map.md`](../enforcement/enforcement-map.md) 
   - _Placement:_ consolidated `plugins/ida/` package.
 - **Project `.agents/CORE.md` and `.agents/rules/` (4 files):**
   - _Audience:_ agents working on `academicOps` (and deployment rule repos via local files).
-  - _Delivery:_ merged `ida` `SessionStart` preserves `_get_workspace_core_md` (`observed` in `plugins/crew/hooks/handlers.py`), injecting `.agents/CORE.md` (with the 2-line framework-change and `/learn` trigger) in both Claude Code and `agy` whenever `.agents/CORE.md` exists; `.agents/rules/` alone fails Claude Code delivery absent root `CLAUDE.md`, while plugin `CORE.md` leaks globally. External deployment rule repos lacking `.agents/CORE.md` need follow-on repo PRs rather than relying on deleted `plugins/crew/CORE.md`.
+  - _Delivery:_ consolidated `ida` `SessionStart` preserves `_get_workspace_core_md` (`observed` in `plugins/ida/hooks/handlers.py`), injecting `.agents/CORE.md` (with the 2-line framework-change and `/learn` trigger) in both Claude Code and `agy` whenever `.agents/CORE.md` exists; `.agents/rules/` alone fails Claude Code delivery absent root `CLAUDE.md`, while plugin `CORE.md` leaks globally. External deployment rule repos lacking `.agents/CORE.md` need follow-on repo PRs rather than relying on deleted `plugins/crew/CORE.md`.
   - _Leakage:_ **None** into non-aOps projects.
   - _Placement:_ `.agents/CORE.md` and the 4 kept `.agents/rules/*.md` files in `academicOps`.
 - **`tools`:**
   - _Audience:_ sessions invoking optional domain skills.
-  - _Delivery:_ on-demand skill loading only once `plugins/tools/CORE.md` and `plugins/tools/hooks/` (`observed` current `SessionStart`) are removed.
+  - _Delivery:_ on-demand skill loading only (`plugins/tools/CORE.md` and `plugins/tools/hooks/` removed).
   - _Leakage:_ **None** (zero startup injection, zero PKB dependency).
   - _Placement:_ `plugins/tools/skills/` only (hookless domain plugin).
 - **`ida-telegram`:**
@@ -69,9 +69,9 @@ Per [`specs/enforcement/enforcement-map.md`](../enforcement/enforcement-map.md) 
   - _Leakage:_ **None** on `agy` or sessions omitting `ida-telegram`.
   - _Placement:_ `plugins/ida-telegram/` optional channel bridge.
 
-### Same-PR Sync Targets and Transition
+### Synchronized Records and Specs
 
-Once Gate 1 passes and implementation lands in the build PR, the same PR synchronizes `specs/ARCHITECTURE.md`, `specs/ENFORCEMENT-MAP.md`, `specs/agents/startup-core-routing.md`, `specs/meta/doc-taxonomy.md`, `specs/enforcement/brief-satisfiability.md`, `specs/enforcement/coordinator-failure-enforcement.md`, and `specs/enforcement/reviewer-class-standard-check.md`, and transitions [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) (`superseded by ADR-0032`), [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) (`accepted`), this record (`accepted`), `specs/decisions/INDEX.md`, and any other affected `specs/`.
+Synchronized in the consolidation PR: `specs/ARCHITECTURE.md`, `specs/ENFORCEMENT-MAP.md`, `specs/agents/startup-core-routing.md`, `specs/meta/doc-taxonomy.md`, `specs/enforcement/brief-satisfiability.md`, `specs/enforcement/coordinator-failure-enforcement.md`, and `specs/enforcement/reviewer-class-standard-check.md`, alongside status transitions for [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) (`superseded by ADR-0032`), [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) (`accepted`), this record (`accepted`), and `specs/decisions/INDEX.md`.
 
 ### Consequences
 
@@ -83,3 +83,4 @@ Once Gate 1 passes and implementation lands in the build PR, the same PR synchro
 ## History
 
 - 2026-12-06: Proposed three-plugin seam (`crew` merged into `ida`, `craft` relocated to `ida`, hookless `tools`, client-scoped `ida-telegram`), `.agents/CORE.md` + admission-filtered `.agents/rules/` thinning, and `wf-*.md` workflow relocation after commits `2510f0ae` and `7cd65297` left circular coupling and broken shipped-hook and lint checks (not measured).
+- 2026-12-06: Implemented and accepted on `refactor/slim` -- commit `0f31a519c` consolidated `crew` and `craft` into `ida` and stripped `tools` hooks and `CORE.md` (4 plugins reduced to 3); commit `570d4fa64` thinned `.agents/rules/` from 17 to 4 files, reduced `plugins/ida/CORE.md` to 8 lines, placed the framework-change and `/learn` trigger in `.agents/CORE.md`, and relocated displaced practices into `wf-*.md` workflows and `craft`; root docs, specs, enforcement map, and transition ADRs synchronized (not measured).

@@ -6,42 +6,34 @@ Everything here is current state. Nothing here is history.
 ## Repository layout
 
 ```
-lib/                    Shared source, never shipped as-is. Most of it is injected
-                        into plugin build trees; the rest feeds the image build.
+lib/                    Shared source, never shipped as-is. Injected into hooking
+                        plugin build trees or used by the image/test runtime.
   agy/                  Shared config for the agy client.
-  hooks/                Hook runtime shared by every plugin that hooks
+  hooks/                Hook runtime shared by plugins that hook
                         (dispatch.py), and the OTel span pipeline
-                        (claude_code_tracer.py) that crew's tracing hooks,
-                        ida's verdict spans and aops-debug's debug spans use.
+                        (claude_code_tracer.py) used by ida's tracing hooks
+                        and verdict spans.
   py/                   Shared Python helpers, including the transcript
                         pipeline (`py/transcripts/`).
-  telemetry/            Shared observability config, injected into whichever
-                        plugin ships a given skill's references.
 build/                  Build system: stages, client adapters, marketplace
                         generation.
-templates/              Build-time file templates, GitHub Actions workflow
-                        templates, and the GitHub-agent worker template.
 scripts/                Repo tooling, not shipped in any plugin.
 plugins/                Plugin sources. Only what a client needs.
-  ida/                  ida -- the interactive face, and the only agent that
-                        talks to the user; argdown-toulmin and premise-check
-                        skills; session and premise-check hooks.
-  crew/                 The crew: james, marsha and pauli (the custodian for
-                        PKB graph, planning, and all knowledge tasks); the
-                        axioms skill and the working skills (pull, dump,
-                        review, capture, memory, planning); session setup, PKB
-                        prompt grounding, and the OTel tracing hooks.
-  bayard/               Workflow composition and template management: the
-                        bayard agent, reify, and library with universal
-                        workflow templates.
-  sara/                 Polecat dispatch only: the sara agent and the
-                        dispatch skill.
-  tools/                Domain research skills.
-  aops-debug/           Debug plugin that dumps raw hook payloads.
+  ida/                  Core framework plugin: ida, bayard, james, pauli,
+                        marsha, worker, and headless-bare; universal axioms;
+                        workflow orchestration (library/workflows, reify, q,
+                        decompose, strategize, dispatch, pull, dump, remember);
+                        review and authoring skills (craft, learn,
+                        strategic-review, verify, argdown-toulmin,
+                        argument-audit, argument-extraction, premise-check);
+                        auto-mode.json; hearsay gate, PKB prompt hydration,
+                        OTel tracing, and .agents/CORE.md SessionStart injection.
+  tools/                Hookless domain research plugin (13 standalone skills).
   ida-telegram/         Ida's custom Telegram channel and Mini App plugin.
 specs/                  Design intent.
 tests/                  Test suite.
-.agents/                Rules for agents working ON this repository.
+.agents/                Repository rules, CORE.md, and local skills for agents
+                        working ON this repository.
 ```
 
 A plugin source directory contains only files the client loads, plus its
@@ -55,13 +47,9 @@ source of truth for the built plugin set.
 
 | Directory | Owns |
 | - | - |
-| `plugins/ida` | ida (`plugins/ida/agents/ida.md`) -- the interactive face and the only agent that talks to the user; the `argdown-toulmin` and `premise-check` skills; session and premise-check hooks. |
-| `plugins/sara` | Polecat dispatch and nothing else: sara (`plugins/sara/agents/sara.md`) and the `dispatch` skill (`plugins/sara/skills/dispatch/`), which launches isolated polecat containers on reified tasks. One `SessionStart` hook that injects its `CORE.md`. |
-| `plugins/crew` | The crew: james (`plugins/crew/agents/james.md`), marsha (`plugins/crew/agents/marsha.md`), and pauli (`plugins/crew/agents/pauli.md`) -- the knowledge base custodian for memory, planning, decomposition, graph writes, and every knowledge task (questions, finding things, web, GitHub, read-only code inspections, and config lookups); the `axioms` skill whose files are the axioms (`plugins/crew/skills/axioms/`); the working skills (`plugins/crew/skills/`: pull, dump, q, decompose, strategize, remember, learn, craft, verify, and strategic-review); session setup, PKB prompt grounding, and the OTel tracing hooks -- the only plugin that registers them. |
-| `plugins/bayard` | Workflow composition and template management: bayard (`plugins/bayard/agents/bayard.md`), `reify` (`plugins/bayard/skills/reify/`), and `library` (`plugins/bayard/skills/library/`) with universal workflow templates (`workflows/`). No hooks, no `CORE.md`. |
-| `plugins/tools` | Domain research skills (data analysis, document conversion, diagramming, peer review, project scaffolding). |
-| `plugins/aops-debug` | Debug plugin that dumps raw hook payloads. |
-| `plugins/ida-telegram` | Ida's custom Telegram channel and Mini App plugin: stdio MCP channel server, progressive disclosure with expandable blockquotes, async question broker, feedback trace collection, Mini App (Details, Review, Questions, Anchor), voice notes, and role-gated polling. |
+| `plugins/ida` | Core framework plugin: the strategic face and crew (`ida`, `bayard`, `james`, `pauli`, `marsha`, `worker`, and `headless-bare` under `plugins/ida/agents/`); the universal `axioms` skill (`plugins/ida/skills/axioms/`); workflow orchestration and working skills (`plugins/ida/skills/`: `q`, `decompose`, `strategize`, `reify`, `library` with universal workflows, `dispatch`, `pull`, `dump`, `remember`, `learn`, `craft`, `verify`, `strategic-review`, `argdown-toulmin`, `argument-audit`, `argument-extraction`, and `premise-check`); Claude Code `auto-mode.json`; session setup (credential isolation, `plugins/ida/CORE.md` and workspace `.agents/CORE.md` `SessionStart` injection), PKB prompt grounding, OTel tracing, and the hearsay gate. |
+| `plugins/tools` | Hookless standalone domain research plugin with 13 pure skills (`analyst`, `argument-map`, `dbt`, `deep-research`, `diagram`, `madr`, `new-project`, `pdf`, `peer-review`, `phoenix`, `python-viz`, `streamlit`, `style`), zero hooks, zero `CORE.md`, and zero PKB dependency. |
+| `plugins/ida-telegram` | Ida's custom Telegram channel and Mini App plugin (scoped to `claude` and `openclaw`): stdio MCP channel server, progressive disclosure with expandable blockquotes, async question broker, feedback trace collection, Mini App (Details, Review, Questions, Anchor), voice notes, and role-gated polling. |
 
 Each plugin's own `README.md` is the fuller description; this table is not a
 second copy of it.
@@ -99,23 +87,17 @@ Plugin hooks never rewrite or inject MCP tool-call inputs, and agents never pass
 
 | Plugin | Events registered | What it's for |
 | - | - | - |
-| `ida` | Claude Code: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolBatch`, `SubagentStart`, `Stop`, `SubagentStop`. agy: `SessionStart`, `PreInvocation` (canonical `UserPromptSubmit`), `PreToolUse`, `PostToolUse`, `Stop` | `SessionStart` injects ida's `CORE.md` and the premise-check pointer; `SubagentStart` uniform `honesty.md` reminders with recipient `--agent` and armed-report context; incoming report reminders (`hearsay.md`); recipient-scoped `(session_id, agent_id)` `hearsay_gate` arming across `UserPromptSubmit`, `PostToolUse`, `PostToolBatch`, and `SubagentStop`, enforced per agent on `PreToolUse` and `Stop` (see [evidence contract enforcement](enforcement/evidence-contract-enforcement.md)). Registers no lifecycle tracing; the hearsay verdict recorder (`hearsay_verdict.py`) ships one verdict span per verdict through the shared span pipeline. |
-| `crew` | Claude Code: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`. agy: `SessionStart`, `PreInvocation` (canonical `UserPromptSubmit`), `PreToolUse`, `PostToolUse`, `Stop` | Session setup (`SessionStart` metadata, crew `CORE.md`, credential isolation into `CLAUDE_ENV_FILE`); `UserPromptSubmit` PKB prompt grounding ([prompt hydration](agents/prompt-hydration.md)); and OTel tracing on every registered event except `SessionStart` -- `claude_code_tracer` on Claude Code, `agy_tracer` on agy -- the only plugin that registers lifecycle tracing. Rule-compliance evaluation and the stop-side rule-check gate are not wired: their sources sit in `plugins/crew/cope_hooks_disabled/`. |
+| `ida` | Claude Code: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`. agy: `SessionStart`, `PreInvocation` (canonical `UserPromptSubmit`), `PreToolUse`, `PostToolUse`, `Stop` | `SessionStart` injects session metadata, the premise-check pointer, `plugins/ida/CORE.md`, and workspace `.agents/CORE.md` when present, and isolates credentials into `CLAUDE_ENV_FILE`; `UserPromptSubmit` (`PreInvocation` on agy) runs PKB prompt grounding ([prompt hydration](agents/prompt-hydration.md)); `SubagentStart` injects uniform `honesty.md` reminders with recipient `--agent` and armed-report context; incoming report reminders (`hearsay.md`); recipient-scoped `(session_id, agent_id)` `hearsay_gate` arming across `UserPromptSubmit`, `PostToolUse`, `PostToolBatch`, and `SubagentStop`, enforced per agent on `PreToolUse` and `Stop` (see [evidence contract enforcement](enforcement/evidence-contract-enforcement.md)); and OTel tracing via `claude_code_tracer` on Claude Code and `agy_tracer` on agy plus verdict spans (`hearsay_verdict.py`). Rule-compliance evaluation and the stop-side rule-check gate are not wired: their sources sit in `plugins/ida/cope_hooks_disabled/`. |
+| `ida-telegram` | Claude Code: `SessionStart` | Injects `plugins/ida-telegram/CORE.md`. |
 
-`plugins/tools` and `plugins/sara` each register only a `SessionStart` hook that injects their `CORE.md`.
-`plugins/aops-debug` is an opt-in
-debug passthrough: on every event it appends the raw payload to a temp-file
-JSONL and, when a trace endpoint is set, exports one debug span carrying that
-payload into the session's trace. It is not lifecycle tracing, which crew alone
-registers.
+`plugins/tools` registers zero hooks (`tools` has no `hooks/` directory and no `CORE.md`).
 
 ## Build
 
 `build/build.py` assembles `dist/<plugin>-<client>` for each plugin and
-client. Stages, in order: **inject** (copy each plugin's declared `lib/`
-content into its build tree, per `manifest/plugin.toml`'s `[[shared]]`
-entries), **render manifests** (merge each `manifest/*.template.json`'s
-`clients.__base__` with its `clients.<client>` section), **adapt to client**
+client. Stages, in order: **inject** (copy shared `lib/hooks/` modules into
+hooking plugin build trees), **render manifests** (merge each
+`manifest/*.json`'s `clients.__base__` with its `clients.<client>` section), **adapt to client**
 (client-specific transforms in `build/clients/`), and **package** (tar per
 client). Then `build/marketplace.py` generates the marketplace manifests,
 including the `dist/cowork/` and `dist/openclaw/` directory-marketplace
