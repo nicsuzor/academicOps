@@ -25,7 +25,7 @@ Without a focus, run stages in order below.
 1. **Cluster siblings**: Group sibling tasks under the same parent to synthesise into one canonical note. When clustering 3+ siblings under a component or initiative epic, hoist the full holistic `serves -> target` weight onto the parent epic (never priced as a remainder) and strip direct `serves` edges from clustered child tasks.
 2. **Find canonical note**: Search existing topic notes; update an existing note or create a new one.
 3. **Persist destination first**: Write durable content to the destination note before touching source records.
-4. **Rewrite source task body**: Once the destination write succeeds, slim the task body in place (<1,500 chars) to Goal, completed checklist, and `## Pointers` with `[[destination-id]]` and PR links (leave status and graph edges unchanged).
+4. **Rewrite source task body**: Once the destination write succeeds, slim the task body in place (<1,500 chars) to Goal, completed checklist (or, for open tasks, the remaining checklist regenerated in order from the canonical note and diffed against the old list after converting any actionable stripped prose into steps), and `## Pointers` with `[[destination-id]]` and PR links (leave status and graph edges unchanged).
 5. **Densify links**: Add `[[wikilink]]` pointers in prose to peer concepts and index notes.
 
 ### Content Boundaries
