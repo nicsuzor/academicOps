@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-03
 decision-makers: ["framework-owner"]
 ---
@@ -33,7 +33,7 @@ The workflow's scope is this repository and the rules and instructions that gove
 
 An enforcement map changes in the same change whenever a rule's delivery, leakage or mechanisms on it change, and states the result as current state.
 
-Diagnosing a failure stays with `/learn`. The crew's always-loaded rules direct agents working on the aOps projects (`academicOps` and deployment rule files governing framework agents) to `/learn` and this workflow when work they own or directed fails; other crew projects are not bound by these two rules.
+Diagnosing a failure stays with `/learn`. Project-local `.agents/rules/enforcement-changes.md` in `academicOps` -- and parallel deployment rule files elsewhere -- direct agents working on the aOps projects to `/learn` and this workflow when work they own or directed fails; unrelated projects never receive these lines.
 
 The decision record is the strategic document for its subject: the problem as a class, the goal and principles served, the options, the choice and its costs, and what would show it wrong. It states its subject's decision as it currently stands, with earlier positions in its history, as the [decision record spec](../meta/architectural-decision-records.md) sets.
 
@@ -41,30 +41,30 @@ An axiom change is held to more: a pattern of failures across projects, general 
 
 Reviews are sized to risk. A small, safe fix, one that changes no rule, axiom or design decision, gets one light check by someone who did not make it. Any larger change keeps both reviews, before and after building.
 
-### Scope of the crew start-up rules (options pass)
+### Scope of the aOps rule-change instructions (options pass)
 
-1. **Change nothing.** Keep the all-crew wording in `plugins/crew/CORE.md`, binding every crew member in every project.
-2. **Narrow the wording in `plugins/crew/CORE.md` to agents working on the aOps projects.** Keeps the rules in their current file without moving or splitting startup config, at the cost of self-scoped delivery leakage to non-aOps sessions until startup config is split.
-3. **Move the rules out of `plugins/crew/CORE.md` into aOps-only startup files or a conditional hook.** Eliminates delivery leakage, but requires restructuring startup config or adding hook logic (deferred while config layout is settled separately).
+1. **Global all-crew wording in plugin `CORE.md`.** Reaches and binds every session in every project.
+2. **Self-scoped wording in `plugins/crew/CORE.md`.** Kept rules in `plugins/crew/CORE.md` with an aOps scope clause, causing self-scoped delivery leakage to non-aOps sessions until startup config was settled.
+3. **Place the rules in `.agents/rules/enforcement-changes.md` for `academicOps` and deployment rule files elsewhere (Chosen, per [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md)).** Delivers the workflow trigger and `/learn` obligations solely to aOps projects with zero global plugin leakage.
 
-Chosen option 2 (instructions, lightest kind): it narrows the obligation to the class of actors making enforcement changes in aOps without adding hooks or restructuring startup config.
+Chosen option 3 (instructions, lightest kind): relocating from `plugins/crew/CORE.md` into `.agents/rules/enforcement-changes.md` (and deployment rule files elsewhere) delivers the obligation to the exact class of repositories that edit framework rules while removing global `SessionStart` leakage.
 
 ### Delivery and leakage
 
 - **Audience**: agents working on the aOps projects (`academicOps` and deployment rule files governing framework agents).
-- **Delivery**: `plugins/crew/CORE.md` is injected at session start by `plugins/crew`'s `SessionStart` hook into every session with `crew` installed (Claude Code, agy, and app sessions synced to that release; _read_). `specs/ENFORCEMENT-MAP.md` is read on demand (_read_). In the deployment repository, its coordinator startup config does not carry these lines, and its local enforcement map (`.agents/ENFORCEMENT-MAP.md`) is read on demand without `@`-import (_read_).
-- **Leakage**: **Self-scoped.** `plugins/crew/CORE.md` still reaches sessions working on non-aOps projects via `SessionStart`; those sessions must skip the rule via its scope clause. Zero startup leakage for the deployment repository's local enforcement map.
-- **Placement**: `plugins/crew/CORE.md` is the lightest placement that reaches both `academicOps` and deployment rule sessions without restructuring startup config; moving to project-local rules is deferred until startup config layout is settled.
+- **Delivery**: `.agents/rules/enforcement-changes.md` is loaded in `academicOps` sessions (`agy` injects `trigger: always_on` project rules natively; Claude Code sessions load `.agents/CORE.md` on `SessionStart` and read `.agents/rules/`; _read_ / _observed_). `specs/ENFORCEMENT-MAP.md` is read on demand (_read_). In deployment repositories, equivalent triggers live in each deployment's own rule files and local `.agents/ENFORCEMENT-MAP.md` without global plugin injection (_read_).
+- **Leakage**: **None.** Project-local rules in `.agents/rules/enforcement-changes.md` and deployment rule files reach only sessions working in those repositories, eliminating the former self-scoped leakage of `plugins/crew/CORE.md` into unrelated projects.
+- **Placement**: `.agents/rules/enforcement-changes.md` in `academicOps` and parallel deployment rule files elsewhere, per [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md).
 
 ### Consequences
 
 - Good, because a misfit is caught when the record is reviewed, before anything is built.
-- Good, because a rule placed where it does not reach its audience, or where it reaches sessions it should not, is caught before it merges.
+- Good, because a rule placed where it does not reach its audience, or where it reaches sessions it should not, is caught before it merges, and startup placement now has zero global leakage.
 - Good, because every step leaves something on the pull request, so checking the work means checking that the process was followed.
 - Good, because the goals and principles have one home that specs, workflows and reviewers point to.
 - Bad, because larger changes now take two reviews and a delivery trace. A small, safe fix takes one light check, and a fix that restores what a record already says leaves the record unchanged.
 - Bad, because it depends on agents classifying a change correctly and picking this workflow for rule changes outside this repository. The alignment review rules on the classification; a weekly audit counts rule changes merged without a recorded delivery check.
-- Bad, because app sessions get the crew rules only from the plugin release synced to them, so the start-up rules lag this record until a release carries them.
+- Bad, because deployment rule repositories must keep their own local rule trigger in sync rather than inheriting it from a global plugin `CORE.md`.
 - It is failing if pull requests are still closed as over-specific or out of keeping after passing the alignment review, if small fixes stall on ceremony, or if a rule change merges, anywhere, without a recorded delivery and leakage check. That last is the pattern that would justify option 4.
 
 ## History
@@ -72,7 +72,8 @@ Chosen option 2 (instructions, lightest kind): it narrows the obligation to the 
 - 2026-12-02: first recorded with two reviews for every change; the same day the owner chose to size reviews to risk, so a small, safe fix gets one light check (academicOps#3827).
 - 2026-12-03: rule changes were merged in a deployment's own rule repository and into this repository's release branch without the delivery and leakage check the owner had asked the enforcement maps to carry, and a review's FAIL was followed by rewording and a pass. The workflow had confined the map to axiom changes and covered this repository only. Scope widened to the rules that govern framework agents wherever they live; the delivery and leakage check became a step; a FAIL now stops the change; no merge, the release branch included, before the full review; agents sent to `/learn` and this workflow after their own failures, which also changed the evidence loop in `specs/enforcement/enforcement.md`. A required check was considered and deferred until the instruction has been tried (academicOps#3851). Not measured.
 - 2026-12-03: the owner ruled that the crew `CORE.md` rule-change and fix-the-class rules bind only agents working on the aOps projects, not every crew member in unrelated projects. Narrowed in place in `plugins/crew/CORE.md` as self-scoped instructions while startup config layout is settled separately (academicOps#3855). Not measured.
+- 2026-12-06: accepted; commit `2510f0ae` deleted the self-scoped rules from `plugins/crew/CORE.md`, and [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) settles startup placement in `.agents/rules/enforcement-changes.md` for `academicOps` and deployment rule files elsewhere, setting leakage to `None` (not measured).
 
 ## Next review
 
-After four weekly audits of merged enforcement changes, counted from the first release that carries the crew start-up lines to every surface: keep instructions if no enforcement change merged without a recorded delivery and leakage check and a passing full review; otherwise take option 4.
+After four weekly audits of merged enforcement changes: keep instructions if no enforcement change merged without a recorded delivery and leakage check and a passing full review; otherwise take option 4.

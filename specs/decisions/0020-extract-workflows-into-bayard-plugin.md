@@ -1,5 +1,5 @@
 ---
-status: "accepted"
+status: "superseded by ADR-0032"
 date: 2026-12-02
 decision-makers: ["framework-architect"]
 ---
@@ -8,25 +8,23 @@ decision-makers: ["framework-architect"]
 
 ## Context and Problem Statement
 
-Procedure was spread through agent and skill instructions, so checking work meant re-judging it against prose. The user wants procedure in workflows, so a check becomes "was the proper process followed". Workflow assembly and the template library sat inside `crew`, shared with other jobs.
+Procedure was spread through agent and skill instructions, so checking work meant re-judging it against prose. The framework keeps procedure in runtime-composed workflows so reviews ask whether the proper process was followed. Splitting workflow assembly (`reify` and `library`) into a separate `bayard` plugin created circular cross-plugin dependencies with `crew` (`dump`, `craft`, and role handoffs).
 
 ## Considered Options
 
-- Keep `reify` and the template library in `crew` and add an agent.
-- Move them into a plugin of their own, `bayard`, whose one agent alone assembles workflows.
+- Keep `reify` and the template library in a separate `bayard` plugin alongside core orchestration.
+- Fold workflow assembly and the template library into the core `ida` plugin (`ADR-0032`).
 
 ## Decision Outcome
 
-Chosen option: a plugin of its own, `bayard`, because one owner for workflows keeps procedure in one place, where each step names its evidence and a check reads done, skipped or done differently.
+**Superseded by [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md).** Workflow assembly (`reify`), template management (`library`), and `wf-*.md` workflows live inside `ida` rather than a standalone `bayard` plugin, removing cross-plugin coupling while preserving workflow-based procedural checks and offline template resolution.
 
 ### Consequences
 
-- Good, because in-session assembly is one list call, then reading only the templates picked, with nothing written to the graph.
-- Good, because it works without a PKB: templates come from `BAYARD_WORKFLOWS_DIR`, else the plugin's own `workflows/`.
-- Good, because `library` can seed universal templates into the PKB without overwriting the user's own.
-- Bad, because `crew` now needs `bayard` installed: pauli and james hand work to it, and `dump` is a `bayard` template.
-- Bad, because `bayard:library` still takes its authoring standard for templates from `crew:craft`, so `bayard` does not yet stand alone.
+- Good, because workflow composition, task skills, and axioms share one core plugin (`ida`) without cross-plugin circularity.
+- Bad, because `ida` carries workflow assembly alongside orchestration rather than isolating it in its own package.
 
 ## History
 
-- 2026-12-02: adopted as a trial; no prior record on this subject and no evidence yet.
+- 2026-12-02: adopted as a trial ("a plugin of its own, bayard, because one owner for workflows keeps procedure in one place"); in-session assembly did one list call without PKB writes, worked via `BAYARD_WORKFLOWS_DIR` or bundled workflows, and left `crew` needing `bayard` while `bayard:library` depended on `crew:craft`; no prior record on this subject and no evidence yet.
+- 2026-12-06: status changed to `superseded by ADR-0032`; commits `2510f0ae` and `7cd65297` dissolved the standalone `bayard` plugin and moved `library`, `reify`, and workflows into `ida`, eliminating the cross-plugin split under [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) (not measured).

@@ -23,8 +23,8 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0015](0015-deliver-hearsay-gate-notices-to-the-agent-only.md) | 2026-11-24 | Deliver Hearsay Gate Notices to the Agent Only | Accepted | No user-visible gate noise; refusals name the stopped action. |
 | [ADR-0016](0016-propose-an-obvious-next-step-once-when-answering-a-question.md) | 2026-11-20 | Propose an Obvious Next Step Once When Answering a Question | Accepted | Forbid acting ahead and nagging, not a single proposal. |
 | [ADR-0019](0019-read-design-from-authoritative-sources-and-the-decision-record-first.md) | 2026-12-01 | Read Design From Authoritative Sources and the Decision Record First | Proposed | Specs over code and notes; design starts from the subject's record via a seed workflow. |
-| [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Accepted | One owner for procedure, so a check asks whether the process was followed. |
-| [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-03 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Proposed | One goals page; every enforcement change, in any repository, recorded, checked for delivery and leakage, and reviewed before and after building; a FAIL stops it. |
+| [ADR-0020](0020-extract-workflows-into-bayard-plugin.md) | 2026-12-02 | Put workflows in their own plugin, bayard | Superseded by ADR-0032 | One owner for procedure, so a check asks whether the process was followed. |
+| [ADR-0021](0021-decide-framework-changes-in-a-strategic-record-reviewed-before-and-after-building.md) | 2026-12-03 | Decide Framework Changes in a Strategic Record, Reviewed Before and After Building | Accepted | One goals page; every enforcement change, in any repository, recorded, checked for delivery and leakage, and reviewed before and after building; a FAIL stops it. |
 | [ADR-0022](0022-enforce-proportionately-by-the-regulatory-pyramid.md) | 2026-12-03 | Enforce Proportionately by the Regulatory Pyramid | Accepted | Default to instructions; escalate only on measured patterns. |
 | [ADR-0023](0023-adopt-role-scoped-micro-portals-and-off-agy-sweep-routing.md) | 2026-12-02 | Adopt Role-Scoped Micro-Portals and Off-agy Sweep Routing | Accepted | Split portal by role; route high-volume sweeps off agy. |
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | 2026-12-02 | Ship the agy Launcher as a Claude-Only Worker Agent | Accepted | Fold agy launcher into Claude-only `worker` agent and `agy`-only `headless-bare` profile. |
@@ -32,6 +32,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0027](0027-abstract-upwards-in-task-and-review-workflows.md) | 2026-12-03 | Abstract Upwards in Task and Review Workflows | Proposed | One rule in task base; review and handoff checks. |
 | [ADR-0030](0030-restrict-generic-workers-and-enforce-subagent-delegation.md) | 2026-12-05 | Restrict Generic Worker Agents and Enforce Subagent Delegation | Proposed | Clarify agent instructions to enforce delegation boundaries |
 | [ADR-0031](0031-rebuild-open-task-checklists-from-canonical-note-during-consolidation.md) | 2026-12-01 | Rebuild Open-Task Checklists from Canonical Note During Consolidation | Accepted | Regenerate open-task checklists from canonical notes during consolidation. |
+| [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) | 2026-12-06 | Consolidate Core Framework and Thin the Instruction Layer | Proposed | Merge crew into ida, strip tools hooks, thin instructions. |
 
 ## Guidance for Agents
 
