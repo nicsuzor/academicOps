@@ -37,7 +37,9 @@ routing, or judging the work itself.
   whose title begins `Polecat dispatch policy`, and passes it to the launcher as
   `AGY_MODEL` in the launch's `environment` argument (the variables the worker
   container starts with). A model a caller supplies is ignored; if no matching
-  policy note exists or yields a model, the dispatcher halts and reports
+  policy note exists or yields a model, the dispatcher halts and reports. On any
+  immediate launch error, it halts without retrying or substituting a fallback
+  model and reports the task ID and error verbatim
   ([ADR-0027](../decisions/0027-dispatcher-chooses-polecat-model-and-halts-on-launch-failure.md)).
 - **Output**: for each task, its ID, whether the launch succeeded (or the
   verbatim error if it failed), and the launch parameters chosen. The dispatcher

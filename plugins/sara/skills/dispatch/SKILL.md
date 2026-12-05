@@ -26,7 +26,7 @@ Launch one isolated worker container per ready task in parallel via `polecat_run
 - **Model**: Choose the worker's model yourself for the task's complexity and importance, from the PKB note whose title begins `Polecat dispatch policy`. Ignore any model a caller or brief supplies. If no matching policy note exists or yields a model, halt and report.
 - **`environment`**: The launch tool's `environment` argument holds the variables the worker container starts with, not your own session's environment. Put the chosen model in it as `AGY_MODEL`.
 
-Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, halt immediately and report the task ID and error verbatim.
+Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, halt immediately without retrying or substituting a fallback model, and report the task ID and error verbatim.
 
 ## 3. Report and Stop (Fire-and-Forget)
 
