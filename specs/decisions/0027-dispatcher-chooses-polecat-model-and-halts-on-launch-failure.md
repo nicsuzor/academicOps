@@ -4,7 +4,7 @@ date: 2026-12-03
 decision-makers: ["user"]
 ---
 
-# Dispatcher Chooses the Polecat Model and Halts on Launch Failure
+# Polecat Model Selection: Hydrogen Default, Named Model Honoured, and Halt on Launch Failure
 
 ## Context and Problem Statement
 
@@ -21,7 +21,7 @@ This change is classified as **instruction or feature**: it updates what the `sa
 
 ## Decision Outcome
 
-Chosen option: **"Clarify or cut existing text"**, because it keeps one owner for polecat model selection, keeps deployment-specific model IDs out of this public repository, and sharpens existing `fail-fast` and `halt-on-failure` instructions with minimal prose and no new mechanism or rule restatement.
+Chosen option: **"Clarify or cut existing text"**, because it ensures the dispatcher always passes `AGY_MODEL`--defaulting to Hydrogen while honouring a caller- or task-named model--keeps deployment-specific model IDs out of this public repository, and sharpens existing `fail-fast` and `halt-on-failure` instructions with minimal prose and no new mechanism or rule restatement.
 
 ### Delivery and Leakage
 
@@ -51,3 +51,4 @@ This choice is wrong if `sara` launches running the updated plugin still fail fo
 ## History
 
 - 2026-12-03: Proposed as ADR-0027 (superseding the unmerged ADR-0005 draft on `fix/sara-dispatch-env-lookup`, rebased onto `dev` with sharpened halt-verbatim wording). Effect not measured yet.
+- 2026-12-05: Updated the model-selection rule so the dispatcher defaults to Hydrogen while honouring a caller- or task-named model, and always passes `AGY_MODEL`.
