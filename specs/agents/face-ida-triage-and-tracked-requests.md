@@ -30,7 +30,7 @@ As a researcher, I want delegated triage classifications verified against the or
   - Then the internal delegate conducts the lookup or analysis in-session and returns a verified report with a standard premise-check argument to the user-facing coordinator;
   - Then pure lookups and questions proceed directly without task creation on the graph and without pull/dump ceremonies (`wf-lookup`);
   - Then Personal Knowledge Base inquiries and graph operations route to the custodian, while general web searches and non-PKB lookups are resolved directly by the internal delegate;
-  - Then when in-session execution requires task tracking, strictly one outer task is placed and claimed via `/q` solely by the internal sub-coordinator on behalf of the session, downstream delegates never create additional child tasks, and only the user-facing coordinator runs the session handover dump sequence.
+  - Then when in-session execution requires task tracking, strictly one outer task is placed via `pauli` (`/q`) on behalf of the session, downstream delegates never create tasks directly, and only the user-facing coordinator runs the session handover dump sequence.
 - **AC-2.3** Given a validated `tracked task` request, when Sub-Ida executes, then Sub-Ida routes the request through the intake (`/q`) and dispatch (`/dispatch`) pipeline. `/q` places repo-scoped tasks on the graph (strictly one per repo, consolidated across open and closed tasks, situated under their governing component or initiative epic with zero leaf `serves` edges while Strategic Value Carriers wire `serves` directly to priced targets). To maintain single-assignee boundaries and ensure headless workers never hold user delivery obligations:
   - Where user channel reporting or interactive delivery is required, `/q` wires a closed-loop terminal delivery task assigned to the user-facing agent (`assignee: ida`, dependent on the worker task or epic) to deliver the completed artifact to the user.
   - The custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who runs `/reify` just before Sub-Ida hands the task to the dispatcher, composing workflows onto a single combined task body as instructions a worker can complete without further knowledge from the PKB.
@@ -90,7 +90,7 @@ The triage choice is strictly bounded:
 1. **`ad-hoc in-session`**:
    - **Definition**: Any request that can be completely resolved within the immediate turn and session context without launching background workers, modifying code repositories, or running multi-stage analytical sweeps. Pure lookups and questions require no task or dump ceremony (`wf-lookup`); worker dispatch through Sara requires no task or dump ceremony (`wf-dispatch`).
    - **Examples**: Direct conversational questions; clarification of requirements; lookups in accessible documentation; summarizing a single note or file; drafting an immediate response.
-   - **Execution Surface**: Executed entirely by Sub-Ida in-session. When in-session execution requires task tracking, strictly one outer task is created solely by Face Ida (`wf-interactive`); Sub-Ida and downstream delegates never create additional tasks on the graph.
+   - **Execution Surface**: Executed entirely by Sub-Ida in-session. When in-session execution requires task tracking, strictly one outer task is routed through `pauli` as governed by `wf-interactive`; Sub-Ida and downstream delegates never create tasks directly on the graph.
 
 2. **`tracked task`**:
    - **Definition**: Any request that cannot be answered immediately in-session, requires persistent tracking across turns or sessions, modifies repository code or configurations, executes long-running background tasks, or spans multiple sub-tasks.
@@ -136,7 +136,7 @@ Upon receiving the delegation message, Sub-Ida (`ida:ida`):
 Tracked requests flow through the `/q` -> `/reify` -> `/dispatch` pipeline. Triage, capture, and reification all happen on the crew's side, because the polecat container has no plugins and no PKB access:
 
 1. **Intake (`/q`)**:
-   Sub-Ida captures the request onto the strategic task graph under the governing component or initiative epic, enforcing the one-task-per-repo rule and mandatory consolidation search (`include_done: true`), with zero leaf `serves` edges on child tasks (reserving `serves -> target` links for Strategic Value Carriers). To enforce the **Dropped Means Not Delivered** invariant within the single-assignee task model:
+   Sub-Ida routes task capture through `pauli` (`/q`) onto the strategic task graph under the governing component or initiative parent, enforcing single-session bounded jobs, the same-session child-task rule, the one-task-per-repo rule, and mandatory consolidation search (`include_done: true`), with zero leaf `serves` edges on child tasks (reserving `serves -> target` links for Strategic Value Carriers). To enforce the **Dropped Means Not Delivered** invariant within the single-assignee task model:
    - Headless workers cannot hold user delivery obligations.
    - Where user channel reporting is required, `/q` ensures an explicit delivery task node assigned to the user-facing agent (`assignee: ida`, `needs: [<worker-tasks>]`) exists.
 2. **Reification (`/reify`)**:

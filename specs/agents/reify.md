@@ -11,12 +11,12 @@ without gathering context again.
 
 Reification works on one node at the moment it is next to run (the micro
 altitude of the planning pipeline). `/reify` runs on the crew's side just before
-`/dispatch`, inside `/pull`, or on explicit planning request. A polecat container
-has no plugins and no PKB access, so the PKB custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who binds the task to its executor and
+`/dispatch`, inside `/pull`, or on explicit planning request. Because a polecat
+container runs in isolation with its baked read-only plugin build and worker-scoped
+credentials, the PKB custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who binds the task to its executor and
 composes its workflow from the template library at the last moment before dispatch,
 avoiding premature reification and stale tasks on the graph, and writes the result as
-instructions the worker can complete without further knowledge from the PKB: the
-polecat receives the full task as its prompt. In a session with the crew installed,
+self-contained instructions: the polecat receives the full task as its prompt. In a session with the crew installed,
 the lead executor (`james`) runs `/reify` inside `/pull` on the task it claimed. A node whose prerequisites are outside
 the graph's control stays unreified until they clear. Expanding an objective into
 the nodes themselves is the preceding stage (decomposition), which binds nothing
@@ -36,7 +36,7 @@ making further routing decisions:
 | Component | Content |
 | - | - |
 | Intent | What the user actually wants, stated plainly |
-| Workflow | The selected template from the workflow catalog, plus its quality gate |
+| Workflow | The selected template from the workflow catalog, plus its quality check |
 | Execution steps | The workflow interpreted for _this_ request as concrete numbered steps, `CHECKPOINT:`-prefixed where the workflow mandates verification |
 | Guardrails | The constraints the selected workflow imposes |
 
@@ -63,20 +63,20 @@ Task bodies are strictly concise: 50-150 words for atomic tasks, and up to 300 w
 
 Step inlining is interpretive, not mechanical transcription:
 
-- Workflow templates (`wf-*`) cannot be invoked by workers, and a polecat worker cannot invoke skills or read the PKB either: a task reified for a polecat carries every step and every needed fact in its own body, with no `invoke /<skill>` step and no claim, status, or release step. Each composed template stage, obligation, and quality gate is interpreted into a concise numbered imperative step in Instructions.
+- Workflow templates (`wf-*`) cannot be invoked directly by workers: a task reified for a polecat carries every step and every needed fact in its own body as a self-contained prompt. Because polecats run in totally disposable containers where interactive-container `scratch` folders are inaccessible and nothing persists on exit except what is saved to GitHub or the PKB, reified tasks never reference interactive `scratch` or local container paths as inputs or outputs. Each composed template stage, obligation, and quality check is interpreted into a concise numbered imperative step in Instructions.
 - Inlining distills the required outcome or verification checkpoint for each stage; it omits narrative prose, rationale, background explanations, and implementation methods the worker can determine for itself.
-- Every composed template stage and finish obligation is represented as a concrete step so no required process or gate is lost, while staying strictly within the 300-word ceiling for composite workflows (or 150 words for atomic tasks).
-- Outcome-oriented criteria: Reified tasks define observable end-state conditions and verification criteria rather than implementation mechanisms. Line numbers, line ranges, and narrow code slice prescriptions are strictly forbidden in `Goal`, `Acceptance criteria`, and `Execution steps` / `Instructions`.
+- Every composed template stage and finish obligation is represented as a concrete step so no required process or check is lost, while staying strictly within the 300-word ceiling for composite workflows (or 150 words for atomic tasks).
+- Outcome-oriented single-session criteria: Reified tasks, routine or scheduled prompts, and briefs define a job one agent finishes in one session with its end stated (never ongoing responsibility for maintaining a state), wording any guard on inputs as what to inspect and judge and cutting longer-term targets into session-sized tasks under a governing parent. Line numbers, line ranges, and narrow code slice prescriptions are strictly forbidden in `Goal`, `Acceptance criteria`, and `Execution steps` / `Instructions`.
 - Combined single-session task body by default: `/reify` writes a single combined repo-scoped task body by default, keeping design, subagent dialectical review, build, incremental `git push` checkpoints, and PR verification inside the single supervised session rather than mandating separate Stage 1 Design / Stage 2 Build / QA child tasks.
 
 ## Task Splitting, Two-Task Reviewed Classes, and Out-of-Session Boundaries
 
 `/reify` writes a single combined repo-scoped task body by default under `/pull`, where subagent dialectical review, testing, incremental `git push` checkpoints, and PR verification execute in-session.
 
-When a class of task has an independent review process reified onto the task graph (rather than folded into a single-session `/pull` run), reifying it yields **two separate tasks** under the parent container:
+When a class of task has an independent review process reified onto the task graph (rather than folded into a single-session `/pull` run), reifying it places **two sibling tasks** under the governing parent container (never parenting follow-on work or review under the discovering task; child tasks under a session-scoped task exist only when that parent cannot finish without them in the same session), routed through `pauli` when creating tasks:
 
 1. **The work task**: Completes the deliverable, opens the draft PR (`gh pr create --draft`) or records the PKB artifact, ticks met acceptance criteria with primary evidence, and releases with one completion status: **`done`** (never `review`).
-2. **The review task** (`needs: [<work_task_id>]`): Unblocks when the work task is `done`, runs the independent proportionate review, posts verdicts to the PR thread, marks the draft PR ready (`gh pr ready`), and releases `done` on pass or `failed` on fail.
+2. **The review task** (`needs: [<work_task_id>]`): Unblocks when the work task is `done`, runs the independent proportionate review, posts verdicts to the PR thread, marks the draft PR ready (`gh pr ready`), and releases `done` on pass or `failed` on fail. Any follow-on fix tasks the review calls for go under the governing parent linked to the review via `needs`, never under the review task itself.
 
 Unreviewed task classes (routine documentation, notes, and trivial chores) yield only the work task, which releases as `done`. Outside the work-task + review-task pair for reviewed classes, separate tasks are split ONLY when a workflow explicitly mandates:
 

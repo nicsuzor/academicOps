@@ -10,10 +10,11 @@ tags: [spec, polecat, architecture]
 
 # Polecat System: Ephemeral Agent Containers
 
-Polecat runs one agent CLI invocation inside an isolated Docker container, on an
-isolated git clone, so dispatched work never touches the caller's own checkout or
-host credentials. It is a single command -- `polecat run` -- not a task-claiming
-service. A polecat container has strictly limited permissions: it runs only the
+Polecat runs one agent CLI invocation inside a totally disposable Docker container, on an
+isolated throwaway git clone, so dispatched work never touches the caller's own checkout,
+host credentials, or interactive-container `scratch` folders, and nothing written locally
+survives container exit outside GitHub or the PKB (Guarantee 1). It is a single command --
+`polecat run` -- not a task-claiming service. A polecat container has strictly limited permissions: it runs only the
 framework build baked into its image (Guarantee 5) and holds only the forwarded
 credentials (Guarantee 2). The worker receives the full task as its
 prompt, in an `agy` session calibrated to task complexity and importance, and does
@@ -107,9 +108,14 @@ The container launcher (`scripts/polecat`) and worker image are maintained outsi
 
 ## Guarantees
 
-1. **Isolation.** Every `run` without `--repo-dir` works on its own throwaway
-   clone, torn down when the invocation ends; nothing an agent does is visible in
-   the host checkout until it pushes to the real remote.
+1. **Isolation and zero local persistence.** Every `run` executes in a totally
+   disposable container (`docker run --rm`) and, without `--repo-dir`, works on its
+   own throwaway clone torn down when the invocation ends; nothing an agent does is
+   visible in the host checkout until it pushes to the real remote.
+   Interactive-container `scratch` folders belong strictly to interactive containers
+   and are never mounted in or accessible to polecats, and nothing an agent writes
+   inside the container survives exit except what is saved to GitHub or written to
+   the PKB (plus the host-side session transcript/log harvest).
 2. **Credential scoping.** The container never receives the host's SSH agent,
    ambient git credential helpers, or the host's own `~/.claude`/`~/.gemini`
    config -- only the forwarded env allowlist and the staged, secret-stripped
@@ -179,7 +185,8 @@ There is no detached container mode -- detaching is the wrapping tmux session's
 job; `polecat run` is strictly a single synchronous script returning results on
 stdout, quiet by default. There is no `start`, `finish`, `crew`, `nuke`, `swarm`,
 `list`, `init`, or `sync` subcommand, no bare-mirror registry under a `.repos/`
-directory, no workspace that survives past a single invocation, and no claiming,
+directory, no shared interactive-container `scratch` mount, no workspace or local
+container file that survives past a single invocation, and no claiming,
 PR-filing, or status-setting performed by the CLI itself. Those either don't exist
 or belong to the polecat service and the crew, outside the container. There is no UDS socket push or interactive
 session injection of completion strings (such as `[polecat-exit]`); completion
