@@ -1,5 +1,6 @@
 ---
-description: "Crew (needs GitHub access): take one open pull request to merged, or to a clearly recorded reason it cannot merge yet, under the repository's merge rules."
+id: wf-pr-move-along
+description: "Crew: take one open pull request to merged (needs GitHub access), or to a clearly recorded reason it cannot merge yet, under the repository's merge rules."
 tags:
   - wf-template
   - pr
@@ -14,9 +15,10 @@ Advances one open pull request under the composed workflow and repository rules.
 
 ## Obligations
 
-1. **Merge authority**: read the repository's merge rules and the user's standing rulings. A merge no ruling covers needs the user's approval; never merge to a base with an outside audience without it.
-2. **Get it ready**: checks green on the latest commit, any review requirements set by the composed workflow and repository rules satisfied, and open feedback answered by a commit or a reasoned reply. Mark a finished draft ready.
-3. **Land or hold**: where a ruling or the user's approval covers it, update onto the base, resolve conflicts, re-run checks, and merge. Otherwise leave it open with the blocking reason recorded on the PR and its task.
+1. **Base and consolidation**: Target the repository's configured integration base branch, retargeting PRs pointing elsewhere. Where repository rules permit and related branches belong together, consolidate them onto a shared feature branch targeting that integration base and close absorbed PRs.
+2. **Merge authority**: read the repository's merge rules and the user's standing rulings. A merge no ruling covers needs the user's approval; never merge to a base with an outside audience without it.
+3. **Get it ready**: checks green on the latest commit, any review requirements set by the composed workflow and repository rules satisfied, and open feedback answered by a commit or a reasoned reply. Mark a finished draft ready.
+4. **Land or hold**: where a ruling or the user's approval covers it, rebase or update onto the integration base, resolve conflicts, re-run required checks and post-rebase reviews, and merge. Otherwise leave it open with the blocking reason recorded on the PR and its task.
 
 ## Must not
 

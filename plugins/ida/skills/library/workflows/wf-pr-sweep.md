@@ -1,5 +1,6 @@
 ---
-description: "Crew (needs GitHub access): triage every open pull request in one or more repositories, queue the next step for each, and report a disposition for all of them."
+id: wf-pr-sweep
+description: "Crew: triage every open pull request in one or more repositories (needs GitHub access), queue the next step for each, and report a disposition for all of them."
 tags:
   - wf-template
   - pr

@@ -33,7 +33,8 @@ Dispatch the specialist lenses selected by the composed workflow concurrently in
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence (briefed independently as configured by the workflow).
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
-Every reviewer judges proportion within its lens: whether the artifact builds more machinery than needed, whether each requested change justifies its cost, and whether discretionary design, structure, or phrasing choices within the author's remit are reasonable (bounded-reasonableness deference protects choices that are not clearly wrong). Where defects are clearly fixable without ambiguity, reviewers with write permissions and no conflicting instruction restriction apply and commit the fixes in place directly (`fix(review): <description>`), itemizing applied fixes; reviewers who cannot edit directly (read-only instructions, missing write permissions, or parallel read-only dispatch) suggest the exact fix for the coordinator or fix pass to apply.
+- **Proportionality & bounded deference**: Every reviewer judges whether the artifact builds unnecessary machinery, whether each requested change justifies its cost, and whether discretionary choices within authorial remit are reasonable (not clearly wrong).
+- **Fix-in-place vs suggested fixes**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers suggest exact fixes for the coordinator or fix pass.
 
 ### 3. Dialectical Deliberation _(Proportional to Stakes)_
 

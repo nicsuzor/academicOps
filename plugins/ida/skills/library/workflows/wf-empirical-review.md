@@ -19,7 +19,7 @@ Answers how well something we run performs (a check's catch rate, a workflow's c
 
 ## Evidence
 
-- Every figure comes from spans of real sessions in the trace store, read through its query skill. Name the store, project and UTC window first.
+- Every figure comes from spans of real sessions in the configured trace store (queried via the configured trace interface, never scraped from local logs). Name the store, project and UTC window first.
 - Nothing stands in for them: no synthetic, seeded or simulated runs, no sessions started to make test data, no figures carried over from earlier reports or audits.
 - A before/after comparison uses real traffic either side of the change.
 - Gaps bound the answer. State them first; if what remains cannot answer the question, stop and report the store's coverage. Never fill a gap.

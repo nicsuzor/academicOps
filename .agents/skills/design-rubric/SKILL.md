@@ -18,7 +18,7 @@ Create or red-team a qualitative fitness rubric for a user-facing feature, defin
 4. Two evaluators could disagree on PASS/FAIL from the same evidence.
 5. The task turns on a fitness-for-purpose threshold.
 
-If these apply and no rubric exists at verification time, halt with `REVISE -- fitness rubric missing; escalate to pauli/design-rubric`.
+If these apply and no rubric exists at verification time, halt with `REVISE -- fitness rubric missing; escalate per the composed workflow`.
 
 ## The Four Steps
 

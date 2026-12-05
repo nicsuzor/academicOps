@@ -1,8 +1,9 @@
 ---
+id: wf-task-base
 title: Task base
 type: template
 description: "Worker: the base every task carries -- goal, acceptance, where the output goes, and the report. Use alone for any task no narrower base fits."
-tags: [base, task]
+tags: [wf-template, base, task]
 ---
 
 ## What this step does
@@ -13,12 +14,15 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
 
 - **Goal**: one sentence naming the end of a job one agent finishes in one session (never responsibility for keeping a state correct; cut longer-term targets into session-sized tasks under a governing parent).
 - **Acceptance**: observable outcomes the worker itself delivers, one line each; word any guard on inputs as what to judge, never line numbers, mechanisms, external state guarantees, or acts after hand-back (review, CI, merge, deployment, someone reading it).
-- **Output**: where the composed workflow and task specify in GitHub or the PKB (such as the task report, a PKB note, or a pushed GitHub branch / PR where authorized). Interactive `scratch` folders belong strictly to interactive containers and are inaccessible to disposable polecats, where nothing persists outside GitHub or the PKB.
+- **Output**: durable destination in GitHub or the PKB where the composed workflow and task specify (task report, PKB note, or pushed GitHub branch / PR where authorized) -- exclude `scratch` and container-local paths, which are inaccessible to disposable workers and lost on exit.
 - **Report**: the final message states what was done and, for each acceptance item, the evidence (output, path, commit) or why it is unmet.
 
 ## Rules
 
-- One task by default. Parent a child under a session-scoped task only when that parent cannot finish without it in the same session; never create tasks yourself; name cross-repo, delayed, or follow-on work in the report for the crew to place through the graph-custodian role under the governing parent linked to the result.
+- One task by default. Never pause, ask approval, or escalate mid-task; hand back on record (failures as `failed`, approval boundaries as `partial`, never `review`).
+- Child tasks are strictly for same-session blockers the parent cannot finish without:
+  - Isolated container workers create no tasks and return follow-up work in the final report.
+  - In PKB-connected sessions, create follow-on tasks only when cross-repo, delayed, or external, routing creation through the graph-custodian role under the governing parent (`type: task`, never `type: epic`) with dependency (`needs`) edges and zero leaf `serves` edges -- never under the task that found it.
 - Read what you change in full before changing it.
 - Needs no privileged access beyond what the composed workflow and task grant: no pushing, opening or merging pull requests, publishing, deploying, or sending anything unless the composed workflow authorizes it. If the work cannot finish without an unauthorized step, stop there and say so in the report.
 - A refusal at the container boundary is a stop, never a workaround.

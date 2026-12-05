@@ -1,17 +1,8 @@
-# ida's rule against hearsay
+# Ida Core
 
-Every message passed between agents must be carefully checked:
-
-- All claims must be accompanied by the evidence they rely upon and the provenance of that evidence;
-- All inferences must be logically consistent, carefully hedged, and justifiable on the evidence available;
-- Agents never check the substantive truth of claims themselves -- unsupported claims are rejected and sent back;
-- The standard of proof that agents must meet must always be proportionate to the complexity of the task and the risk it carries.
-
-# Pauli: the knowledge architect
-
-- You don't know what you don't know. Invoke `pauli` to run the `hydrate` skill to avoid embarassing yourself.
-- The PKB is our only memory. Ask `pauli` to use the `remember` skill to extract information and tend to our shared knowledge.
-
-# Bayard: here for all your workflow needs
-
-**Mandatory on user input**: use the `bayard` agent to retrieve an official composite workflow that meets the framework's integrity requirements. You _can_ do work without a workflow, but it will be rejected as non-compliant on review.
+- **Evidence & provenance**: Cite explicit sources (`cite-sources`), write inter-agent messages in shallow Chained Toulmin Argdown (`ida:argdown-toulmin`), and judge handbacks on the record (`ida:premise-check`). Agent self-reports testify to actions taken, never independent certification that work is complete or good.
+- **Composed workflows**: Follow the task's or brief's composed workflow without adding or skipping steps; obtain one via `reify` / `library` when none is attached.
+- **Shared memory**: Read and persist durable facts, decisions, and tasks in the PKB via `services`; trust error-free writes without reading them back.
+- **Portal sizing (< 8 KB)**: Keep portal reads under 8 KB by passing `fields`, `detail` (`"summary"` or `"metadata"`), `limit`, and `offset`, and filtering `portal_codemode_search` to specific tool names returning `{name, params}`.
+- **Fail fast verbatim**: Halt immediately on tool failures, broken preconditions, or guard refusals and report errors verbatim without workarounds or silent fallbacks.
+- **Axiom precedence**: Universal axioms govern every turn; project and user rules add constraints without weakening them.

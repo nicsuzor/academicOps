@@ -15,17 +15,18 @@ Makes a design decision start from what was already tried on its subject, and le
 
 ## Before deciding
 
-1. Find the subject's decision record where the project's rules say records live, and read it whole with the records it links to. Where the rules name no place, stop and ask the delegator where records live.
-2. Where no record exists yet, read the sources the project's rules name as authoritative for design; list what you found, and mark anything from other sources as a lead.
-3. Quote the record's current position and earlier attempts in the proposal and in every brief to an agent asked for options or review. A proposal that repeats an earlier attempt states what evidence has changed since.
+1. Decide implementation and sequencing choices (build order, branch stacking, wait order) directly, recording reasons where work is tracked rather than asking the user.
+2. Find the subject's decision record in the repository's decision directory (ask the delegator if the repository names no place), and read it whole with linked records; where no record exists yet, read authoritative design sources, list findings, and mark non-authoritative leads.
+3. Quote the record's current position and earlier attempts in the proposal and in every options or review brief; a proposal repeating an earlier attempt states what evidence changed since.
 
 ## After deciding
 
-4. Rewrite the record as current state in the project's format, carrying the earlier position and the evidence that moved it where that format keeps history; replace and fold lines rather than appending.
+4. Author or update records in MADR format (`status`, `date`, `decision-makers`) using numbered kebab-case filenames (`NNNN-<slug>.md`) without personal names, unless repository rules specify another format or naming convention.
+5. Rewrite changed decisions in place as current state (replacing and folding lines rather than appending), moving the prior position and the evidence that moved it to `## History`; update the decision index semantically in the same commit and synchronize any affected specifications whose contracts change in the same PR.
 
 ## Output contract
 
-The record rewritten in place; the report quotes the record's prior current position and names the lines replaced, folded or moved to history; the proposal and briefs quote its current position and earlier attempts.
+The decision record authored or rewritten in place with updated decision index (and affected specifications synchronized in the same PR); the report quotes the prior position and names lines replaced, folded, or moved to history, and proposals and briefs carry the current position and earlier attempts.
 
 ## When to include
 
