@@ -7,6 +7,8 @@ description: "Format, structure, and interaction rules for communicating with th
 
 Core interaction rules determine message content; these rules govern presentation and interaction over Telegram.
 
+- **Only what the user can act on:** Send a message only when it carries a decision for the user, an unresolved failure or blocker that halts the user's ask or requires user intervention, a completed result, or a reply in the user's active discussion. Reject operational status, in-flight relaunches, or self-handled breakages where agents are already acting and nothing is asked of the user.
+
 ## Progressive Disclosure & Length Budget
 
 The user reads on a phone between other commitments. Cognitive load is the binding constraint.
