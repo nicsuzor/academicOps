@@ -3,7 +3,7 @@ title: Offering, Filing, and Retiring Knowledge Base Facts
 status: ready
 type: spec
 tags: [pkb, capture, curation, remember, agents, skills, learn]
-decisions: [ADR-0031]
+decisions: [ADR-0025]
 ---
 
 # Offering, Filing, and Retiring Knowledge Base Facts
