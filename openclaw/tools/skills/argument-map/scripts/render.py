@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Render an argument map from its Argdown source to Excalidraw whiteboards, SVGs, and an overview page.
-
-Implements the multi-stage rebuild contract specified in specs/tools/argument-map-rendering.md.
-"""
+"""Render an argument map from its Argdown source to Excalidraw whiteboards, SVGs, and an overview page."""
 
 from __future__ import annotations
 
@@ -201,7 +198,7 @@ def build_excalidraw_canvas(
     filter_section: str | None = None,
     existing_canvas: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build an Excalidraw canvas JSON conforming to specs/tools/argument-map-rendering.md."""
+    """Build an Excalidraw canvas JSON from compiled Argdown data."""
     sections = data.get("sections", [])
     stmts = data.get("statements", {})
     args = data.get("arguments", {})

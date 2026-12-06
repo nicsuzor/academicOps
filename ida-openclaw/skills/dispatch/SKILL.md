@@ -13,9 +13,10 @@ Every dispatched polecat lives in a totally disposable container (with one baked
 
 Read each named task (or ready children of a parent container). A task is ready when `status: queued`, no open `needs` dependencies remain, no worker container is already running on the same task ID, and its body carries composed `## Instructions` prepared by the composed workflow so the worker can complete it from the prompt and its one repository alone. Request missing composed instructions from the caller as a clarification. If an unlinked task covers overlapping subsystem artifacts, start the handed worker and report the overlap to the caller as a clarification.
 
-Start a worker on the handed task unless a constitutional halt binds (`closure`, `data-boundaries`, or `exercise-authority` Exceptions 1-4):
+Start a worker on the handed task unless a constitutional halt (`closure`, `data-boundaries`, or `exercise-authority` Exceptions 1-4) or missing container capability binds:
 
-- **Gap or external post-exit criteria**: If a criterion appears unreachable before `done` (independent review, PR merge, host deployment, user approval, or an interactive `scratch` / local-only path inaccessible to a disposable polecat) or another non-constitutional gap exists, start the worker and send the gap to the caller as a clarification -- never decline handed work.
+- **In-container capability gate**: Refuse `polecat_run_container` launch back to the caller -- routing the task to a crew container via `polecat-mcp` or to the host -- when the task's goal requires host Docker access, host filesystem or process state, crew-only MCP upstreams denied to worker tokens (such as `polecat` or host-access portals), a Zotero key, GCP access, or a local-only / interactive-`scratch` primary destination.
+- **Post-exit criteria or non-capability gaps**: If only post-exit acts (independent review, PR merge, host deployment, user approval), incidental interactive `scratch` convenience paths where core deliverables persist in GitHub or the PKB, or other non-capability gaps appear unreachable before `done`, launch the bare polecat and send the gap to the caller as a clarification -- never decline eligible handed work.
 
 ## 2. Launch Containers
 
