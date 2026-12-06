@@ -144,7 +144,6 @@ include = [
   "specs/ENFORCEMENT-MAP.md",
   "specs/README.md",
   "specs/glossary.md",
-  "specs/otel-tracing.md",
   "specs/decisions/INDEX.md",
   "specs/enforcement/*.md",
   "specs/meta/*.md",
