@@ -42,16 +42,9 @@
 
 ## Telegram
 
-- [telegram/command-menus.md](telegram/command-menus.md) -- native Telegram bot command menu: registration of the configured `TELEGRAM_BOT_COMMANDS` list and delivery of command taps to the agent.
-- [telegram/message-actions.md](telegram/message-actions.md) -- inline message action buttons (`Check logic`, `Explain`, `Reasons`), callback tap events, and multi-level argument chain response contract.
-- [telegram/mini-app-dashboard-integration.md](telegram/mini-app-dashboard-integration.md) -- operator experience and agent bridge contract for supervising and steering conversational agents via the Telegram Mini App.
-- [telegram/question-delivery.md](telegram/question-delivery.md) -- delivery guarantee for structured questions over Telegram, confirmed button rendering, dynamic bot resolution, and fast failure surfacing.
-- [telegram/reactions.md](telegram/reactions.md) -- Telegram reaction handling contract, platform-authoritative validation, and unified shared reaction legend across bot personas.
-- [telegram/reply-button-layout.md](telegram/reply-button-layout.md) -- reply button layout customization, consolidated predefined row, and tap acknowledgement specification.
-- [telegram/rich-messages-and-widgets.md](telegram/rich-messages-and-widgets.md) -- Bot API 10.1–10.4 Rich Messages and HTML Widgets across answers, reports, decisions, questions, live progress, and streaming rich drafts.
-- [telegram/shared-telegram-channel.md](telegram/shared-telegram-channel.md) -- shared Telegram channel transport, inbound update normalization, progressive-disclosure replies, asynchronous questions, and rich media, location, interactivity, draft streaming, and poll tools.
-- [telegram/shunt-handover.md](telegram/shunt-handover.md) -- single-command conversation handover from any session to Telegram across local, remote-control, and cloud environments.
-- [telegram/threaded-conversations.md](telegram/threaded-conversations.md) -- threaded Telegram conversations and topic message routing by default without configuration.
+- [telegram/mini-app-dashboard-integration.md](telegram/mini-app-dashboard-integration.md) -- operator bridge contract over `/api/app/*`: auth perimeter, monotonic SSE stream, 300s fail-closed permission gate, and session steering.
+- [telegram/shared-telegram-channel.md](telegram/shared-telegram-channel.md) -- unified Telegram transport: single-consumer polling, Rich Messages, HTML Widgets, voice mirroring, confirmed async `ask_user` delivery, and timeout invariants.
+- [telegram/threaded-conversations.md](telegram/threaded-conversations.md) -- four-step forum-topic routing, restart persistence, General `#1` protection, and `threads.json`-backed `list_threads`.
 
 ## Tools
 
