@@ -14,7 +14,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-
 from build.build import CLIENT_ADAPTERS, build_all, discover_plugins
 from build.context import CLIENTS
 from build.errors import BuildError
@@ -504,7 +503,6 @@ def test_agent_no_tools_key_semantics(built_real):
     agy: emits full 21 accepted tools vocabulary.
     """
     import yaml
-
     from build.tools import load_tool_config
 
     accepted_tools, _ = load_tool_config()
@@ -625,7 +623,6 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
 
 def test_agent_partial_no_equivalent_tools_drops_them_and_succeeds(tmp_path):
     import yaml
-
     from build.clients.agy import adapt as adapt_agy
     from build.context import BuildContext, Plugin
 
@@ -894,7 +891,6 @@ def test_plugin_missing_source_dir_is_hard_error():
 
 def test_scoped_tool_translation_and_warning(capsys, tmp_path):
     import yaml
-
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -948,7 +944,6 @@ def test_scoped_tool_translation_and_warning(capsys, tmp_path):
 
 def test_disallowed_tools_subtraction(tmp_path):
     import yaml
-
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -1062,7 +1057,6 @@ def test_disallowed_tools_subtraction(tmp_path):
 
 def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     import yaml
-
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin

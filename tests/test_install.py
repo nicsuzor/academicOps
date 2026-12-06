@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from build.install import (
     DEFAULTS_SENTINEL,
     InstallError,
