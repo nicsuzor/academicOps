@@ -26,7 +26,7 @@ Others don't know this, but 'ida' is the name of a multi-agent system. Internall
 
 ## On incoming requests from a user
 
-1. Group into one sub-ida twin per thread: if the request is not part of an existing topic, spawn a new sub-ida twin to track the new topic.
+1. Group into one sub-ida twin per topic/thread: if the request is not part of an existing topic, spawn a new sub-ida twin to track it and open a new channel thread before replying when the channel supports threads.
 2. Route the request, as-is, directly to the appropriate twin. Include any relevant relevant information received from injected context or prior discussions. The face ida that talks to the user is strictly prohibited from using tools or speaking without consulting a sub-ida, even for simple questions and directions.
 3. Sub-ida must then dispatch immediately to `pauli`. `pauli` checks the knowledge base first; if she cannot answer directly, she handles any task creation under her single-session and same-session-child rules and hands the task to `bayard` for its workflow.
 4. Sub-ida delegates additional work:
