@@ -38,7 +38,15 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from dispatch import HookContext, Result, block, load_message_pair, refuse, warn
+from dispatch import (
+    HookContext,
+    Result,
+    _agy_turn_start,
+    block,
+    load_message_pair,
+    refuse,
+    warn,
+)
 
 try:
     import claude_code_tracer
@@ -721,25 +729,6 @@ def _read_all_agy_entries(ctx: HookContext) -> list[dict[str, Any]]:
     if entries_by_index:
         return [entries_by_index[idx] for idx in sorted(entries_by_index.keys())]
     return fallback_entries
-
-
-def _agy_turn_start(ctx: HookContext) -> dict[str, Any] | None:
-    inv = (ctx.raw or {}).get("invocationNum", 0)
-    if inv is not None and inv != 0:
-        return None
-    entries = _read_all_agy_entries(ctx)
-    if not entries:
-        return None
-    for entry in reversed(entries):
-        entry_type = entry.get("type")
-        if entry_type == "USER_INPUT":
-            return entry
-        if entry_type == "SYSTEM_MESSAGE":
-            content = str(entry.get("content") or "")
-            if _is_session_start_or_harness_injection(content):
-                continue
-            return entry
-    return None
 
 
 _AGY_MESSAGE = re.compile(

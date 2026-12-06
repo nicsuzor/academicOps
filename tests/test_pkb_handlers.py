@@ -1377,6 +1377,20 @@ def test_agy_turn_started_by_peer_system_message_is_not_searched(tmp_path: Path)
     assert res is None
 
 
+def test_agy_lagged_turn2_wakeup_does_not_replay_turn1_user_input(tmp_path: Path):
+    """When Turn 2 wakes before its SYSTEM_MESSAGE flushes, _agy_turn_start stops at Turn 1 PLANNER_RESPONSE."""
+    transcript = _agy_transcript(
+        tmp_path,
+        {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT},
+        {"step_index": 1, "type": "PLANNER_RESPONSE", "content": "Scheduled."},
+        {"step_index": 2, "type": "SCHEDULE", "content": "timer set"},
+    )
+    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
+        res = handlers.search_the_pkb(_agy_ctx(transcript))
+    mock_search.assert_not_called()
+    assert res is None
+
+
 def test_post_mcp_search_raises_on_jsonrpc_error_without_initialize():
     """JSON-RPC errors raise RuntimeError immediately with no initialize retry."""
     calls = []
