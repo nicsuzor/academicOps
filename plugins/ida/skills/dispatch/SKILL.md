@@ -26,7 +26,7 @@ Launch one isolated worker container per ready task in parallel via `polecat_run
 - **Model**: Always pass a model. When the caller or task names a model, tier, or alias, resolve it from the launch section of the PKB note titled `Polecat dispatch policy`; otherwise use that launch section's default model for the task's complexity and importance. If no matching policy note exists or yields a model, halt and report.
 - **`environment`**: The launch tool's `environment` argument holds the variables the worker container starts with, not your own session's environment. Put the chosen model in it as `AGY_MODEL`, using only concrete launch model IDs from the launch section of that policy note unless the requester names another launch model; never pass an unmapped in-session subagent tier directly.
 
-Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, halt immediately without retrying or substituting a fallback model, and report the task ID and error verbatim.
+Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, trace the cause first without substituting a fallback model: a refusal from bad input is correct tool behaviour (for example, a polecat launch with no model where the tool says there is no default model, or passing the key `MODEL` where `AGY_MODEL` is needed)--fix the input and retry, or report the mistake as your own. Report only a failure that survives correct input as a tool fault with the task ID and error details.
 
 ## 3. Report and Stop (Fire-and-Forget)
 
