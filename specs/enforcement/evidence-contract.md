@@ -77,7 +77,7 @@ As the user, I want my directions to reach a worker as I gave them, so that an a
 
 As the user, I want diagnoses and evaluations to trace causes to runtime evidence rather than agent self-reports, so that failure analyses address actual mechanisms rather than rationalised stories.
 
-- An agent's self-explanation of why it acted is a post-hoc story ([`explanations-not-reasons`](../../plugins/crew/skills/axioms/explanations-not-reasons.md)) and never taken at face value; its first-hand account of what it did stays trusted testimony (story 1).
+- An agent's self-explanation of why it acted is a post-hoc story ([`explanations-not-reasons`](../../plugins/ida/skills/axioms/explanations-not-reasons.md)) and never taken at face value; its first-hand account of what it did stays trusted testimony (story 1).
 - Diagnoses and evaluations establish causes from external runtime evidence (traces, diffs, inputs, environment state, reproduced runs); Phoenix spans prove execution rather than logical entailment.
 
 ## Design
@@ -104,7 +104,7 @@ flowchart TD
 > The record is the message under review and nothing outside it. Evaluators act as administrative-law reviewing tribunals taking facially grounded premises as given. A checker never relies on, consults, or tests against anything outside the message -- including in-context state, prior unrelated turns, harness telemetry, tool logs, external sources, or other agents -- to verify truth, confirm execution, or authenticate values, and never runs forensic authenticity checks or escalates receipt precision as an anti-fabrication proxy at any stakes level.
 
 - **Bounded consistency & suspected invention:** Independently of truth testing, checkers verify ask coverage against the originating ask and catch unexplained material contradictions across the same sender's own successive submissions on an unchanged claim in an active remand. When a message looks invented, act strictly on material facial defects; without one, `PASS` on the message alone without ad-hoc fact-checkers. Substantive deliverable verification belongs to planned acceptance review/QA, and systemic fabrication escalates out of band to `/learn` outside `premise-check`.
-- **Scope & canonical homes:** Binds all coordinators, evaluators, and checking roles across report review, upward relay, and brief dispatch. Spec home here; Argdown grammar home in `plugins/ida/skills/argdown-toulmin/SKILL.md`; hearsay rule and review doctrine home in `plugins/ida/skills/premise-check/SKILL.md` (with `references/critique-guide.md`); other personas and skills defer to them.
+- **Scope & canonical homes:** Binds all coordinators, evaluators, and checking roles across report review, upward relay, and brief dispatch. Spec home here; Argdown grammar home in `plugins/ida/skills/argdown-toulmin/SKILL.md`; hearsay rule and review doctrine home in `plugins/ida/skills/premise-check/SKILL.md` (with `plugins/ida/skills/premise-check/references/critique-guide.md`); other personas and skills defer to them.
 - _Rejected alternative:_ An earlier conflict-settling source-read carve-out and programmatic Argdown/reason parser were retired in [ADR-0003](../decisions/0003-retire-mechanical-premise-check-parser-and-adopt-administrative-law-review.md) after inducing coordinator fact-checking drift and zero-yield syntax churn.
 
 ## Terms

@@ -119,10 +119,10 @@ that set without extensions (`partial` and `failed` are part of it).
 
 - [[specs/polecat/polecat-system.md]] -- Isolated task workspaces and the delivery
   guarantees the supervisor dispatches onto
-- [[plugins/bayard/skills/reify/SKILL.md]] -- Composes a task's instructions just before
+- [[plugins/ida/skills/reify/SKILL.md]] -- Composes a task's instructions just before
   dispatch; a polecat receives them as its prompt and runs no framework skill
-- [[plugins/crew/skills/pull/SKILL.md]] -- The operative skill in a session with the crew installed: claiming a task,
-  reifying workflows if needed, coordinating subagents, carrying work to a terminal state, and handing over via `/dump`
-- [[specs/agents/sara.md]] -- The dispatcher that puts a worker in front of a unit.
+- [[plugins/ida/skills/pull/SKILL.md]] -- The operative skill in a session with `ida` installed: claiming a task,
+  reifying workflows if needed, coordinating subagents, carrying work to a terminal state, and executing the composed session-exit handover
+- [[specs/agents/sara.md]] -- Retired standalone dispatcher spec (dispatch capability now lives in `plugins/ida/skills/dispatch/SKILL.md`).
   It launches containers; it makes no eligibility or ordering decision about which
   of an epic's children go next.
