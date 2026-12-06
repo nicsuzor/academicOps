@@ -13,7 +13,7 @@ Build, install, and release contracts for this repository. Repository layout and
 
 - **Single entry point:** The root `Makefile` drives all local operations (`make help` lists targets). `make uninstall-dev` aliases `make install` (removing local and release marketplaces so plugins come from the claude.ai org catalog); `make lint` runs `ruff check`, `scripts/check_refs.py`, `basedpyright`, and `gitleaks`.
 - **Separate marketplace names:** `aops` (local dev) and `academicOps` (release) are distinct so one install never silently shadows the other.
-- **Copy-on-install caches:** Both Claude Code and `agy` copy built plugins into their own caches; source edits in `plugins/` or `lib/` are invisible until `make install-dev` runs (no automatic refresh on git operations). Container workers run the release baked into their image unless launched on a dev ref ([`tmux-interactive-driving.md`](polecat/tmux-interactive-driving.md)).
+- **Copy-on-install caches:** Both Claude Code and `agy` copy built plugins into their own caches; source edits in `plugins/` or `lib/` are invisible until `make install-dev` runs (no automatic refresh on git operations). Container workers run the release baked into their image unless launched on a dev ref ([`polecat-system.md`](polecat/polecat-system.md)).
 - **User-level `services` MCP server:** Never shipped inside any plugin (cloud sessions skip plugin MCP servers via `CLAUDE_CODE_SKIP_PLUGIN_MCP_SERVERS=1`). Configured at user level on every surface (`--scope user` on local Claude Code, account connector on Cloud/Cowork, user MCP settings on `agy`) and referenced in skills/agents as `mcp__services__*`.
 - **Never edit `dist/`:** `dist/` is generated build output; PRs touching `dist/` are reverted.
 

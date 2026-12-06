@@ -5,7 +5,7 @@ description: Drive and audit a real framework run -- choose an execution surface
 
 # Driving a Framework Run
 
-Score runs under [`dogfood`](../dogfood/SKILL.md) ("Supervising a trial"). Container mechanics: [`specs/polecat/tmux-interactive-driving.md`](../../../specs/polecat/tmux-interactive-driving.md).
+Score runs under [`dogfood`](../dogfood/SKILL.md) ("Supervising a trial"). Container contract: [`specs/polecat/polecat-system.md`](../../../specs/polecat/polecat-system.md); tmux recipes: [`references/container-recipes.md`](references/container-recipes.md).
 
 ## Choose a Surface
 
@@ -14,14 +14,14 @@ Pick the cheapest surface that answers the question and name it in your report (
 - **Headless `claude` or `agy`**: Simple, low-risk local checks returning to your shell.
 - **Interactive polecat container (tmux)**: Isolated runs requiring live input or TUI observation.
 - **Headless polecat dispatch**: `polecat_run_container` via `services` MCP or `polecat -t <id>` for isolated task execution.
-- **Crew dev-ref container**: unreleased plugins under test, driven turn by turn by the container's own `agy` session ([dev-loop](../../../specs/polecat/tmux-interactive-driving.md)).
+- **Crew dev-ref container**: unreleased plugins under test, driven turn by turn by the container's own `agy` session ([container recipes](references/container-recipes.md)).
 
 Spawn independent shell agents in the background without polling or sleeping; wait for completion notifications.
 
 ## Dispatch Invariants
 
 - **Dispatch fully specified `queued` tasks**: The launch path skips graph and eligibility checks; leaving a task at `inbox` is a creation defect.
-- **Run the ref under test, never the release**: Workers run the baked release, not your working tree; test unreleased work in a crew container started with `AOPS_DEV_REF=<ref>` ([dev-loop](../../../specs/polecat/tmux-interactive-driving.md)).
+- **Run the ref under test, never the release**: Workers run the baked release, not your working tree; test unreleased work in a crew container started with `AOPS_DEV_REF=<ref>` ([container recipes](references/container-recipes.md)).
 - **Never create a git worktree**: Delegate into your current worktree or into a container.
 - **Verify the executing surface, not `git status`**: `dist/` is gitignored, so a clean tree can still serve stale or modified build artifacts.
 

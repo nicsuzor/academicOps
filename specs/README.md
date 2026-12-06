@@ -6,13 +6,13 @@
 - [ARCHITECTURE.md](ARCHITECTURE.md) -- repository layout, plugin boundaries, hook set, build stages.
 - [build-and-install.md](build-and-install.md) -- local install and release pipeline.
 - [transcript-pipeline.md](transcript-pipeline.md) -- session-transcript ingestion, normalization, and output.
-- [observability/observability.md](observability/observability.md) -- cross-surface observability and correlation across the task graph, trace store, container runtime, and session log archive.
-- [observability/decision-trace.md](observability/decision-trace.md) -- agent-assisted Phoenix querying, built-in token spend audits, and session outlines.
-- [observability/telemetry-failure-surfacing.md](observability/telemetry-failure-surfacing.md) -- surfacing telemetry configuration failures, export refusals, and network errors across all emitters with session gating policy options.
+- [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
+- [glossary.md](glossary.md) -- canonical glossary of defined technical terms that agents must never use loosely.
+- [decisions/INDEX.md](decisions/INDEX.md) -- architectural decision records (MADRs).
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the five document kinds and where each lives.
 - [meta/writing-specs.md](meta/writing-specs.md) -- the spec template and the rules every spec follows.
+- [meta/architectural-decision-records.md](meta/architectural-decision-records.md) -- MADR authoring standard and lifecycle.
 - [meta/naming-and-decisions.md](meta/naming-and-decisions.md) -- task naming, filename standards, and graph-relationship decision representation.
-- [glossary.md](glossary.md) -- canonical glossary of defined technical terms that agents must never use loosely.
 
 ## Agents
 
@@ -32,13 +32,8 @@
 
 ## Polecat
 
-- [polecat/polecat-system.md](polecat/polecat-system.md) -- one isolated container + isolated clone per invocation, with no plugins and no PKB access.
-- [polecat/tmux-interactive-driving.md](polecat/tmux-interactive-driving.md) -- driving a polecat container interactively via tmux.
-- [polecat/spec-partial-work-tight-loop-delivery.md](polecat/spec-partial-work-tight-loop-delivery.md) -- the `partial` terminal state and partial-work doctrine.
-- [polecat/spec-base-ref-resolution.md](polecat/spec-base-ref-resolution.md) -- how `resolve_isolated_workspace()` picks the commit a worker's isolated clone diverges from.
-- [polecat/spec-image-staleness-detection.md](polecat/spec-image-staleness-detection.md) -- detecting and surfacing a stale baked plugin payload against a bind-mounted workspace.
-- [polecat/spec-observability.md](polecat/spec-observability.md) -- real-time monitoring across MCP and host-launcher dispatch surfaces.
-- [polecat/spec-silent-failure-detection.md](polecat/spec-silent-failure-detection.md) -- launch preflight, exit-time task guard, durable `run.json` harvest, and immediate orphan detection for polecat workers.
+- [polecat/polecat-system.md](polecat/polecat-system.md) -- disposable worker containers, baked read-only plugin build, `dispatch`/`debug` boundary, and image staleness contract.
+- [polecat/spec-partial-work-tight-loop-delivery.md](polecat/spec-partial-work-tight-loop-delivery.md) -- the five-clause `partial` discriminator and draft-PR tight-loop delivery contract.
 
 ## Telegram
 
@@ -48,7 +43,7 @@
 
 ## Tools
 
-- [tools/diagram-pkb-graphs.md](tools/diagram-pkb-graphs.md) -- how an agent using `tools:diagram` draws a PKB graph selection as a layered Excalidraw map: procedure, layout, kind and state encoding, weight-to-width scale, gap badges.
+- [tools/diagram-pkb-graphs.md](tools/diagram-pkb-graphs.md) -- cross-repo contract (`mem`, `overwhelm-dashboard`, `tools:diagram`) for layered Excalidraw PKB maps: procedure, layout, kind/state encoding, weight-to-width scale, and badges.
 
 ## Workflows
 
@@ -58,10 +53,3 @@
 - [workflows/pr-lifecycle.md](workflows/pr-lifecycle.md) -- `bundle/*` feature-branch consolidation, donor-PR closure, and pre- vs post-approval review contract.
 - [workflows/reconcile.md](workflows/reconcile.md) -- architectural constraints for GitHub ↔ PKB task-graph reconciliation and the release-path reverse boundary.
 - [workflows/research-decomposition.md](workflows/research-decomposition.md) -- research domain primitives, hard `ethics -> data-collection` gate, five research lenses, and Seedling vs Forest modes with MVC.
-
-## Future
-
-Unbuilt designs -- see each file for what would need to exist before it ships.
-
-- [future/session-insights-prompt.md](future/session-insights-prompt.md) -- the session-insights extraction contract.
-- [future/session-insights-metrics-schema.md](future/session-insights-metrics-schema.md) -- the session-insights pipeline metrics definition.
