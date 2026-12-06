@@ -5212,3 +5212,55 @@ def test_twin_sendmessage_then_mid_turn_subagent_handback_leaves_root_unblocked_
         is True
     )
     assert hg.is_armed(session_id) is False
+
+
+def test_agy_schedule_wakeup_with_transcript_lag_does_not_rearm_turn1_brief(tmp_path: Path):
+    """Turn 2 schedule wakeup arriving before transcript flush must not walk back and re-arm Turn 1's brief."""
+    handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+
+    session_id = "sess-agy-sched-lag"
+    turn1_brief = _agy_message(
+        _AGY_PEER,
+        "Ask: (user_request:/crew:pull demo) Inspect the trace and send back findings.",
+    )
+    transcript = tmp_path / "transcript.jsonl"
+    # Turn 1 flushed completely (including PLANNER_RESPONSE and SCHEDULE) before Turn 2 wakes;
+    # Turn 2's schedule SYSTEM_MESSAGE (sender=<conv>/task-14) has NOT flushed to disk yet.
+    transcript.write_text(
+        "\n".join(
+            [
+                json.dumps({"step_index": 0, "type": "SYSTEM_MESSAGE", "content": turn1_brief}),
+                json.dumps(
+                    {
+                        "step_index": 1,
+                        "type": "SYSTEM_MESSAGE",
+                        "content": "The following system message was injected by a SessionStart hook:\nsession: s | host: h | cwd: /workspace",
+                    }
+                ),
+                json.dumps(
+                    {"step_index": 2, "type": "PLANNER_RESPONSE", "content": "Scheduling check."}
+                ),
+                json.dumps({"step_index": 3, "type": "SCHEDULE", "content": "task-14 scheduled"}),
+                json.dumps(
+                    {"step_index": 4, "type": "PLANNER_RESPONSE", "content": "Waiting for timer."}
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    ctx_turn2 = dispatch.HookContext(
+        client="agy",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        agent_type="james",
+        hooks_dir=_HOOKS_DIR,
+        transcript_path=str(transcript),
+        raw={"invocationNum": 0, "transcriptPath": str(transcript), "conversationId": session_id},
+    )
+
+    assert hg.is_peer_report(ctx_turn2) is False
+    assert hg.should_arm_hearsay(ctx_turn2) is False
+    assert handlers.rule_against_hearsay(ctx_turn2) is None
+    assert handlers.hearsay_arm(ctx_turn2) is None
+    assert hg.is_armed(session_id) is False
