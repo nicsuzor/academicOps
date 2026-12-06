@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
 decision-makers: ["framework-architect"]
 ---
@@ -28,7 +28,7 @@ Separately, neither `ida:pull` nor `plugins/ida/skills/library/workflows/wf-task
 
 ## Decision Outcome
 
-Chosen option: **3 (`Instructions` in `ida:dispatch` §1, `wf-task-base.md` `## Rules`, and `ida:pull` §2, plus `specs/ENFORCEMENT-MAP.md` sync)**. Under `specs/enforcement/enforcement.md` Escalation Rules 1-2, pairing `wf-task-base.md` (compiled into composed worker prompts per `ADR-0008` and `ADR-0027`) with on-demand skills is the lightest placement reaching coordinators, interactive sessions, and prompt-seeded workers across repositories, with zero new hooks, scripts, or classifier denial-budget spend.
+Chosen option: **3 (`Instructions` in `ida:dispatch` §1, `wf-task-base.md` `## Rules`, and `ida:pull` §2, plus `specs/ENFORCEMENT-MAP.md` sync)**. Implemented on `fix/gate-polecat-capabilities-and-pull-sandbox` in PR #3871 across `plugins/ida/skills/dispatch/SKILL.md`, `plugins/ida/skills/library/workflows/wf-task-base.md`, `plugins/ida/skills/pull/SKILL.md`, `specs/ENFORCEMENT-MAP.md`, and `specs/decisions/INDEX.md`. Under `specs/enforcement/enforcement.md` Escalation Rules 1-2, pairing `wf-task-base.md` (compiled into composed worker prompts per `ADR-0008` and `ADR-0027`) with on-demand skills is the lightest placement reaching coordinators, interactive sessions, and prompt-seeded workers across repositories, with zero new hooks, scripts, or classifier denial-budget spend.
 
 ### Delivery and Leakage Check
 
@@ -43,10 +43,10 @@ Per `specs/enforcement/enforcement-map.md` §4 (`read` = direct source read; `in
   - _Delivery:_ `wf-task-base.md` (`Instructions`, `ADR-0027`) compiles via `ida:reify` (`plugins/ida/skills/reify/SKILL.md`, _read_) into `## Instructions` on composed task bodies, reaching prompt-seeded bare polecat workers (`specs/polecat/polecat-system.md`, _read_) and composed `/ida:pull` sessions across `claude` and `agy`; `plugins/ida/skills/pull/SKILL.md` §2 ships in `plugins/ida/skills/` (`build/build.py`, _read_) and loads on demand for interactive `/ida:pull` sessions including uncomposed tasks (`plugins/ida/README.md`, _read_).
   - _Scope gap:_ `plugins/ida/skills/pull/SKILL.md` and `specs/polecat/spec-silent-failure-detection.md` state workers never run `/pull` (_read_), while `specs/polecat/polecat-system.md` Guarantee 5 enables non-crew plugins on `agy` workers (_read_), matching the disagreement noted under `Shared baseline` in `specs/ENFORCEMENT-MAP.md` (_read_). Prompt-seeded polecats skip `/ida:pull`, so pairing `wf-task-base.md` covers composed workers while leaving uncomposed tasks (`Single-skill fast-path`, `plugins/ida/skills/reify/SKILL.md`, _read_) and non-pull `agy` sessions outside `auto-mode.json` `No SSH` (`build/clients/claude.py`, `build/clients/agy.py`, `specs/enforcement/auto-mode-classifier.md`, _read_) uncovered (_inferred_).
   - _Leakage:_ **None** into unintended audiences (`wf-task-base.md` compiles only into composed tasks and `ida:pull` loads only on `/ida:pull` runs; barring remote host/cluster escape fits every task session).
-- **`specs/ENFORCEMENT-MAP.md` Step 4 update (`specs/enforcement/enforcement-map.md` §1-2, AC-1.2, AC-2.1):**
+- **`specs/ENFORCEMENT-MAP.md` synchronization (`specs/enforcement/enforcement-map.md` §1-2, AC-1.2, AC-2.1):**
   - `Shared baseline` covers only restating existing general axioms and leaves container-worker delivery unknown (`specs/ENFORCEMENT-MAP.md`, _read_); both rules below enact specific cross-project axiom-derived boundary controls rather than domain workflow substance (AC-2.1). `Exercise authority` and `Halt on failure` stay unchanged (`Shared baseline` + existing `Structural` entries suffice).
-  - **`Data boundaries` row** (add bullet; keep `Leakage: None.`): `• **Instructions:** interactive task-execution instructions and every composed task direct agents and container workers never to reach another host or remote container or cluster service (including over SSH), even to diagnose a fault, and to halt and report instead.`
-  - **`Fail fast` row** (add bullet; keep `Leakage: None.` -- capability gating prevents doomed partial runs from withheld isolated capabilities rather than protecting outbound secrets): `• **Instructions:** container-dispatch instructions refuse launching a disposable worker container and direct the task to a crew container or the host when the task's goal requires capabilities withheld from isolated workers, while still launching tasks whose remaining items are valid post-exit criteria.`
+  - **`Data boundaries` row** (`Leakage: None.`): `• **Instructions:** interactive task-execution instructions and every composed task direct agents and container workers never to reach another host or remote container or cluster service (including over SSH), even to diagnose a fault, and to halt and report instead.`
+  - **`Fail fast` row** (`Leakage: None.` -- capability gating prevents doomed partial runs from withheld isolated capabilities rather than protecting outbound secrets): `• **Instructions:** container-dispatch instructions refuse launching a disposable worker container and direct the task to a crew container or the host when the task's goal requires capabilities withheld from isolated workers, while still launching tasks whose remaining items are valid post-exit criteria.`
 
 ### Consequences
 
@@ -58,3 +58,4 @@ Per `specs/enforcement/enforcement-map.md` §4 (`read` = direct source read; `in
 ## History
 
 - 2026-12-06: Proposed capability gate and destination routing in `ida:dispatch` §1 plus remote-escape stopping rule in `wf-task-base.md` `## Rules` and `ida:pull` §2 (PR #3871; revised after Step 3 review `#issuecomment-7453005991` to add routing, `wf-task-base.md` placement, `ADR-0008`/`ADR-0014` grounding, and exact `Data boundaries` + `Fail fast` entries for `specs/ENFORCEMENT-MAP.md`) after bare-polecat dispatches launched on host/credential gaps and a dispatched container worker attempted cross-host `ssh` fault diagnosis (not measured).
+- 2026-12-06: Step 3 passed (`#issuecomment-7453105728`) and implemented on `fix/gate-polecat-capabilities-and-pull-sandbox` in PR #3871 -- added pre-launch capability gate and crew-container/host routing in `plugins/ida/skills/dispatch/SKILL.md` §1, prohibited cross-host/remote-cluster fault-diagnosis escape in `plugins/ida/skills/library/workflows/wf-task-base.md` `## Rules` and `plugins/ida/skills/pull/SKILL.md` §2, and synchronized `specs/ENFORCEMENT-MAP.md` (`Data boundaries`, `Fail fast`) and `specs/decisions/INDEX.md` (not measured).
