@@ -16,19 +16,10 @@
 
 ## Agents
 
-- [agents/james.md](agents/james.md) -- the supervisor: delegate-and-verify orchestration, and routing work between the session and polecats.
-- [agents/sara.md](agents/sara.md) -- retired dispatcher plugin (`superseded`); `dispatch` skill and `wf-dispatch` template now live in `plugins/ida/`.
-- [agents/reify.md](agents/reify.md) -- binding a node to an executor and composed three-tier workflow just before dispatch, in an interactive `ida` session, or in planning.
-- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- prompt hydration.
-- [agents/sleep-cycle.md](agents/sleep-cycle.md) -- the periodic consolidation agent.
-- [agents/ida-interaction-rules.md](agents/ida-interaction-rules.md) -- presentation standards, conversational pacing, subagent delegation boundaries, and channel hygiene for Ida.
-- [agents/face-ida-triage-and-tracked-requests.md](agents/face-ida-triage-and-tracked-requests.md) -- face-Ida triage decision, subagent twin verification, /q placement, container dispatch, and tracked-request closed-loop delivery.
-- [agents/compliance-consequences-removal.md](agents/compliance-consequences-removal.md) -- removal of volunteered compliance and conflict-of-interest consequences in decision conversations.
-- [agents/authoritative-user-task-reports.md](agents/authoritative-user-task-reports.md) -- authoritative user task reports deciding task state and ministerial lifecycle execution in Pauli.
-- [agents/external-state-recheck.md](agents/external-state-recheck.md) -- targeted external-state verification and read-only GitHub query authority for the knowledge base custodian.
-- [agents/dump-session-wrapup.md](agents/dump-session-wrapup.md) -- dump skill invocation modes: user-run emergency handover vs. agent-run routine wrap-up, consolidated daily note project pointers, retroactive tasks, durable facts, and handover traceability.
-- [agents/dump-faults-and-finds.md](agents/dump-faults-and-finds.md) -- dump skill triggers for significant operational fault recoveries and major diagnostic findings without code changes.
-- [agents/offering-filing-and-retiring-pkb-facts.md](agents/offering-filing-and-retiring-pkb-facts.md) -- offering settled durable facts to the custodian, anti-sprawl canonical filing, unified four-category content retirement, and `/learn` fault task queueing.
+- [agents/ida-interaction-rules.md](agents/ida-interaction-rules.md) -- Face-Ida/Sub-Ida twin routing, closed-loop tracked delivery, and console/Telegram channel presentation boundaries.
+- [agents/james.md](agents/james.md) -- the supervisor: `worker`-vs-`polecat` routing and observability seam.
+- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `search_the_pkb` hook-to-MCP contract for top-level `ida` user prompts.
+- [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 
 ## Enforcement
 
