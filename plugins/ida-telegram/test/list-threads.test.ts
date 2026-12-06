@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-describe("list_threads (specs/telegram/topic-and-message-management.md US-7)", () => {
+describe("list_threads (specs/telegram/threaded-conversations.md)", () => {
   function setup() {
     const stateDir = mkdtempSync(join(tmpdir(), "ida-tg-list-"));
     const config = loadConfig({
