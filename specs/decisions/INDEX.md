@@ -19,3 +19,4 @@ Current-state MADRs for academicOps ([`architectural-decision-records.md`](../me
 | [ADR-0024](0024-ship-agy-launcher-as-worker-agent.md) | Accepted | Ship `agy` launcher as Claude-only `worker` with `headless-bare`. |
 | [ADR-0025](0025-scope-tasks-to-one-session-and-route-task-creation.md) | Accepted | Scope tasks to one session; route creation via custodian. |
 | [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) | Accepted | Merge `crew`/`craft` into `ida`, hookless `tools`, thin `.agents/rules/`. |
+| [ADR-0033](0033-gate-polecat-capabilities-and-enforce-pull-sandbox-boundary.md) | Accepted | Gate/route polecat dispatch; forbid worker/pull remote escape. |
