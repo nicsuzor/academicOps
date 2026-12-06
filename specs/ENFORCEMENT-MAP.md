@@ -4,7 +4,7 @@ id: enforcement_map
 
 # Enforcement map
 
-For each rule the framework enforces, how it is enforced and where it leaks. Each line in the middle column is one mechanism, led by its kind in the regulatory pyramid ([`enforcement/enforcement.md`](enforcement/enforcement.md)). What belongs here is set by [`enforcement/enforcement-map.md`](enforcement/enforcement-map.md); why a mechanism has its current form is in its [decision record](decisions/INDEX.md).
+For each rule the framework enforces, how it is enforced and where it leaks. Each line in the middle column is one mechanism, led by its kind in the regulatory pyramid; what belongs here and how entries are written are set by [`enforcement/enforcement.md`](enforcement/enforcement.md), and why a mechanism has its current form is in its [decision record](decisions/INDEX.md).
 
 The kinds of mechanism, in plain words: **instructions** are text the agent reads; **JIT (just-in-time) injection** is a reminder given at the moment it applies; **structural** means the setup itself limits what the agent can do; **process** means another agent or person checks; **post-hoc** means a record that shows a breach afterwards.
 

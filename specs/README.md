@@ -24,15 +24,11 @@
 ## Enforcement
 
 - [ENFORCEMENT-MAP.md](ENFORCEMENT-MAP.md) -- each axiom and the mechanisms that enforce it, in plain dot points.
-- [enforcement/enforcement-map.md](enforcement/enforcement-map.md) -- what the enforcement map contains and how each mechanism is described.
-- [enforcement/enforcement.md](enforcement/enforcement.md) -- enforcement theory: governing principle, the regulatory pyramid, proportionality and escalation rules.
-- [enforcement/task-contract.md](enforcement/task-contract.md) -- the work-unit contract (claim → release).
-- [enforcement/workflow.md](enforcement/workflow.md) -- the four-step workflow shape and review-depth call.
-- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- the universal claim-evidence shape.
-- [enforcement/evidence-contract-enforcement.md](enforcement/evidence-contract-enforcement.md) -- the reminders, gate, and proportional interventions that hold agents to the evidence contract.
-- [enforcement/reviewer-class-standard-check.md](enforcement/reviewer-class-standard-check.md) -- reviewer class-standard verification across changed files in candidate changes.
-- [enforcement/coordinator-failure-enforcement.md](enforcement/coordinator-failure-enforcement.md) -- design enforcement moves and observable build criteria for five coordinator failure classes.
-- [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier design and cost model.
+- [enforcement/enforcement.md](enforcement/enforcement.md) -- enforcement theory: regulatory pyramid, options pass, escalation rules, and enforcement-map format.
+- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, hearsay gate, and verdict recorder.
+- [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
+- [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
+- [enforcement/user-rules.md](enforcement/user-rules.md) -- user-scoped PKB `type: rule` sourcing and `Axioms > Project > User` precedence.
 
 ## Polecat
 
