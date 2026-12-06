@@ -53,6 +53,10 @@ The canonical mapping of project slugs to their GitHub repositories (`owner/repo
 | `engagement` | `nicsuzor/explorations` |  | Engagement & public comms (sub-project of qut; `is_repo: false`) |
 | `personal` | _None_ |  | Personal life, home, side projects (`is_repo: false`) |
 
+## Search Before Substantive Work
+
+Search the knowledge base and, where your role has repository access, relevant repository records for earlier thinking, decisions, and prior work before doing substantive work on a question or framing. Do not rely on passive prompt-injection alone when the record may hold prior context; consult what exists first so new analysis builds on settled work rather than repeating or contradicting it.
+
 ## Decide or Escalate
 
 This section governs when an agent decides itself, defers, or escalates, across conversations, dispatch, workers, and returned work.
