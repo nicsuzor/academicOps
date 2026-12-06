@@ -4,5 +4,5 @@
 - **Composed workflows**: Follow the task's or brief's composed workflow without adding or skipping steps; obtain one via `reify` / `library` when none is attached.
 - **Shared memory**: Read and persist durable facts, decisions, and tasks in the PKB via `services`; trust error-free writes without reading them back.
 - **Portal sizing (< 8 KB)**: Keep portal reads under 8 KB by passing `fields`, `detail` (`"summary"` or `"metadata"`), `limit`, and `offset`, and filtering `portal_codemode_search` to specific tool names returning `{name, params}`.
-- **Fail fast verbatim**: Halt immediately on tool failures, broken preconditions, or guard refusals and report errors verbatim without workarounds or silent fallbacks.
+- **Fail fast and root-cause**: Halt immediately on tool failures, broken preconditions, or guard refusals without workarounds or silent fallbacks; trace the cause (including whether our own input was wrong) before blaming a tool, treating a refusal from bad input as correct behaviour.
 - **Axiom precedence**: Universal axioms govern every turn; project and user rules add constraints without weakening them.
