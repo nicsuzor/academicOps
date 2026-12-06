@@ -52,7 +52,7 @@ Prescriptions and checks for brief demands span authoring, intake, and review su
 | Surface | Location | Addressed Failure Mode | Active Enforcement Contract | Category & Severity |
 | - | - | - | - | - |
 | **Front Agent Authoring** | `plugins/ida/agents/ida.md` | Filling report-route slots with end-state pipeline deliverables unreachable by the recipient. | Delegation and scoping rules restrict report demands strictly to what the recipient holds when it stops, prohibiting downstream pipeline outcomes, subsequent-worker PR links, or future decisions. | `instructions`, `imperative` |
-| **Dispatcher & Supervisor Briefing** | `plugins/sara/agents/sara.md`, `plugins/crew/agents/james.md` | Briefs demanding post-stop pipeline artifacts outside the worker's boundary. | Delegation rules require briefs to specify only observable outcomes and deliverables holdable by the recipient upon completion. | `instructions`, `imperative` |
+| **Dispatcher & Supervisor Briefing** | `plugins/ida/skills/dispatch/SKILL.md`, `plugins/ida/agents/james.md` | Briefs demanding post-stop pipeline artifacts outside the worker's boundary. | Delegation and dispatch readiness rules require briefs to specify only observable outcomes and deliverables holdable by the recipient upon completion. | `instructions`, `imperative` |
 | **Work-Unit Contract** | `specs/enforcement/task-contract.md` | Task criteria spanning beyond the assigned worker's release boundary. | Brief and Stage Satisfiability Invariant bounds task criteria and brief demands strictly to artifacts produced by the assigned worker before release. | `spec`, `imperative` |
 | **Direction Intake Verification** | `plugins/ida/skills/premise-check/SKILL.md` (§ Checking an Incoming Direction Brief) | Accepting impossible brief demands silently and failing later on handback. | Turn-1 direction intake checks brief satisfiability, flags demands belonging to subsequent pipeline stages (or unverified caller prescriptions) to the supervisor as a clarification in a prose Argdown block without declining, and executes the assigned role (disarming via `verdict.py --verdict PASS` first when armed; missing required inputs ask the supervisor in a prose Argdown block without declining, using `--verdict REVISE` as a clarification hold when armed; unarmed briefs skip `verdict.py`). | `instructions`, `required gate` |
 | **Formal Compliance Evaluation** | `plugins/ida/skills/premise-check/SKILL.md` (§ Reviewing a Message) | Grading an unfulfillable demand as an unanswered ask and forcing `REVISE` loops. | Ask-completeness review treats an unfulfillable demand as satisfied when the report validly proves unreachability by construction, forbidding `REVISE` or `FAIL` for that demand. | `instructions`, `required gate` |
@@ -60,7 +60,7 @@ Prescriptions and checks for brief demands span authoring, intake, and review su
 
 ## Enforcement Register Alignment
 
-Brief demand reachability, Turn-1 direction satisfiability, and unfulfillable-ask satisfaction are enforced under `Axiom: Reasons` in [`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md), anchored at `plugins/ida/agents/ida.md`, `plugins/sara/agents/sara.md`, `plugins/ida/skills/premise-check/SKILL.md`, `specs/enforcement/task-contract.md`, and `specs/enforcement/evidence-contract.md`.
+Brief demand reachability, Turn-1 direction satisfiability, and unfulfillable-ask satisfaction are enforced under `Axiom: Reasons` in [`specs/ENFORCEMENT-MAP.md`](../ENFORCEMENT-MAP.md), anchored at `plugins/ida/agents/ida.md`, `plugins/ida/agents/james.md`, `plugins/ida/skills/dispatch/SKILL.md`, `plugins/ida/skills/premise-check/SKILL.md`, `specs/enforcement/task-contract.md`, and `specs/enforcement/evidence-contract.md`.
 
 ## Enforcement Pyramid & Proportionality Analysis
 
@@ -77,9 +77,9 @@ Per `specs/enforcement/enforcement.md`, changes shaping agent behavior must be e
 
 The implementation satisfies the following verifiable criteria:
 
-1. **Brief Authoring Reachability**: Coordinator and supervisor delegation instructions in `ida.md`, `sara.md`, and `james.md` explicitly restrict report demands to deliverables holdable by the recipient at its stopping point, forbidding downstream pipeline outcomes.
-2. **Direction Intake Satisfiability Check**: The direction-checking procedure in `premise-check/SKILL.md` mandates that receiving agents verify the satisfiability of demanded deliverables on Turn 1 before logging deliverables, flagging unfulfillable demands to the supervisor as a clarification in a prose Argdown block without declining while executing their role (disarming armed briefs via `verdict.py --verdict PASS`, or `--verdict REVISE` when holding for missing inputs).
-3. **Unfulfillable Ask Resolution in Premise-Check**: The ask-completeness check in `premise-check/SKILL.md` specifies that a report conclusion validly proving the unreachability of an unfulfillable demand satisfies that ask, forbidding checkers from returning `REVISE`/`FAIL` when unreachability is validly established.
+1. **Brief Authoring Reachability**: Coordinator, supervisor, and dispatch rules in `plugins/ida/agents/ida.md`, `plugins/ida/agents/james.md`, and `plugins/ida/skills/dispatch/SKILL.md` explicitly restrict report demands to deliverables holdable by the recipient at its stopping point, forbidding downstream pipeline outcomes.
+2. **Direction Intake Satisfiability Check**: The direction-checking procedure in `plugins/ida/skills/premise-check/SKILL.md` mandates that receiving agents verify the satisfiability of demanded deliverables on Turn 1 before logging deliverables, flagging unfulfillable demands to the supervisor as a clarification in a prose Argdown block without declining while executing their role (disarming armed briefs via `verdict.py --verdict PASS`, or `--verdict REVISE` when holding for missing inputs).
+3. **Unfulfillable Ask Resolution in Premise-Check**: The ask-completeness check in `plugins/ida/skills/premise-check/SKILL.md` specifies that a report conclusion validly proving the unreachability of an unfulfillable demand satisfies that ask, forbidding checkers from returning `REVISE`/`FAIL` when unreachability is validly established.
 4. **Task and Evidence Contract Synchronization**: `specs/enforcement/task-contract.md` and `specs/enforcement/evidence-contract.md` incorporate the brief satisfiability invariant and unfulfillable ask satisfaction rules.
 5. **Enforcement Register Alignment**: `specs/ENFORCEMENT-MAP.md` aligns `Axiom: Reasons` to the updated instruction and specification coordinates.
 6. **Zero Code Regression**: All unit and integration gate/verdict tests pass cleanly.
@@ -88,7 +88,7 @@ The implementation satisfies the following verifiable criteria:
 
 ### 1. Specimen Scenario (Derived from Issues #3262 & #3263)
 
-A coordinator issues a brief to a fire-and-forget dispatcher (`sara`):
+A coordinator issues a brief to a fire-and-forget worker dispatcher (`/dispatch`):
 
 > _"Dispatch the framework change tasks for issue #3262. Your report must give the PR link and say where the rules now live."_
 

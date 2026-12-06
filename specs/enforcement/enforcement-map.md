@@ -31,7 +31,7 @@ As a maintainer, I want the map to hold only the framework's rules and the mecha
 
 ### 1. Which rules appear
 
-The rules on the map are the framework's axioms ([`plugins/crew/skills/axioms/`](../../plugins/crew/skills/axioms/)), every one of them, because they are the hard rules the framework exists to enforce and they bind agents in any project. Nothing else earns an entry: not repository-local rules (`.agents/rules/`), not subsystem specs, not workflows or skills, and not individual instructions. A mechanism that serves a more specific rule derived from an axiom (for example, refusing to send email serves the data-boundaries axiom) is listed under that axiom.
+The rules on the map are the framework's axioms ([`plugins/ida/skills/axioms/`](../../plugins/ida/skills/axioms/)), every one of them, because they are the hard rules the framework exists to enforce and they bind agents in any project. Nothing else earns an entry: not repository-local rules (`.agents/rules/`), not subsystem specs, not workflows or skills, and not individual instructions. A mechanism that serves a more specific rule derived from an axiom (for example, refusing to send email serves the data-boundaries axiom) is listed under that axiom.
 
 ### 2. The shared baseline
 

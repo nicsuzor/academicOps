@@ -10,13 +10,13 @@ workflow, execution steps and guardrails -- so any worker can pull it and execut
 without gathering context again.
 
 Reification works on one node at the moment it is next to run (the micro
-altitude of the planning pipeline). `/reify` runs on the crew's side just before
+altitude of the planning pipeline). `/reify` runs in an interactive `ida` session just before
 `/dispatch`, inside `/pull`, or on explicit planning request. Because a polecat
 container runs in isolation with its baked read-only plugin build and worker-scoped
-credentials, the PKB custodian (`pauli`) puts the task on the graph and hands it to `bayard`, who binds the task to its executor and
+credentials, the PKB custodian (`pauli`) puts the task on the graph and hands it to the workflow-composer role (`bayard`), who binds the task to its executor and
 composes its workflow from the template library at the last moment before dispatch,
 avoiding premature reification and stale tasks on the graph, and writes the result as
-self-contained instructions: the polecat receives the full task as its prompt. In a session with the crew installed,
+self-contained instructions: the polecat receives the full task as its prompt. In a session with `ida` installed,
 the lead executor (`james`) runs `/reify` inside `/pull` on the task it claimed. A node whose prerequisites are outside
 the graph's control stays unreified until they clear. Expanding an objective into
 the nodes themselves is the preceding stage (decomposition), which binds nothing
@@ -48,7 +48,7 @@ making further routing decisions:
 - **3-Tier Resolution**:
   1. `Project`: PKB documents carrying `type: template` and the task's `project`, id `<project>-<slug>`.
   2. `PKB`: PKB documents carrying `type: template` and no `project`.
-  3. `Universal`: Built-in templates in `plugins/bayard/skills/library/workflows/wf-*.md`.
+  3. `Universal`: Built-in templates in `plugins/ida/skills/library/workflows/wf-*.md`.
 
 Selection is interpretive, not mechanical: `/reify` reads the template and generates steps for the specific request. A plan that instructs the main agent to go read a workflow file has failed -- the whole cost saving is that the reading already happened.
 
@@ -92,7 +92,7 @@ Worker self-release to `done` is preserved across all tasks: every work task has
 
 | Tier | Source | Role |
 | - | - | - |
-| 1 | PKB, via `aops:hydrate` | Primary -- semantic search for related knowledge and open tasks |
+| 1 | PKB, via [prompt hydration](prompt-hydration.md) | Primary -- semantic search for related knowledge and open tasks |
 | 2 | Framework specs and axioms | Secondary -- the principles that bind this work |
 | 3 | GitHub / web search | Tertiary -- only when internal sources are insufficient |
 | 4 | Session transcripts | Last resort -- very recent context not yet written anywhere |

@@ -3,7 +3,7 @@ id: dispatcher-spec
 title: Dispatcher
 type: spec
 description: What the dispatcher does, what it refuses, and the one capability its plugin ships
-status: ready
+status: superseded
 tier: polecat
 depends_on: [polecat-system, supervisor-spec]
 tags: [spec, polecat, dispatch]
@@ -13,8 +13,9 @@ tags: [spec, polecat, dispatch]
 
 The dispatcher launches polecat containers on reified tasks and does nothing else.
 Deciding what runs where belongs to the supervisor ([[specs/agents/james.md]]);
-composing a task's instructions belongs to the custodian ([[specs/agents/reify.md]]).
-The `sara` agent runs it.
+composing a task's instructions belongs to the workflow-composer role ([[specs/agents/reify.md]]).
+The standalone `sara` plugin and agent are retired and folded into `plugins/ida/`
+(`[[plugins/ida/skills/dispatch/SKILL.md]]` and `[[plugins/ida/skills/library/workflows/wf-dispatch.md]]`).
 
 ## User Story
 
@@ -40,12 +41,13 @@ routing, or judging the work itself.
 - **Everything else is refused**: no in-session execution, no local command-line
   agent, no routing between surfaces, no monitoring, and no completion sweep.
 
-## What the plugin ships
+## What the plugin ships (Retired / Folded into `ida`)
 
-`plugins/sara` carries the `sara` agent, the `dispatch` skill, and a `SessionStart`
-hook that injects its `CORE.md`. Installing it gives a session remote dispatch;
-leaving it out leaves a session that does all its work in-session. Polecat
-containers never install it.
+The standalone `sara` plugin is retired; `plugins/ida` now ships the `dispatch` skill
+(`plugins/ida/skills/dispatch/SKILL.md`) and `wf-dispatch` template
+(`plugins/ida/skills/library/workflows/wf-dispatch.md`), so installing `ida` provides remote
+dispatch without a separate plugin or startup `CORE.md` hook. Polecat containers never run
+`/dispatch`.
 
 ## Completion
 
@@ -59,4 +61,5 @@ Checking that report against the ask is the supervisor's job.
   observability guarantee every delegation carries
 - [[specs/polecat/polecat-system.md]] -- the isolated workspaces and delivery
   guarantees the dispatcher launches onto
-- [[plugins/sara/skills/dispatch/SKILL.md]] -- the operative skill
+- [[plugins/ida/skills/dispatch/SKILL.md]] -- the operative skill
+- [[plugins/ida/skills/library/workflows/wf-dispatch.md]] -- the dispatch workflow template

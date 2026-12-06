@@ -10,13 +10,11 @@ exporter in place of OTLP.
 from __future__ import annotations
 
 import importlib.util
-import io
 import json
 import os
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,23 +24,23 @@ from opentelemetry.trace import StatusCode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIB_HOOKS = REPO_ROOT / "lib" / "hooks"
-CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
-# Appended, never inserted at the front: crew's handlers.py must not shadow
-# the ida handlers.py other test modules import under the bare name. The
-# directory is needed on the path so crew's handlers can import agy_tracer.
-if str(CREW_HOOKS) not in sys.path:
-    sys.path.append(str(CREW_HOOKS))
+IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+# Appended, never inserted at the front: ida's handlers.py must not shadow
+# another test module's bare handlers import. The directory is needed on the
+# path so ida's handlers can import agy_tracer.
+if str(IDA_HOOKS) not in sys.path:
+    sys.path.append(str(IDA_HOOKS))
 
 import claude_code_tracer as cct
 import dispatch
 
-# crew wires every hook event to the shared tracer.
+# ida wires every hook event to the shared tracer.
 _handlers_spec = importlib.util.spec_from_file_location(
-    "tracer_events_crew_handlers", CREW_HOOKS / "handlers.py"
+    "tracer_events_ida_handlers", IDA_HOOKS / "handlers.py"
 )
 assert _handlers_spec is not None and _handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(_handlers_spec)
-sys.modules["tracer_events_crew_handlers"] = handlers
+sys.modules["tracer_events_ida_handlers"] = handlers
 _handlers_spec.loader.exec_module(handlers)
 
 CONFIG = {"endpoint": "http://collector.invalid:4318", "project_name": "test"}
@@ -504,7 +502,7 @@ def test_skill_prompt_counts_as_a_turn(tracer_env, exporter):
     _real_prompted_turn(tracer_env, "one", 0)
     _real_prompted_turn(
         tracer_env,
-        "<command-message>crew:pull</command-message>\n<command-name>/crew:pull</command-name>\n"
+        "<command-message>ida:pull</command-message>\n<command-name>/ida:pull</command-name>\n"
         "<command-args>aops_0a08acad</command-args>",
         1,
     )
@@ -757,444 +755,7 @@ def test_handlers_route_session_end_to_tracer(tracer_env, exporter, monkeypatch)
     assert not cct._state_path(SESSION).exists()
 
 
-def _load_aops_debug_handlers():
-    import importlib.util
-
-    debug_handlers_path = REPO_ROOT / "plugins" / "aops-debug" / "hooks" / "handlers.py"
-    spec = importlib.util.spec_from_file_location("aops_debug_handlers", debug_handlers_path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def test_aops_debug_emits_full_payload_in_input_value_without_raw_payload_duplication(
-    tracer_env, exporter, monkeypatch, tmp_path
-):
-    """aops-debug hooks send full untruncated payloads (secret-redacted) in input.value to OTel,
-    do not duplicate into hook.raw_payload, and thread pre-turn, mid-turn, and post-turn debug spans
-    into the turn's trace_id and root_span_id."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-    monkeypatch.setenv("GH_TOKEN", SECRET)
-    monkeypatch.setattr(cct, "_MAX_ATTR_BYTES", 64)
-    monkeypatch.setenv("TMPDIR", str(tmp_path))
-
-    debug_handlers = _load_aops_debug_handlers()
-    large_blob = "A" * 500 + f" secret={SECRET} " + "B" * 500
-
-    # 1. Pre-turn SessionStart fires in aops-debug before ida's UserPromptSubmit opens current_trace
-    start_raw = {"session_id": SESSION, "transcript_path": str(tracer_env), "extra": large_blob}
-    debug_handlers.dump_payload(
-        dispatch.HookContext(
-            client="claude", event="SessionStart", session_id=SESSION, raw=start_raw
-        )
-    )
-
-    # 2. Turn opens in ida's tracer
-    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="hello")
-
-    # 3. Mid-turn PreToolUse fires in aops-debug
-    pre_raw = {
-        "session_id": SESSION,
-        "transcript_path": str(tracer_env),
-        "tool_name": "Bash",
-        "tool_use_id": "call-1",
-        "payload": large_blob,
-        "tool_input": {"description": "Run shell check", "command": large_blob},
-    }
-    debug_handlers.dump_payload(
-        dispatch.HookContext(client="claude", event="PreToolUse", session_id=SESSION, raw=pre_raw)
-    )
-
-    # 4. Turn closes in ida's tracer, then aops-debug's Stop handler runs after current_trace was popped
-    _hook(cct.handle_stop, tracer_env, last_assistant_message="done")
-    stop_raw = {"session_id": SESSION, "transcript_path": str(tracer_env), "tail": large_blob}
-    debug_handlers.dump_payload(
-        dispatch.HookContext(client="claude", event="Stop", session_id=SESSION, raw=stop_raw)
-    )
-
-    (turn_root,) = exporter.named("claude-code-turn")
-    (dbg_start,) = exporter.named("aops-debug.SessionStart")
-    (dbg_pre,) = exporter.named("aops-debug.PreToolUse")
-    (dbg_stop,) = exporter.named("aops-debug.Stop")
-
-    for dbg_span in (dbg_start, dbg_pre, dbg_stop):
-        assert dbg_span.context.trace_id == turn_root.context.trace_id
-        assert dbg_span.parent is not None
-        assert dbg_span.parent.span_id == turn_root.context.span_id
-        assert dbg_span.attributes["session.id"] == SESSION
-        assert dbg_span.attributes["hook.plugin"] == "aops-debug"
-        assert "description" in dbg_span.attributes
-        # Stops duplicating into hook.raw_payload
-        assert "hook.raw_payload" not in dbg_span.attributes
-        # Preserves full text in input.value, untruncated despite _MAX_ATTR_BYTES=64
-        assert dbg_span.attributes["input.mime_type"] == "application/json"
-        input_val = dbg_span.attributes["input.value"]
-        assert SECRET not in input_val
-        assert "<REDACTED_SECRET>" in input_val
-        assert "...[truncated]" not in input_val
-        assert "A" * 500 in input_val
-        assert "B" * 500 in input_val
-
-    assert dbg_pre.attributes.get("tool.name") == "Bash"
-    assert dbg_pre.attributes.get("tool.type") == "Bash"
-    assert dbg_pre.attributes.get("description") == "Run shell check"
-
-
-def test_aops_debug_subagent_session_id_threading(tracer_env, exporter, monkeypatch):
-    """When $AOPS_SESSION_ID is set (subagent spawned under root session), aops-debug stamps
-    session.id = root session id and subagent.id = subagent payload session id."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-    monkeypatch.setenv("AOPS_SESSION_ID", "root-session-uuid")
-    sub_session = "subagent-session-uuid"
-
-    debug_handlers = _load_aops_debug_handlers()
-    raw = {"session_id": sub_session, "hook_event_name": "PreToolUse", "tool_name": "Read"}
-    debug_handlers.dump_payload(
-        dispatch.HookContext(client="claude", event="PreToolUse", session_id="", raw=raw)
-    )
-
-    (dbg_span,) = exporter.named("aops-debug.PreToolUse")
-    assert dbg_span.attributes["session.id"] == "root-session-uuid"
-    assert dbg_span.attributes["subagent.id"] == sub_session
-    assert dbg_span.attributes["parent.session_id"] == "root-session-uuid"
-
-
-@pytest.mark.parametrize(
-    "event,raw_extra",
-    [
-        ("SessionStart", {"source": "startup", "substantive_payload": "SUBSTANTIVE_SESSION_START"}),
-        ("Setup", {"setup_notes": "SUBSTANTIVE_SETUP_DATA"}),
-        ("UserPromptSubmit", {"prompt": "SUBSTANTIVE_USER_PROMPT"}),
-        ("UserPromptExpansion", {"prompt": "SUBSTANTIVE_EXPANDED_PROMPT"}),
-        (
-            "PreToolUse",
-            {
-                "tool_name": "Bash",
-                "tool_use_id": "call-pre-1",
-                "tool_input": {
-                    "command": "echo SUBSTANTIVE_TOOL_INPUT",
-                    "description": "Run shell check",
-                },
-            },
-        ),
-        (
-            "PermissionRequest",
-            {
-                "tool_name": "Bash",
-                "tool_use_id": "call-perm-1",
-                "tool_input": {"command": "rm -rf SUBSTANTIVE"},
-            },
-        ),
-        (
-            "PermissionDenied",
-            {
-                "tool_name": "Bash",
-                "tool_use_id": "call-denied-1",
-                "reason": "SUBSTANTIVE_DENIAL_REASON",
-            },
-        ),
-        (
-            "PostToolUse",
-            {
-                "tool_name": "FileRead",
-                "tool_use_id": "call-post-1",
-                "tool_input": {"file_path": "/secret/path"},
-                "tool_response": "SUBSTANTIVE_FILE_CONTENTS_XYZ",
-            },
-        ),
-        (
-            "PostToolUseFailure",
-            {
-                "tool_name": "FileRead",
-                "tool_use_id": "call-post-fail-1",
-                "error": "SUBSTANTIVE_FAILURE_STACK_TRACE",
-            },
-        ),
-        (
-            "PostToolBatch",
-            {
-                "tool_calls": [
-                    {"tool_name": "Bash", "tool_input": {"command": "SUBSTANTIVE_BATCH_CMD"}},
-                ]
-            },
-        ),
-        ("Notification", {"message": "SUBSTANTIVE_NOTIFICATION_MSG", "title": "Build Failed"}),
-        ("MessageDisplay", {"content": "SUBSTANTIVE_DISPLAY_CONTENT"}),
-        (
-            "SubagentStart",
-            {"agent_type": "pauli", "subagent_id": "sub-1", "brief": "SUBSTANTIVE_BRIEF"},
-        ),
-        ("SubagentStop", {"subagent_id": "sub-1", "result": "SUBSTANTIVE_SUBAGENT_RESULT"}),
-        ("TaskCreated", {"task": {"title": "Test task", "body": "SUBSTANTIVE_TASK_BODY"}}),
-        ("TaskCompleted", {"task_id": "task-1", "notes": "SUBSTANTIVE_COMPLETION_NOTES"}),
-        ("Stop", {"last_assistant_message": "SUBSTANTIVE_FINAL_REPLY"}),
-        ("StopFailure", {"error": "SUBSTANTIVE_STOP_ERROR"}),
-        ("TeammateIdle", {"teammate": "bob", "reason": "SUBSTANTIVE_IDLE_REASON"}),
-        ("InstructionsLoaded", {"instructions": "SUBSTANTIVE_INSTRUCTIONS_BODY"}),
-        ("ConfigChange", {"diff": "SUBSTANTIVE_CONFIG_DIFF"}),
-        ("CwdChanged", {"new_cwd": "/substantive/new/cwd"}),
-        ("DirectoryAdded", {"directory": "/substantive/added/dir"}),
-        ("FileChanged", {"file_path": "/substantive/path.py", "diff": "SUBSTANTIVE_FILE_DIFF"}),
-        ("WorktreeCreate", {"branch": "feat/substantive", "path": "/substantive/wt"}),
-        ("WorktreeRemove", {"path": "/substantive/wt"}),
-        ("PreCompact", {"raw_transcript": "SUBSTANTIVE_COMPACT_TRANSCRIPT"}),
-        ("PostCompact", {"summary": "SUBSTANTIVE_COMPACT_SUMMARY"}),
-        ("Elicitation", {"prompt": "SUBSTANTIVE_ELICITATION_PROMPT"}),
-        ("ElicitationResult", {"response": "SUBSTANTIVE_ELICITATION_RESPONSE"}),
-        ("PreModelSwitch", {"from_model": "sonnet", "to_model": "substantive-opus"}),
-        ("PostModelSwitch", {"model": "substantive-opus", "reason": "SUBSTANTIVE_MODEL_SWITCH"}),
-        ("SessionEnd", {"reason": "SUBSTANTIVE_END_REASON"}),
-    ],
-)
-def test_aops_debug_claude_events_carry_full_payload_without_raw_payload_duplication(
-    tracer_env, exporter, monkeypatch, event, raw_extra
-):
-    """Every Claude Code hook event handled by aops-debug emits a span with identifying
-    metadata and full payload in input.value, without duplicating into hook.raw_payload."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-
-    debug_handlers = _load_aops_debug_handlers()
-    raw = {
-        "session_id": SESSION,
-        "transcript_path": str(tracer_env),
-        "hook_event_name": event,
-        **raw_extra,
-    }
-
-    debug_handlers.dump_payload(
-        dispatch.HookContext(client="claude", event=event, session_id=SESSION, raw=raw)
-    )
-
-    spans = [s for s in exporter.spans if s.name == f"aops-debug.{event}"]
-    assert len(spans) == 1
-    span = spans[0]
-
-    # No hook.raw_payload attribute
-    assert "hook.raw_payload" not in span.attributes
-
-    # Full payload JSON preserved in input.value
-    assert span.attributes.get("input.mime_type") == "application/json"
-    assert "input.value" in span.attributes
-    assert "substantive" in span.attributes["input.value"].lower()
-
-    # Identifying metadata (event, description, tool type, session)
-    assert span.attributes["hook.plugin"] == "aops-debug"
-    assert span.attributes["hook.client"] == "claude"
-    assert span.attributes["hook.event"] == event
-    assert span.attributes["session.id"] == SESSION
-    assert "description" in span.attributes
-    assert span.attributes["description"]
-
-    if "tool_name" in raw_extra:
-        assert span.attributes.get("tool.name") == raw_extra["tool_name"]
-        assert span.attributes.get("tool.type") == raw_extra["tool_name"]
-
-
-@pytest.mark.parametrize(
-    "event,raw_extra",
-    [
-        ("SessionStart", {"modelName": "gemini-4", "substantive_payload": "SUBSTANTIVE_AGY_START"}),
-        ("PreInvocation", {"modelName": "gemini-4", "prompt": "SUBSTANTIVE_AGY_PROMPT"}),
-        (
-            "PreToolUse",
-            {
-                "toolCall": {
-                    "name": "invoke_subagent",
-                    "args": {
-                        "toolAction": "Dispatching reviewer",
-                        "toolSummary": "Dispatch rbg",
-                        "Subagents": [{"Prompt": "SUBSTANTIVE_PROMPT_AGENT"}],
-                    },
-                }
-            },
-        ),
-        (
-            "PostToolUse",
-            {
-                "toolCall": {
-                    "name": "invoke_subagent",
-                    "args": {"toolAction": "Dispatching reviewer"},
-                },
-                "error": "SUBSTANTIVE_AGY_ERROR",
-            },
-        ),
-        (
-            "PostInvocation",
-            {"modelName": "gemini-4", "response": "SUBSTANTIVE_AGY_POST_INVOCATION"},
-        ),
-        ("Stop", {"lastMessage": "SUBSTANTIVE_AGY_STOP_MSG"}),
-    ],
-)
-def test_aops_debug_agy_events_carry_full_payload_without_raw_payload_duplication(
-    tracer_env, exporter, monkeypatch, event, raw_extra
-):
-    """Every agy hook event handled by aops-debug emits a span with identifying
-    metadata and full payload in input.value, without duplicating into hook.raw_payload."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-
-    debug_handlers = _load_aops_debug_handlers()
-    raw = {
-        "conversationId": SESSION,
-        "transcriptPath": str(tracer_env),
-        **raw_extra,
-    }
-
-    debug_handlers.dump_payload(
-        dispatch.HookContext(client="agy", event=event, session_id=SESSION, raw=raw)
-    )
-
-    spans = [s for s in exporter.spans if s.name == f"aops-debug.{event}"]
-    assert len(spans) == 1
-    span = spans[0]
-
-    # No hook.raw_payload attribute
-    assert "hook.raw_payload" not in span.attributes
-
-    # Full payload JSON preserved in input.value
-    assert span.attributes.get("input.mime_type") == "application/json"
-    assert "input.value" in span.attributes
-    assert "substantive" in span.attributes["input.value"].lower()
-
-    # Identifying metadata (event, description, tool type, session)
-    assert span.attributes["hook.plugin"] == "aops-debug"
-    assert span.attributes["hook.client"] == "agy"
-    assert span.attributes["hook.event"] == event
-    assert span.attributes["session.id"] == SESSION
-    assert "description" in span.attributes
-    assert span.attributes["description"]
-
-    if "toolCall" in raw_extra:
-        expected_tool = raw_extra["toolCall"]["name"]
-        assert span.attributes.get("tool.name") == expected_tool
-        assert span.attributes.get("tool.type") == expected_tool
-
-
-def _stage_aops_debug_hooks(tmp_path: Path) -> Path:
-    """Assemble an executable aops-debug hooks/ tree with lib/hooks/dispatch.py."""
-    hooks_dir = tmp_path / "debug_hooks"
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(
-        REPO_ROOT / "plugins" / "aops-debug" / "hooks" / "handlers.py",
-        hooks_dir / "handlers.py",
-    )
-    shutil.copy2(REPO_ROOT / "lib" / "hooks" / "dispatch.py", hooks_dir / "dispatch.py")
-    shutil.copy2(LIB_HOOKS / "claude_code_tracer.py", hooks_dir / "claude_code_tracer.py")
-    return hooks_dir
-
-
-def _load_aops_debug_dispatch(monkeypatch, tmp_path: Path):
-    hooks_dir = _stage_aops_debug_hooks(tmp_path)
-    debug_dispatch_path = hooks_dir / "dispatch.py"
-    spec = importlib.util.spec_from_file_location("aops_debug_dispatch", debug_dispatch_path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    monkeypatch.setitem(sys.modules, "aops_debug_dispatch", mod)
-    monkeypatch.setitem(sys.modules, "dispatch", mod)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def test_aops_debug_dispatch_agy_post_invocation_writes_jsonl_and_emits_span(
-    tracer_env, exporter, monkeypatch, tmp_path
-):
-    """aops-debug dispatch captures agy PostInvocation via its wildcard handler, writing the
-    raw JSONL payload and emitting an aops-debug.PostInvocation span."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-    monkeypatch.setenv("TMPDIR", str(tmp_path))
-    monkeypatch.setattr(tempfile, "tempdir", None)
-    monkeypatch.delenv("CLAUDE_CODE_IS_COWORK", raising=False)
-    monkeypatch.delenv("CLAUDE_CODE_ENTRYPOINT", raising=False)
-
-    debug_dispatch = _load_aops_debug_dispatch(monkeypatch, tmp_path)
-
-    payload = {
-        "conversationId": SESSION,
-        "transcriptPath": str(tracer_env),
-        "response": "SUBSTANTIVE_AGY_POST_INVOCATION_DISPATCH",
-    }
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
-
-    rc = debug_dispatch.main(["dispatch.py", "agy", "PostInvocation"])
-    assert rc == 0
-
-    log_path = tmp_path / f"aops_debug_hooks_{SESSION}.jsonl"
-    assert log_path.is_file()
-    entries = [
-        json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line
-    ]
-    assert entries == [payload]
-
-    (span,) = exporter.named("aops-debug.PostInvocation")
-    assert span.attributes["hook.plugin"] == "aops-debug"
-    assert span.attributes["hook.client"] == "agy"
-    assert span.attributes["hook.event"] == "PostInvocation"
-    assert span.attributes["session.id"] == SESSION
-    assert "hook.raw_payload" not in span.attributes
-    assert "SUBSTANTIVE_AGY_POST_INVOCATION_DISPATCH" in span.attributes["input.value"]
-
-
-def test_aops_debug_dispatch_subprocess_agy_post_invocation_writes_jsonl(tmp_path):
-    """Spawning staged lib/hooks/dispatch.py with aops-debug handlers handles agy PostInvocation."""
-    dispatch_script = _stage_aops_debug_hooks(tmp_path) / "dispatch.py"
-    payload = {
-        "conversationId": f"{SESSION}-subproc",
-        "response": "SUBSTANTIVE_SUBPROCESS_POST_INVOCATION",
-    }
-    stripped = {
-        "CLAUDE_CODE_IS_COWORK",
-        "CLAUDE_CODE_ENTRYPOINT",
-        "OTEL_EXPORTER_OTLP_ENDPOINT",
-        "BETA_TRACING_ENDPOINT",
-        "GENAI_ENGINE_TRACE_ENDPOINT",
-    }
-    env = {k: v for k, v in os.environ.items() if k not in stripped}
-    env.update(
-        {
-            "HOME": str(tmp_path),
-            "TMPDIR": str(tmp_path),
-            "TEMP": str(tmp_path),
-            "TMP": str(tmp_path),
-        }
-    )
-    proc = subprocess.run(
-        [sys.executable, str(dispatch_script), "agy", "PostInvocation"],
-        input=json.dumps(payload),
-        text=True,
-        capture_output=True,
-        env=env,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
-
-    log_path = tmp_path / f"aops_debug_hooks_{SESSION}-subproc.jsonl"
-    assert log_path.is_file()
-    entries = [
-        json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line
-    ]
-    assert entries == [payload]
-
-
-def test_aops_debug_dispatch_cowork_skips_agy_post_invocation(
-    tracer_env, exporter, monkeypatch, tmp_path
-):
-    """Under Cowork, aops-debug dispatch exits 0 early without dumping payloads or spans."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
-    monkeypatch.setenv("CLAUDE_CODE_IS_COWORK", "1")
-    monkeypatch.setenv("TMPDIR", str(tmp_path))
-    monkeypatch.setattr(tempfile, "tempdir", None)
-
-    debug_dispatch = _load_aops_debug_dispatch(monkeypatch, tmp_path)
-    payload = {"conversationId": f"{SESSION}-cowork", "response": "IGNORED"}
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
-
-    rc = debug_dispatch.main(["dispatch.py", "agy", "PostInvocation"])
-    assert rc == 0
-    assert not (tmp_path / f"aops_debug_hooks_{SESSION}-cowork.jsonl").exists()
-    assert exporter.named("aops-debug.PostInvocation") == []
-
-
-def test_aops_debug_dispatch_skips_unmapped_event_without_wildcard_handler(tmp_path):
+def test_dispatch_skips_unmapped_agy_event_without_wildcard_handler(tmp_path):
     """Plugins without a wildcard ('*') handler exit 0 on agy PostInvocation without running."""
     hooks_dir = tmp_path / "hooks"
     hooks_dir.mkdir()
@@ -1300,12 +861,14 @@ def test_claude_code_handback_turn_names_subagent(tracer_env, exporter, monkeypa
     assert turn_root.attributes.get("subagent.id") == sub_agent_id
 
 
-def test_crew_handlers_do_not_emit_debug_spans(tracer_env, exporter, monkeypatch, tmp_path):
-    """crew handlers emit zero aops-debug.* spans across claude and agy hook events while real
-    session, turn, LLM, and tool tracing remains active."""
+def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """ida handlers emit real session, turn, LLM, and tool spans across claude and agy events."""
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "ptr"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
     claude_sid = f"{SESSION}-claude"
     claude_events = [
@@ -1408,6 +971,3 @@ def test_crew_handlers_do_not_emit_debug_spans(tracer_env, exporter, monkeypatch
 
     assert any(s.name == "agy-turn" for s in exporter.spans), "agy real turn span should export"
     assert exporter.named("run_command"), "agy real tool span should export"
-
-    debug_spans = [s for s in exporter.spans if s.name.startswith("aops-debug.")]
-    assert debug_spans == []
