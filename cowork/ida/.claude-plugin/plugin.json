@@ -1,6 +1,6 @@
 {
   "name": "ida",
-  "description": "The strategic face, and the only agent that speaks to the user. Agents check each other's reports under a hearsay rule: first-hand testimony is trusted, relays name their source, and accepted findings are not reopened.",
+  "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -9,9 +9,11 @@
     "academicOps",
     "aops",
     "ida",
+    "axioms",
+    "workflows",
     "strategy",
     "premise-check",
     "hearsay"
   ],
-  "version": "1.18.0"
+  "version": "1.18.1-beta.0"
 }

@@ -22,7 +22,7 @@ Review, customize, and allocate the shared native Telegram command menu for inte
 
 Evaluate candidate commands for the shared menu:
 
-- **Shared allocation**: Prioritize high-frequency operational triage, capture, decision walk-throughs, task queueing, disambiguation, daily briefings, and worker dispatch (e.g., `/decide`, `/q`, `/reconcile`, `/hydrate`, `/up`, `/reify`, `/dispatch`, `/daily`).
+- **Shared allocation**: Prioritize high-frequency operational triage, capture, decision walk-throughs, task queueing, disambiguation, daily briefings, and worker dispatch (e.g., `/decide`, `/q`, `/reconcile`, `/up`, `/reify`, `/dispatch`, `/daily`).
 - **Composite commands**: Propose single-tap composite commands where recurring multi-step patterns or common briefings appear (such as `/daily`).
 - **Platform constraints**: Convert kebab-case names to `snake_case` by replacing hyphens with underscores (e.g., `strategic-review` -> `/strategic_review`, `menu-proposal` -> `/menu_proposal`). Every identifier must match `/^[a-z0-9_]{1,32}$/`, carry a 1-256 character description, and stay within 100 total commands.
 

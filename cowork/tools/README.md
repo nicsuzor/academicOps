@@ -1,19 +1,44 @@
 # tools
 
-Domain research skills for academicOps: data analysis, document conversion, diagramming, peer review, and project scaffolding. Skills operate independently; agents select individual skills by frontmatter description.
+Domain research skills for academicOps covering empirical analysis, transformations, dashboards, plotting, document publishing, diagramming, argument mapping, peer review, telemetry querying, writing style, and project scaffolding.
 
-## Skills
+## How it works
 
-| Skill | Description |
+```mermaid
+flowchart LR
+    Ask["User ask or task"] --> Select["Agent matches task to skill description"]
+    Select --> Load["Load skill instructions and references on demand"]
+    Load --> Exec["Execute domain pipeline, analysis, diagram, PDF, or review"]
+```
+
+`tools` ships purely as on-demand skills with zero startup hooks or persistent session injection.
+
+## What it provides
+
+| Kind | Name | Purpose |
+| - | - | - |
+| Skill | `analyst` | Reproducible empirical research data pipelines and transformation/presentation separation. |
+| Skill | `argument-map` | Builds reviewable Chained Toulmin Argdown maps, gap lists, and overview pages. |
+| Skill | `dbt` | Version-controlled SQL transformations in staging, intermediate, and mart layers. |
+| Skill | `deep-research` | Deep-research prompt authoring and structured capture with figure extraction. |
+| Skill | `diagram` | Mermaid flowcharts/architecture diagrams and Excalidraw canvases with visual QA. |
+| Skill | `madr` | Markdown Architectural Decision Records capturing context, options, and consequences. |
+| Skill | `new-project` | End-to-end research project repository scaffolding with CI/CD and hygiene defaults. |
+| Skill | `pdf` | Typeset academic and letter PDF rendering via Pandoc and WeasyPrint. |
+| Skill | `peer-review` | Scheme-agnostic peer review for grant applications and academic manuscripts. |
+| Skill | `phoenix` | Token-efficient Arize Phoenix SQL/GraphQL telemetry queries and session outlines. |
+| Skill | `python-viz` | Statistical modelling and publication plotting (`matplotlib`, `seaborn`, `statsmodels`). |
+| Skill | `streamlit` | Display-only metric and chart dashboard presentation layer. |
+| Skill | `style` | Personal writing style guide extraction and iterative calibration from samples. |
+
+## How it is configured
+
+`tools` declares no hooks, no startup injection, and no `userConfig` fields, and carries no hardcoded defaults. Optional skill-level variables come from the host environment:
+
+| Variable | Purpose |
 | - | - |
-| `analyst` | Principles for reproducible empirical research pipelines. |
-| `dbt` | SQL transformation layer implementation for `analyst`. |
-| `streamlit` | Display-only dashboard presentation layer for `analyst`. |
-| `python-viz` | Python visualization and statistics (`matplotlib`, `seaborn`, `statsmodels`). |
-| `pdf` | Typeset PDF generation via `generate_pdf.py`. |
-| `diagram` | Mermaid and Excalidraw diagram authoring and sync. |
-| `peer-review` | Academic peer review for manuscripts and grant proposals. |
-| `deep-research` | Deep research prompt generation and PKB integration. |
-| `style` | Writing style guide generation from sample texts. |
-| `new-project` | End-to-end research project repository scaffolding. |
-| `madr` | Markdown Architectural Decision Record (MADR) authoring for technical choices. |
+| `ACA_DATA` | Base directory resolved by `pdf` when locating a default signature asset (`assets/signature.png` under `ACA_DATA`). |
+
+## What it depends on
+
+- **Optional domain toolchains (per skill invoked)**: Python analysis stack (`duckdb`, `pandas`, `scipy`, `matplotlib`, `seaborn`, `statsmodels`, `streamlit`, `pyyaml`), `dbt-core` adapters, `pandoc` + `weasyprint`, `@argdown/cli` + `pkb-excalidraw`, `rclone`, and Phoenix MCP access when invoking `phoenix`.

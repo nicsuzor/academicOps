@@ -1,6 +1,6 @@
 ---
 name: "argument-map"
-description: "Build a reviewable map of a text's argument (thesis chapter, paper, submission, judgment, policy, or an author's own mind map). Gives a charitable reconstruction with every gap tagged, a list of what the argument still needs, and a readable overview page. Use for \"map the argument\", \"what does this argument still need\", \"show me how the chapter hangs together\", or for weaving an author's new notes or diagrams into an existing map. Not for plain extraction without assessment (use argument-extraction), for a formal sufficiency audit without a page (use argument-audit), or for mind maps and concept maps with no inferential structure (use tools:diagram)."
+description: "Build a reviewable map of a text's argument (thesis chapter, paper, submission, judgment, policy, or an author's own mind map). Gives a charitable reconstruction with every gap tagged, a list of what the argument still needs, and a readable overview page. Use for \"map the argument\", \"what does this argument still need\", \"show me how the chapter hangs together\", or for weaving an author's new notes or diagrams into an existing map. Not for plain extraction without assessment (use argument-extraction), for a formal sufficiency audit without a page (use argument-audit), or for mind maps and concept maps with no inferential structure (use diagram)."
 ---
 
 # Argument Map
@@ -18,7 +18,7 @@ Produce three deliverables:
 
 ## Reconstruct & Integrate
 
-- **Grammar & extraction**: Follow the composed workflow for extraction sequencing, and write and validate against `ida:argdown-toulmin` (names-then-record blocks, `{basis, pointer, source, reason}` metadata, relations, tags, and `@argdown/cli` validation).
+- **Grammar & extraction**: Follow the composed workflow for extraction sequencing, and write and validate as Chained Toulmin Argdown (names-then-record blocks, `{basis, pointer, source, reason}` metadata, relations, tags, and `@argdown/cli` validation).
 - **Match the text's structure**: Lead with the thesis, followed by one Argdown section per part in the text's order.
 - **Reconstruct charitably at supportable strength**: Supply unstated premises and warrants needed for validity as assumed items. When wording overstates the evidence (e.g. "veto" where evidence shows "sometimes limits"), narrow the label, preserve verbatim text in `source`, and record the narrowed reading as a decision.
 - **Tag open items & preserve author calls**: Define the tag legend in frontmatter (`#conflict` covers out-of-thesis branches too; preserve author categories as tags). Tag conflicts, scope choices, and cut-offs and state the question raised rather than deciding them for the author.
@@ -35,7 +35,7 @@ python3 "${CLAUDE_SKILL_DIR:-plugins/tools/skills/argument-map}/scripts/render.p
 The rebuild runs through four stages:
 
 1. **Syntax Parsing**: Compiles Argdown source to a JSON AST via `@argdown/cli`.
-2. **Hierarchical Assembly & Layout**: Maps AST nodes to visual hierarchy per `tools:diagram` ("nest first, arrow last": thesis headline, part zone panels, section columns, rectangular claim cards, dashed open-gap cards, dotted warrant blocks).
+2. **Hierarchical Assembly & Layout**: Maps AST nodes to visual hierarchy per `diagram` ("nest first, arrow last": thesis headline, part zone panels, section columns, rectangular claim cards, dashed open-gap cards, dotted warrant blocks).
 3. **Automated Audit**: Runs `pkb-excalidraw check` (referential integrity, reciprocal `boundElements`, monotonic base-62 fractional indices without trailing zeros), `pkb-excalidraw overlap`, and `pkb-excalidraw arrows-check`.
 4. **Rendering & Page Synthesis**: Renders vector SVGs via `pkb-excalidraw screenshot` and generates `<stem>-overview.md` with rendered SVGs, summary metrics, and open-issue audits.
 
