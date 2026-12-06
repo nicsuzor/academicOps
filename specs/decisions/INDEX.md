@@ -33,6 +33,7 @@ This directory contains the current-state Architectural Decision Records (ADRs) 
 | [ADR-0030](0030-restrict-generic-workers-and-enforce-subagent-delegation.md) | 2026-12-05 | Restrict Generic Worker Agents and Enforce Subagent Delegation | Proposed | Clarify agent instructions to enforce delegation boundaries |
 | [ADR-0031](0031-rebuild-open-task-checklists-from-canonical-note-during-consolidation.md) | 2026-12-01 | Rebuild Open-Task Checklists from Canonical Note During Consolidation | Accepted | Regenerate open-task checklists from canonical notes during consolidation. |
 | [ADR-0032](0032-consolidate-core-framework-and-thin-instruction-layer.md) | 2026-12-06 | Consolidate Core Framework and Thin the Instruction Layer | Accepted | Merge crew into ida, strip tools hooks, thin instructions. |
+| [ADR-0033](0033-gate-polecat-capabilities-and-enforce-pull-sandbox-boundary.md) | 2026-12-06 | Gate Polecat Capabilities and Enforce Pull Sandbox Boundary | Proposed | Gate polecat capabilities at dispatch; forbid pull host/cluster escape. |
 
 ## Guidance for Agents
 
