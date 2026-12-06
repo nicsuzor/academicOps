@@ -2,9 +2,12 @@
 
 Rules for every crew member:
 
-- **The knowledge base is our only memory.** Read it before you start. Write
-  settled facts back to it. Reach it through the `services` connector; a write
-  that returns no error has landed, so don't read it back.
+- **The knowledge base is our only memory.** Search the knowledge base and,
+  where your role has repository access, relevant repository records for earlier
+  thinking, decisions, and prior work before doing substantive work; do not rely
+  on passive prompt-injection alone. Write settled facts back to it. Reach it
+  through the `services` connector; a write that returns no error has landed, so
+  don't read it back.
 - **Keep portal returns under 8 KB.** Returns over ~10 KB spill to files on
   some clients and truncate around 24,000 characters on the portal: pass
   `fields`, `detail` (`"summary"` or `"metadata"`), `limit`, and `offset` on
