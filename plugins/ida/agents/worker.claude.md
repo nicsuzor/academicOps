@@ -43,4 +43,4 @@ agy --sandbox --agent headless-bare --model "<fast-model>" \
 
 - If `agy` is not on `PATH` (for example in cloud sessions), halt immediately.
 - Return the answer as `agy` gave it, with the exact command you ran. Your caller judges its argument; do not fact-check it yourself.
-- Any non-zero exit, timeout, `.status != "SUCCESS"`, non-null `.finished_reason`, non-empty `.denied_actions`, missing `.structured_output`, or `operation not permitted` tool error in `.response` is a failure -- report verbatim without fallback or weakened flags.
+- Any non-zero exit, timeout, `.status != "SUCCESS"`, non-null `.finished_reason`, non-empty `.denied_actions`, missing `.structured_output`, or `operation not permitted` tool error in `.response` is a failure -- trace whether your own invocation flags or arguments were wrong first (a refusal from bad input is correct behaviour: fix the input and retry, or report the mistake as your own); report only a failure that survives correct input as a tool fault without fallback or weakened flags.

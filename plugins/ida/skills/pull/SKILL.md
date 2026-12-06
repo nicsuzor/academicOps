@@ -17,8 +17,8 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 - Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
 - Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
-- Escalate blocking infrastructure or tool failures verbatim without hidden workarounds.
-- Never cross the sandbox boundary using `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; halt and report verbatim instead.
+- Trace blocking infrastructure or tool refusals to their cause first (including whether your own input was wrong--a refusal from bad input is correct behaviour: fix the input and retry, or report the mistake as your own); escalate only a failure that survives correct input as a tool fault without hidden workarounds.
+- Never cross the sandbox boundary using `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; halt and report instead.
 - Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or a separate external agent or session, route follow-up task creation through the graph-custodian role as the composed workflow directs (placed under the governing parent linked to the result via `needs` with zero leaf `serves` edges, never parented under the task that found it; child tasks exist only when the parent cannot finish without them in the same session).
 
 ## 3. Consolidate Findings & Durable Facts
