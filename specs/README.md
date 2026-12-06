@@ -59,17 +59,12 @@
 
 ## Workflows
 
-- [workflows/workflow.md](workflows/workflow.md) -- the four-stage planning and execution pipeline (capture, expand, reify, dispatch) and three-tier template resolution.
-- [workflows/in-session-workflow-execution.md](workflows/in-session-workflow-execution.md) -- synchronous in-session workflow assembly from three-tier templates, runtime workflow sovereignty, role split, and execution across interactive, crew, and polecat surfaces (draft).
-- [workflows/default-planning.md](workflows/default-planning.md) -- repository specs for academicOps design changes and PKB task plans for general work.
-- [workflows/plan-view.md](workflows/plan-view.md) -- formal plan view generation and redrawing on decomposed objectives.
-- [workflows/conceptual-review-workflow.md](workflows/conceptual-review-workflow.md) -- composable-lens multi-agent review of intellectual artifacts.
-- [workflows/default-dialectic-review.md](workflows/default-dialectic-review.md) -- dialectical multi-agent evaluation as the workflow library's default independent review stage.
-- [workflows/pr-lifecycle.md](workflows/pr-lifecycle.md) -- pull request lifecycle and consolidated feature-branch workflow.
-- [workflows/research-decomposition.md](workflows/research-decomposition.md) -- research-specific decomposition primitives and sequencing.
-- [workflows/reconcile.md](workflows/reconcile.md) -- GitHub ↔ PKB task-graph reconciliation.
-- [workflows/strategic-review.md](workflows/strategic-review.md) -- design intent for the parallel-review-and-reconcile review workflow.
-- [workflows/graph-valuation.md](workflows/graph-valuation.md) -- how agents capture, value and maintain the graph under the flow rule: placement, densify batches, pricing, deadline classes, ripeness, and the budget for asking the user.
+- [workflows/workflow.md](workflows/workflow.md) -- the four-stage pipeline (capture, expand, reify, dispatch), Macro/Meso/Micro altitude split, template composability, and four-step enforcement loop.
+- [workflows/default-planning.md](workflows/default-planning.md) -- cross-repo planning boundary: `academicOps` spec+code PRs into `dev`, small-change short path, and PKB task-graph plans elsewhere.
+- [workflows/graph-valuation.md](workflows/graph-valuation.md) -- canonical valuation contract: three-purpose edges, single-injection `parent` inheritance, deadline classes, retirement on statement, and weekly attention budget.
+- [workflows/pr-lifecycle.md](workflows/pr-lifecycle.md) -- `bundle/*` feature-branch consolidation, donor-PR closure, and pre- vs post-approval review contract.
+- [workflows/reconcile.md](workflows/reconcile.md) -- architectural constraints for GitHub ↔ PKB task-graph reconciliation and the release-path reverse boundary.
+- [workflows/research-decomposition.md](workflows/research-decomposition.md) -- research domain primitives, hard `ethics -> data-collection` gate, five research lenses, and Seedling vs Forest modes with MVC.
 
 ## Future
 

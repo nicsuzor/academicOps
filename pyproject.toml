@@ -158,14 +158,11 @@ include = [
   "specs/agents/james.md",
   "specs/agents/prompt-hydration.md",
   "specs/agents/startup-core-routing.md",
-  "specs/workflows/capture-intake.md",
-  "specs/workflows/default-dialectic-review.md",
   "specs/workflows/default-planning.md",
-  "specs/workflows/plan-view.md",
+  "specs/workflows/graph-valuation.md",
   "specs/workflows/pr-lifecycle.md",
   "specs/workflows/reconcile.md",
   "specs/workflows/research-decomposition.md",
-  "specs/workflows/strategic-review.md",
   "specs/workflows/workflow.md",
 ]
 
