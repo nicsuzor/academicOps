@@ -1,6 +1,6 @@
 """Tests for OpenTelemetry failure surfacing across emitters and hooks.
 
-Covers AC-1.1 through AC-4.2 of specs/observability/telemetry-failure-surfacing.md.
+Covers specs/observability/observability.md ("Telemetry failure surfacing and session gating").
 """
 
 from __future__ import annotations

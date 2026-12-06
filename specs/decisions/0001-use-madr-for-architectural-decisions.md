@@ -6,25 +6,20 @@ decision-makers: ["framework-architect", "review-supervisor"]
 
 # Use MADR for Architectural Decisions
 
-## Context and Problem Statement
+## Context
 
-Lean specifications in `specs/` define target system behaviors and contracts without historical provenance or discarded alternatives. However, during subsystem design and architectural evolution, developers and reviewers need to understand why an architecture was chosen and what alternatives were evaluated and rejected without bloating specifications or context windows. How should the framework capture and preserve architectural decisions in a version-controlled, zero-dependency, and context-efficient manner?
+Specifications in `specs/` define target system contracts without historical provenance or rejected options, yet design and review work needs to know why an architecture was chosen without bloating specs or context windows.
 
-## Considered Options
+## Decision
 
-- Core `/madr` skill with repository-local records (`specs/decisions/`) and two-level indexing
-- Inline decision deliberations inside feature specifications
-- Centralized PKB-only decision graph nodes
-- Bespoke JSON/YAML decision registry with custom CLI tooling
+Keep architectural decisions as minimal git-local MADR files in `specs/decisions/` indexed by `specs/decisions/INDEX.md`, with generic authoring guidance in `plugins/tools/skills/madr/` and repository conventions in [`specs/meta/architectural-decision-records.md`](../meta/architectural-decision-records.md).
 
-## Decision Outcome
+Rejected: inline rationale in specs (bloats contracts), PKB-only decision nodes (external dependency and private-data risk), and a custom JSON/CLI registry (unneeded code).
 
-Chosen option: "Core `/madr` skill with repository-local records (`specs/decisions/`) and two-level indexing", because it cleanly separates target system contracts (in `specs/`) from point-in-time rationale (in `specs/decisions/`), provides generic format guidance through the `/madr` skill in `plugins/tools/` for optional 3P adoption, keeps repository-local conventions in `.agents/rules/`, protects LLM context windows via a compact index table (`specs/decisions/INDEX.md`), and operates entirely within git without adding executable code or external service dependencies.
+## What would show it wrong
 
-### Consequences
+Agents routinely skip `INDEX.md` and re-propose settled options, or sequential `NNNN` numbering causes recurring merge conflicts across parallel branches.
 
-- Good, because specifications remain declarative contracts while architectural trade-offs are permanently preserved in git.
-- Good, because developers and agents can scan `specs/decisions/INDEX.md` (~40-50 tokens per ADR) to avoid re-evaluating settled choices without loading full decision texts.
-- Good, because third-party repositories can optionally adopt the minimal MADR format via `plugins/tools/skills/madr/` while defining their own local conventions.
-- Good, because git-local operation requires zero external services and prevents private data leakage.
-- Bad, because sequential numbers in `NNNN-<slug>.md` may require manual conflict resolution during parallel branch merges.
+## History
+
+- 2026-11-08: Adopted git-local MADR with two-level indexing (`INDEX.md` + `NNNN-<slug>.md`).
