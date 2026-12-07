@@ -1,4 +1,4 @@
-"""Tests for the UserPromptSubmit / PKB-search hook in plugins/ida/hooks/handlers.py."""
+"""Tests for the UserPromptSubmit / PKB-search hook in plugins/crew/hooks/handlers.py."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKB_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+PKB_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 
 if str(PKB_HOOKS) not in sys.path:
     sys.path.insert(0, str(PKB_HOOKS))
@@ -25,7 +25,7 @@ assert handlers_spec is not None and handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(handlers_spec)
 # Deliberately NOT registered as sys.modules["handlers"]: avoid slot collision
 # across pytest-xdist workers with test modules that import
-# plugins/ida/hooks/handlers.py under a bare name.
+# plugins/crew/hooks/handlers.py under a bare name.
 sys.modules["pkb_handlers"] = handlers
 handlers_spec.loader.exec_module(handlers)
 
@@ -383,7 +383,7 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
     assert "search_the_pkb" in proc.stderr
     # The output must NOT be the honesty message
     # honesty.md also ships with ida; search_the_pkb must never substitute it for the failure.
-    expected_honesty, _ = load_message_pair(REPO_ROOT / "plugins" / "ida" / "hooks", "honesty")
+    expected_honesty, _ = load_message_pair(REPO_ROOT / "plugins" / "crew" / "hooks", "honesty")
     assert expected_honesty
     data = json.loads(proc.stdout)
     content = data.get("hookSpecificOutput", {}).get("additionalContext", "")

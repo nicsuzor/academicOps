@@ -688,7 +688,7 @@ def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     the report has to name the file — the only person who can fix it needs to
     know which one. It goes to stderr and nowhere else: the response channel
     for degradation notices went with lib/hooks/degraded.py (89733bf8), and the
-    current contract is stated in plugins/ida/cope_hooks_disabled/evaluator.py's
+    current contract is stated in plugins/crew/cope_hooks_disabled/evaluator.py's
     module docstring. The check that the notice still carries its detail is what
     survived that change, so that is what is asserted.
 
@@ -879,7 +879,7 @@ def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monke
     marked anything else ships as reading material that no session is given, so
     a misspelt marker silently drops the axiom.
     """
-    source = _REPO_ROOT / "plugins" / "ida" / "skills" / "axioms"
+    source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
     slugs = {p.stem for p in source.glob("*.md")} - {"README", "SKILL"}
     assert "proportionate" in slugs
 
@@ -889,7 +889,7 @@ def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monke
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
-        "ida_rules", _REPO_ROOT / "plugins" / "ida" / "cope_hooks_disabled" / "rules.py"
+        "ida_rules", _REPO_ROOT / "plugins" / "crew" / "cope_hooks_disabled" / "rules.py"
     )
     assert spec is not None and spec.loader is not None
     rules = importlib.util.module_from_spec(spec)

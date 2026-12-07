@@ -12,7 +12,7 @@ from unittest.mock import patch
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_PLUGIN_ROOT = _REPO_ROOT / "plugins" / "ida"
+_PLUGIN_ROOT = _REPO_ROOT / "plugins" / "crew"
 _HOOKS_DIR = _PLUGIN_ROOT / "hooks"
 if str(_HOOKS_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOKS_DIR))

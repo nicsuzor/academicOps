@@ -24,7 +24,7 @@ from opentelemetry.trace import StatusCode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIB_HOOKS = REPO_ROOT / "lib" / "hooks"
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 # Appended, never inserted at the front: ida's handlers.py must not shadow
 # another test module's bare handlers import. The directory is needed on the
 # path so ida's handlers can import agy_tracer.
