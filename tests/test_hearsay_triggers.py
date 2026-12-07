@@ -90,7 +90,7 @@ def test_hearsay_gate_module_and_naming_compatibility():
 
 @pytest.mark.parametrize(
     "agent",
-    ["ida:ida", "ida", "ida:james", "james", "worker", "pauli", "marsha"],
+    ["crew:ida", "ida", "crew:james", "james", "worker", "pauli", "marsha"],
 )
 def test_hearsay_fires_uniformly_across_all_agents(agent: str):
     """AC4: Hooks fire on all agents whenever event conditions match, without persona distinction."""
@@ -222,7 +222,7 @@ def test_suppressed_premature_reminders_on_subagent_dispatch():
         client="claude",
         event="PreToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-pre-dispatch",
         hooks_dir=IDA_HOOKS,
         raw={"tool_input": {"prompt": "research topic"}},
@@ -237,7 +237,7 @@ def test_suppressed_premature_reminders_on_subagent_dispatch():
         client="claude",
         event="PostToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-post-bg",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -420,7 +420,7 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     ctx_0 = HookContext(
         client="agy",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         transcript_path=str(transcript),
@@ -439,7 +439,7 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     ctx_1 = HookContext(
         client="agy",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         transcript_path=str(transcript),
@@ -469,7 +469,7 @@ def test_waiting_task_notification_suppresses_should_arm_and_hearsay_reminder():
     ctx_wait = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-trigger-wait",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -501,7 +501,7 @@ def test_active_unnotified_handback_triggers_should_arm_hearsay_once():
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -537,7 +537,7 @@ def test_active_unnotified_handback_triggers_should_arm_hearsay_once():
     ctx_ups = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         raw={"prompt": wrapped},
@@ -566,7 +566,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -600,7 +600,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
                 client="claude",
                 event="PreToolUse",
                 tool="SendMessage",
-                agent_type="ida:ida",
+                agent_type="crew:ida",
                 session_id=session_id,
                 hooks_dir=IDA_HOOKS,
             )
@@ -614,7 +614,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -670,7 +670,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
     ctx_ups = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         raw={"prompt": wrapped},
@@ -784,6 +784,6 @@ def test_agy_peer_report_in_user_request_is_detected(tmp_path: Path):
         },
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
     )
     assert hearsay_gate.is_peer_report(ctx) is True

@@ -5,7 +5,7 @@ description: The single Chained Toulmin Argdown grammar for all Argdown writing 
 
 # Chained Toulmin Argdown
 
-The one grammar for all Argdown writing. Standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Inter-agent messages, task handbacks, and evaluations (`ida:premise-check`) use the same grammar at a shallower depth as unfenced prose Argdown blocks -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
+The one grammar for all Argdown writing. Standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Inter-agent messages, task handbacks, and evaluations (`crew:premise-check`) use the same grammar at a shallower depth as unfenced prose Argdown blocks -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
 
 ## Opening and Sections
 
@@ -44,7 +44,7 @@ Write each relation on its own indented line below the statement or argument it 
 
 Attach a relation to the argument that concludes or first states the claim, never to one that only borrows it as a premise.
 
-**Verdict blocks** (`ida:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, followed by each objection as a named statement with its fix pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, then every other claim listed by name as `[Claim] #accepted` separated by blank lines (so a skipped claim never looks like an accepted one):
+**Verdict blocks** (`crew:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, followed by each objection as a named statement with its fix pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, then every other claim listed by name as `[Claim] #accepted` separated by blank lines (so a skipped claim never looks like an accepted one):
 
 ```argdown
 Verdict: REVISE
@@ -69,7 +69,7 @@ Reason: Why the grounds do or do not carry the conclusion and serve the ask.
   - `source`: verbatim quote (line breaks joined by single spaces) or exact observed value (`status: MERGED`, `p = 0.004`).
   - `reason`: for `"assumed"` only, the gap the item bridges (no `pointer` or `source`).
   - An assumed inference rule goes in the bar with `basis: "assumed"`; an assumed condition goes in a numbered premise with `basis: "assumed"` and `#missing`.
-- **Handback (shallow)**: Omit `{metadata}` blocks. Quote a short deciding value inline when it is part of the claim itself; put a separate asserted statement, quoted rule, or shared evidence on an indented `+ [Evidence]: text` line. Attach inline locators (`(@[file]:10-20)`) and name the source for relayed findings per `ida:premise-check`.
+- **Handback (shallow)**: Omit `{metadata}` blocks. Quote a short deciding value inline when it is part of the claim itself; put a separate asserted statement, quoted rule, or shared evidence on an indented `+ [Evidence]: text` line. Attach inline locators (`(@[file]:10-20)`) and name the source for relayed findings per `crew:premise-check`.
 
 ## Tags
 
@@ -127,7 +127,7 @@ model:
 [Condition]: A further condition the next step needs. {basis: "observed", pointer: "...", source: "..."}
 ```
 
-### Shallow Handback (`ida:premise-check`)
+### Shallow Handback (`crew:premise-check`)
 
 ```argdown
 Ask: (task-42/AC1) Diagnose the p95 latency jump in the notification worker after deploy c81f4a2.

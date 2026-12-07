@@ -68,7 +68,7 @@ folders), and it receives its instructions as its prompt. Nothing written inside
 the container persists on exit except what is saved to GitHub or the PKB
 (alongside the batch-uploaded session log).
 
-### Tracing (ida)
+### Tracing (crew)
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
@@ -142,7 +142,7 @@ variables.
 
 ## Prompt hydration credentials
 
-The `ida` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
+The `crew` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
 with every prompt. The hook is a separate process: it cannot use the OAuth
 token the client holds for its own `services` connection, so it needs its own
 credential in the environment the client is launched from (the container or

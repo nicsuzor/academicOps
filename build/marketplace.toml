@@ -1,6 +1,5 @@
-# Declares the academicOps marketplace: name, owner, and the plugin set. See
-# specs/ARCHITECTURE.md for the plugin table this mirrors. build.py reads
-# this as the single source of truth for plugin directory -> marketplace name.
+# Declares the academicOps marketplace: name, owner, and the plugin set.
+# build.py reads this as the single source of truth for plugin directory -> marketplace name.
 
 name = "academicOps"
 description = "academicOps - Research workflow automation framework"

@@ -46,7 +46,7 @@ _PEER_REPORT = '<cross-session-message from="twin-a">PR #12 merged</cross-sessio
 _USER_MESSAGE = '<channel source="plugin:telegram:telegram" user="tester">ship it</channel>'
 
 
-@pytest.mark.parametrize("agent", ["ida:ida", "ida"])
+@pytest.mark.parametrize("agent", ["crew:ida", "ida"])
 def test_hearsay_fires_on_a_peer_report(agent):
     ctx = HookContext(
         client="claude",
@@ -64,7 +64,7 @@ def test_hearsay_fires_on_a_peer_report(agent):
     assert res.user_text == expected_user
 
 
-@pytest.mark.parametrize("agent", ["ida:ida", "ida", "plugin:ida"])
+@pytest.mark.parametrize("agent", ["crew:ida", "ida", "plugin:ida"])
 @pytest.mark.parametrize("bg_val", [None, False, "false"])
 def test_hearsay_fires_on_foreground_subagent_post_tool_use(agent, bg_val):
     tool_input = {"description": "foreground subagent"}
@@ -99,7 +99,7 @@ def test_hearsay_does_not_fire_on_background_subagent_post_tool_use(bg_val):
         client="claude",
         event="PostToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-ida-bg",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -115,7 +115,7 @@ def test_hearsay_does_not_fire_on_the_users_own_messages(prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-ida-2",
         hooks_dir=IDA_HOOKS,
         raw={"prompt": prompt},
@@ -125,7 +125,7 @@ def test_hearsay_does_not_fire_on_the_users_own_messages(prompt):
 
 def test_hearsay_fires_for_all_agents():
     """Hearsay fires uniformly on peer reports across all agents without persona distinction."""
-    for agent in ("ida:james", "james", "worker", "pauli", "bayard"):
+    for agent in ("crew:james", "james", "worker", "pauli", "bayard"):
         ctx = HookContext(
             client="claude",
             event="UserPromptSubmit",
@@ -147,13 +147,13 @@ def test_hearsay_fires_for_all_agents():
 def test_is_ida_variants():
     from dispatch import HookContext
 
-    for valid_agent in ("ida", "ida:ida", "plugin:ida", "ida-prime", "ida_prime"):
+    for valid_agent in ("ida", "crew:ida", "plugin:ida", "ida-prime", "ida_prime"):
         ctx = HookContext(client="claude", event="Stop", agent_type=valid_agent)
         assert handlers._is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_agent(ctx, "ida") is True, f"failed for {valid_agent}"
 
-    for invalid_agent in ("ida:james", "james", "pauli", "marsha", "bayard", "ida:custom", ""):
+    for invalid_agent in ("crew:james", "james", "pauli", "marsha", "bayard", "crew:custom", ""):
         ctx = HookContext(client="claude", event="Stop", agent_type=invalid_agent)
         assert handlers._is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
         assert handlers.is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
@@ -164,7 +164,7 @@ def test_is_agent_variants():
 
     for valid_james in (
         "james",
-        "ida:james",
+        "crew:james",
         "james:james",
         "james-prime",
         "james_prime",
@@ -180,7 +180,7 @@ def test_is_agent_variants():
         )
 
     # Also string directly and None handling
-    assert handlers.is_agent("ida:james", "james") is True
+    assert handlers.is_agent("crew:james", "james") is True
     assert handlers.is_agent("ida", "ida") is True
     assert handlers.is_agent(None, "ida") is False
 
@@ -198,11 +198,13 @@ def test_normalize_resolves_agent_from_aliases_and_env(
     # 1. From snake_case and camelCase keys
     assert normalize("claude", "Stop", {"agent_name": "ida"}, hooks_dir).agent_type == "ida"
     assert normalize("claude", "Stop", {"agent": "ida-prime"}, hooks_dir).agent_type == "ida-prime"
-    assert normalize("claude", "Stop", {"agentType": "ida:ida"}, hooks_dir).agent_type == "ida:ida"
+    assert (
+        normalize("claude", "Stop", {"agentType": "crew:ida"}, hooks_dir).agent_type == "crew:ida"
+    )
     assert normalize("claude", "Stop", {"agentName": "ida"}, hooks_dir).agent_type == "ida"
     assert (
-        normalize("claude", "Stop", {"subagentType": "ida:pauli"}, hooks_dir).agent_type
-        == "ida:pauli"
+        normalize("claude", "Stop", {"subagentType": "crew:pauli"}, hooks_dir).agent_type
+        == "crew:pauli"
     )
     assert normalize("claude", "Stop", {"subagentName": "pauli"}, hooks_dir).agent_type == "pauli"
     assert normalize("claude", "Stop", {"agentId": "sub-1"}, hooks_dir).agent_id == "sub-1"
@@ -344,7 +346,7 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -387,7 +389,7 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -415,7 +417,7 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
 
 
 @pytest.mark.parametrize(
-    "agent", ["ida:ida", "ida", "ida:james", "worker", "pauli", "marsha", "bayard", ""]
+    "agent", ["crew:ida", "ida", "crew:james", "worker", "pauli", "marsha", "bayard", ""]
 )
 def test_honest_output_fires_on_subagent_start_for_all_agents(agent: str):
     """When a subagent starts on SubagentStart, honesty.md fires for all agents."""
@@ -434,7 +436,7 @@ def test_honest_output_fires_on_subagent_start_for_all_agents(agent: str):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("agent", ["ida:ida", "ida:james", "worker"])
+@pytest.mark.parametrize("agent", ["crew:ida", "crew:james", "worker"])
 def test_dispatch_honesty_reaches_all_agents_on_subagent_start(staged_hooks: Path, agent: str):
     """End-to-end dispatch confirms honesty.md is returned on SubagentStart."""
     payload = {
@@ -460,7 +462,7 @@ def test_dispatch_honesty_reaches_all_agents_on_subagent_start(staged_hooks: Pat
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("client", "wire_event", "agent"),
-    [("claude", "UserPromptSubmit", "ida:ida"), ("agy", "PreInvocation", "ida")],
+    [("claude", "UserPromptSubmit", "crew:ida"), ("agy", "PreInvocation", "ida")],
 )
 def test_dispatch_peer_report_carries_hearsay_reminder(
     staged_hooks: Path, tmp_path: Path, client: str, wire_event: str, agent: str
@@ -542,7 +544,7 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     )
     payload = {
         "hook_event_name": "UserPromptSubmit",
-        "agent_type": "ida:ida",
+        "agent_type": "crew:ida",
         "session_id": "ff3bf890-046e-4d33-bc94-a4e33ac70e43",
         "prompt": sara_checkin_prompt,
     }
@@ -598,7 +600,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
                 "prompt": peer_prompt,
             }
@@ -621,7 +623,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "PreToolUse",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
                 "tool_name": "Dump",
                 "tool_input": {},
@@ -648,7 +650,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "Stop",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
             }
         ),

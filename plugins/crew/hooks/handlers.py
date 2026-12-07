@@ -65,7 +65,7 @@ except ImportError as exc:
     log.warning("agy_tracer did not import (%s)", exc)
 
 PREMISE_CHECK_POINTER = (
-    "All agent-to-agent communication follows `premise-check` (`ida:premise-check`)."
+    "All agent-to-agent communication follows `premise-check` (`crew:premise-check`)."
     " Write inter-agent messages in unfenced prose Argdown blocks stating the ask upfront"
     " and sourcing load-bearing premises proportionately; a routine action is one simple claim."
     " Run judicial review on the message alone -- zero substantive checking outside it --"
@@ -150,7 +150,7 @@ _TOKEN_SECRET_VAR = "CF_ACCESS_CLIENT_SECRET"
 def is_agent(ctx: HookContext | str | None, *targets: str) -> bool:
     """Check if the context or agent string matches any target agent names.
 
-    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'ida:ida',
+    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'crew:ida',
     'aops:james', 'plugin:ida'), prime variants (e.g. 'ida-prime',
     'ida_prime'), and colon-delimited components.
     """

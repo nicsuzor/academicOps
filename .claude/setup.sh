@@ -32,11 +32,11 @@ claude plugin marketplace update academicOps || true
 if [ -n "${PKB_MCP_URL:-}" ]; then
   claude mcp add --transport http --scope user services "${PKB_MCP_URL}"
 fi
-claude plugin install ida@academicOps
+claude plugin install crew@academicOps
 claude plugin install tools@academicOps
 
 # Disable claude.ai-synced copies so plugins are not loaded twice
-for p in ida tools; do
+for p in crew tools; do
   claude plugin disable "${p}@synced" 2>/dev/null || true
 done
 
@@ -45,9 +45,9 @@ if [ -d /etc/claude-code/managed-settings.d ] || [ -w /etc ] || sudo -n true 2>/
   cat <<'SETTINGS_EOF' | (sudo tee /etc/claude-code/managed-settings.d/aops-plugins.json >/dev/null 2>&1 || cat > /etc/claude-code/managed-settings.d/aops-plugins.json 2>/dev/null || true)
 {
   "enabledPlugins": {
-    "ida@academicOps": true,
+    "crew@academicOps": true,
     "tools@academicOps": true,
-    "ida@synced": false,
+    "crew@synced": false,
     "tools@synced": false
   }
 }

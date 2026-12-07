@@ -5,7 +5,7 @@ description: Extract and reconstruct the argument a text or draft makes -- main 
 
 # Argument Extraction
 
-Reconstruct what a text argues, preserving the author's framing while making every inference step, warrant, and source trace explicit, without editorialising. Follow `ida:argdown-toulmin` (and any guidance provided by the composed workflow) for names-then-record blocks, `{basis, pointer, source, reason}` metadata, tags, granularity levels, and `@argdown/cli` validation.
+Reconstruct what a text argues, preserving the author's framing while making every inference step, warrant, and source trace explicit, without editorialising. Follow `crew:argdown-toulmin` (and any guidance provided by the composed workflow) for names-then-record blocks, `{basis, pointer, source, reason}` metadata, tags, granularity levels, and `@argdown/cli` validation.
 
 ## When to Use
 

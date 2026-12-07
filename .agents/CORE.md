@@ -11,7 +11,7 @@ This repository holds the `academicOps` (`aops`) framework.
 ## Framework Governance
 
 - When working on this repository or deployment rule files governing framework agents, route rule, instruction, or mechanism changes through the framework change workflow ([`.agents/rules/enforcement-changes.md`](rules/enforcement-changes.md)).
-- Diagnose owned framework faults via `/learn` and fix the cause through that workflow.
+- Diagnose owned framework faults and fix the cause through that workflow.
 
 ## Repository Constraints
 

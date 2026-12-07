@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Assembles dist/<marketplace-name>-<client>/ for every plugin and client.
 
-specs/ARCHITECTURE.md: "build/build.py assembles dist/<plugin>-<client> for
-each plugin and client." Stages, in order: inject, render
+Assembles dist/<marketplace-name>-<client>/ for each plugin and client. Stages, in order: inject, render
 manifests, adapt to client, package. Then generate the marketplace manifests.
 
 Usage (always as a module — `python build/build.py` breaks the `build.*`
@@ -119,7 +118,7 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
 
-    # The OTel span pipeline is shared code (ida's lifecycle tracing and
+    # The OTel span pipeline is shared code (crew's lifecycle tracing and
     # premise-check verdict spans), so it lives in lib/hooks/ and is injected
     # like dispatch.py.
     shared_tracer = repo_root / "lib" / "hooks" / "claude_code_tracer.py"

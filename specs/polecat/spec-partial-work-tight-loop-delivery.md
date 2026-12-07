@@ -10,7 +10,7 @@ A worker on any surface (polecat container, in-session subagent, or agent team) 
 ## Governing invariants
 
 - **Never enters the merge/approval queue:** A `partial` deliverable never triggers escalated approval or auto-merge. On GitHub, `partial` projects to a draft PR (`gh pr create --draft`), which structurally blocks merge; non-PR surfaces enforce the invariant on the PKB task record alone (`draft` is never a PKB status).
-- **Scoped leaf integrity:** Narrows "partial completion is not success" (`do-one-thing` in `plugins/ida/skills/axioms/`) to a single claimed leaf without licensing broken-ship. A worker whose own deliverable is complete releases `done` even when downstream follow-ups (QA, merge, deploy) remain; `partial` is strictly for the worker's own unfinished acceptance items.
+- **Scoped leaf integrity:** Narrows "partial completion is not success" (`do-one-thing` in `plugins/crew/skills/axioms/`) to a single claimed leaf without licensing broken-ship. A worker whose own deliverable is complete releases `done` even when downstream follow-ups (QA, merge, deploy) remain; `partial` is strictly for the worker's own unfinished acceptance items.
 
 ## Five-clause discriminator (`partial` vs broken-ship)
 

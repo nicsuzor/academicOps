@@ -141,6 +141,7 @@ include = [
   "specs/enforcement/*.md",
   "specs/meta/*.md",
   "specs/observability/*.md",
+  "specs/polecat/*.md",
   "specs/telegram/*.md",
   "specs/agents/prompt-hydration.md",
   "specs/agents/startup-core-routing.md",
@@ -182,6 +183,11 @@ refs = [
   "dbt/profiles.yml",
 ]
 reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
+
+[[tool.refcheck.allow]]
+docs = "specs/polecat/polecat-system.md"
+refs = ["scripts/polecat"]
+reason = "Container launcher lives outside this repository."
 
 [tool.basedpyright]
 # Exclude archived files from type checking - they are legacy code kept for reference

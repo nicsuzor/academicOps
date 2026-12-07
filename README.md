@@ -12,22 +12,22 @@ Academics are going to use AI to improve their productivity. The longer-term bet
 
 academicOps is a streamlined suite of three plugins (`crew`, `tools`, `ida-telegram`) for Claude Code and Antigravity built around **4 core pillars** and **session telemetry**:
 
-1. **Prompt Situation (`ida`):** Intercepts incoming prompts and grounds them in strategic history from the PKB.
-2. **Workflow Composition (`ida`):** Selects appropriate risk-matched review and QA assurance levels for the task (`reify`, `library`).
-3. **Containerized Execution & Dispatch (`ida`):** Dispatches tasks to safe, isolated Docker containers (`polecat`) via `dispatch`, writing results back to the PKB task record, committing changes, and pushing.
+1. **Prompt Situation (`crew`):** Intercepts incoming prompts and grounds them in strategic history from the PKB.
+2. **Workflow Composition (`crew`):** Selects appropriate risk-matched review and QA assurance levels for the task (`reify`, `library`).
+3. **Containerized Execution & Dispatch (`crew`):** Dispatches tasks to safe, isolated Docker containers (`polecat`) via `dispatch`, writing results back to the PKB task record, committing changes, and pushing.
 4. **Dual-Layer Rule Enforcement (`crew`):** Runs a turn-by-turn local model evaluator on tool calls, advisory only; plus a stop check that withholds the stop once per chain, directing the agent to verify rule compliance (`axioms/` + project + local rules) and present checkable evidence before handing back. Both hooks are currently disabled; their sources sit unwired in `plugins/crew/cope_hooks_disabled/`.
 
 ## How It Works
 
 ```mermaid
 flowchart TD
-    U([User Prompt]) --> P1["<b>1. Ground & Situate</b><br/>(ida / UserPromptSubmit)<br/>Grounds prompt in PKB history"]
-    P1 --> P2["<b>2. Compose Workflow</b><br/>(ida / reify)<br/>Selects risk-matched QA assurance depth"]
-    P2 --> P3["<b>3. Dispatch & Containerize</b><br/>(ida / dispatch)<br/>Runs isolated in Docker container,<br/>updates PKB, commits & pushes"]
+    U([User Prompt]) --> P1["<b>1. Ground & Situate</b><br/>(crew / UserPromptSubmit)<br/>Grounds prompt in PKB history"]
+    P1 --> P2["<b>2. Compose Workflow</b><br/>(crew / reify)<br/>Selects risk-matched QA assurance depth"]
+    P2 --> P3["<b>3. Dispatch & Containerize</b><br/>(crew / dispatch)<br/>Runs isolated in Docker container,<br/>updates PKB, commits & pushes"]
     
     subgraph Enforcement["<b>4. Dual-Layer Rule Enforcement</b>"]
-        E1["<b>Layer 1: Turn-by-Turn COPE</b><br/>(ida / PreToolUse)<br/>Parallel local model checks tool calls -- advisory"]
-        E2["<b>Layer 2: Stop Check</b><br/>(ida / Stop & SubagentStop)<br/>Blocks once per chain -- run the<br/>rule check and show the evidence"]
+        E1["<b>Layer 1: Turn-by-Turn COPE</b><br/>(crew / PreToolUse)<br/>Parallel local model checks tool calls -- advisory"]
+        E2["<b>Layer 2: Stop Check</b><br/>(crew / Stop & SubagentStop)<br/>Blocks once per chain -- run the<br/>rule check and show the evidence"]
     end
 
     P3 -.-> E1
@@ -49,15 +49,15 @@ Every hook across the plugins is deterministic, lightweight, and single-purpose.
 
 | Plugin | Event | Client | What it does | Why |
 | :- | :- | :- | :- | :- |
-| `ida` | `SessionStart` | Both | Injects session metadata, the premise-check pointer, `ida`'s `CORE.md`, and the workspace `.agents/CORE.md`; isolates credentials into `CLAUDE_ENV_FILE`. | Every agent starts knowing where it is, what the shared rules are, and how reports are checked. |
-| `ida` | `UserPromptSubmit` (agy: `PreInvocation`) | Both | Searches the PKB with the user's prompt on top-level `ida` sessions ([INSTALL.md](INSTALL.md#prompt-hydration-credentials)), and arms the recipient's hearsay gate when a report from another agent arrives. | **Pillar 1 (Situation):** grounds each user prompt in what is already known, and flags second-hand claims on arrival. |
-| `ida` | `PostToolUse`, `PostToolBatch`, `SubagentStop` | Both (`PostToolBatch`, `SubagentStop`: Claude Code) | Arms the recipient's hearsay gate when a report from another agent arrives, and surfaces telemetry diagnostics. | A report is second-hand until it is checked. |
-| `ida` | `PreToolUse`, `Stop` | Both | Holds the recipient's next dispatch, message, or stop until it records a verdict on an armed report. | Unchecked claims cannot be relayed onward. |
-| `ida` | `SubagentStart` | Claude Code | Reminds the starting subagent to report honestly. | Binds the worker before it writes its report. |
-| `ida` | Other lifecycle events (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`) | Both (agy: `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) | Emits OpenTelemetry spans (`claude_code_tracer` on Claude Code, `agy_tracer` on agy) alongside verdict spans. | Traces interactive sessions live. |
+| `crew` | `SessionStart` | Both | Injects session metadata, the premise-check pointer, `crew`'s `CORE.md`, and the workspace `.agents/CORE.md`; isolates credentials into `CLAUDE_ENV_FILE`. | Every agent starts knowing where it is, what the shared rules are, and how reports are checked. |
+| `crew` | `UserPromptSubmit` (agy: `PreInvocation`) | Both | Searches the PKB with the user's prompt on top-level `ida` sessions ([INSTALL.md](INSTALL.md#prompt-hydration-credentials)), and arms the recipient's hearsay gate when a report from another agent arrives. | **Pillar 1 (Situation):** grounds each user prompt in what is already known, and flags second-hand claims on arrival. |
+| `crew` | `PostToolUse`, `PostToolBatch`, `SubagentStop` | Both (`PostToolBatch`, `SubagentStop`: Claude Code) | Arms the recipient's hearsay gate when a report from another agent arrives, and surfaces telemetry diagnostics. | A report is second-hand until it is checked. |
+| `crew` | `PreToolUse`, `Stop` | Both | Holds the recipient's next dispatch, message, or stop until it records a verdict on an armed report. | Unchecked claims cannot be relayed onward. |
+| `crew` | `SubagentStart` | Claude Code | Reminds the starting subagent to report honestly. | Binds the worker before it writes its report. |
+| `crew` | Other lifecycle events (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`) | Both (agy: `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) | Emits OpenTelemetry spans (`claude_code_tracer` on Claude Code, `agy_tracer` on agy) alongside verdict spans. | Traces interactive sessions live. |
 | `ida-telegram` | `SessionStart` | Claude Code (and OpenClaw) | Injects the plugin's `CORE.md`. | Tells agents in Telegram sessions how to use the channel tools and `ask_user`. |
 
-## The hearsay rule (`ida`)
+## The hearsay rule (`crew`)
 
 Agents check each other's reports the way a court treats evidence, not the way an auditor re-does the work. The check is formal: does the report give a basis for believing its claim, and are its grounds sufficient for its conclusion? It never re-investigates whether the facts are true. That distinction is why the feature is called the hearsay rule. It is a qualitative, non-mechanical assessment of logical validity and sufficiency, not a substantive review.
 
@@ -99,7 +99,7 @@ claude plugin install crew@academicOps
 claude plugin install tools@academicOps
 ```
 
-`ida-telegram` installs the same way as `ida`, with no `--config`.
+`ida-telegram` installs the same way as `crew`, with no `--config`.
 
 Requirements: Claude Code (or Antigravity), and Docker if you want polecat's containerised workers.
 
@@ -110,7 +110,7 @@ Work is done in the session or sent to a polecat. There is no third route.
 | Surface | When it is picked | What it does |
 | :- | :- | :- |
 | **In-session** | Anything the conversation needs back inline | Runs in this session. Bounded subtasks go to cheap subagents; reading and editing run on the fast model tier. |
-| **Polecat container** | Work that runs, measures, tests, or builds on its own time | Totally disposable Docker container, headless, running one baked read-only plugin build with worker-scoped credentials and no host or interactive-container mounts (such as `scratch` folders), seeded with the full reified task as its prompt via `ida`'s `dispatch` skill. |
+| **Polecat container** | Work that runs, measures, tests, or builds on its own time | Totally disposable Docker container, headless, running one baked read-only plugin build with worker-scoped credentials and no host or interactive-container mounts (such as `scratch` folders), seeded with the full reified task as its prompt via `crew`'s `dispatch` skill. |
 
 Nothing written inside a polecat persists on exit except what it saves to GitHub or the PKB; nothing waits on it.
 

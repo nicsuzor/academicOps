@@ -476,7 +476,7 @@ def test_cli_verdict_succeeds_and_disarms_when_span_emission_succeeds(monkeypatc
 # ---------------------------------------------------------------------------
 
 
-def _agent_dispatch_ctx(session_id: str, agent_type: str = "ida:ida") -> dispatch.HookContext:
+def _agent_dispatch_ctx(session_id: str, agent_type: str = "crew:ida") -> dispatch.HookContext:
     return dispatch.HookContext(
         client="claude",
         event="PreToolUse",
@@ -513,7 +513,7 @@ def test_handler_ignores_non_gated_tool():
         event="PreToolUse",
         tool="Bash",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
     )
     assert hg.hearsay_handler(ctx) is None
 
@@ -522,7 +522,7 @@ def test_handler_holds_regardless_of_agent_type():
     session_id = "sess-gate-4"
     hg.arm(session_id, report_id="report-7")
 
-    ctx = _agent_dispatch_ctx(session_id, agent_type="ida:james")
+    ctx = _agent_dispatch_ctx(session_id, agent_type="crew:james")
     res = hg.hearsay_handler(ctx)
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
@@ -579,7 +579,7 @@ def test_handler_refuses_channel_reply_tools_while_armed(tool):
         event="PreToolUse",
         tool=tool,
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
     )
     res = hg.hearsay_handler(ctx)
     assert res is not None, f"expected refusal for {tool} while armed"
@@ -614,7 +614,7 @@ def test_outgoing_post_tool_use_leaves_check_disarmed(tool, tool_input):
         event="PostToolUse",
         tool=tool,
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         raw={"tool_input": tool_input},
     )
     handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
@@ -633,7 +633,7 @@ def test_foreground_post_tool_use_arms_check(tool, tool_input):
         event="PostToolUse",
         tool=tool,
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         raw={
             "tool_input": tool_input,
             "tool_response": {"status": "completed", "content": [{"type": "text", "text": "X"}]},
@@ -658,7 +658,7 @@ def test_outgoing_post_tool_batch_leaves_check_disarmed(tool, tool_input):
         client="claude",
         event="PostToolBatch",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         tool_calls=({"tool_name": tool, "tool_input": tool_input},),
     )
     assert hg.hearsay_arm(ctx) is None
@@ -690,7 +690,7 @@ _SPAWN_ACKS = {
             "agentId": "aida-mini-0000000000000001",
             "teammate_id": "ida-mini@session-x",
             "agent_id": "aida-mini-0000000000000001",
-            "agent_type": "ida:ida",
+            "agent_type": "crew:ida",
             "name": "ida-mini",
             "team_name": "session-x",
         },
@@ -719,7 +719,7 @@ def _post_tool_ctx(
         event="PostToolUse",
         tool=tool,
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         raw={
             "tool_input": tool_input,
             "tool_response": tool_response,
@@ -743,7 +743,7 @@ def test_spawn_ack_leaves_gate_unarmed_and_actions_proceed(ack):
             event="PreToolUse",
             tool=tool,
             session_id=session_id,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
         )
         pre_res = handlers.pre_tool(ctx)
         assert pre_res is None or pre_res.kind is not dispatch.Kind.REFUSE, (
@@ -751,7 +751,7 @@ def test_spawn_ack_leaves_gate_unarmed_and_actions_proceed(ack):
         )
         assert handlers.hearsay_handler(ctx) is None
     stop_ctx = dispatch.HookContext(
-        client="claude", event="Stop", session_id=session_id, agent_type="ida:ida"
+        client="claude", event="Stop", session_id=session_id, agent_type="crew:ida"
     )
     assert handlers.stop(stop_ctx) is None
 
@@ -905,7 +905,7 @@ def test_end_to_end_claim_blocks_next_dispatch_until_verdicted():
 # ---------------------------------------------------------------------------
 
 
-def _prompt_ctx(session_id: str, prompt: str, agent_type: str = "ida:ida") -> dispatch.HookContext:
+def _prompt_ctx(session_id: str, prompt: str, agent_type: str = "crew:ida") -> dispatch.HookContext:
     return dispatch.HookContext(
         client="claude",
         event="UserPromptSubmit",
@@ -1011,7 +1011,7 @@ def _agy_turn_ctx(tmp_path: Path, session_id: str, turn_start: str) -> dispatch.
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         transcript_path=str(transcript),
         raw={"invocationNum": 0, "transcriptPath": str(transcript), "conversationId": _AGY_CONV},
     )
@@ -1078,7 +1078,7 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         transcript_path=str(transcript_full),
         raw={
             "invocationNum": 0,
@@ -1113,7 +1113,7 @@ def test_agy_preinvocation_captures_send_message_without_transcript_lag(tmp_path
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         transcript_path=str(transcript_full),
         raw={
             "invocationNum": 0,
@@ -1157,7 +1157,7 @@ def test_agy_system_message_does_not_rearm_after_verdict_disarms_on_later_invoca
         client="agy",
         event="UserPromptSubmit",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         transcript_path=str(transcript),
         raw={"invocationNum": 0, "transcriptPath": str(transcript), "conversationId": _AGY_CONV},
@@ -1181,7 +1181,7 @@ def test_agy_system_message_does_not_rearm_after_verdict_disarms_on_later_invoca
             client="agy",
             event="UserPromptSubmit",
             session_id=session_id,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             hooks_dir=_HOOKS_DIR,
             transcript_path=str(transcript),
             raw={
@@ -1476,7 +1476,7 @@ def test_users_message_does_not_disarm_a_pending_check():
     assert hg.is_armed(session_id) is True
 
 
-@pytest.mark.parametrize("agent_type", ["ida:ida", "ida", "ida:james"])
+@pytest.mark.parametrize("agent_type", ["crew:ida", "ida", "crew:james"])
 def test_named_agents_are_gated(agent_type):
     session_id = f"sess-{agent_type}"
     hg.hearsay_arm(
@@ -1574,7 +1574,7 @@ def test_stop_block_message_is_two_lines_pointing_to_skill():
         client="claude",
         event="Stop",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
     )
     res = hg.hearsay_handler(stop_ctx)
     assert res is not None
@@ -2391,7 +2391,7 @@ def test_agy_subagent_preinvocation_delivers_honesty_reminder(tmp_path, monkeypa
     # Must contain honesty reminder and premise-check pointer
     expected_honesty, _ = dispatch.load_message_pair(Path("plugins/crew/hooks"), "honesty")
     assert expected_honesty in res.inject_text
-    assert "ida:premise-check" in res.inject_text
+    assert "crew:premise-check" in res.inject_text
     assert f"caller_session: {parent_sess}" in res.inject_text
 
 
@@ -2404,7 +2404,7 @@ def _agent_dispatch_ctx_for(
     session_id: str,
     agent_id: str = "",
     tool: str = "Agent",
-    agent_type: str = "ida:ida",
+    agent_type: str = "crew:ida",
 ) -> dispatch.HookContext:
     return dispatch.HookContext(
         client="claude",
@@ -2423,7 +2423,7 @@ def _post_tool_ctx_for(
     tool_response: Any,
     tool: str = "Agent",
     agent_id: str = "",
-    agent_type: str = "ida:ida",
+    agent_type: str = "crew:ida",
     tool_use_id: str = "toolu_test",
 ) -> dispatch.HookContext:
     raw: dict[str, Any] = {
@@ -2596,7 +2596,7 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
         tool="Agent",
         session_id=session_id,
         agent_id=caller_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         raw={
             "agent_id": caller_id,
             "tool_use_id": "toolu_fg_call",
@@ -2612,7 +2612,7 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
         tool_response={"success": True, "message": "Report delivered to your caller."},
         tool="SubagentHandback",
         agent_id=child_id,
-        agent_type="ida:pauli",
+        agent_type="crew:pauli",
         tool_use_id="toolu_hb_fg",
     )
     # Must stay silent for the child itself
@@ -2625,7 +2625,7 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
         tool_response={"status": "completed", "agentId": child_id, "prompt": "do work"},
         tool="Agent",
         agent_id=caller_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         tool_use_id="toolu_fg_call",
     )
     ret_res = handlers.post_tool(ret_ctx)
@@ -2664,7 +2664,7 @@ def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same
         client="claude",
         event="PostToolBatch",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         tool_calls=(
             {
@@ -2741,7 +2741,7 @@ def test_post_tool_use_then_post_tool_batch_deduplicates_already_armed_calls(mon
         client="claude",
         event="PostToolBatch",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         tool_calls=(
             {
@@ -2827,7 +2827,7 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         tool_response={"success": True, "message": "Report delivered to your caller."},
         tool="SubagentHandback",
         agent_id=child_id,
-        agent_type="ida:pauli",
+        agent_type="crew:pauli",
         tool_use_id="toolu_hb1",
     )
     assert handlers.post_tool(hb1_ctx) is None
@@ -2840,9 +2840,9 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
         event="SubagentStart",
         session_id=session_id,
         agent_id=sub_coord,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
-        raw={"agent_id": sub_coord, "agent_type": "ida:ida"},
+        raw={"agent_id": sub_coord, "agent_type": "crew:ida"},
     )
     wake_res = handlers.subagent_start(wake_ctx)
     assert wake_res is not None
@@ -3091,7 +3091,7 @@ def test_foreground_subcoordinator_pre_dispatch_registers_known_subagent_for_chi
         tool="Agent",
         session_id=session_id,
         agent_id=sub_coord,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         raw={
             "agent_id": sub_coord,
             "tool_use_id": "toolu_fg_sub_spawn",
@@ -3283,7 +3283,7 @@ def _task_body(with_verdict: bool = False, with_report: bool = True) -> str:
     return body
 
 
-def _task_read_ctx(tool: str, body: str, task_id: str, shape: str, agent: str = "ida:ida"):
+def _task_read_ctx(tool: str, body: str, task_id: str, shape: str, agent: str = "crew:ida"):
     record = {"id": task_id, "title": "Do the thing", "status": "review", "body": body}
     if shape == "content_blocks":
         response: Any = [{"type": "text", "text": json.dumps(record)}]
@@ -3316,7 +3316,7 @@ def test_post_tool_entry_point_does_not_arm_on_task_read_while_bypassed(client):
     raw = {
         "tool_name": _POLICY["hearsay"]["task_read_tools"][0],
         "session_id": f"s-entry-{client}",
-        "agent_type": "ida:ida",
+        "agent_type": "crew:ida",
         "tool_input": {"id": "task_fixture_01"},
         "tool_response": [{"type": "text", "text": json.dumps(record)}],
     }
@@ -4156,7 +4156,7 @@ def test_multi_claim_block_lists_all_pending_claims_and_policy_markers():
             client="claude",
             event="PostToolBatch",
             session_id=session_id,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             hooks_dir=_HOOKS_DIR,
             tool_calls=(
                 {
@@ -4242,7 +4242,7 @@ def test_hearsay_handler_derives_action_desc_from_blocked_tool(
         event=event,
         tool=tool,
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
     )
     res = hg.hearsay_handler(ctx)
@@ -4266,7 +4266,7 @@ def test_hearsay_handler_unknown_gated_tool_uses_generic_action_desc(monkeypatch
         event="PreToolUse",
         tool="MysteryGatedTool",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
     )
     res = hg.hearsay_handler(ctx)
@@ -4291,7 +4291,7 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
             event="PreToolUse",
             tool="Dump",
             session_id=session_id,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             hooks_dir=_HOOKS_DIR,
         )
     )
@@ -4307,7 +4307,7 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
             event="PreToolUse",
             tool="AskUserQuestion",
             session_id=session_id,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             hooks_dir=_HOOKS_DIR,
         )
     )
@@ -4327,7 +4327,7 @@ def test_subagent_start_gate_notice_is_agent_only_with_pending_claims():
         event="SubagentStart",
         session_id=session_id,
         agent_id=sub_id,
-        agent_type="ida:james",
+        agent_type="crew:james",
         hooks_dir=_HOOKS_DIR,
         raw={"agent_id": sub_id},
     )
@@ -4407,7 +4407,7 @@ def test_root_foreground_agent_pointer_stub_waits_for_user_prompt_submit_and_arm
         client="claude",
         event="PostToolBatch",
         session_id=session_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         tool_calls=(
             {
@@ -4578,7 +4578,7 @@ def test_subcoordinator_foreground_agent_pointer_stub_bridges_handback_report_on
         event="PostToolBatch",
         session_id=session_id,
         agent_id=caller_id,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         raw={"agent_id": caller_id},
         tool_calls=(
@@ -4676,7 +4676,7 @@ def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_stil
             client="claude",
             event="PostToolBatch",
             session_id=sess_par,
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             hooks_dir=_HOOKS_DIR,
             tool_calls=(
                 {
@@ -4964,7 +4964,7 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
         client="claude",
         event="PostToolBatch",
         session_id=sess_b,
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         hooks_dir=_HOOKS_DIR,
         tool_calls=(
             {

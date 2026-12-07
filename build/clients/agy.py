@@ -86,8 +86,7 @@ def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:
     Templates are written once, in Claude Code's shape — a `hooks` wrapper
     holding event names, each an array of `{matcher?, hooks: [handler]}`
     groups. agy's file is a different shape at every level, so the whole
-    translation lives here, which is where specs/ARCHITECTURE.md puts a
-    client-specific workaround.
+    translation lives here as the client-specific adapter.
 
     agy keys the file by hook NAME; the events live one level down, inside
     that name's spec. A file with `hooks` at the top level is read as a hook
@@ -145,8 +144,7 @@ def _checked_mcp(servers: dict, ctx: BuildContext) -> dict:
     Every other placeholder still refuses rather than guesses. The remaining
     alternatives were both worse: a bare relative path, which rests on a
     working directory agy never promised, and a baked-in absolute one, which
-    bakes an install path into a shipped artifact and is barred outright
-    (specs/ARCHITECTURE.md, binding constraints).
+    bakes an install path into a shipped artifact and is barred outright.
     """
     allowed = {"${extensionPath}", "${CLAUDE_PLUGIN_ROOT}", "${PKB_MCP_URL}"}
     for name, server in sorted(servers.items()):

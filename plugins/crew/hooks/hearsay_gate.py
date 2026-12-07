@@ -2327,7 +2327,7 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}. Brief: check Turn-1 inputs, `## Ask`, "
                 "satisfiability (`PASS` before frozen acceptance checklist; `REVISE` if clarifying). "
-                "Report: load `ida:premise-check`, run judicial review on the message alone (zero "
+                "Report: load `crew:premise-check`, run judicial review on the message alone (zero "
                 "substantive checks; a simple claim of a routine action passes in one line; accept "
                 "unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
             )
@@ -2338,7 +2338,7 @@ def _format_notice_pair(
     first_line = (
         agent_tmpl.splitlines()[0]
         if agent_tmpl
-        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `ida:premise-check`."
+        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `crew:premise-check`."
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
     inject = f"{first_line}\n{cmd_block}"
@@ -2801,7 +2801,7 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if not agent_tmpl:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load "
-            "`ida:premise-check`, run judicial review on the message alone (zero substantive "
+            "`crew:premise-check`, run judicial review on the message alone (zero substantive "
             "checks; a simple claim of a routine action passes in one line; accept unambiguous "
             "fixes with `AMENDED`, material remands only; never bypass) and record the verdict "
             "below.\n{command}"
