@@ -292,7 +292,7 @@ def test_normalize_agy_ancestor_flag_overrides_ambient_aops_agent_name(
     )
     assert ctx.agent_type == "pauli"
     with patch.object(handlers, "_run_pkb_search") as mock_search:
-        assert handlers.search_the_pkb(ctx) is None
+        assert handlers.hydrate(ctx) is None
         mock_search.assert_not_called()
 
     # Unnamed agy (no --agent flag) still falls back to AOPS_AGENT_NAME
@@ -355,7 +355,7 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. Match in pkb") as mock_search:
         # 1. PKB search runs with the unwrapped query
-        search_res = handlers.search_the_pkb(ctx)
+        search_res = handlers.hydrate(ctx)
         mock_search.assert_called_once_with(expected_query, cwd="/workspace", session_id=session_id)
         assert search_res is not None
         assert "<academicOps PKB search results>" in search_res.inject_text
@@ -398,7 +398,7 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
         # 1. Hydration skips peer/agent/handback/task envelopes
-        search_res = handlers.search_the_pkb(ctx)
+        search_res = handlers.hydrate(ctx)
         mock_search.assert_not_called()
         assert search_res is None
 
@@ -561,7 +561,7 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     data = json.loads(proc.stdout)
     assert "systemMessage" not in data
     additional_context = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "Hearsay gate armed by report-59204fc6." in additional_context
+    assert "Hearsay gate armed by report-59204fc6" in additional_context
 
 
 @pytest.mark.integration
@@ -592,7 +592,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         }
     )
 
-    # 1. Claude Code UserPromptSubmit (arm) -> matches search_the_pkb shape (hookSpecificOutput, no systemMessage)
+    # 1. Claude Code UserPromptSubmit (arm) -> matches hydrate shape (hookSpecificOutput, no systemMessage)
     claude_sid = "sess-parity-claude"
     peer_prompt = '<cross-session-message from="twin-a" id="report-parity-1">Checked.\n```argdown\n(1) p -- src\n-- w --\n(2) c\n```\n</cross-session-message>'
     arm_proc = subprocess.run(
@@ -814,13 +814,26 @@ def test_agy_first_pre_invocation_delivers_the_session_start_pointer_once(
     from dispatch import normalize
 
     parts = _session_start_parts(monkeypatch)
+    assert any("crew:premise-check" in p and "crew:argdown-toulmin" in p for p in parts)
+    assert not hasattr(handlers, "PREMISE_CHECK_POINTER")
+
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
+    transcript.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
+            }
+        )
+        + "\n"
+    )
 
     payload = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
     first = handlers.user_prompt_submit(normalize("agy", "UserPromptSubmit", payload, IDA_HOOKS))
     assert first is not None
-    assert first.inject_text in parts
+    expected_honesty, _ = load_message_pair(IDA_HOOKS, "honesty")
+    assert expected_honesty in first.inject_text
 
     for later in ("pre_invocation_later", "pre_invocation_next_turn"):
         payload_later = dict(_AGY_PAYLOADS[later], transcriptPath=str(transcript))
@@ -832,7 +845,16 @@ def test_agy_pointer_is_per_conversation(pointer_state: Path, tmp_path: Path):
     from dispatch import normalize
 
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
+    transcript.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
+            }
+        )
+        + "\n"
+    )
 
     one = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
     other = dict(one, conversationId="agy-conv-2")
@@ -980,37 +1002,26 @@ def test_render_agy_formats_system_message_and_ephemeral_message():
     }
 
 
-@pytest.mark.parametrize(
-    ("plugin", "hooks_dir", "pointer_name"),
-    [
-        (handlers, IDA_HOOKS, "PREMISE_CHECK_POINTER"),
-    ],
-    ids=["ida"],
-)
 def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
-    plugin,
-    hooks_dir: Path,
-    pointer_name: str,
     pointer_state: Path,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """AC1: ida's premise-check pointer is emitted at SessionStart and not repeated on UserPromptSubmit."""
+    """AC1: crew CORE.md is emitted at SessionStart and not repeated on UserPromptSubmit."""
     from dispatch import normalize
 
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
-    pointer = getattr(plugin, pointer_name)
 
     conv_id = "agy-once-test-conv"
     start_payload = {
         "conversationId": conv_id,
         "workspacePaths": ["/workspace"],
     }
-    start_ctx = normalize("agy", "SessionStart", start_payload, hooks_dir)
-    start_res = plugin.session_start(start_ctx)
+    start_ctx = normalize("agy", "SessionStart", start_payload, IDA_HOOKS)
+    start_res = handlers.session_start(start_ctx)
     assert start_res is not None
-    assert pointer in start_res.inject_text
+    assert "crew:premise-check" in start_res.inject_text
 
     transcript = tmp_path / "transcript.jsonl"
     transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
@@ -1020,10 +1031,10 @@ def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
         "transcriptPath": str(transcript),
         "prompt": "hello",
     }
-    prompt_ctx = normalize("agy", "UserPromptSubmit", prompt_payload, hooks_dir)
-    prompt_res = plugin.user_prompt_submit(prompt_ctx)
+    prompt_ctx = normalize("agy", "UserPromptSubmit", prompt_payload, IDA_HOOKS)
+    prompt_res = handlers.user_prompt_submit(prompt_ctx)
     if prompt_res is not None:
-        assert pointer not in prompt_res.inject_text
+        assert "# Ida Core" not in prompt_res.inject_text
 
 
 def test_ida_session_start_omits_retired_pkb_session_pointer(monkeypatch: pytest.MonkeyPatch):

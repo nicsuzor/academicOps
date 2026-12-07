@@ -106,7 +106,6 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_MODE` | `plugins/crew/hooks/hearsay_gate.py` `hearsay_handler` | optional | optional | optional | optional | optional |
 | `AOPS_HEARSAY_DIR` -- gate state | `plugins/crew/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
 
 ### Telegram channel (ida-telegram)
@@ -162,7 +161,7 @@ service-token pair, named after the HTTP headers it becomes:
 
 **Check it is working.** A grounded turn carries
 `<academicOps PKB search results>` in its hook context. A failing one carries
-`aops hooks: handler 'search_the_pkb' failed with ...`. The MCP client reports
+`aops hooks: handler 'hydrate' failed with ...`. The MCP client reports
 an HTTP 401 as `MCPError(-32603, 'Server returned an error response')`; seen
 on every prompt, that means the hook has no valid credential.
 

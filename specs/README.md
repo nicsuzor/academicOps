@@ -8,7 +8,7 @@
 
 ## Agents
 
-- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `search_the_pkb` hook-to-MCP contract for top-level `ida` user prompts.
+- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
 - [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 
 ## Enforcement

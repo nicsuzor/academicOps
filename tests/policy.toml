@@ -44,7 +44,7 @@ enabled = false
 user_rules_env = "COPE_USER_RULES_DIR"
 
 [ida]
-search_the_pkb_enabled = true
+hydrate_enabled = true
 rule_against_hearsay_enabled = true
 # honest_output is registered on SubagentStart for the claude client,
 # so the shipped-hooks equality check binds on this event.
@@ -66,7 +66,6 @@ override_vars = [
   "AOP_OVERRIDE",
 ]
 armed_indicator = "Hearsay gate armed by"
-direction_checklist_indicator = "frozen acceptance checklist"
 
 [plugins]
 # Architectural plugin policy inputs asserted against real built distributions.

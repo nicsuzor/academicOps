@@ -155,7 +155,7 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
     assert proc_peer.returncode == 0, proc_peer.stderr
     out = json.loads(proc_peer.stdout)
     text = out["hookSpecificOutput"]["additionalContext"]
-    assert "search_the_pkb" not in text
+    assert "hydrate" not in text
     assert "<academicOps PKB search results>" not in text
     assert "crew:premise-check" in text
     assert "Hearsay gate armed" in text
@@ -220,7 +220,7 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
     assert proc_peer.returncode == 0, proc_peer.stderr
     out = json.loads(proc_peer.stdout)
     text = "\n".join(step.get("ephemeralMessage", "") for step in out["injectSteps"])
-    assert "search_the_pkb" not in text
+    assert "hydrate" not in text
     assert "<academicOps PKB search results>" not in text
     assert "crew:premise-check" in text
     assert "Hearsay gate armed" in text
@@ -237,8 +237,8 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
         '<handback from="worker">done</handback>',
     ],
 )
-def test_search_the_pkb_skips_peer_reports(peer_prompt):
-    """search_the_pkb skips peer reports, subagent handbacks, and task notifications."""
+def test_hydrate_skips_peer_reports(peer_prompt):
+    """hydrate skips peer reports, subagent handbacks, and task notifications."""
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
@@ -248,7 +248,7 @@ def test_search_the_pkb_skips_peer_reports(peer_prompt):
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         mock_search.assert_not_called()
         assert res is None
 
@@ -344,7 +344,7 @@ def test_http_failure_surfaces_as_hook_failure_naming_the_error():
         ),
     ):
         with pytest.raises(RuntimeError, match="connection refused to https://pkb.example.com"):
-            handlers.search_the_pkb(ctx)
+            handlers.hydrate(ctx)
 
 
 @pytest.mark.integration
@@ -380,16 +380,16 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
     )
     assert proc.returncode == 0
     # The failure must be reported in stderr naming the handler and error
-    assert "search_the_pkb" in proc.stderr
+    assert "hydrate" in proc.stderr
     # The output must NOT be the honesty message
-    # honesty.md also ships with ida; search_the_pkb must never substitute it for the failure.
+    # honesty.md also ships with ida; hydrate must never substitute it for the failure.
     expected_honesty, _ = load_message_pair(REPO_ROOT / "plugins" / "crew" / "hooks", "honesty")
     assert expected_honesty
     data = json.loads(proc.stdout)
     content = data.get("hookSpecificOutput", {}).get("additionalContext", "")
     assert expected_honesty not in content
     # The failure is surfaced naming the error
-    assert "search_the_pkb" in content and "failed with" in content
+    assert "hydrate" in content and "failed with" in content
 
 
 def test_post_mcp_search_is_bounded_by_timeout():
@@ -462,7 +462,7 @@ def test_agy_prompt_is_read_from_the_transcript_user_request(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        res = handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
     assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
@@ -479,7 +479,7 @@ def test_agy_uses_the_latest_user_input(tmp_path: Path):
         {"step_index": 2, "type": "USER_INPUT", "content": AGY_USER_INPUT},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.search_the_pkb(_agy_ctx(transcript))
+        handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
 
 
@@ -489,7 +489,7 @@ def test_agy_searches_once_per_turn(tmp_path: Path):
         tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT}
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.search_the_pkb(_agy_ctx(transcript, invocation_num=1)) is None
+        assert handlers.hydrate(_agy_ctx(transcript, invocation_num=1)) is None
     mock_search.assert_not_called()
 
 
@@ -501,7 +501,7 @@ def test_agy_turn_started_by_system_message_is_not_searched(tmp_path: Path):
         {"step_index": 1, "type": "SYSTEM_MESSAGE", "content": "subagent finished"},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.search_the_pkb(_agy_ctx(transcript)) is None
+        assert handlers.hydrate(_agy_ctx(transcript)) is None
     mock_search.assert_not_called()
 
 
@@ -509,13 +509,13 @@ def test_agy_peer_report_in_transcript_is_not_searched(tmp_path: Path):
     peer = '<USER_REQUEST>\n<cross-session-message from="x">report</cross-session-message>\n</USER_REQUEST>'
     transcript = _agy_transcript(tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": peer})
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        res = handlers.hydrate(_agy_ctx(transcript))
         assert res is None
     mock_search.assert_not_called()
 
 
 def test_agy_missing_transcript_returns_none(tmp_path: Path):
-    assert handlers.search_the_pkb(_agy_ctx(tmp_path / "absent.jsonl")) is None
+    assert handlers.hydrate(_agy_ctx(tmp_path / "absent.jsonl")) is None
 
 
 def test_agy_user_input_with_embedded_user_request_closing_tag(tmp_path: Path):
@@ -529,7 +529,7 @@ def test_agy_user_input_with_embedded_user_request_closing_tag(tmp_path: Path):
         {"step_index": 0, "type": "USER_INPUT", "content": content},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.search_the_pkb(_agy_ctx(transcript))
+        handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_called_once_with(typed, cwd="/workspace", session_id="c1")
 
 
@@ -538,7 +538,7 @@ def test_agy_user_input_without_wrapper_is_used_whole(tmp_path: Path):
         tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_TYPED}
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.search_the_pkb(_agy_ctx(transcript))
+        handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
 
 
@@ -661,7 +661,7 @@ def test_dispatch_agy_preinvocation_reads_prompt_from_transcript(
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
     message = out["injectSteps"][0]["ephemeralMessage"]
-    assert "search_the_pkb" in message
+    assert "hydrate" in message
 
 
 # --- Direct stdlib HTTP POST prompt hydration tests -------------------------
@@ -733,7 +733,7 @@ def http_mcp_server():
 
 
 @pytest.mark.integration
-def test_search_the_pkb_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_path):
+def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_path):
     """AC: default tool name is 'pkb_search' when PKB_MCP_TOOL_PREFIX is unset; one POST per search carrying W3C traceparent and baggage in _meta and headers, tokens, and real user-agent, with no x-session-id or session_id arg."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
@@ -758,7 +758,7 @@ def test_search_the_pkb_sends_one_post_with_headers(http_mcp_server, monkeypatch
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is not None
     assert "<academicOps PKB search results>" in res.inject_text
     assert len(http_mcp_server.requests) == 1
@@ -793,7 +793,7 @@ def test_search_the_pkb_sends_one_post_with_headers(http_mcp_server, monkeypatch
 
 
 @pytest.mark.integration
-def test_search_the_pkb_passes_limit_and_detail_defaults(http_mcp_server, monkeypatch, tmp_path):
+def test_hydrate_passes_limit_and_detail_defaults(http_mcp_server, monkeypatch, tmp_path):
     """AC-1.9: arguments carries limit: 5 and detail: 'snippet' by default to prevent truncation."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
@@ -806,7 +806,7 @@ def test_search_the_pkb_passes_limit_and_detail_defaults(http_mcp_server, monkey
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
     args = http_mcp_server.requests[0]["json"]["params"]["arguments"]
@@ -816,7 +816,7 @@ def test_search_the_pkb_passes_limit_and_detail_defaults(http_mcp_server, monkey
 
 
 @pytest.mark.integration
-def test_search_the_pkb_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path):
+def test_hydrate_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path):
     """AC: PKB_MCP_TOOL_PREFIX overrides the default 'pkb_' prefix."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
@@ -830,7 +830,7 @@ def test_search_the_pkb_tool_prefix_env_override(http_mcp_server, monkeypatch, t
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
     req = http_mcp_server.requests[0]
@@ -838,9 +838,7 @@ def test_search_the_pkb_tool_prefix_env_override(http_mcp_server, monkeypatch, t
 
 
 @pytest.mark.integration
-def test_search_the_pkb_unauthenticated_when_credentials_unset(
-    http_mcp_server, monkeypatch, tmp_path
-):
+def test_hydrate_unauthenticated_when_credentials_unset(http_mcp_server, monkeypatch, tmp_path):
     """AC: unauthenticated request when credentials unset; cloud proxy injects them."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
@@ -858,7 +856,7 @@ def test_search_the_pkb_unauthenticated_when_credentials_unset(
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    handlers.search_the_pkb(ctx)
+    handlers.hydrate(ctx)
     assert len(http_mcp_server.requests) == 1
     req = http_mcp_server.requests[0]
     assert "cf-access-client-id" not in req["headers"]
@@ -873,7 +871,7 @@ def test_search_the_pkb_unauthenticated_when_credentials_unset(
 
 
 @pytest.mark.integration
-def test_search_the_pkb_injected_message_on_401(staged_hooks: Path, http_mcp_server):
+def test_hydrate_injected_message_on_401(staged_hooks: Path, http_mcp_server):
     """AC: HTTP 401 injects a message naming refusal, 401, and canonical token variables, with red trace recorded."""
     legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
     http_mcp_server.set_response(401, body="Unauthorized")
@@ -902,7 +900,7 @@ def test_search_the_pkb_injected_message_on_401(staged_hooks: Path, http_mcp_ser
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
+    assert injected.startswith("aops hooks: handler 'hydrate' failed")
     assert "refused authorisation" in injected
     assert "401" in injected
     assert legacy_var not in injected
@@ -914,7 +912,7 @@ def test_search_the_pkb_injected_message_on_401(staged_hooks: Path, http_mcp_ser
 
 
 @pytest.mark.integration
-def test_search_the_pkb_injected_message_on_403(staged_hooks: Path, http_mcp_server):
+def test_hydrate_injected_message_on_403(staged_hooks: Path, http_mcp_server):
     """AC: HTTP 403 injects a message naming refusal, 403, and canonical token variables, with red trace recorded."""
     legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
     http_mcp_server.set_response(403, body="Forbidden")
@@ -943,7 +941,7 @@ def test_search_the_pkb_injected_message_on_403(staged_hooks: Path, http_mcp_ser
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
+    assert injected.startswith("aops hooks: handler 'hydrate' failed")
     assert "refused authorisation" in injected
     assert "403" in injected
     assert legacy_var not in injected
@@ -955,7 +953,7 @@ def test_search_the_pkb_injected_message_on_403(staged_hooks: Path, http_mcp_ser
 
 
 @pytest.mark.integration
-def test_search_the_pkb_injected_message_on_unreachable(staged_hooks: Path):
+def test_hydrate_injected_message_on_unreachable(staged_hooks: Path):
     """AC: unreachable endpoint injects message naming unreachable."""
     env = dict(os.environ)
     env["PKB_MCP_URL"] = "http://127.0.0.1:9"
@@ -982,12 +980,12 @@ def test_search_the_pkb_injected_message_on_unreachable(staged_hooks: Path):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
+    assert injected.startswith("aops hooks: handler 'hydrate' failed")
     assert "unreachable" in injected
 
 
 @pytest.mark.integration
-def test_search_the_pkb_ignores_legacy_headers_and_authenticates_with_canonical_pair(
+def test_hydrate_ignores_legacy_headers_and_authenticates_with_canonical_pair(
     http_mcp_server, monkeypatch, tmp_path
 ):
     """AC2: With only a canonical pair set, the PKB hook authenticates; with legacy headers set and no pair, it does not use it."""
@@ -1008,7 +1006,7 @@ def test_search_the_pkb_ignores_legacy_headers_and_authenticates_with_canonical_
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    handlers.search_the_pkb(ctx1)
+    handlers.hydrate(ctx1)
     assert len(http_mcp_server.requests) == 1
     assert "x-legacy-header" not in http_mcp_server.requests[0]["headers"]
 
@@ -1025,14 +1023,14 @@ def test_search_the_pkb_ignores_legacy_headers_and_authenticates_with_canonical_
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    handlers.search_the_pkb(ctx2)
+    handlers.hydrate(ctx2)
     assert len(http_mcp_server.requests) == 2
     assert http_mcp_server.requests[1]["headers"]["cf-access-client-id"] == "did123"
     assert http_mcp_server.requests[1]["headers"]["cf-access-client-secret"] == "dsec456"
 
 
 @pytest.mark.integration
-def test_search_the_pkb_uses_stateless_mcp_without_initialize(monkeypatch, tmp_path):
+def test_hydrate_uses_stateless_mcp_without_initialize(monkeypatch, tmp_path):
     """Stateless MCP 2026-07-28: sends a single tools/call POST with no initialize or session cache."""
     import http.server
     import threading
@@ -1082,7 +1080,7 @@ def test_search_the_pkb_uses_stateless_mcp_without_initialize(monkeypatch, tmp_p
             hooks_dir=PKB_HOOKS,
             agent_type="crew:ida",
         )
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         assert res is not None
         assert "Found stateless" in res.inject_text
         assert calls == [("tools/call", "2026-07-28", None)]
@@ -1159,7 +1157,7 @@ def test_argumentless_slash_commands_make_no_pkb_call(cmd_prompt):
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         mock_search.assert_not_called()
         assert res is None
 
@@ -1193,7 +1191,7 @@ def test_peer_and_system_envelopes_are_not_hydrated(prompt):
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         assert res is None
         mock_search.assert_not_called()
 
@@ -1210,7 +1208,7 @@ def test_channel_wrapped_human_prompts_send_full_text_up_to_8kb():
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         assert res is not None
         mock_search.assert_called_once()
         args, kwargs = mock_search.call_args
@@ -1229,7 +1227,7 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         assert res is not None
         args, _ = mock_search.call_args
         assert args[0] == arg_500
@@ -1250,7 +1248,7 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
             agent_type="crew:ida",
         )
         with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-            res = handlers.search_the_pkb(ctx_pull)
+            res = handlers.hydrate(ctx_pull)
             assert res is None
             mock_search.assert_not_called()
 
@@ -1266,7 +1264,7 @@ def test_prompt_exceeding_8kb_is_capped_at_8192():
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        handlers.search_the_pkb(ctx)
+        handlers.hydrate(ctx)
         args, _ = mock_search.call_args
         assert len(args[0]) == 8192
 
@@ -1284,15 +1282,13 @@ def test_pkb_hydrate_zero_env_var_is_ignored():
         patch.dict("os.environ", {"PKB_HYDRATE": "0"}),
         patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search,
     ):
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
         mock_search.assert_called_once()
         assert res is not None
         assert "<academicOps PKB search results>" in res.inject_text
 
 
-def test_search_the_pkb_sends_session_with_matching_prompt_id(
-    http_mcp_server, monkeypatch, tmp_path
-):
+def test_hydrate_sends_session_with_matching_prompt_id(http_mcp_server, monkeypatch, tmp_path):
     """AC3: The hook sends W3C baggage with session.id and prompt.id and preserves matching prompt_id in tracer state."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
@@ -1323,7 +1319,7 @@ def test_search_the_pkb_sends_session_with_matching_prompt_id(
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
 
@@ -1342,9 +1338,7 @@ def test_search_the_pkb_sends_session_with_matching_prompt_id(
     assert updated_state["current_trace"]["prompt_id"] == "prompt-trace-match-1"
 
 
-def test_search_the_pkb_generates_matching_prompt_id_when_absent(
-    http_mcp_server, monkeypatch, tmp_path
-):
+def test_hydrate_generates_matching_prompt_id_when_absent(http_mcp_server, monkeypatch, tmp_path):
     """AC3: When prompt_id is absent from payload, prompt_id is generated in tracer state and propagated via W3C baggage."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
@@ -1373,7 +1367,7 @@ def test_search_the_pkb_generates_matching_prompt_id_when_absent(
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
 
@@ -1390,7 +1384,7 @@ def test_search_the_pkb_generates_matching_prompt_id_when_absent(
     assert f"prompt.id={generated_pid}" in meta["baggage"]
 
 
-def test_search_the_pkb_injects_nothing_when_server_returns_empty_content(
+def test_hydrate_injects_nothing_when_server_returns_empty_content(
     http_mcp_server, monkeypatch, tmp_path
 ):
     """AC3: The hook injects nothing when the server returns empty text or content."""
@@ -1409,7 +1403,7 @@ def test_search_the_pkb_injects_nothing_when_server_returns_empty_content(
         hooks_dir=PKB_HOOKS,
         agent_type="crew:ida",
     )
-    res = handlers.search_the_pkb(ctx)
+    res = handlers.hydrate(ctx)
     assert res is None
 
     # Also test empty text item
@@ -1417,7 +1411,7 @@ def test_search_the_pkb_injects_nothing_when_server_returns_empty_content(
         200,
         body={"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "   "}]}},
     )
-    res2 = handlers.search_the_pkb(ctx)
+    res2 = handlers.hydrate(ctx)
     assert res2 is None
 
 
@@ -1448,7 +1442,7 @@ def test_dispatch_error_injects_single_failure_line(staged_hooks: Path):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
+    assert injected.startswith("aops hooks: handler 'hydrate' failed")
     assert "\n" not in injected.strip(), (
         f"Expected single line failure, got multiline: {injected!r}"
     )
@@ -1479,7 +1473,7 @@ def test_agy_prompt_with_session_start_hook_message_is_searched(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        res = handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
     assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
@@ -1494,7 +1488,7 @@ def test_agy_turn_started_by_peer_system_message_is_not_searched(tmp_path: Path)
         {"step_index": 2, "type": "SYSTEM_MESSAGE", "content": peer_msg},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        res = handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_not_called()
     assert res is None
 
@@ -1508,7 +1502,7 @@ def test_agy_lagged_turn2_wakeup_does_not_replay_turn1_user_input(tmp_path: Path
         {"step_index": 2, "type": "SCHEDULE", "content": "timer set"},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        res = handlers.hydrate(_agy_ctx(transcript))
     mock_search.assert_not_called()
     assert res is None
 
@@ -1554,7 +1548,7 @@ def test_post_mcp_search_raises_on_jsonrpc_error_without_initialize():
 def test_post_mcp_search_uses_root_phoenix_session_id_and_subagents_skip_hydration(
     http_mcp_server, monkeypatch, tmp_path
 ):
-    """Subagent turns make zero PKB calls in search_the_pkb, while _post_mcp_search maps root_session_id."""
+    """Subagent turns make zero PKB calls in hydrate, while _post_mcp_search maps root_session_id."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
     trace_id = "11112222333344441111222233334444"
@@ -1587,7 +1581,7 @@ def test_post_mcp_search_uses_root_phoenix_session_id_and_subagents_skip_hydrati
             agent_type=agent_type,
             agent_id=agent_id,
         )
-        assert handlers.search_the_pkb(ctx) is None
+        assert handlers.hydrate(ctx) is None
     assert len(http_mcp_server.requests) == 0
 
     # Verify _post_mcp_search attribution mapping directly when invoked
@@ -1662,7 +1656,7 @@ def test_post_mcp_search_appends_codemode_off_on_https_portal_urls(monkeypatch, 
     "agent_type",
     ["", "pauli", "crew:pauli", "james", "crew:james", "bayard", "marsha"],
 )
-def test_search_the_pkb_skips_non_ida_and_unnamed_sessions(agent_type: str, tmp_path: Path):
+def test_hydrate_skips_non_ida_and_unnamed_sessions(agent_type: str, tmp_path: Path):
     """Non-ida and unnamed sessions make zero PKB calls on both claude and agy."""
     claude_ctx = HookContext(
         client="claude",
@@ -1678,12 +1672,12 @@ def test_search_the_pkb_skips_non_ida_and_unnamed_sessions(agent_type: str, tmp_
     agy_ctx = _agy_ctx(transcript, agent_type=agent_type)
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.search_the_pkb(claude_ctx) is None
-        assert handlers.search_the_pkb(agy_ctx) is None
+        assert handlers.hydrate(claude_ctx) is None
+        assert handlers.hydrate(agy_ctx) is None
     mock_search.assert_not_called()
 
 
-def test_search_the_pkb_skips_subagents_across_claude_and_agy(tmp_path: Path):
+def test_hydrate_skips_subagents_across_claude_and_agy(tmp_path: Path):
     """Subagents make zero PKB calls even when agent_type resolves to ida."""
     claude_sub_ctx = HookContext(
         client="claude",
@@ -1724,9 +1718,9 @@ def test_search_the_pkb_skips_subagents_across_claude_and_agy(tmp_path: Path):
     )
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.search_the_pkb(claude_sub_ctx) is None
-        assert handlers.search_the_pkb(agy_sub_ctx) is None
-        assert handlers.search_the_pkb(agy_sub_raw_ctx) is None
+        assert handlers.hydrate(claude_sub_ctx) is None
+        assert handlers.hydrate(agy_sub_ctx) is None
+        assert handlers.hydrate(agy_sub_raw_ctx) is None
     mock_search.assert_not_called()
 
 
@@ -1767,7 +1761,7 @@ def test_search_the_pkb_skips_subagents_across_claude_and_agy(tmp_path: Path):
         ),
     ],
 )
-def test_search_the_pkb_hydrates_console_and_channel_prompts_for_ida(
+def test_hydrate_hydrates_console_and_channel_prompts_for_ida(
     raw_payload: dict, expected_query: str
 ):
     """Top-level ida hydrates real user console prompts and `<channel>` envelopes (even with author=system)."""
@@ -1781,7 +1775,7 @@ def test_search_the_pkb_hydrates_console_and_channel_prompts_for_ida(
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
     mock_search.assert_called_once_with(expected_query, cwd="/workspace", session_id="s-ida-ch")
     assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
@@ -1812,7 +1806,7 @@ def test_search_the_pkb_hydrates_console_and_channel_prompts_for_ida(
         {"prompt": '<channel source="telegram">/pull work-1</channel>'},
     ],
 )
-def test_search_the_pkb_skips_automated_wakeups_and_nested_wrappers(raw_payload: dict):
+def test_hydrate_skips_automated_wakeups_and_nested_wrappers(raw_payload: dict):
     """Automated wakeups, non-channel system prompts, and wrappers nested inside `<channel>` make zero PKB calls."""
     ctx = HookContext(
         client="claude",
@@ -1823,7 +1817,7 @@ def test_search_the_pkb_skips_automated_wakeups_and_nested_wrappers(raw_payload:
         agent_type="crew:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.search_the_pkb(ctx)
+        res = handlers.hydrate(ctx)
     assert res is None
     mock_search.assert_not_called()
 
@@ -1841,7 +1835,7 @@ def test_agy_strips_context_summary_from_user_input(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.search_the_pkb(_agy_ctx(with_tags))
+        res = handlers.hydrate(_agy_ctx(with_tags))
     mock_search.assert_called_once_with("new question", cwd="/workspace", session_id="c1")
     assert res is not None
 
@@ -1856,7 +1850,7 @@ def test_agy_strips_context_summary_from_user_input(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search2:
-        res2 = handlers.search_the_pkb(_agy_ctx(without_tags))
+        res2 = handlers.hydrate(_agy_ctx(without_tags))
     mock_search2.assert_called_once_with("plain resumed prompt", cwd="/workspace", session_id="c1")
     assert res2 is not None
 
@@ -1895,4 +1889,4 @@ def test_dispatch_agy_preinvocation_skips_unnamed_session(staged_hooks: Path, tm
     if proc.stdout.strip():
         out = json.loads(proc.stdout)
         for step in out.get("injectSteps", []):
-            assert "search_the_pkb" not in step.get("ephemeralMessage", "")
+            assert "hydrate" not in step.get("ephemeralMessage", "")

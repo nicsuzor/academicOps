@@ -5,7 +5,7 @@ status: ready
 
 # Prompt Hydration
 
-Prompt hydration (`search_the_pkb` in `plugins/crew/hooks/handlers.py`) queries the PKB synchronously before top-level `ida` user turns so real console prompts and inbound `<channel>` messages arrive grounded in prior knowledge and decisions.
+Prompt hydration (`hydrate` in `plugins/crew/hooks/handlers.py`) queries the PKB synchronously before top-level `ida` user turns so real console prompts and inbound `<channel>` messages arrive grounded in prior knowledge and decisions.
 
 ## Trigger and Exclusions
 
@@ -25,4 +25,4 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 
 - **Bounds**: 5-second connect-and-search timeout; 8 KB (8,192-char) query cap; 8,000-char injected output cap (marked truncated).
 - **Output**: Advisory context wrapped in `<academicOps PKB search results>` tags; empty or no-match results inject nothing.
-- **Failures**: HTTP 401/403 (naming `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`), timeouts, and unreachable endpoints inject a single-line `aops hooks: handler 'search_the_pkb' failed with ...` notice and let the turn proceed with zero fallback routes.
+- **Failures**: HTTP 401/403 (naming `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`), timeouts, and unreachable endpoints inject a single-line `aops hooks: handler 'hydrate' failed with ...` notice and let the turn proceed with zero fallback routes.

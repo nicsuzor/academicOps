@@ -106,38 +106,27 @@ def test_hearsay_fires_uniformly_across_all_agents(agent: str):
     assert res_prompt is not None, f"hearsay should fire on peer report for agent {agent}"
     assert res_prompt.kind is Kind.ADVISE
 
-    ctx_batch = HookContext(
+    ctx_post_use = HookContext(
         client="claude",
-        event="PostToolBatch",
+        event="PostToolUse",
+        tool="Agent",
         agent_type=agent,
-        session_id=f"s-fg-batch-{agent}",
+        session_id=f"s-fg-post-{agent}",
         hooks_dir=IDA_HOOKS,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "call-1",
-                "tool_input": {"description": "fg subagent 1"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": "result 1"}],
-                },
+        raw={
+            "tool_use_id": "call-1",
+            "tool_input": {"description": "fg subagent 1"},
+            "tool_response": {
+                "status": "completed",
+                "content": [{"type": "text", "text": "result 1"}],
             },
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "call-2",
-                "tool_input": {"description": "fg subagent 2"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": "result 2"}],
-                },
-            },
-        ),
+        },
     )
-    res_batch = handlers.post_tool_batch(ctx_batch)
-    assert res_batch is not None, (
-        f"hearsay should fire once on PostToolBatch fg completion for agent {agent}"
+    res_post_use = handlers.post_tool(ctx_post_use)
+    assert res_post_use is not None, (
+        f"hearsay should fire on PostToolUse fg completion for agent {agent}"
     )
-    assert res_batch.kind is Kind.ADVISE
+    assert res_post_use.kind is Kind.ADVISE
 
 
 def test_shared_trigger_predicate_prevents_reminder_and_arming_drift():

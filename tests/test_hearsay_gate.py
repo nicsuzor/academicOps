@@ -75,7 +75,6 @@ def _load_plugin_module(name: str, path: Path):
 @pytest.fixture(autouse=True)
 def _isolate_state(tmp_path, monkeypatch):
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
-    monkeypatch.delenv("HEARSAY_MODE", raising=False)
     monkeypatch.delenv("HEARSAY_OVERRIDE", raising=False)
     monkeypatch.delenv("AOP_FORCE", raising=False)
     monkeypatch.delenv("AOP_OVERRIDE", raising=False)
@@ -527,24 +526,6 @@ def test_handler_holds_regardless_of_agent_type():
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
 
-def test_handler_mode_off(monkeypatch):
-    session_id = "sess-gate-5"
-    hg.arm(session_id, report_id="report-8")
-    monkeypatch.setenv("HEARSAY_MODE", "off")
-
-    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
-
-
-def test_handler_mode_warn(monkeypatch):
-    session_id = "sess-gate-6"
-    hg.arm(session_id, report_id="report-9")
-    monkeypatch.setenv("HEARSAY_MODE", "warn")
-
-    res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
-    assert res is not None
-    assert res.kind == dispatch.Kind.ADVISE
-
-
 @pytest.mark.parametrize("var", ["HEARSAY_OVERRIDE", "AOP_FORCE", "AOP_OVERRIDE"])
 def test_handler_override(monkeypatch, var):
     session_id = "sess-gate-7"
@@ -651,23 +632,8 @@ def test_foreground_post_tool_use_arms_check(tool, tool_input):
     assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
 
 
-@pytest.mark.parametrize("tool,tool_input", _OUTGOING_NON_DISPATCH_CALLS)
-def test_outgoing_post_tool_batch_leaves_check_disarmed(tool, tool_input):
-    session_id = f"sess-batch-{tool}-{sorted(tool_input.items())}"
-    ctx = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=session_id,
-        agent_type="crew:ida",
-        tool_calls=({"tool_name": tool, "tool_input": tool_input},),
-    )
-    assert hg.hearsay_arm(ctx) is None
-    assert hg.is_armed(session_id) is False
-    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
-
-
 # ---------------------------------------------------------------------------
-# 7. The gate arms only when a report or direction arrives
+# 7. The gate arms only when a report arrives
 #
 # Payload shapes follow Claude Code's documented `Agent` tool_response:
 # `completed` for a foreground subagent that returned, `async_launched` for a
@@ -929,7 +895,8 @@ def test_arm_handler_arms_on_peer_report(prompt):
     res = hg.hearsay_arm(_prompt_ctx(session_id, prompt))
     assert res is not None
     assert hg.is_armed(session_id) is True
-    assert _POLICY["hearsay"]["direction_checklist_indicator"] in res.inject_text
+    assert _POLICY["hearsay"]["armed_indicator"] in res.inject_text
+    assert "crew:premise-check" in res.inject_text
     refuse_res = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
     assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
 
@@ -2651,8 +2618,8 @@ def test_foreground_subagent_handback_plus_metadata_agent_return_bridges_notice_
     assert hg.is_armed(session_id, agent_id=caller_id) is False
 
 
-def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same_description():
-    """PostToolBatch arms every completed dispatch result (even with duplicate description) and records all PASS."""
+def test_post_tool_use_multiple_agent_results_arms_all_claims_and_handles_same_description():
+    """PostToolUse arms every completed dispatch result (even with duplicate description) and records all PASS."""
     import handlers
 
     session_id = "sess-batch-3"
@@ -2660,49 +2627,24 @@ def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same
     rep2, tmpl2 = _valid_report_argdown("ask-b2")
     rep3, tmpl3 = _valid_report_argdown("ask-b3")
 
-    batch_ctx = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=session_id,
-        agent_type="crew:ida",
-        hooks_dir=_HOOKS_DIR,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_batch_1",
-                "tool_input": {"description": "Audit module"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": rep1}],
-                },
-            },
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_batch_2",
-                "tool_input": {"description": "Audit module"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": rep2}],
-                },
-            },
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_batch_3",
-                "tool_input": {"description": "Check specs"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": rep3}],
-                },
-            },
-        ),
+    calls = (
+        ("toolu_batch_1", {"description": "Audit module"}, rep1),
+        ("toolu_batch_2", {"description": "Audit module"}, rep2),
+        ("toolu_batch_3", {"description": "Check specs"}, rep3),
     )
-    arm_res = handlers.post_tool_batch(batch_ctx)
-    assert arm_res is not None
+    for tuid, tinput, rep in calls:
+        arm_res = handlers.post_tool(
+            _post_tool_ctx_for(
+                session_id,
+                tool_input=tinput,
+                tool_response={"status": "completed", "content": [{"type": "text", "text": rep}]},
+                tool_use_id=tuid,
+            )
+        )
+        assert arm_res is not None
+        assert arm_res.user_text is None
     state = hg.get_state(session_id)
     assert len(state["report_ids"]) == 3
-    for cid in state["report_ids"]:
-        assert cid in arm_res.inject_text
-    assert arm_res.user_text is None
 
     tracer = _StubTracer(config={"endpoint": "http://x"})
     for cid, tmpl in zip(state["report_ids"], (tmpl1, tmpl2, tmpl3), strict=True):
@@ -2718,8 +2660,8 @@ def test_post_tool_batch_multiple_agent_results_arms_all_claims_and_handles_same
     assert hg.is_armed(session_id) is False
 
 
-def test_post_tool_use_then_post_tool_batch_deduplicates_already_armed_calls(monkeypatch):
-    """Firing PostToolUse then PostToolBatch for the same dispatch tool_use_id arms once without double OTel."""
+def test_post_tool_use_duplicate_call_deduplicates_already_armed_calls(monkeypatch):
+    """Firing PostToolUse twice for the same dispatch tool_use_id arms once without double OTel."""
     import handlers
 
     session_id = "sess-post-dedup"
@@ -2736,30 +2678,10 @@ def test_post_tool_use_then_post_tool_batch_deduplicates_already_armed_calls(mon
         tool_use_id="toolu_dedup_1",
     )
     assert handlers.post_tool(pt_ctx) is not None
-
-    batch_ctx = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=session_id,
-        agent_type="crew:ida",
-        hooks_dir=_HOOKS_DIR,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_dedup_1",
-                "tool_input": {"description": "Unique single task"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": rep1}],
-                },
-            },
-        ),
-    )
-    # Second arrival on PostToolBatch must neither double-arm nor emit a second trace
-    batch_res = handlers.post_tool_batch(batch_ctx)
+    # Second arrival for the same call must neither double-arm nor emit a second trace
+    assert handlers.post_tool(pt_ctx) is None
     assert len(hg.get_state(session_id)["report_ids"]) == 1
     assert len(spans) == 1
-    assert batch_res is None
 
 
 def test_user_prompt_submit_multiple_envelopes_arms_all_and_skips_code_fences():
@@ -3349,116 +3271,44 @@ def test_override_on_a_disarmed_gate_is_not_counted(monkeypatch):
     assert "override_count" not in hg.get_state("s-ovr-idle")
 
 
-def test_armed_direction_brief_blocks_send_message_until_verdict_disarms(
-    tmp_path: Path, monkeypatch
-):
-    """Armed peer/agy direction briefs refuse send_message until a REVISE or PASS verdict disarms."""
-    tracer = _StubTracer(config={"endpoint": "http://x"})
-    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
+def test_incoming_direction_briefs_leave_hearsay_gate_disarmed(tmp_path: Path):
+    """Incoming peer/agy direction briefs (Direction brief: / ## Ask / Ask: without upstream claims) do not arm."""
+    # 1. agy [Message] direction brief without upstream claims:
+    sess_agy = "sess-dir-brief-agy"
+    brief_agy = "Direction brief: Review the pending spec changes and report back."
+    agy_dir = tmp_path / "agy_brief_case"
+    agy_dir.mkdir(parents=True, exist_ok=True)
+    agy_ctx = _agy_turn_ctx(agy_dir, sess_agy, _agy_message(_AGY_PEER, brief_agy))
+    assert hg.hearsay_arm(agy_ctx) is None
+    assert hg.is_armed(sess_agy) is False
 
-    # 1. Armed agy [Message] direction brief missing required inputs (even with trailing [no claim] block):
-    #    gate arms -> send_message refused -> verdict.py --verdict REVISE disarms -> send_message allowed.
-    sess_revise = "sess-dir-brief-revise"
-    brief_missing_inputs = (
-        "Review the pending spec changes and report back.\n\n"
-        "```argdown\n"
-        "===\n"
-        "asks: none\n"
-        "===\n\n"
-        "[no claim]\n"
-        "```"
-    )
-    revise_dir = tmp_path / "revise_case"
-    revise_dir.mkdir(parents=True, exist_ok=True)
-    agy_ctx = _agy_turn_ctx(revise_dir, sess_revise, _agy_message(_AGY_PEER, brief_missing_inputs))
-    arm_rev = hg.hearsay_arm(agy_ctx)
-    assert arm_rev is not None
-    assert hg.is_armed(sess_revise) is True
-    claim_rev = hg.get_state(sess_revise)["report_id"]
-
-    send_rev_ctx = dispatch.HookContext(
+    send_agy_ctx = dispatch.HookContext(
         client="agy",
         event="PreToolUse",
         tool="send_message",
-        session_id=sess_revise,
+        session_id=sess_agy,
         agent_type="bayard:bayard",
     )
-    refused_rev = hg.hearsay_handler(send_rev_ctx)
-    assert refused_rev is not None and refused_rev.kind == dispatch.Kind.REFUSE
+    assert hg.hearsay_handler(send_agy_ctx) is None
 
-    reason_rev = tmp_path / "revise_brief_reason.txt"
-    reason_rev.write_text(
-        "Turn-1 brief intake REVISE: target artifact path omitted from direction brief.",
-        encoding="utf-8",
-    )
-    rc_rev = hv.main(
-        [
-            "--report",
-            claim_rev,
-            "--verdict",
-            "REVISE",
-            "--reason-file",
-            str(reason_rev),
-            "--session",
-            sess_revise,
-        ]
-    )
-    assert rc_rev == 0
-    assert hg.is_armed(sess_revise) is False
-    state_rev = hg.get_state(sess_revise)["last_verdict"]
-    assert state_rev["verdict"] == "REVISE"
-    span_rev = tracer.exported[-1]["spans"][0]["attributes"]
-    assert span_rev["hearsay.verdict"] == "REVISE"
-    assert hg.hearsay_handler(send_rev_ctx) is None
-
-    # 2. Armed Claude Code peer direction brief passing Turn-1 intake:
-    #    gate arms -> send_message refused -> verdict.py --verdict PASS disarms -> send_message allowed.
-    sess_pass = "sess-dir-brief-pass"
+    # 2. Claude Code peer ## Ask direction brief without upstream claims:
+    sess_claude = "sess-dir-brief-claude"
     peer_brief = (
         '<cross-session-message from="supervisor" id="brief-pass-1">\n'
         "## Ask\nReview `specs/enforcement/evidence-contract.md` on branch feat/demo.\n"
         "</cross-session-message>"
     )
-    arm_pass = hg.hearsay_arm(_prompt_ctx(sess_pass, peer_brief, agent_type="bayard:bayard"))
-    assert arm_pass is not None
-    assert hg.is_armed(sess_pass) is True
-    claim_pass = hg.get_state(sess_pass)["report_id"]
-    assert claim_pass == "brief-pass-1"
+    assert hg.hearsay_arm(_prompt_ctx(sess_claude, peer_brief, agent_type="bayard:bayard")) is None
+    assert hg.is_armed(sess_claude) is False
 
-    send_pass_ctx = dispatch.HookContext(
+    send_claude_ctx = dispatch.HookContext(
         client="claude",
         event="PreToolUse",
         tool="SendMessage",
-        session_id=sess_pass,
+        session_id=sess_claude,
         agent_type="bayard:bayard",
     )
-    refused_pass = hg.hearsay_handler(send_pass_ctx)
-    assert refused_pass is not None and refused_pass.kind == dispatch.Kind.REFUSE
-
-    reason_pass = tmp_path / "pass_brief_reason.txt"
-    reason_pass.write_text(
-        "Turn-1 direction brief intake PASS: target artifact and ask verified.",
-        encoding="utf-8",
-    )
-    rc_pass = hv.main(
-        [
-            "--report",
-            claim_pass,
-            "--verdict",
-            "PASS",
-            "--reason-file",
-            str(reason_pass),
-            "--session",
-            sess_pass,
-        ]
-    )
-    assert rc_pass == 0
-    assert hg.is_armed(sess_pass) is False
-    state_pass = hg.get_state(sess_pass)["last_verdict"]
-    assert state_pass["verdict"] == "PASS"
-    span_pass = tracer.exported[-1]["spans"][0]["attributes"]
-    assert span_pass["hearsay.verdict"] == "PASS"
-    assert hg.hearsay_handler(send_pass_ctx) is None
+    assert hg.hearsay_handler(send_claude_ctx) is None
 
 
 def _claims_from_notice(result: dispatch.Result) -> list[str]:
@@ -4147,43 +3997,39 @@ def test_named_subagent_agent_message_dedups_with_handback_via_registered_name()
 
 
 def test_multi_claim_block_lists_all_pending_claims_and_policy_markers():
-    """Multi-claim arm and block notices use consistent count labeling and list every claim command."""
+    """Multi-claim block notices use consistent count labeling and list every claim command."""
     import handlers
 
     session_id = "sess-multi-blk"
-    batch_res = handlers.post_tool_batch(
-        dispatch.HookContext(
-            client="claude",
-            event="PostToolBatch",
-            session_id=session_id,
-            agent_type="crew:ida",
-            hooks_dir=_HOOKS_DIR,
-            tool_calls=(
-                {
-                    "tool_name": "Agent",
-                    "tool_use_id": "call-m1",
-                    "tool_input": {"description": "Audit auth module"},
-                    "tool_response": {
-                        "status": "completed",
-                        "content": [{"type": "text", "text": "Auth finding one."}],
-                    },
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                session_id,
+                tool_input={"description": "Audit auth module"},
+                tool_response={
+                    "status": "completed",
+                    "content": [{"type": "text", "text": "Auth finding one."}],
                 },
-                {
-                    "tool_name": "Agent",
-                    "tool_use_id": "call-m2",
-                    "tool_input": {"description": "Verify hook routing"},
-                    "tool_response": {
-                        "status": "completed",
-                        "content": [{"type": "text", "text": "Hook finding two."}],
-                    },
-                },
-            ),
+                tool_use_id="call-m1",
+            )
         )
+        is not None
     )
-    assert batch_res is not None
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                session_id,
+                tool_input={"description": "Verify hook routing"},
+                tool_response={
+                    "status": "completed",
+                    "content": [{"type": "text", "text": "Hook finding two."}],
+                },
+                tool_use_id="call-m2",
+            )
+        )
+        is not None
+    )
     expected_label = "2 reports (Audit auth module, Verify hook routing)"
-    assert expected_label in batch_res.inject_text
-    assert batch_res.user_text is None
 
     blk = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage"))
     assert blk is not None and blk.kind == dispatch.Kind.REFUSE
@@ -4277,10 +4123,8 @@ def test_hearsay_handler_unknown_gated_tool_uses_generic_action_desc(monkeypatch
     assert "dispatching a subagent" not in res.inject_text
 
 
-def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and_agent_only(
-    monkeypatch,
-):
-    """Multi-claim and warn-mode blocks derive tool action_desc and emit zero user_text."""
+def test_hearsay_handler_multi_claim_preserves_tool_action_desc_and_agent_only():
+    """Multi-claim blocks derive tool action_desc and emit zero user_text."""
     session_id = "sess-multi-warn"
     hg.arm(session_id, report_id="report-m1", judged_text="report 1")
     hg.arm(session_id, report_id="report-m2", judged_text="report 2")
@@ -4300,8 +4144,7 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
     assert "blocks handing over the session;" in refuse_res.inject_text
     assert "2 reports (report-m1, report-m2)" in refuse_res.inject_text
 
-    monkeypatch.setenv("HEARSAY_MODE", "warn")
-    warn_res = hg.hearsay_handler(
+    ask_res = hg.hearsay_handler(
         dispatch.HookContext(
             client="claude",
             event="PreToolUse",
@@ -4311,9 +4154,9 @@ def test_hearsay_handler_multi_claim_and_warn_mode_preserve_tool_action_desc_and
             hooks_dir=_HOOKS_DIR,
         )
     )
-    assert warn_res is not None and warn_res.kind is dispatch.Kind.ADVISE
-    assert warn_res.user_text is None
-    assert "blocks asking the user a question;" in warn_res.inject_text
+    assert ask_res is not None and ask_res.kind is dispatch.Kind.REFUSE
+    assert ask_res.user_text is None
+    assert "blocks asking the user a question;" in ask_res.inject_text
 
 
 def test_subagent_start_gate_notice_is_agent_only_with_pending_claims():
@@ -4403,21 +4246,6 @@ def test_root_foreground_agent_pointer_stub_waits_for_user_prompt_submit_and_arm
             "transcript_path": str(transcript),
         },
     )
-    batch_ctx = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=session_id,
-        agent_type="crew:ida",
-        hooks_dir=_HOOKS_DIR,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_fg_ptr_1",
-                "tool_input": {"description": "Dispatch trace study"},
-                "tool_response": fg_agent_resp,
-            },
-        ),
-    )
     hb_ctx = dispatch.HookContext(
         client="claude",
         event="PostToolUse",
@@ -4440,8 +4268,6 @@ def test_root_foreground_agent_pointer_stub_waits_for_user_prompt_submit_and_arm
         assert handlers.post_tool(hb_ctx) is None
         assert hg.should_arm_hearsay(pt_agent_ctx) is False
         assert handlers.post_tool(pt_agent_ctx) is None
-        assert hg.should_arm_hearsay(batch_ctx) is False
-        assert handlers.post_tool_batch(batch_ctx) is None
         assert hg.is_armed(session_id) is False
         assert traces == []
 
@@ -4471,7 +4297,6 @@ def test_root_foreground_agent_pointer_stub_waits_for_user_prompt_submit_and_arm
         cid = hg.get_state(session_id)["report_ids"][0]
         assert handlers.post_tool(hb_ctx) is None
         assert handlers.post_tool(pt_agent_ctx) is None
-        assert handlers.post_tool_batch(batch_ctx) is None
         assert len(hg.get_state(session_id)["report_ids"]) == 1
         assert (
             hv.record_verdict(
@@ -4573,28 +4398,10 @@ def test_subcoordinator_foreground_agent_pointer_stub_bridges_handback_report_on
         agent_id=caller_id,
         tool_use_id="toolu_sc_fg",
     )
-    batch_ctx = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=session_id,
-        agent_id=caller_id,
-        agent_type="crew:ida",
-        hooks_dir=_HOOKS_DIR,
-        raw={"agent_id": caller_id},
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_sc_fg",
-                "tool_input": {"description": "Subcoord FG check"},
-                "tool_response": fg_resp,
-            },
-        ),
-    )
 
     pt_res = handlers.post_tool(pt_ctx)
     assert pt_res is not None
     assert f"--agent {caller_id}" in pt_res.inject_text
-    assert handlers.post_tool_batch(batch_ctx) is None
     if case == "handback_report_fallback":
         # Late SubagentHandback hook must dedup cleanly against the bridged report
         assert handlers.post_tool(hb_ctx) is None
@@ -4671,36 +4478,36 @@ def test_foreground_direct_tool_result_and_parallel_identical_unnamed_calls_stil
 
     # 3. Two unnamed parallel foreground Agent calls returning identical prose still arm 2 distinct claims
     sess_par = "sess-fg-parallel-identical"
-    batch_res = handlers.post_tool_batch(
-        dispatch.HookContext(
-            client="claude",
-            event="PostToolBatch",
-            session_id=sess_par,
-            agent_type="crew:ida",
-            hooks_dir=_HOOKS_DIR,
-            tool_calls=(
-                {
-                    "tool_name": "Agent",
-                    "tool_use_id": "toolu_par_1",
-                    "tool_input": {"description": "Check branch A"},
-                    "tool_response": {
-                        "status": "completed",
-                        "content": [{"type": "text", "text": "Checks green."}],
-                    },
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                sess_par,
+                tool_input={"description": "Check branch A"},
+                tool_response={
+                    "status": "completed",
+                    "content": [{"type": "text", "text": "Checks green."}],
                 },
-                {
-                    "tool_name": "Agent",
-                    "tool_use_id": "toolu_par_2",
-                    "tool_input": {"description": "Check branch B"},
-                    "tool_response": {
-                        "status": "completed",
-                        "content": [{"type": "text", "text": "Checks green."}],
-                    },
-                },
-            ),
+                tool="Agent",
+                tool_use_id="toolu_par_1",
+            )
         )
+        is not None
     )
-    assert batch_res is not None
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                sess_par,
+                tool_input={"description": "Check branch B"},
+                tool_response={
+                    "status": "completed",
+                    "content": [{"type": "text", "text": "Checks green."}],
+                },
+                tool="Agent",
+                tool_use_id="toolu_par_2",
+            )
+        )
+        is not None
+    )
     state_par = hg.get_state(sess_par)
     assert len(state_par["report_ids"]) == 2
 
@@ -4960,27 +4767,6 @@ def test_senderless_foreground_return_and_named_message_pair_in_both_orders_incl
         )["ok"]
         is True
     )
-    batch_b_with_agent_id = dispatch.HookContext(
-        client="claude",
-        event="PostToolBatch",
-        session_id=sess_b,
-        agent_type="crew:ida",
-        hooks_dir=_HOOKS_DIR,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "toolu_sl_b_pre",
-                "tool_input": {"description": "Named FG B"},
-                "tool_response": {
-                    "status": "completed",
-                    "agentId": "uuid-y",
-                    "content": [{"type": "text", "text": rep_b}],
-                },
-            },
-        ),
-    )
-    assert hg.should_arm_hearsay(batch_b_with_agent_id) is False
-    assert handlers.post_tool_batch(batch_b_with_agent_id) is None
     assert (
         handlers.post_tool(
             _post_tool_ctx_for(
