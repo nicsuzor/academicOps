@@ -948,6 +948,14 @@ def format_verdict_command(
     return cmd
 
 
+def label_report(session_id: str, report_id: str, agent_id: str | None = None) -> str:
+    """The report id followed by its sender when known, so the recipient can tell whose it is."""
+    canon_agent = _canonical_agent_id(session_id, agent_id)
+    entry = (_load_state(session_id, agent_id=canon_agent).get("judged") or {}).get(report_id)
+    sender = str(entry.get("source_agent_id") or "").strip() if isinstance(entry, dict) else ""
+    return f"{report_id} (from {sender})" if sender else report_id
+
+
 def _report_id_from_envelope(envelope_text: str, attrs: str) -> str:
     id_match = re.search(
         r'\b(?:id|report_id|verification_id|task_id)=["\']([^"\']+)["\']',
@@ -2436,7 +2444,9 @@ def _apply_incoming_items(
                         ctx.session_id,
                         agent_id=canon_target,
                     )
-                    notice_items.append((existing_cid, cmd))
+                    notice_items.append(
+                        (label_report(ctx.session_id, existing_cid, agent_id=canon_target), cmd)
+                    )
                 continue
 
             # 2. Suppress delayed twin or repeated same-sender delivery if already disarmed (until resume)
@@ -2503,7 +2513,7 @@ def _apply_incoming_items(
                     ctx.session_id,
                     agent_id=canon_target,
                 )
-                notice_items.append((cid, cmd))
+                notice_items.append((label_report(ctx.session_id, cid, agent_id=canon_target), cmd))
 
     for cid, judged_ref in traces_to_emit:
         _emit_hearsay_trace(ctx, cid, judged_ref, target_agent_id=canon_target or None)
@@ -2571,7 +2581,7 @@ def _bridge_foreground_child(
                 ctx.session_id,
                 agent_id=caller_id,
             )
-            bridged.append((cid, cmd))
+            bridged.append((label_report(ctx.session_id, cid, agent_id=caller_id), cmd))
     if bridged:
         return bridged
 
@@ -2613,7 +2623,7 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
                 ctx.session_id,
                 agent_id=canon_agent,
             )
-            items.append((cid, cmd))
+            items.append((label_report(ctx.session_id, cid, agent_id=canon_agent), cmd))
         if items:
             res = _format_notice_pair(items, ctx.hooks_dir)
             hint = f"Subagent agent_id for verdict commands: --agent {canon_agent}"
@@ -2810,9 +2820,15 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if len(pending_cids) == 1:
         report_id = pending_cids[0]
         cmd = format_verdict_command(report_id, ctx.hooks_dir, ctx.session_id, agent_id=canon_agent)
-        reason = agent_tmpl.format(report_id=report_id, action_desc=action_desc, command=cmd)
+        reason = agent_tmpl.format(
+            report_id=label_report(ctx.session_id, report_id, agent_id=canon_agent),
+            action_desc=action_desc,
+            command=cmd,
+        )
     else:
-        cids_str = ", ".join(pending_cids)
+        cids_str = ", ".join(
+            label_report(ctx.session_id, cid, agent_id=canon_agent) for cid in pending_cids
+        )
         cmds: list[str] = [
             format_verdict_command(cid, ctx.hooks_dir, ctx.session_id, agent_id=canon_agent)
             for cid in pending_cids
