@@ -522,7 +522,7 @@ def test_agy_agent_carries_source_color_through_unmodified(built_real):
     file, not restated, so this only fails if the build actually changes it."""
     import yaml
 
-    source_marsha = PROJECT_ROOT / "plugins" / "ida" / "agents" / "marsha.md"
+    source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
     source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
 
     agy_marsha = built_real / "ida-agy" / "agents" / "marsha.md"

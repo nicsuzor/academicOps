@@ -16,7 +16,7 @@ import pytest
 from opentelemetry.sdk.trace.export import SpanExportResult
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 # IDA_HOOKS goes first: other test modules import ida's handlers.py by its bare name.

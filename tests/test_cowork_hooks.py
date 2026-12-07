@@ -27,7 +27,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # ida owns SessionStart metadata, the control signal that hooks still run
 # outside Cowork, and handles every event exercised here.
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 
 
 def _staged_dispatch(tmp_path: Path) -> Path:

@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_PLUGIN_ROOT = _REPO_ROOT / "plugins" / "ida"
+_PLUGIN_ROOT = _REPO_ROOT / "plugins" / "crew"
 _HOOKS_DIR = _PLUGIN_ROOT / "hooks"
 if str(_HOOKS_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOKS_DIR))
@@ -2383,13 +2383,13 @@ def test_agy_subagent_preinvocation_delivers_honesty_reminder(tmp_path, monkeypa
         event="PreInvocation",
         session_id=subagent_sess,
         agent_type="james",
-        hooks_dir=Path("plugins/ida/hooks"),
+        hooks_dir=Path("plugins/crew/hooks"),
     )
 
     res = agy_session_pointer(ctx)
     assert res is not None
     # Must contain honesty reminder and premise-check pointer
-    expected_honesty, _ = dispatch.load_message_pair(Path("plugins/ida/hooks"), "honesty")
+    expected_honesty, _ = dispatch.load_message_pair(Path("plugins/crew/hooks"), "honesty")
     assert expected_honesty in res.inject_text
     assert "ida:premise-check" in res.inject_text
     assert f"caller_session: {parent_sess}" in res.inject_text
