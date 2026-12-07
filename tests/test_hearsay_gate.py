@@ -5264,3 +5264,29 @@ def test_agy_schedule_wakeup_with_transcript_lag_does_not_rearm_turn1_brief(tmp_
     assert handlers.rule_against_hearsay(ctx_turn2) is None
     assert handlers.hearsay_arm(ctx_turn2) is None
     assert hg.is_armed(session_id) is False
+
+
+def test_block_message_names_the_sender_of_each_armed_report():
+    """A held agent can tell whose report each id is, without the report text being replayed."""
+    session_id = "sess-blk-sender"
+    sub_id = "sub-coord-2"
+    hg.arm(
+        session_id,
+        report_id="report-one",
+        judged_text="First reviewer text.",
+        agent_id=sub_id,
+        source_agent_id="reviewer-a",
+    )
+    hg.arm(
+        session_id,
+        report_id="report-two",
+        judged_text="Second reviewer text.",
+        agent_id=sub_id,
+        source_agent_id="reviewer-b",
+    )
+    res = hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, agent_id=sub_id))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+    first_line = res.inject_text.splitlines()[0]
+    assert "report-one (from reviewer-a)" in first_line
+    assert "report-two (from reviewer-b)" in first_line
+    assert "reviewer text" not in res.inject_text

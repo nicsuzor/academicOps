@@ -979,3 +979,40 @@ def test_out_of_band_verdict_after_disarm_omits_stale_gate_timestamps(monkeypatc
     assert "hearsay.armed_at" not in oob2_attrs
     assert "hearsay.event" not in oob2_attrs
     assert "hearsay.judged_entry_armed_at" not in oob2_attrs
+
+
+def test_reason_file_written_before_the_report_arrived_is_refused(tmp_path: Path):
+    """A reason file left over from an earlier report records nothing; a fresh one records."""
+    import os
+
+    tracer = _configured_tracer()
+    sess = "sess-stale-reason"
+    reason_file = tmp_path / "reason.txt"
+    reason_file.write_text("Reason written for an earlier report.", encoding="utf-8")
+    hour_ago = reason_file.stat().st_mtime - 3600
+    os.utime(reason_file, (hour_ago, hour_ago))
+
+    hg.arm(sess, report_id="report-later", judged_text="A later report.", judged_ref="ref-later")
+    with pytest.raises(ValueError, match="before 'report-later' arrived"):
+        hv.record_verdict(
+            session_id=sess,
+            report_id="report-later",
+            verdict="PASS",
+            reason=reason_file.read_text(encoding="utf-8"),
+            reason_file=reason_file,
+            tracer_mod=tracer,
+        )
+    assert hg.is_armed(sess) is True
+    assert tracer.exported == []
+
+    reason_file.write_text("Reason written for the later report.", encoding="utf-8")
+    res = hv.record_verdict(
+        session_id=sess,
+        report_id="report-later",
+        verdict="PASS",
+        reason=reason_file.read_text(encoding="utf-8"),
+        reason_file=reason_file,
+        tracer_mod=tracer,
+    )
+    assert res["ok"] is True
+    assert hg.is_armed(sess) is False
