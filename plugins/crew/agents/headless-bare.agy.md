@@ -6,6 +6,7 @@ subagent: false
 tools:
   - view_file
   - search_web
+  - read_url_content
   - run_command
   - finish
 inheritMcp: false
