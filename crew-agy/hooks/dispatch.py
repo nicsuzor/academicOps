@@ -784,6 +784,11 @@ def _agy_turn_start(ctx: HookContext) -> dict[str, Any] | None:
             if _is_session_start_or_harness_injection(content):
                 continue
             return entry
+        # EPHEMERAL_MESSAGE steps (e.g. reminders/summaries) can follow a turn opener before
+        # model output; prior-turn execution steps (PLANNER_RESPONSE, SCHEDULE, tool calls)
+        # stop the backward scan so lagged wakes cannot replay an earlier turn's start.
+        if entry_type not in ("EPHEMERAL_MESSAGE",):
+            return None
     return None
 
 

@@ -1,0 +1,19 @@
+{
+  "name": "crew",
+  "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing.",
+  "author": {
+    "name": "Nicolas Suzor"
+  },
+  "license": "MIT",
+  "keywords": [
+    "academicOps",
+    "aops",
+    "crew",
+    "axioms",
+    "workflows",
+    "strategy",
+    "premise-check",
+    "hearsay"
+  ],
+  "version": "1.18.1-beta.2"
+}

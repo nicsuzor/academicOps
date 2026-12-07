@@ -21,7 +21,7 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
    - **Capabilities**: For each component, name required tools, services, data, and credentials and check the record. Ground on recorded working capabilities; add a prerequisite node when absent or refused everywhere; mint a probe wired via `needs: [<probe_id>]` when unrecorded (writing its finding back as a capability record). Defer executor assignment to workflow composition.
 3. **Expand within reliable inference**:
    - **Objective altitude**: Keep nodes at objective level bounded to shipping the deliverable and informing the user -- never mechanisms, tool-flag probes, or post-release user installation.
-   - **Candidate options & stop rule**: Keep competing candidate options and evaluation criteria inside the scoping task or ADR body until chosen; when chosen, reify only the selected option under the governing parent (linked via `needs` from the scoping task where separate). Separate decision points from validation nodes. Stop modelling where the next step depends on an unresolved unknown.
+   - **Candidate options & stop rule**: Keep competing candidate options and evaluation criteria inside the scoping task or ADR body until chosen; when chosen, carry forward only the selected option under the governing parent (linked via `needs` from the scoping task where separate). Separate decision points from validation nodes. Stop modelling where the next step depends on an unresolved unknown.
 4. **Resolve unknowns**:
    - **Decide**: Choose the obvious path and record the rationale in one bullet.
    - **Defer**: Mint an empirical probe task (`classification: probe`) and wire dependent nodes via `needs: [<probe_id>]`.

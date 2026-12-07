@@ -1,6 +1,6 @@
 {
   "name": "crew",
-  "description": "The crew (james, pauli, marsha), the axioms skill, the working skills (pull, dump, q and the rest), session setup, PKB prompt grounding, and OpenTelemetry tracing hooks.",
+  "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -10,7 +10,10 @@
     "aops",
     "crew",
     "axioms",
-    "workflows"
+    "workflows",
+    "strategy",
+    "premise-check",
+    "hearsay"
   ],
-  "version": "1.18.0"
+  "version": "1.18.1-beta.2"
 }
