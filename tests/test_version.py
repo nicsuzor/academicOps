@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from build.build import build_all
 from build.errors import BuildError
 from build.version import validate_version

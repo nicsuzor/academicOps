@@ -1786,7 +1786,7 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         _REPO_ROOT,
         dist_root,
         marketplace_path=_REPO_ROOT / "build" / "marketplace.toml",
-        plugins=["ida"],
+        plugins=["crew"],
         version="0.0.0",
     )
 
@@ -1794,7 +1794,7 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
     gate_dir.mkdir(parents=True, exist_ok=True)
 
     for client in ("claude", "agy"):
-        build_dir = dist_root / f"ida-{client}"
+        build_dir = dist_root / f"crew-{client}"
         hooks_dir = build_dir / "hooks"
         session_id = f"sess-run-{client}"
         report_id = f"report-{client}-123"
@@ -1879,7 +1879,7 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
         _REPO_ROOT,
         dist_root,
         marketplace_path=_REPO_ROOT / "build" / "marketplace.toml",
-        plugins=["ida"],
+        plugins=["crew"],
         version="0.0.0",
     )
 
@@ -1887,7 +1887,7 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
     gate_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(gate_dir))
 
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     session_id = "sess-rel-hooks"
     report_id = "report-rel-hooks"
 

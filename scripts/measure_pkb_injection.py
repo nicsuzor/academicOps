@@ -2,7 +2,7 @@
 """Measurement harness for the pkb `UserPromptSubmit` injection hook.
 
 Answers two questions with numbers, not impression, before anyone touches
-`plugins/ida/hooks/handlers.py`:
+`plugins/crew/hooks/handlers.py`:
 
 1. **Backend search latency and payload size** — timed directly against the
    live PKB MCP server at `$PKB_MCP_URL`, the endpoint the hook searches.
@@ -143,12 +143,12 @@ _IDA_HANDLERS_MOD: ModuleType | None = None
 
 
 def _load_ida_handlers() -> ModuleType | None:
-    """Load `plugins/ida/hooks/handlers.py` once to reuse canonical MCP helpers."""
+    """Load `plugins/crew/hooks/handlers.py` once to reuse canonical MCP helpers."""
     global _IDA_HANDLERS_MOD
     if _IDA_HANDLERS_MOD is not None:
         return _IDA_HANDLERS_MOD
     repo_root = Path(__file__).resolve().parent.parent
-    hooks_dir = repo_root / "plugins" / "ida" / "hooks"
+    hooks_dir = repo_root / "plugins" / "crew" / "hooks"
     lib_hooks_dir = repo_root / "lib" / "hooks"
     for p in (hooks_dir, lib_hooks_dir):
         if str(p) not in sys.path:
@@ -167,7 +167,7 @@ def _load_ida_handlers() -> ModuleType | None:
 def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, arguments: dict) -> str:
     ida_mod = _load_ida_handlers()
     if ida_mod is None:
-        raise RuntimeError("Could not load plugins/ida/hooks/handlers.py")
+        raise RuntimeError("Could not load plugins/crew/hooks/handlers.py")
     target_url = ida_mod._with_codemode_off(url)
     tp = ida_mod._resolve_tracer_traceparent(session_id)
     baggage_val = ida_mod._format_w3c_baggage({"session.id": session_id})

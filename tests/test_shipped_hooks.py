@@ -539,7 +539,7 @@ def test_ida_shipped_subagent_stop_only_traces(dist_root, tmp_path):
     Run once to warm the plugin's venv, so the stderr assertions measure the
     hook rather than ``uv`` creating ``.venv/``.
     """
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     command = _command_for("claude", build_dir, "SubagentStop")
     assert not (build_dir / "hooks" / "evaluator_otel_trace.py").exists()
 
@@ -642,9 +642,9 @@ def test_cope_shipped_hook_flags_the_axiom_it_ships_for(dist_root, stub_evaluato
     matching policy. It names halt-on-failure and echoes the call. Exit 0 alone
     would also be satisfied by a hook that does nothing."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     commands = _hook_commands("claude", build_dir)
-    assert commands, "ida-claude ships no hook command"
+    assert commands, "crew-claude ships no hook command"
 
     command = _command_for("claude", build_dir, "PreToolUse")
     proc = _run_shipped_hook(
@@ -665,7 +665,7 @@ def test_cope_shipped_hook_tells_the_person_watching_which_rule_was_flagged(
     the person whose rules these are. Without it the check runs, corrects the
     agent, and never surfaces — leaving them nothing to decide on."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     command = _command_for("claude", build_dir, "PreToolUse")
     proc = _run_shipped_hook(
         "claude", build_dir, command, _PAYLOADS["PreToolUse"], env_overrides=stub_evaluator_env
@@ -701,7 +701,7 @@ def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     (project / ".agents" / "rules").mkdir(parents=True)
     (project / ".agents" / "rules" / "unreadable.md").mkdir()  # a rule file that is not a file
 
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     command = _command_for("claude", build_dir, "PreToolUse")
     proc = _run_shipped_hook(
         "claude",
@@ -734,7 +734,7 @@ def test_ida_shipped_hook_is_a_silent_no_op_with_no_evaluator_configured(dist_ro
     EMPTY, not merely free of anything that looks like a complaint.
     """
     _require_evaluate_enabled()
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     command = _command_for("claude", build_dir, "PreToolUse")
     unconfigured = dict.fromkeys(
         (
@@ -767,7 +767,7 @@ def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
     set built from the flags alone could never show what an unflagged rule was
     asked and answered, which is the whole reason every evaluation is traced."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     command = _command_for("claude", build_dir, "PreToolUse")
     trace_path = tmp_path / "trace" / "ida-eval-trace.jsonl"
     env = dict(stub_evaluator_env)
@@ -823,7 +823,7 @@ def test_shipped_ida_hook_can_never_emit_a_blocking_decision(dist_root, stub_eva
     disposition, and legitimately: what it withholds is the stop, not the tool
     call."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "ida-claude"
+    build_dir = dist_root / "crew-claude"
     proc = _run_shipped_hook(
         "claude",
         build_dir,
@@ -883,9 +883,9 @@ def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monke
     slugs = {p.stem for p in source.glob("*.md")} - {"README", "SKILL"}
     assert "proportionate" in slugs
 
-    jsonl = (pristine_dist / "ida-claude" / "axioms.jsonl").read_text(encoding="utf-8")
+    jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
     assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == slugs
-    assert {p.stem for p in (pristine_dist / "ida-agy" / "rules").glob("*.md")} == slugs
+    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == slugs
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
@@ -896,7 +896,7 @@ def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monke
     monkeypatch.setitem(sys.modules, "ida_rules", rules)  # dataclass resolves its module here
     spec.loader.exec_module(rules)
 
-    loaded = rules.load(pristine_dist / "ida-claude", tmp_path)
+    loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
     assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == slugs
 
     readme = (source / "README.md").read_text(encoding="utf-8")

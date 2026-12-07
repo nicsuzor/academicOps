@@ -5,9 +5,8 @@ This repository holds the `academicOps` (`aops`) framework.
 ## Orientation
 
 - Design principles: [`specs/VISION.md`](../specs/VISION.md) (read before designing or reviewing any change)
-- Plugin layout, hooks, and build stages: [`specs/ARCHITECTURE.md`](../specs/ARCHITECTURE.md) (read before scoping changes; never restate it)
-- Specifications & decisions: [`specs/README.md`](../specs/README.md) and [`specs/decisions/INDEX.md`](../specs/decisions/INDEX.md)
-- Project-local rules: [`.agents/rules/`](rules/) (applied on top of [`plugins/ida/skills/axioms/`](../plugins/ida/skills/axioms/))
+- Specifications: [`specs/README.md`](../specs/README.md)
+- Project-local rules: [`.agents/rules/`](rules/) (applied on top of [`plugins/crew/skills/axioms/`](../plugins/crew/skills/axioms/))
 
 ## Framework Governance
 

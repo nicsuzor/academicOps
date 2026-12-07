@@ -10,12 +10,12 @@ The framework's goals and the design principles every change is judged against a
 
 Academics are going to use AI to improve their productivity. The longer-term bet behind academicOps is that judgement remains the stumbling block: academic integrity requires accountability and trust in your processes, and that trust is not there yet, least of all where several tools from different vendors are used together in novel configurations with little way to verify or validate across them. academicOps is the layer above those tools. It can incorporate commercial offerings, and it facilitates, and sometimes replicates, the expert strategic judgement that anyone using them needs. It is not a production line for more outputs: it builds the modular blocks that let a changing research strategy run across many projects.
 
-academicOps is a streamlined suite of three plugins (`ida`, `tools`, `ida-telegram`) for Claude Code and Antigravity built around **4 core pillars** and **session telemetry**:
+academicOps is a streamlined suite of three plugins (`crew`, `tools`, `ida-telegram`) for Claude Code and Antigravity built around **4 core pillars** and **session telemetry**:
 
 1. **Prompt Situation (`ida`):** Intercepts incoming prompts and grounds them in strategic history from the PKB.
 2. **Workflow Composition (`ida`):** Selects appropriate risk-matched review and QA assurance levels for the task (`reify`, `library`).
 3. **Containerized Execution & Dispatch (`ida`):** Dispatches tasks to safe, isolated Docker containers (`polecat`) via `dispatch`, writing results back to the PKB task record, committing changes, and pushing.
-4. **Dual-Layer Rule Enforcement (`ida`):** Runs a turn-by-turn local model evaluator on tool calls, advisory only; plus a stop check that withholds the stop once per chain, directing the agent to verify rule compliance (`axioms/` + project + local rules) and present checkable evidence before handing back. Both hooks are currently disabled; their sources sit unwired in `plugins/ida/cope_hooks_disabled/`.
+4. **Dual-Layer Rule Enforcement (`crew`):** Runs a turn-by-turn local model evaluator on tool calls, advisory only; plus a stop check that withholds the stop once per chain, directing the agent to verify rule compliance (`axioms/` + project + local rules) and present checkable evidence before handing back. Both hooks are currently disabled; their sources sit unwired in `plugins/crew/cope_hooks_disabled/`.
 
 ## How It Works
 
@@ -57,8 +57,6 @@ Every hook across the plugins is deterministic, lightweight, and single-purpose.
 | `ida` | Other lifecycle events (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`) | Both (agy: `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) | Emits OpenTelemetry spans (`claude_code_tracer` on Claude Code, `agy_tracer` on agy) alongside verdict spans. | Traces interactive sessions live. |
 | `ida-telegram` | `SessionStart` | Claude Code (and OpenClaw) | Injects the plugin's `CORE.md`. | Tells agents in Telegram sessions how to use the channel tools and `ask_user`. |
 
-The full event list per plugin is in [`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md).
-
 ## The hearsay rule (`ida`)
 
 Agents check each other's reports the way a court treats evidence, not the way an auditor re-does the work. The check is formal: does the report give a basis for believing its claim, and are its grounds sufficient for its conclusion? It never re-investigates whether the facts are true. That distinction is why the feature is called the hearsay rule. It is a qualitative, non-mechanical assessment of logical validity and sufficiency, not a substantive review.
@@ -69,7 +67,7 @@ Agents check each other's reports the way a court treats evidence, not the way a
 - **The report upward gives the basis, not the procedure.** A middle-layer agent's report gives only the grounds for its final answer. It leaves out how it reviewed, amended or rejected each subagent's claims along the way. That record stays with its verdicts on those subagents' reports.
 - **Tools don't testify.** Only agents form conclusions, so only agents are subject to the hearsay rule. No one asks how a tool knows what it did. That gives the chain of proof a natural end point: the agent that ran the tool and saw its result.
 
-The `ida` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write Argdown (for both standalone maps and shallower inter-agent handbacks, retiring the separate handback dialect) is defined once in [`argdown-toulmin`](plugins/ida/skills/argdown-toulmin/SKILL.md); the hearsay rule and how to review are in [`premise-check`](plugins/ida/skills/premise-check/SKILL.md).
+The `crew` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write Argdown (for both standalone maps and shallower inter-agent handbacks, retiring the separate handback dialect) is defined once in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md); the hearsay rule and how to review are in [`premise-check`](plugins/crew/skills/premise-check/SKILL.md).
 
 ## Telemetry & OTEL Tracing Architecture
 
@@ -88,8 +86,8 @@ Install what you need -- plugins are separately installable and loosely coupled:
 
 | Plugin | Owns |
 | - | - |
-| `ida` | Core framework plugin: `ida`, `bayard`, `james`, `pauli`, `marsha`, `worker`, and `headless-bare`; the universal [`axioms`](plugins/ida/skills/axioms/SKILL.md); workflow orchestration and working skills (`q`, `decompose`, `strategize`, `reify`, `library`, `dispatch`, `pull`, `dump`, `remember`, `learn`, `craft`, `verify`, `strategic-review`, `argument-extraction`, `argument-audit`); [`argdown-toulmin`](plugins/ida/skills/argdown-toulmin/SKILL.md) and [`premise-check`](plugins/ida/skills/premise-check/SKILL.md); session setup, PKB prompt grounding, OTel tracing, and the hearsay gate. |
-| `tools` | Hookless domain research skills (`analyst`, `argument-map`, `dbt`, `deep-research`, `diagram`, `madr`, `new-project`, `pdf`, `peer-review`, `phoenix`, `python-viz`, `streamlit`, `style`). |
+| `crew` | Core framework plugin: `ida`, `bayard`, `james`, `pauli`, `marsha`, `worker`, and `headless-bare`; the universal [`axioms`](plugins/crew/skills/axioms/SKILL.md); workflow orchestration and working skills (`q`, `decompose`, `strategize`, `reify`, `library`, `dispatch`, `pull`, `dump`, `remember`, `verify`, `strategic-review`, `argument-extraction`, `argument-audit`); [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md) and [`premise-check`](plugins/crew/skills/premise-check/SKILL.md); session setup, PKB prompt grounding, OTel tracing, and the hearsay gate. |
+| `tools` | Hookless domain research skills (`analyst`, `argument-map`, `craft`, `dbt`, `deep-research`, `diagram`, `madr`, `new-project`, `pdf`, `peer-review`, `phoenix`, `python-viz`, `streamlit`, `style`). |
 | `ida-telegram` | Ida's Telegram channel and Mini App plugin (Claude Code and OpenClaw). |
 
 ## Install
@@ -97,7 +95,7 @@ Install what you need -- plugins are separately installable and loosely coupled:
 ```bash
 claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 claude plugin marketplace add nicsuzor/academicOps
-claude plugin install ida@academicOps
+claude plugin install crew@academicOps
 claude plugin install tools@academicOps
 ```
 
@@ -119,4 +117,3 @@ Nothing written inside a polecat persists on exit except what it saves to GitHub
 ## Developing academicOps itself
 
 Setup, checks, and the pull-request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-[`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md) is authoritative for the repository layout, plugin boundaries, build stages, and the constraints on all of them.

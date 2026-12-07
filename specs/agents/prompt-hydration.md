@@ -5,7 +5,7 @@ status: ready
 
 # Prompt Hydration
 
-Prompt hydration (`search_the_pkb` in `plugins/ida/hooks/handlers.py`) queries the PKB synchronously before top-level `ida` user turns so real console prompts and inbound `<channel>` messages arrive grounded in prior knowledge and decisions.
+Prompt hydration (`search_the_pkb` in `plugins/crew/hooks/handlers.py`) queries the PKB synchronously before top-level `ida` user turns so real console prompts and inbound `<channel>` messages arrive grounded in prior knowledge and decisions.
 
 ## Trigger and Exclusions
 

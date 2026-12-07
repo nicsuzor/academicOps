@@ -14,6 +14,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+
 from build.build import CLIENT_ADAPTERS, build_all, discover_plugins
 from build.context import CLIENTS
 from build.errors import BuildError
@@ -503,15 +504,16 @@ def test_agent_no_tools_key_semantics(built_real):
     agy: emits full 21 accepted tools vocabulary.
     """
     import yaml
+
     from build.tools import load_tool_config
 
     accepted_tools, _ = load_tool_config()
 
-    claude_agent = built_real / "ida-claude" / "agents" / "marsha.md"
+    claude_agent = built_real / "crew-claude" / "agents" / "marsha.md"
     claude_fm = yaml.safe_load(claude_agent.read_text().split("---")[1])
     assert "tools" not in claude_fm
 
-    agy_agent = built_real / "ida-agy" / "agents" / "marsha.md"
+    agy_agent = built_real / "crew-agy" / "agents" / "marsha.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == accepted_tools
 
@@ -525,7 +527,7 @@ def test_agy_agent_carries_source_color_through_unmodified(built_real):
     source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
     source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
 
-    agy_marsha = built_real / "ida-agy" / "agents" / "marsha.md"
+    agy_marsha = built_real / "crew-agy" / "agents" / "marsha.md"
     agy_marsha_fm = yaml.safe_load(agy_marsha.read_text().split("---")[1])
     assert agy_marsha_fm["color"] == source_fm["color"]
 
@@ -623,6 +625,7 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
 
 def test_agent_partial_no_equivalent_tools_drops_them_and_succeeds(tmp_path):
     import yaml
+
     from build.clients.agy import adapt as adapt_agy
     from build.context import BuildContext, Plugin
 
@@ -891,6 +894,7 @@ def test_plugin_missing_source_dir_is_hard_error():
 
 def test_scoped_tool_translation_and_warning(capsys, tmp_path):
     import yaml
+
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -944,6 +948,7 @@ def test_scoped_tool_translation_and_warning(capsys, tmp_path):
 
 def test_disallowed_tools_subtraction(tmp_path):
     import yaml
+
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -1057,6 +1062,7 @@ def test_disallowed_tools_subtraction(tmp_path):
 
 def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     import yaml
+
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -1111,7 +1117,7 @@ def test_openclaw_dist_built_and_packaged(tmp_path):
         PROJECT_ROOT,
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
-        plugins=["ida"],
+        plugins=["crew"],
         clients=("claude", "agy", "openclaw"),
         version=VERSION,
     )
@@ -1124,13 +1130,13 @@ def test_openclaw_dist_built_and_packaged(tmp_path):
     assert manifest_path.is_file()
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["name"] == "academicOps-openclaw"
-    assert {p["name"] for p in data["plugins"]} == {"ida"}
+    assert {p["name"] for p in data["plugins"]} == {"crew"}
     for p in data["plugins"]:
         assert p["source"] == f"./{p['name']}"
         assert p["version"] == VERSION
 
     # Verify per-plugin directories and zip packages
-    for name in ("ida",):
+    for name in ("crew",):
         plugin_dir = openclaw_root / name
         assert plugin_dir.is_dir()
         assert (plugin_dir / ".claude-plugin" / "plugin.json").is_file()
@@ -1142,8 +1148,8 @@ def test_openclaw_dist_built_and_packaged(tmp_path):
         assert f"{name}/.claude-plugin/plugin.json" in names
 
     # Verify openclaw dist directory
-    assert (dist_root / "ida-openclaw" / ".claude-plugin" / "plugin.json").is_file()
-    assert (dist_root / "ida-openclaw.tar.gz").is_file()
+    assert (dist_root / "crew-openclaw" / ".claude-plugin" / "plugin.json").is_file()
+    assert (dist_root / "crew-openclaw.tar.gz").is_file()
 
 
 def test_openclaw_does_not_bake_urls(tmp_path):
@@ -1265,7 +1271,7 @@ def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
 
 
 def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
-    """Curated Claude Code autoMode rules ship in ida-claude/auto-mode.json
+    """Curated Claude Code autoMode rules ship in crew-claude/auto-mode.json
     and are not emitted to agy."""
     dist_root = tmp_path / "dist"
     build_all(
@@ -1273,10 +1279,10 @@ def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
         clients=("claude", "agy"),
-        plugins=["ida"],
+        plugins=["crew"],
         version=VERSION,
     )
-    claude_auto_mode = dist_root / "ida-claude" / "auto-mode.json"
+    claude_auto_mode = dist_root / "crew-claude" / "auto-mode.json"
     assert claude_auto_mode.is_file()
     data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
     # A settings fragment usable as a managed-settings.d drop-in: every
@@ -1284,4 +1290,4 @@ def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
     for section in ("allow", "soft_deny", "hard_deny"):
         assert data[section][0] == "$defaults"
         assert len(data[section]) > 1
-    assert not (dist_root / "ida-agy" / "auto-mode.json").exists()
+    assert not (dist_root / "crew-agy" / "auto-mode.json").exists()

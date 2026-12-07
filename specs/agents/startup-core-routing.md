@@ -18,7 +18,7 @@ When agents run outside a repository checkout, workspace startup files are unrea
 
 | Plugin | `SessionStart` Hook | Injected Content |
 | :- | :- | :- |
-| `plugins/ida` | `plugins/ida/hooks/handlers.py`: `session_start` (Claude Code, `agy`) + `agy_session_pointer` (`PreInvocation` fallback on `agy`) | Session metadata, `PREMISE_CHECK_POINTER`, `plugins/ida/CORE.md`, workspace `.agents/CORE.md` when present, optional telemetry/image-staleness warnings, and credential isolation notice. |
+| `plugins/crew` | `plugins/crew/hooks/handlers.py`: `session_start` (Claude Code, `agy`) + `agy_session_pointer` (`PreInvocation` fallback on `agy`) | Session metadata, `PREMISE_CHECK_POINTER`, `plugins/crew/CORE.md`, workspace `.agents/CORE.md` when present, optional telemetry/image-staleness warnings, and credential isolation notice. |
 | `plugins/ida-telegram` | `SessionStart` (Claude Code) | `plugins/ida-telegram/CORE.md`. |
 | `plugins/tools` | None (hookless) | None; ships no `CORE.md` and registers no `SessionStart` hook. |
 

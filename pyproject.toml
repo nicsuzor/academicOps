@@ -19,7 +19,7 @@ dependencies = [
   "claude-code-log>=1.5.0",
   # OTel span emission, declared for every plugin in
   # build/build.py (see lib/hooks/claude_code_tracer.py,
-  # plugins/ida/hooks/agy_tracer.py) —
+  # plugins/crew/hooks/agy_tracer.py) —
   # duplicated here, like every other plugin-scoped dependency, so the shared
   # dev venv basedpyright and pytest run under can resolve it too.
   "opentelemetry-sdk>=1.40.0",
@@ -130,35 +130,20 @@ ignore = [
 include = [
   "plugins/**/*.md",
   ".agents/*.md",
-  ".agents/skills/**/*.md",
   ".agents/rules/**/*.md",
-  ".agents/commands/**/*.md",
-  ".agents/agents/**/*.md",
-  ".github/agents/*.md",
   "CONTRIBUTING.md",
   "README.md",
   "INSTALL.md",
   "AGENTS.md",
   ".github/copilot-instructions.md",
   "specs/VISION.md",
-  "specs/ENFORCEMENT-MAP.md",
   "specs/README.md",
-  "specs/glossary.md",
-  "specs/decisions/INDEX.md",
   "specs/enforcement/*.md",
   "specs/meta/*.md",
   "specs/observability/*.md",
   "specs/telegram/*.md",
-  "specs/agents/ida-interaction-rules.md",
-  "specs/agents/james.md",
   "specs/agents/prompt-hydration.md",
   "specs/agents/startup-core-routing.md",
-  "specs/workflows/default-planning.md",
-  "specs/workflows/graph-valuation.md",
-  "specs/workflows/pr-lifecycle.md",
-  "specs/workflows/reconcile.md",
-  "specs/workflows/research-decomposition.md",
-  "specs/workflows/workflow.md",
 ]
 
 [[tool.refcheck.allow]]
@@ -198,24 +183,6 @@ refs = [
 ]
 reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
 
-[[tool.refcheck.allow]]
-docs = "plugins/ida/README.md"
-refs = [
-  "plugins/crew/hooks/handlers.py:656-864",
-  "plugins/aops-debug/hooks/handlers.py:72-107",
-  "plugins/crew/hooks/handlers.py:348-646",
-  "plugins/crew/hooks/handlers.py:964-1025",
-  "plugins/crew/hooks/agy_tracer.py:31-49,84-97,521,645-661",
-  "plugins/crew/hooks/token_extractor.py:123-153",
-  "plugins/crew/manifest/hooks.json:50-152",
-  "../CORE.md",
-  "hooks/hooks.json",
-  "plugins/aops-debug/hooks/handlers.py",
-  "plugins/sara/hooks/handlers.py",
-  "plugins/tools/hooks/handlers.py",
-]
-reason = "Historical v1.18.0 plugin paths and relative-to-ida-telegram CORE.md reference in the v1.18.0 vs Option A comparison table."
-
 [tool.basedpyright]
 # Exclude archived files from type checking - they are legacy code kept for reference
 exclude = [
@@ -228,7 +195,7 @@ exclude = [
   "**/venv",
   "plugins.disabled",
   "plugins.disabled/**",
-  "plugins/ida/cope_hooks_disabled/", # Disabled rule-check hooks, kept unwired
+  "plugins/crew/cope_hooks_disabled/", # Disabled rule-check hooks, kept unwired
   "plugins/*/agents/", # Exclude non-code agent configs
   "plugins/*/commands/", # Exclude command specs
   "plugins/*/skills/", # Exclude skill definitions (markdown/YAML)
@@ -242,7 +209,7 @@ ignore = ["**/site-packages"]
 # Python path for internal imports
 extraPaths = [
   "lib/hooks",
-  "plugins/ida/hooks",
+  "plugins/crew/hooks",
   "lib/py",
 ]
 # By default BasedPyright is very strict, so you almost certainly want to disable

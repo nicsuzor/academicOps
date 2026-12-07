@@ -30,7 +30,7 @@ uv run basedpyright
 ```text
 academicOps/
 ├── .agents/                 # Project-local rules and skills for working ON this repo
-│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/ida/skills/axioms/)
+│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/crew/skills/axioms/)
 │   └── skills/              # Meta skills for this repo's own dev workflow
 ├── .github/
 │   └── workflows/           # GitHub Actions (PR pipeline, lint, pytest, typecheck)
@@ -39,8 +39,8 @@ academicOps/
 │   ├── hooks/               # Shared hook runtime
 │   └── py/                  # Shared Python helpers
 ├── build/                   # Build system (build.py, install.py, client adapters)
-├── plugins/                 # Plugin sources: ida, tools, ida-telegram
-│   └── ida/skills/axioms/   # Universal axioms (single source of truth)
+├── plugins/                 # Plugin sources: crew, tools, ida-telegram
+│   └── crew/skills/axioms/  # Universal axioms (single source of truth)
 ├── tests/                   # Test suite, mirroring the source structure
 └── specs/                   # Design specifications
 ```
@@ -60,7 +60,7 @@ academicOps/
 
 Use descriptive messages that say what changed and why.
 
-### Key Principles (from `plugins/ida/skills/axioms/`)
+### Key Principles (from `plugins/crew/skills/axioms/`)
 
 - **`do-one-thing`**: Complete the assigned task, nothing more. No scope creep.
 - **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.

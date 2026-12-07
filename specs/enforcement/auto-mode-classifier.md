@@ -9,7 +9,7 @@ tags: [enforcement, automode, classifier, judgment]
 
 # Auto-Mode Classifier
 
-Claude Code's auto mode runs a model-based classifier before every tool call over a **stripped transcript** (full user messages plus bare tool names and parameters, with no agent prose or prior tool outputs) against prose rules (`environment`, `allow`, `soft_deny`, `hard_deny`). It returns **allow** or **deny** (no "ask"), returning denials as tool results with a redirect reason. Because denials produce no retrievable compliance record and never gate merges or releases, the classifier is advisory session steering rather than a blocking compliance gate ([enforcement.md](enforcement.md)).
+Claude Code's auto mode runs a model-based classifier before every tool call over a **stripped transcript** (full user messages plus bare tool names and parameters, with no agent prose or prior tool outputs) against prose rules (`environment`, `allow`, `soft_deny`, `hard_deny`). It returns **allow** or **deny** (no "ask"), returning denials as tool results with a redirect reason. Because denials produce no retrievable compliance record and never gate merges or releases, the classifier is advisory session steering rather than a blocking compliance gate.
 
 ## Admission criteria and cost model
 
@@ -21,7 +21,7 @@ A rule belongs in the classifier only when **all** hold:
 
 ## Rule form and deployment
 
-- **Prose form:** state principle (citing its axiom in [`plugins/ida/skills/axioms/`](../../plugins/ida/skills/axioms/)), observable cue, violation + safer path, and explicit carve-outs. Default new behavioural rules to `soft_deny`; escalate to `hard_deny` only on reproducible bypasses.
-- **Authoritative ruleset:** curated rules live in [`plugins/ida/manifest/auto-mode.json`](../../plugins/ida/manifest/auto-mode.json) (not bulk-dumped from `always_on` axioms) and build to `dist/<plugin>-claude/auto-mode.json` via [`build/clients/claude.py`](../../build/clients/claude.py) with `"$defaults"` first in every section.
+- **Prose form:** state principle (citing its axiom in [`plugins/crew/skills/axioms/`](../../plugins/crew/skills/axioms/)), observable cue, violation + safer path, and explicit carve-outs. Default new behavioural rules to `soft_deny`; escalate to `hard_deny` only on reproducible bypasses.
+- **Authoritative ruleset:** curated rules live in [`plugins/crew/manifest/auto-mode.json`](../../plugins/crew/manifest/auto-mode.json) (not bulk-dumped from `always_on` axioms) and build to `dist/<plugin>-claude/auto-mode.json` via [`build/clients/claude.py`](../../build/clients/claude.py) with `"$defaults"` first in every section.
 - **Settings-scope delivery:** Claude Code reads `autoMode` only from user, managed, or `--settings` scope (never directly from plugins). Host, container, and cloud setups link the installed plugin's `auto-mode.json` into Claude Code's `managed-settings.d/` so plugin updates propagate automatically; `make install-dev` merges local rules into `~/.claude/settings.json` via [`build/install.py`](../../build/install.py) (`make install` removes them). Verify active rules with `claude auto-mode config`.
 - **Availability and trust boundaries:** tools that must never fail closed during classifier outages belong in deterministic `permissions.allow` (multiplexed proxy tools remain classifier-inspected). Per-user trust-boundary context goes in local `autoMode.environment` drop-ins, never committed to public repos.
