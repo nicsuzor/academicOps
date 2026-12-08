@@ -43,19 +43,19 @@ When an ask spans multiple repositories, create strictly one repo-scoped task (`
 
 ## 4. Headless Intake (Email, Mobile Capture)
 
-1. **Prepare sources**: Read full message/thread bodies, non-banner attachments, and reachable links (note unreachable access boundaries plainly; resolve voice homophones). Never mint user tasks to read, open, or check a source.
+1. **Prepare sources**: Read full message/thread bodies, non-banner attachments, and reachable links (note unreachable access boundaries plainly; resolve voice homophones). Never mint user tasks to read, open, or check a source. Scale external lookups to stakes (zero web lookups for obvious boilerplate) and never leak private source or PKB details into external queries.
 2. **Classify obligation**:
    - `noise` (automated notices, newsletters, CC copies, unsolicited template outreach): `delete`; create zero tasks.
    - `reference` / FYI: Update an existing blocking task or topic note (`update_body`); create zero user tasks.
    - `opportunity` / unagreed offer: Prepare one decision record (`status: "review"`, `assignee: "user"`, `classification: "opportunity"`, `deadline_class: "fake"` unless accepted) in the private PKB carrying:
-     - plain-language summary of the ask and concrete response mechanism;
+     - **summary**: plain-language summary of the ask and concrete response mechanism;
      - **plan fit**: PKB goals or targets it serves or competes with;
-     - **people context**: who the people mentioned are, sourced from the PKB, the source, or scrubbed public lookups (scale lookup depth to stakes; zero web lookups for obvious boilerplate, and never leak private email or PKB details into external queries);
+     - **people context**: who the people mentioned are, sourced from the PKB, the source, or scrubbed public lookups;
      - **quality judgement**: a sourced judgement of whether the opportunity is worthwhile;
-     - **options**: bold options inside the single body (`[Recommended]` rationale, internal-only `Drafts` reply where helpful, decline option).
-   - `action` / accepted commitment: Queue agent groundwork (`queued`) or prepared internal `Drafts` reply.
+     - **options**: bold options inside the single body (`[Recommended]` rationale, internal-only draft reply (never auto-sent) where helpful, decline option).
+   - `action` / accepted commitment: Queue agent groundwork (`queued`) or stage an internal-only draft reply (never auto-sent).
 3. **Route captures**: Fold duplicates into existing tasks (`update_body` then `delete`), convert in place via `convert_document(id=<capture-id>, type="task", status="ready"|"inbox")` then `update_task`/`update_body`, synthesize into a canonical note (`update_body` or `create(type="knowledge")`) before deleting, or `delete` discards. Leave uncertain captures untouched for workflow-directed handling.
-4. **Record dispositions**: Return an explicit disposition for every candidate item (`task added`, `existing task updated`, or `no task`) with a one-line reason and destination ID in the workflow output.
+4. **Record dispositions**: Return an explicit disposition for every candidate item (`task added`, `existing task updated`, or `no task`) with its source ID, destination ID when written, and a one-line reason in the workflow output.
 
 ## 5. Task Body & Output
 
