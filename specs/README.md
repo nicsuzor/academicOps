@@ -16,6 +16,7 @@
 - [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, hearsay gate, and verdict recorder.
 - [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
 - [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
+- [enforcement/headless-intake-decision-context.md](enforcement/headless-intake-decision-context.md) -- headless intake per-candidate disposition recording and `opportunity` decision-context contract.
 
 ## Polecat
 
