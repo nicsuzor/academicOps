@@ -5,7 +5,7 @@ description: Write or check the argument at the end of an evidence-backed report
 
 # Premise Check
 
-A report that rests on evidence ends in an argument whose final conclusion answers the asker's questions. The writer lays it out so each step can be judged from the report alone; the checker judges every step and records why.
+Every handback opens with a concise restatement of the exact instructions received, plus verbatim acceptance criteria when available, and ends in an argument answering the asker's questions. Substantive steps are laid out to be judged from the report alone; the checker compares the restated instructions against its own memory where possible, verifies the original ask or acceptance criteria were satisfied, and judges every inference step.
 
 **Standing rule: a format breach on an argument with at least one inference line is waivable on PASS and rewritten by the receiver; 0 inference lines or substantive defects require REVISE or FAIL and cannot pass or relay upward.**
 
@@ -63,13 +63,13 @@ Premise lines end with their basis in words, drawn strictly from this closed voc
 ### Rules for the Block
 
 1. **The ask at the top**: Copy the asker's exact words under its immutable ID (`tg-<msg_id>`, `<task_id>/AC<n>`).
-2. **Raw empirical observations**: Premises with an `observed` basis (`I did it`, `I read it`, rank = 3) state raw empirical observations quoting deciding values inline (`exit_code = 0`, `rank = 3`, `status: MERGED`). They never state evaluative or generalising conclusions restating an acceptance criterion (such as "AC1 is met" or "behavior is correct"). Evaluative and generalising conclusions must sit below an inference bar as claims derived from those observations.
+2. **Raw empirical observations**: Premises with an `observed` basis (`I did it`, `I read it`, rank = 3) state raw observations quoting deciding values inline (`exit_code = 0`, `status: MERGED`); evaluative conclusions restating an acceptance criterion sit below an inference bar.
 3. **Numbered premises**: Each line ends with `-- <basis phrase>`, with outside values quoted.
 4. **Pointers as lettered endnotes**: Pointers live under `notes:` and are cited as `^a` on the line.
 5. **The inference line**: Starts `--`, ends `--`, on one line: warrant rule, then `Unless: <defeater>; <status>`.
 6. **Chain conclusions**: Each step begins `So` and chains into subsequent steps.
 7. **Relay upward**: Relaying a report upward requires its premise-check verdict; name the line each relayed sentence restates. Read claims against their source of record before relaying. Never relay an argument with 0 inference lines or substantive defects as fact.
-8. **Method pairing line**: When an ask specifies a method, form, design, or value, the report carries a pairing line setting each specified feature beside what was done (e.g. `@file -> @./at-test-target.md`; `read back -> Read tool`), naming each departure with its reason, else `departures: none`. A detail in a method specification is load-bearing regardless of typography (quoted, backticked, or plain) unless the ask's purpose shows it free. Rewording that preserves the construct is not a departure; exact wording is not required where the construct is preserved.
+8. **Method pairing line**: When an ask specifies a method, form, design, or value, the report carries a pairing line setting each specified feature beside what was done (e.g. `@file -> @./at-test-target.md`; `read back -> Read tool`), naming each departure with its reason, else `departures: none`. Rewording that preserves the construct is not a departure.
 
 ## Checking a Received Report or Direction
 
@@ -83,7 +83,7 @@ When an incoming direction arrives from another agent:
 
 ### Reports
 
-Take observed premises with a pointer as given: never open a pointer or redo the work. A PKB node or peer writing ranks as `worker reported, unchecked`. Run four tests on every inference line:
+First compare the handback's restated instructions against your own memory of what you asked, where possible, and check that the original ask or acceptance criteria were satisfied. Take observed premises with a pointer as given (never open a pointer or redo the work); comparing the instruction restatement is the sole check against your own memory. A PKB node or peer writing ranks as `worker reported, unchecked`. Run four tests on every inference line:
 
 | Test | Passes when | Failure looks like |
 | - | - | - |
@@ -96,14 +96,9 @@ Proportionality: accept warrants as stated when obvious, authority-backed (stric
 
 #### Fidelity Procedure
 
-When checking an inference line or deliverable where the ask specifies a method, form, design, or value:
-
-1. **Extract specified features**: Read `## Ask` for any specified method, form, design, or value. Details in method specifications are load-bearing regardless of typography (quoted, backticked, or plain) unless the ask's purpose shows them free.
-2. **Check the pairing line**: Verify the report pairs each specified feature with what was done.
-3. **Judge departures**:
-   - An unnamed departure (silent substitution of a specified method, form, design, or value) fails `Valid` with `#construct-drift` or `#method-gap`.
-   - A block that silently swaps a specified form cannot PASS; return for revision (`REVISE`).
-   - Rewording that preserves the construct and distinction passes; do not require verbatim wording outside specified forms or methods.
+1. Extract specified methods, forms, designs, or values from `## Ask` (all details are load-bearing unless the ask's purpose shows them free).
+2. Check the pairing line against each specified feature; an unnamed departure fails `Valid` (`#construct-drift` or `#method-gap`) and returns `REVISE`.
+3. Pass rewording that preserves the construct outside specified forms or methods.
 
 ## Recording the Verdict
 
