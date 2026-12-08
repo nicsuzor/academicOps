@@ -30,7 +30,7 @@ flowchart LR
 | Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
 | Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |
 | Hook | `SessionStart` | Runs startup readiness notice for the Telegram channel environment. |
-| MCP Server | `ida-telegram` | Exposes outbound messaging, Rich Message, HTML Widget, media, poll, thread, reaction, and question tools alongside `notifications/claude/channel` inbound events and permission relays. |
+| MCP Server | `ida-telegram` | Exposes outbound messaging, Rich Message, HTML Widget, media, poll, thread, reaction, and question (`ask_user`, `list_questions`, `close_question`) tools alongside `notifications/claude/channel` inbound events and permission relays. |
 | HTTP API | Mini App backend (`/api/app/*`) | Loopback server backing Details pages, tool permission approvals, PR diff review actions, interactive Question settlements, Anchor status, and session stop signals via SSE. |
 
 ## Configuration

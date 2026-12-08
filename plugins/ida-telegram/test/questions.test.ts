@@ -1479,4 +1479,115 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(1);
     expect(apiCalls.filter((c) => c.method === "sendRichMessage" || c.method === "sendMessage").length).toBe(0);
   });
+
+  test("list_questions and close_question are advertised in tools/list and work end-to-end via MCP tools/call", async () => {
+    const { StdioMcpServer } = await import("../src/mcp/server.js");
+    const { TelegramBotClient } = await import("../src/telegram/bot.js");
+    const { PluginStore } = await import("../src/store.js");
+    const { PermissionRelay } = await import("../src/mcp/permissions.js");
+
+    const config = {
+      botToken: "test-token",
+      allowFrom: [999],
+      stateDir: testStateDir,
+      socketPath: join(testStateDir, "mcp_question_tools.sock"),
+      port: 0,
+      miniAppUrl: "https://ida.example.ts.net",
+      isPrimary: true,
+      maxChatChars: 1200,
+      voiceReplies: "off" as const,
+      botCommands: [],
+    };
+
+    const store = new PluginStore(testStateDir);
+    const broker = new QuestionBroker(testStateDir);
+    const permRelay = new PermissionRelay(testStateDir);
+    const apiCalls: Array<{ method: string; payload: any }> = [];
+    let msgId = 2000;
+
+    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {}, store);
+    (bot as any).callApi = async (method: string, payload: any) => {
+      apiCalls.push({ method, payload });
+      if (method === "sendRichMessage" || method === "sendMessage") {
+        return { ok: true, result: { message_id: ++msgId } };
+      }
+      return { ok: true, result: true };
+    };
+
+    const mcp = new StdioMcpServer(config as any, store, broker, bot, permRelay);
+
+    const listToolsRes = await mcp.handleMessage({ jsonrpc: "2.0", id: 300, method: "tools/list" });
+    const tools = (listToolsRes?.result as any).tools as Array<{ name: string; inputSchema: { required?: string[] } }>;
+    const listQTool = tools.find((t) => t.name === "list_questions");
+    const closeQTool = tools.find((t) => t.name === "close_question");
+    expect(listQTool).toBeDefined();
+    expect(closeQTool).toBeDefined();
+    expect(closeQTool?.inputSchema.required).toEqual(["question_id", "reason"]);
+
+    // Post a question via ask_user
+    const askRes = await mcp.handleMessage({
+      jsonrpc: "2.0",
+      id: 301,
+      method: "tools/call",
+      params: {
+        name: "ask_user",
+        arguments: {
+          questions: [{ question: "Proceed with deploy?", options: [{ label: "Yes" }, { label: "No" }] }],
+        },
+      },
+    });
+    const askParsed = JSON.parse((askRes?.result as any).content[0].text);
+    const qid = askParsed.question_ids[0];
+    expect(qid).toBeDefined();
+
+    // list_questions returns the pending question
+    const listRes1 = await mcp.handleMessage({
+      jsonrpc: "2.0",
+      id: 302,
+      method: "tools/call",
+      params: { name: "list_questions", arguments: {} },
+    });
+    const listParsed1 = JSON.parse((listRes1?.result as any).content[0].text);
+    expect(listParsed1.success).toBe(true);
+    expect(listParsed1.count).toBe(1);
+    expect(listParsed1.questions[0].id).toBe(qid);
+
+    // close_question without reason fails fast
+    const badCloseRes = await mcp.handleMessage({
+      jsonrpc: "2.0",
+      id: 303,
+      method: "tools/call",
+      params: { name: "close_question", arguments: { question_id: qid } },
+    });
+    expect((badCloseRes?.result as any).isError).toBe(true);
+    expect(JSON.parse((badCloseRes?.result as any).content[0].text).error).toContain("Missing reason");
+
+    // close_question with reason succeeds and settles the Telegram card
+    const closeRes = await mcp.handleMessage({
+      jsonrpc: "2.0",
+      id: 304,
+      method: "tools/call",
+      params: {
+        name: "close_question",
+        arguments: { question_id: qid, reason: "Superseded by PR merge" },
+      },
+    });
+    const closeParsed = JSON.parse((closeRes?.result as any).content[0].text);
+    expect(closeParsed.success).toBe(true);
+    expect(closeParsed.question_id).toBe(qid);
+    expect(closeParsed.reason).toBe("Superseded by PR merge");
+    expect(apiCalls.some((c) => c.method === "editMessageReplyMarkup")).toBe(true);
+
+    // list_questions now returns empty
+    const listRes2 = await mcp.handleMessage({
+      jsonrpc: "2.0",
+      id: 305,
+      method: "tools/call",
+      params: { name: "list_questions", arguments: {} },
+    });
+    const listParsed2 = JSON.parse((listRes2?.result as any).content[0].text);
+    expect(listParsed2.success).toBe(true);
+    expect(listParsed2.count).toBe(0);
+    expect(listParsed2.questions).toEqual([]);
+  });
 });
