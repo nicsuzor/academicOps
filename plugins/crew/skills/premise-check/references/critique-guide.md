@@ -56,7 +56,7 @@ For the canonical shallow-handback grammar and worked example, see `crew:argdown
 
 ## Appealable Administrative-Law Verdict Reasons
 
-For the verdict-block syntax and `REVISE` template, see `crew:argdown-toulmin` ("Relations and Verdicts"). Verdict blocks are stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording). Consecutive `#accepted` bare references require a blank line between them so `argdown` parses every entry.
+For the verdict-block syntax and `REVISE` template, see `crew:argdown-toulmin` ("Relations and Verdicts"). Verdict blocks are stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file -` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording). Consecutive `#accepted` bare references require a blank line between them so `argdown` parses every entry.
 
 ### Example Low-Stakes / Read-Only PASS Verdict (`--reason`)
 
@@ -69,7 +69,7 @@ Reason: The bounded grep over the named directory is the search the lookup asked
 [Matching paths cited] #accepted
 ```
 
-### Example AMENDED Verdict (`--reason-file`)
+### Example AMENDED Verdict (`--reason-file -`)
 
 ```argdown
 Verdict: AMENDED

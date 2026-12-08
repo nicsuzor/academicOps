@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -263,8 +264,7 @@ def test_simple_claim_passes_with_one_line_reason_and_no_claim_flag_is_gone(
     assert hg.is_armed(sess) is False
 
     hg.arm(sess, report_id="report-flag", judged_text="Standing by.", judged_ref="ref-2")
-    reason_file = tmp_path / "reason.txt"
-    reason_file.write_text("Acknowledgement.", encoding="utf-8")
+    monkeypatch.setattr("sys.stdin", io.StringIO("Acknowledgement."))
     with pytest.raises(SystemExit):
         hv.main(
             [
@@ -274,7 +274,7 @@ def test_simple_claim_passes_with_one_line_reason_and_no_claim_flag_is_gone(
                 "PASS",
                 "--no-claim",
                 "--reason-file",
-                str(reason_file),
+                "-",
                 "--session",
                 sess,
             ]
@@ -351,8 +351,7 @@ def test_cli_exits_non_zero_when_export_fails_and_stays_armed(monkeypatch, tmp_p
     monkeypatch.setattr(
         hv, "_import_claude_code_tracer", lambda: _configured_tracer(export_ok=False)
     )
-    reason_file = tmp_path / "reason.txt"
-    reason_file.write_text("Reasoning holds from cited evidence.", encoding="utf-8")
+    monkeypatch.setattr("sys.stdin", io.StringIO("Reasoning holds from cited evidence."))
 
     rc = hv.main(
         [
@@ -361,7 +360,7 @@ def test_cli_exits_non_zero_when_export_fails_and_stays_armed(monkeypatch, tmp_p
             "--verdict",
             "PASS",
             "--reason-file",
-            str(reason_file),
+            "-",
             "--session",
             session_id,
         ]
@@ -417,7 +416,7 @@ def test_unconfigured_tracing_with_unwritable_ledger_keeps_gate_armed(tmp_path, 
     assert hg.is_armed(session_id) is True
 
 
-def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
+def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path, monkeypatch):
     """verdict.py / record_verdict accepts --judged-file <path> and hashes it into the span."""
     tracer = _configured_tracer()
     session_id = "sess-judged-file-test"
@@ -446,8 +445,7 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
     assert res["verdict"] == "PASS"
     assert res["verification_id"].startswith("verdict-")
 
-    reason_file = tmp_path / "reason.txt"
-    reason_file.write_text(reason, encoding="utf-8")
+    monkeypatch.setattr("sys.stdin", io.StringIO(reason))
     with patch.object(hv, "_import_claude_code_tracer", return_value=tracer):
         cli_rc = hv.main(
             [
@@ -456,7 +454,7 @@ def test_verdict_accepts_judged_file_to_verify_and_record_pass(tmp_path: Path):
                 "--verdict",
                 "PASS",
                 "--reason-file",
-                str(reason_file),
+                "-",
                 "--session",
                 session_id,
                 "--judged-file",
@@ -494,10 +492,11 @@ def test_verdict_resolves_session_from_gate_state_when_unspecified(tmp_path, mon
     # And main() should resolve the session and record the verdict
     tracer = _configured_tracer()
     monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
-    reason_file = tmp_path / "reason.txt"
-    reason_file.write_text(
-        "The report omits evidence for its main conclusion; revise to show supporting checks.",
-        encoding="utf-8",
+    monkeypatch.setattr(
+        "sys.stdin",
+        io.StringIO(
+            "The report omits evidence for its main conclusion; revise to show supporting checks."
+        ),
     )
 
     code = hv.main(
@@ -507,7 +506,7 @@ def test_verdict_resolves_session_from_gate_state_when_unspecified(tmp_path, mon
             "--verdict",
             "REVISE",
             "--reason-file",
-            str(reason_file),
+            "-",
         ]
     )
     assert code == 0
@@ -740,15 +739,12 @@ def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypa
         judged_text=valid_report,
         agent_id="sub-x",
     )
-    reason_file = tmp_path / "reason.txt"
-    reason_file.write_text(
-        "PASS report-a1b2c3d4: the cited observation supports the conclusion directly.\n",
-        encoding="utf-8",
-    )
+    reason_text = "PASS report-a1b2c3d4: the cited observation supports the conclusion directly.\n"
     wrong_file = tmp_path / "wrong.md"
     wrong_file.write_text(valid_report.replace("v=1", "v=9"), encoding="utf-8")
 
     # Wrong --judged-file exits non-zero and leaves slot armed
+    monkeypatch.setattr("sys.stdin", io.StringIO(reason_text))
     rc_bad = hv.main(
         [
             "--report",
@@ -756,7 +752,7 @@ def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypa
             "--verdict",
             "PASS",
             "--reason-file",
-            str(reason_file),
+            "-",
             "--session",
             session_id,
             "--agent",
@@ -770,6 +766,7 @@ def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypa
     assert hg.is_armed(session_id, agent_id="sub-x") is True
 
     # Correct --recipient (--agent alias) succeeds and disarms sub-x slot
+    monkeypatch.setattr("sys.stdin", io.StringIO(reason_text))
     rc_ok = hv.main(
         [
             "--report",
@@ -777,7 +774,7 @@ def test_cli_agent_flag_binds_slot_and_rejects_mismatch(tmp_path: Path, monkeypa
             "--verdict",
             "PASS",
             "--reason-file",
-            str(reason_file),
+            "-",
             "--session",
             session_id,
             "--recipient",
@@ -981,38 +978,48 @@ def test_out_of_band_verdict_after_disarm_omits_stale_gate_timestamps(monkeypatc
     assert "hearsay.judged_entry_armed_at" not in oob2_attrs
 
 
-def test_reason_file_written_before_the_report_arrived_is_refused(tmp_path: Path):
-    """A reason file left over from an earlier report records nothing; a fresh one records."""
-    import os
-
+def test_reason_file_rejects_file_paths_and_reads_stdin(tmp_path: Path, monkeypatch, capsys):
+    """--reason-file only accepts '-' (stdin); file paths are refused so shared scratch files are never read."""
     tracer = _configured_tracer()
-    sess = "sess-stale-reason"
+    monkeypatch.setattr(hv, "_import_claude_code_tracer", lambda: tracer)
+    sess = "sess-stdin-only"
     reason_file = tmp_path / "reason.txt"
-    reason_file.write_text("Reason written for an earlier report.", encoding="utf-8")
-    hour_ago = reason_file.stat().st_mtime - 3600
-    os.utime(reason_file, (hour_ago, hour_ago))
+    reason_file.write_text("Reason written to a file.", encoding="utf-8")
 
     hg.arm(sess, report_id="report-later", judged_text="A later report.", judged_ref="ref-later")
-    with pytest.raises(ValueError, match="before 'report-later' arrived"):
-        hv.record_verdict(
-            session_id=sess,
-            report_id="report-later",
-            verdict="PASS",
-            reason=reason_file.read_text(encoding="utf-8"),
-            reason_file=reason_file,
-            tracer_mod=tracer,
-        )
+    rc_file = hv.main(
+        [
+            "--report",
+            "report-later",
+            "--verdict",
+            "PASS",
+            "--reason-file",
+            str(reason_file),
+            "--session",
+            sess,
+        ]
+    )
+    assert rc_file != 0
+    assert "stdin" in capsys.readouterr().err.lower()
     assert hg.is_armed(sess) is True
     assert tracer.exported == []
 
-    reason_file.write_text("Reason written for the later report.", encoding="utf-8")
-    res = hv.record_verdict(
-        session_id=sess,
-        report_id="report-later",
-        verdict="PASS",
-        reason=reason_file.read_text(encoding="utf-8"),
-        reason_file=reason_file,
-        tracer_mod=tracer,
+    monkeypatch.setattr("sys.stdin", io.StringIO("Reason passed on stdin for the later report."))
+    rc_stdin = hv.main(
+        [
+            "--report",
+            "report-later",
+            "--verdict",
+            "PASS",
+            "--reason-file",
+            "-",
+            "--session",
+            sess,
+        ]
     )
-    assert res["ok"] is True
+    assert rc_stdin == 0
     assert hg.is_armed(sess) is False
+    assert (
+        hg.get_state(sess)["last_verdict"]["reason"]
+        == "Reason passed on stdin for the later report."
+    )

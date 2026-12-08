@@ -23,7 +23,6 @@ import os
 import re
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -357,26 +356,6 @@ def _judged_matches_stored(jf_text: str, stored_text: str) -> bool:
     return False
 
 
-_REASON_FILE_CLOCK_SLACK_SECONDS = 2.0
-
-
-def _refuse_stale_reason_file(reason_file: str | Path, cid: str, judged_entry: Any) -> None:
-    """Refuse a reason file last written before the report it is offered for arrived."""
-    if not isinstance(judged_entry, dict) or not judged_entry.get("armed_at"):
-        return
-    try:
-        armed_at = datetime.fromisoformat(str(judged_entry["armed_at"])).timestamp()
-    except ValueError:
-        return
-    written_at = Path(reason_file).stat().st_mtime
-    if written_at + _REASON_FILE_CLOCK_SLACK_SECONDS < armed_at:
-        raise ValueError(
-            f"--reason-file {str(reason_file)!r} was last written before {cid!r} arrived, so it"
-            " holds the reason for an earlier report; nothing was recorded. Write this report's"
-            " reason to the file (or pass --reason) and run the command again."
-        )
-
-
 def record_verdict(
     session_id: str = "",
     report_id: str = "",
@@ -388,7 +367,6 @@ def record_verdict(
     judged_file: str | Path | None = None,
     judged_text: str | None = None,
     agent_id: str | None = None,
-    reason_file: str | Path | None = None,
 ) -> dict[str, Any]:
     """Validate, emit the span, and disarm the hearsay gate."""
     cid = (report_id or "").strip()
@@ -437,9 +415,6 @@ def record_verdict(
                 raise ValueError(
                     f"unknown or mismatched report id {cid!r}; gate is armed for {expected_id!r}"
                 )
-
-    if is_active_in_slot and reason_file is not None:
-        _refuse_stale_reason_file(reason_file, cid, judged_map.get(cid))
 
     if judged_file is not None:
         jf_path = Path(judged_file)
@@ -567,9 +542,12 @@ def record_verdict(
 
 
 def _read_reason(path: str) -> str:
-    if path == "-":
-        return sys.stdin.read()
-    return Path(path).read_text(encoding="utf-8")
+    if path != "-":
+        raise ValueError(
+            "--reason-file only accepts '-' (stdin); pipe or heredoc the reason via "
+            "'--reason-file -' or pass --reason"
+        )
+    return sys.stdin.read()
 
 
 def resolve_session_id(session_arg: str = "", report_id: str = "", agent_id: str = "") -> str:
@@ -674,7 +652,7 @@ def main(argv: list[str] | None = None) -> int:
     reason.add_argument("--reason", help="The checker's reason, inline.")
     reason.add_argument(
         "--reason-file",
-        help="Read the reason from this file, or from stdin when '-'.",
+        help="Read the reason from stdin when '-'.",
     )
     parser.add_argument(
         "--session",
@@ -723,9 +701,6 @@ def main(argv: list[str] | None = None) -> int:
             title=args.title,
             judged_file=args.judged_file,
             agent_id=args.agent_id or None,
-            reason_file=(
-                args.reason_file if args.reason_file and args.reason_file != "-" else None
-            ),
         )
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f"hearsay_verdict: {exc}", file=sys.stderr)

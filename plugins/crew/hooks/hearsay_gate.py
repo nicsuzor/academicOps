@@ -959,7 +959,7 @@ def format_verdict_command(
     if reason is not None:
         cmd += f" --reason {shlex.quote(reason)}"
     else:
-        cmd += " --reason-file <path>"
+        cmd += " --reason-file -"
     eff_session = session_id or os.environ.get("AOPS_SESSION_ID") or ""
     if eff_session:
         cmd += f" --session {shlex.quote(eff_session)}"
@@ -2289,7 +2289,7 @@ def _format_notice_pair(
                 "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
                 "direction briefs vs reports, review on the message alone (never check outside "
                 "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
-                "and record your verdict via the command below (`--reason` or `--reason-file`).\n"
+                "and record your verdict via the command below (`--reason` or `--reason-file -`).\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2303,7 +2303,7 @@ def _format_notice_pair(
             "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
             "direction briefs vs reports, review on the message alone (never check outside "
             "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
-            "and record your verdict via the command below (`--reason` or `--reason-file`)."
+            "and record your verdict via the command below (`--reason` or `--reason-file -`)."
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
