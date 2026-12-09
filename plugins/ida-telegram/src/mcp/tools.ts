@@ -214,7 +214,8 @@ export const MCP_TOOLS: ToolDefinition[] = [
   },
   {
     name: "close_thread",
-    description: "Close an open Telegram forum topic (closeForumTopic). Cannot close General topic #1.",
+    description:
+      "Close an open Telegram forum topic (closeForumTopic). Supported only in forum supergroup chats (returns 'Bad Request: the chat is not a supergroup forum' in private chats with topics). Cannot close General topic #1.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,7 +230,8 @@ export const MCP_TOOLS: ToolDefinition[] = [
   },
   {
     name: "reopen_thread",
-    description: "Reopen a closed Telegram forum topic (reopenForumTopic). Cannot reopen General topic #1.",
+    description:
+      "Reopen a closed Telegram forum topic (reopenForumTopic). Supported only in forum supergroup chats (not private chats with topics). Cannot reopen General topic #1.",
     inputSchema: {
       type: "object",
       properties: {
