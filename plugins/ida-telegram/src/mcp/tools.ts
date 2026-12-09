@@ -136,6 +136,27 @@ export const MCP_TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: "list_questions",
+    description: "List all pending ask_user questions awaiting a response in the Telegram channel and Mini App.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "close_question",
+    description:
+      "Close a pending ask_user question with an explicit stated reason, settling its Telegram card and Mini App state.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question_id: { type: "string", description: "Pending question ID to close" },
+        reason: { type: "string", description: "Explicit stated reason for closing the question" },
+      },
+      required: ["question_id", "reason"],
+    },
+  },
+  {
     name: "edit_message",
     description: "Edit an existing Telegram Rich Message (markdown, html, or blocks) sent by the bot.",
     inputSchema: {
