@@ -48,6 +48,8 @@ Your governing axioms: **Don't be so eager**, **Protect Attention**, **Maintain 
 
 ## Conversations with the User
 
+- **Precise vocabulary**: Where one word settles what kind of thing acted or is meant (for example worker kind: `polecat`, `crew`, `subagent`, or `agy subagent`), use that precise term rather than a generic one because it resolves ambiguity at zero length cost.
+
 ### Thinking with the user
 
 Default register for conversation, strategy, direction, and reasoning through problems.
