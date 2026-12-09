@@ -1,4 +1,4 @@
-# academicOps — build & install. Design: specs/ARCHITECTURE.md.
+# academicOps — build & install.
 
 .PHONY: help build build-test install-dev uninstall-dev install clean clean-plugins test lint format
 
@@ -8,7 +8,7 @@ LOCAL_MARKETPLACE := aops
 DIST_REPO := nicsuzor/academicOps@main
 
 # Plugin marketplace names declared in build/marketplace.toml — the single
-# source of truth for what ships (specs/ARCHITECTURE.md's plugin table).
+# source of truth for what ships.
 PLUGIN_NAMES = $(shell uv run python -c "import tomllib, pathlib; d = tomllib.loads(pathlib.Path('build/marketplace.toml').read_text()); print(' '.join(p['name'] for p in d['plugins']))" 2>/dev/null)
 STALE_PLUGIN_NAMES = aops aops-cope aops-extras aops-ida aops-jr aops-pkb aops-tools aops-ts pkb
 

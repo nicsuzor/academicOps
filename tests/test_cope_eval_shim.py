@@ -30,7 +30,7 @@ pytestmark = pytest.mark.integration
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 # The CoPE client is unwired on this branch; its source and the classifier
-# prompt it loads sit in crew's `cope_hooks_disabled/`. The evaluator module,
+# prompt it loads sit in ida's `cope_hooks_disabled/`. The evaluator module,
 # its `Config`, and its `check()` are the surface the shim is proved against.
 _COPE_HOOKS = _REPO_ROOT / "plugins" / "crew" / "cope_hooks_disabled"
 

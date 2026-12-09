@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 
 if str(IDA_HOOKS) not in sys.path:
     sys.path.insert(0, str(IDA_HOOKS))
@@ -90,7 +90,7 @@ def test_hearsay_gate_module_and_naming_compatibility():
 
 @pytest.mark.parametrize(
     "agent",
-    ["ida:ida", "sara:sara", "aops:james", "james", "worker", "pauli", "rbg", "marsha"],
+    ["crew:ida", "ida", "crew:james", "james", "worker", "pauli", "marsha"],
 )
 def test_hearsay_fires_uniformly_across_all_agents(agent: str):
     """AC4: Hooks fire on all agents whenever event conditions match, without persona distinction."""
@@ -106,38 +106,27 @@ def test_hearsay_fires_uniformly_across_all_agents(agent: str):
     assert res_prompt is not None, f"hearsay should fire on peer report for agent {agent}"
     assert res_prompt.kind is Kind.ADVISE
 
-    ctx_batch = HookContext(
+    ctx_post_use = HookContext(
         client="claude",
-        event="PostToolBatch",
+        event="PostToolUse",
+        tool="Agent",
         agent_type=agent,
-        session_id=f"s-fg-batch-{agent}",
+        session_id=f"s-fg-post-{agent}",
         hooks_dir=IDA_HOOKS,
-        tool_calls=(
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "call-1",
-                "tool_input": {"description": "fg subagent 1"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": "result 1"}],
-                },
+        raw={
+            "tool_use_id": "call-1",
+            "tool_input": {"description": "fg subagent 1"},
+            "tool_response": {
+                "status": "completed",
+                "content": [{"type": "text", "text": "result 1"}],
             },
-            {
-                "tool_name": "Agent",
-                "tool_use_id": "call-2",
-                "tool_input": {"description": "fg subagent 2"},
-                "tool_response": {
-                    "status": "completed",
-                    "content": [{"type": "text", "text": "result 2"}],
-                },
-            },
-        ),
+        },
     )
-    res_batch = handlers.post_tool_batch(ctx_batch)
-    assert res_batch is not None, (
-        f"hearsay should fire once on PostToolBatch fg completion for agent {agent}"
+    res_post_use = handlers.post_tool(ctx_post_use)
+    assert res_post_use is not None, (
+        f"hearsay should fire on PostToolUse fg completion for agent {agent}"
     )
-    assert res_batch.kind is Kind.ADVISE
+    assert res_post_use.kind is Kind.ADVISE
 
 
 def test_shared_trigger_predicate_prevents_reminder_and_arming_drift():
@@ -222,7 +211,7 @@ def test_suppressed_premature_reminders_on_subagent_dispatch():
         client="claude",
         event="PreToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-pre-dispatch",
         hooks_dir=IDA_HOOKS,
         raw={"tool_input": {"prompt": "research topic"}},
@@ -237,7 +226,7 @@ def test_suppressed_premature_reminders_on_subagent_dispatch():
         client="claude",
         event="PostToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-post-bg",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -420,7 +409,7 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     ctx_0 = HookContext(
         client="agy",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         transcript_path=str(transcript),
@@ -439,7 +428,7 @@ def test_agy_system_message_triggers_only_on_invocation_zero(tmp_path, monkeypat
     ctx_1 = HookContext(
         client="agy",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         transcript_path=str(transcript),
@@ -469,7 +458,7 @@ def test_waiting_task_notification_suppresses_should_arm_and_hearsay_reminder():
     ctx_wait = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-trigger-wait",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -501,7 +490,7 @@ def test_active_unnotified_handback_triggers_should_arm_hearsay_once():
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -537,7 +526,7 @@ def test_active_unnotified_handback_triggers_should_arm_hearsay_once():
     ctx_ups = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         raw={"prompt": wrapped},
@@ -566,7 +555,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -600,7 +589,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
                 client="claude",
                 event="PreToolUse",
                 tool="SendMessage",
-                agent_type="ida:ida",
+                agent_type="crew:ida",
                 session_id=session_id,
                 hooks_dir=IDA_HOOKS,
             )
@@ -614,7 +603,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
             client="claude",
             event="PostToolUse",
             tool="Agent",
-            agent_type="ida:ida",
+            agent_type="crew:ida",
             session_id=session_id,
             hooks_dir=IDA_HOOKS,
             raw={
@@ -670,7 +659,7 @@ def test_post_verdict_delayed_agent_message_suppresses_should_arm_and_hearsay_re
     ctx_ups = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         raw={"prompt": wrapped},
@@ -784,6 +773,6 @@ def test_agy_peer_report_in_user_request_is_detected(tmp_path: Path):
         },
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
     )
     assert hearsay_gate.is_peer_report(ctx) is True

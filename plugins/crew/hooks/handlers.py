@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-"""crew hook handlers."""
-
+"""ida hook handlers (session setup, PKB prompt grounding, OTel tracing, hearsay gate)."""
 
 import json
 import logging
@@ -11,10 +10,12 @@ import secrets
 import shlex
 import socket
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -22,18 +23,31 @@ from typing import Any
 from dispatch import (
     _AGY_USER_REQUEST,
     HookContext,
+    Kind,
     Result,
     _agy_turn_start,
-    _is_subagent_conversation,
+    _merge,
     _run_handler,
+    load_message_pair,
     prompt_text,
     refuse,
     warn,
 )
+from hearsay_gate import (
+    _is_subagent_conversation,
+    hearsay_arm,
+    hearsay_handler,
+    record_pre_dispatch,
+    should_arm_hearsay,
+    subagent_start_gate_notice,
+)
+from hearsay_gate import (
+    is_peer_report as is_peer_report,
+)
 
 Handler = Callable[[HookContext], Result | None]
 
-log = logging.getLogger("aops.handlers")
+log = logging.getLogger("aops.ida.handlers")
 
 try:
     import claude_code_tracer
@@ -70,8 +84,9 @@ _SEARCH_TIMEOUT_SECONDS = 5
 # Same measurement run: payload size for 5 results was 3.5-6.4KB (p95). This
 # hook fires on every single UserPromptSubmit -- the highest-frequency
 # injection point in the framework -- and has no ceiling of its own beyond
-# the backend's default result count and format. Set well above the measured p95 so normal output is never touched; it only
-# bites if the backend's output grows unexpectedly large.
+# the backend's default result count and format. Set well above the measured p95
+# so normal output is never touched; it only bites if the backend's output
+# grows unexpectedly large.
 _MAX_INJECT_CHARS = 8000
 _TRUNCATION_MARKER = "\n[...truncated, output exceeded injection budget...]"
 _MAX_QUERY_CHARS = 8192
@@ -115,11 +130,18 @@ _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
+# Cloudflare Access service-token credentials: one pair, named after the
+# HTTP headers it becomes. The launching context (shell, polecat container,
+# launchd, CI) decides which stored service token fills it; least privilege is
+# the launcher's job, not the hook's.
+_TOKEN_ID_VAR = "CF_ACCESS_CLIENT_ID"
+_TOKEN_SECRET_VAR = "CF_ACCESS_CLIENT_SECRET"
+
 
 def is_agent(ctx: HookContext | str | None, *targets: str) -> bool:
     """Check if the context or agent string matches any target agent names.
 
-    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'ida:ida',
+    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'crew:ida',
     'aops:james', 'plugin:ida'), prime variants (e.g. 'ida-prime',
     'ida_prime'), and colon-delimited components.
     """
@@ -153,13 +175,7 @@ _is_agent = is_agent
 
 
 def _cap_output(out: str) -> str:
-    """Bound injected payload size, independent of what the backend returns.
-
-    A per-turn hook has no natural upper limit from its caller -- the CLI's
-    own result count and formatting decide payload size today. This is the
-    hook's own ceiling, not a substitute for the backend returning a
-    reasonable number of results.
-    """
+    """Bound injected payload size, independent of what the backend returns."""
     if len(out) <= _MAX_INJECT_CHARS:
         return out
     cutoff = _MAX_INJECT_CHARS - len(_TRUNCATION_MARKER)
@@ -180,10 +196,10 @@ def extract_prompt_query(prompt: str) -> str:
     envelopes are searched. ANSI escape codes are removed and surrounding
     whitespace stripped.
 
-    Skips argument-less slash commands (`/cmd`) as well as `/pull` and
-    `/crew:pull` (bare or with arguments) by returning an empty string so no
-    PKB search runs. Other slash commands with arguments (`/cmd <arg>`) send
-    `<arg>` whole up to 8 KB.
+    Skips argument-less slash commands (`/cmd`) as well as `/pull`,
+    `/crew:pull`, and `/ida:pull` (bare or with arguments) by returning an
+    empty string so no PKB search runs. Other slash commands with arguments
+    (`/cmd <arg>`) send `<arg>` whole up to 8 KB.
     """
     if not prompt:
         return ""
@@ -209,7 +225,7 @@ def extract_prompt_query(prompt: str) -> str:
     if text.startswith("/"):
         parts = text.split(None, 1)
         cmd_base = parts[0].lower().split("@", 1)[0]
-        if cmd_base in ("/pull", "/crew:pull") or len(parts) == 1:
+        if cmd_base in ("/pull", "/crew:pull", "/ida:pull") or len(parts) == 1:
             return ""
         arg = parts[1].strip()
         if not arg:
@@ -219,21 +235,8 @@ def extract_prompt_query(prompt: str) -> str:
     return text[:_MAX_QUERY_CHARS]
 
 
-# Cloudflare Access service-token credentials: one pair, named after the
-# HTTP headers it becomes. The launching context (shell, polecat container,
-# launchd, CI) decides which stored service token fills it; least privilege is
-# the launcher's job, not the hook's.
-_TOKEN_ID_VAR = "CF_ACCESS_CLIENT_ID"
-_TOKEN_SECRET_VAR = "CF_ACCESS_CLIENT_SECRET"
-
-
 def _resolve_mcp_headers() -> dict[str, str]:
-    """HTTP headers for the PKB endpoint, from the environment only.
-
-    Reads the one Cloudflare Access pair, `CF_ACCESS_CLIENT_ID` and
-    `CF_ACCESS_CLIENT_SECRET`; the launching context chooses which stored
-    service token fills it.
-    """
+    """HTTP headers for the PKB endpoint, from the environment only."""
     cf_id = os.environ.get(_TOKEN_ID_VAR)
     cf_secret = os.environ.get(_TOKEN_SECRET_VAR)
     if cf_id and cf_secret:
@@ -570,20 +573,8 @@ def _run_pkb_search(
     return _post_mcp_search(mcp_url, query, headers)
 
 
-def search_the_pkb(ctx: HookContext) -> Result | None:
-    """Ground real user prompts for top-level Ida sessions in the PKB before acting.
-
-    Returns the output of `pkb search {prompt}` wrapped in
-    `<academicOps PKB search results>` tags when matches are found;
-    otherwise returns None. Empty results inject nothing.
-
-    Fires only on top-level `ida` sessions and only on real user prompts from
-    an interactive console or an incoming `<channel ...>` envelope. Non-`ida`
-    agents, unnamed sessions, subagents, automated wakeups, non-`<channel>`
-    `author == "system"` turns, `agy` `SYSTEM_MESSAGE` turns, peer/agent/task/
-    command/reminder wrappers, argument-less slash commands, and `/pull` /
-    `/crew:pull` make zero PKB calls.
-    """
+def hydrate(ctx: HookContext) -> Result | None:
+    """Ground real user prompts for top-level Ida sessions in the PKB before acting."""
     if not is_ida(ctx):
         return None
 
@@ -762,6 +753,18 @@ def _write_env_file(path: Path, values: dict[str, str]) -> None:
         pass
 
 
+def _export_session_id(ctx: HookContext) -> bool:
+    """Write this session's id to CLAUDE_ENV_FILE as AOPS_SESSION_ID."""
+    env_file_str = os.environ.get("CLAUDE_ENV_FILE")
+    if not env_file_str or not ctx.session_id:
+        return False
+    env_file = Path(env_file_str)
+    values = _read_env_file(env_file)
+    values["AOPS_SESSION_ID"] = ctx.session_id
+    _write_env_file(env_file, values)
+    return True
+
+
 def _isolate_credentials(ctx: HookContext) -> bool:
     env_file_str = os.environ.get("CLAUDE_ENV_FILE")
     if not env_file_str:
@@ -795,8 +798,32 @@ def _isolate_credentials(ctx: HookContext) -> bool:
     return True
 
 
+def _session_pointer_dir() -> Path:
+    override = os.environ.get("AOPS_SESSION_POINTER_DIR")
+    path = Path(override) if override else Path(tempfile.gettempdir()) / "aops_session_pointer"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def honest_output(ctx: HookContext) -> Result | None:
+    """Remind subagents on SubagentStart to write reports in premise-check shape."""
+    if ctx.event != "SubagentStart" or ctx.raw.get("background_tasks"):
+        return None
+    return warn(*load_message_pair(ctx.hooks_dir, "honesty"))
+
+
+honesty_on_peer_message = honest_output
+
+
+def rule_against_hearsay(ctx: HookContext) -> Result | None:
+    """Remind agents that an incoming peer report or foreground subagent return is hearsay."""
+    if not should_arm_hearsay(ctx):
+        return None
+    return warn(*load_message_pair(ctx.hooks_dir, "hearsay"))
+
+
 def session_start(ctx: HookContext) -> Result | None:
-    """Handle SessionStart for Claude Code and SessionStart for agy."""
+    """Inject metadata, crew CORE.md, and workspace CORE.md on SessionStart."""
     metadata = _format_session_metadata(ctx)
     parts = [metadata]
     core_path = (
@@ -858,10 +885,65 @@ def session_start(ctx: HookContext) -> Result | None:
         parts.append("Credentials have been isolated in CLAUDE_ENV_FILE.")
         user_parts.insert(0, "Credentials isolated.")
 
+    _export_session_id(ctx)
+
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
 
+    if ctx.session_id:
+        safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
+        marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
+        try:
+            with marker.open("w", encoding="utf-8") as f:
+                f.write(datetime.now().astimezone().isoformat())
+        except OSError as exc:
+            log.warning("Could not write session pointer marker %s: %s", marker, exc)
+
     return warn("\n\n".join(parts), "\n\n".join(user_parts))
+
+
+def agy_session_pointer(ctx: HookContext) -> Result | None:
+    """Deliver subagent honesty notice and caller metadata on agy once."""
+    if ctx.client != "agy" or not ctx.session_id:
+        return None
+    safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
+    marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
+    if marker.exists():
+        return None
+
+    parts: list[str] = []
+    if _is_subagent_conversation(ctx):
+        hooks_dir = (
+            ctx.hooks_dir
+            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
+            else Path(__file__).resolve().parent
+        )
+        honesty_agent, _honesty_user = load_message_pair(hooks_dir, "honesty")
+        if honesty_agent:
+            parts.append(honesty_agent)
+
+    try:
+        tracer_file = _tracer_state_dir() / f"{ctx.session_id}.json"
+        if tracer_file.is_file():
+            tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+            phx_sid = tdata.get("phoenix_session_id")
+            if phx_sid:
+                phx_root = str(phx_sid).split("/", 1)[0]
+                if phx_root and phx_root != ctx.session_id:
+                    parts.append(f"caller_session: {phx_root} | agent_id: {ctx.session_id}")
+    except Exception:
+        pass
+
+    if not parts:
+        return None
+
+    try:
+        with marker.open("x", encoding="utf-8") as f:
+            f.write(datetime.now().astimezone().isoformat())
+    except (FileExistsError, OSError):
+        return None
+
+    return warn("\n\n".join(parts))
 
 
 def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
@@ -1026,7 +1108,7 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
 
 
 def user_prompt_submit(ctx: HookContext) -> Result | None:
-    """Single entry-point handler for canonical UserPromptSubmit."""
+    """Handle UserPromptSubmit / PreInvocation: tracing, pointer, hearsay arming, PKB grounding."""
     prompt_id = (
         getattr(ctx, "prompt_id", None) or ctx.raw.get("prompt_id") or ctx.raw.get("promptId")
     )
@@ -1048,44 +1130,63 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     if not prompt_id:
         prompt_id = secrets.token_hex(8)
 
-    from dataclasses import replace
-
     ctx = replace(ctx, prompt_id=prompt_id)
 
     _run_claude_tracer(ctx, "handle_user_prompt_submit")
     agy_user_prompt_submit(ctx)
-    return _run_handler(search_the_pkb, ctx)
+    steps = (
+        agy_session_pointer,
+        rule_against_hearsay,
+        hearsay_arm,
+        hydrate,
+    )
+    return _merge([_run_handler(step, ctx) for step in steps])
 
 
 def pre_tool(ctx: HookContext) -> Result | None:
-    """Single entry-point handler for canonical PreToolUse."""
+    """Trace tool start, enforce hearsay gate on PreToolUse, and record subagent dispatch."""
     _run_claude_tracer(ctx, "handle_pre_tool")
     agy_pre_tool(ctx)
-    return None
+    gate_res = _run_handler(hearsay_handler, ctx)
+    if gate_res is not None and gate_res.kind == Kind.REFUSE:
+        return gate_res
+    record_pre_dispatch(ctx)
+    return gate_res
 
 
 def post_tool(ctx: HookContext) -> Result | None:
-    """Single entry-point handler for canonical PostToolUse."""
+    """Trace tool completion, arm hearsay gate, and surface telemetry diagnostics on PostToolUse."""
     _run_claude_tracer(ctx, "handle_post_tool")
     agy_post_tool(ctx)
-    return _run_handler(telemetry_diagnostic_handler, ctx)
+    steps = (hearsay_arm, telemetry_diagnostic_handler)
+    return _merge([_run_handler(step, ctx) for step in steps])
 
 
 def post_tool_failure(ctx: HookContext) -> Result | None:
+    """Trace tool failure and surface telemetry diagnostics on PostToolUseFailure."""
     _run_claude_tracer(ctx, "handle_post_tool_failure")
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
+def subagent_start(ctx: HookContext) -> Result | None:
+    """Emit honesty reminder and active gate notice on SubagentStart."""
+    steps = (honest_output, subagent_start_gate_notice)
+    return _merge([_run_handler(step, ctx) for step in steps])
+
+
 def stop(ctx: HookContext) -> Result | None:
-    """Single entry-point handler for canonical Stop."""
+    """Enforce hearsay gate, flush turn traces, and surface telemetry diagnostics on Stop."""
+    gate_res = _run_handler(hearsay_handler, ctx)
     _run_claude_tracer(ctx, "handle_stop")
     agy_stop(ctx)
-    return _run_handler(telemetry_diagnostic_handler, ctx)
+    diag_res = _run_handler(telemetry_diagnostic_handler, ctx)
+    return _merge([gate_res, diag_res])
 
 
 def subagent_stop(ctx: HookContext) -> Result | None:
+    """Trace subagent completion and run hearsay_arm on SubagentStop."""
     _run_claude_tracer(ctx, "handle_subagent_stop")
-    return None
+    return _run_handler(hearsay_arm, ctx)
 
 
 def stop_failure(ctx: HookContext) -> Result | None:
@@ -1129,6 +1230,7 @@ HANDLERS: dict[str, list] = {
     "PreToolUse": [pre_tool],
     "PostToolUse": [post_tool],
     "PostToolUseFailure": [post_tool_failure],
+    "SubagentStart": [subagent_start],
     "Stop": [stop],
     "SubagentStop": [subagent_stop],
     "StopFailure": [stop_failure],

@@ -1,7 +1,7 @@
 ---
-name: Learn / Root-Cause Diagnosis
-about: File a systemic root-cause diagnosis or verification miss from /learn
-labels: ["bug", "learn"]
+name: Root-Cause Diagnosis
+about: File a systemic root-cause diagnosis or verification miss
+labels: ["bug"]
 ---
 
 ### Summary

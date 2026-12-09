@@ -1,11 +1,11 @@
 ---
 name: pull
-description: Claim a PKB task, do the job it specifies to completion, record verified evidence under ## Report, and hand over via /dump. Use as the task entry point in any session with crew installed; dispatched worker containers have no plugins and never run it.
+description: Claim a PKB task, do the job it specifies to completion, record verified evidence under ## Report, and run the composed workflow's session-exit handover. Use as the task entry point in any interactive session; dispatched worker containers have no plugins and never run it.
 ---
 
 # /pull -- Task Execution
 
-Claim a PKB task, do the job it specifies, record verified evidence under `## Report`, and invoke `/dump` to hand over.
+Claim a PKB task, do the job it specifies, record verified evidence under `## Report`, and execute the composed workflow's session-exit handover.
 
 ## 1. Claim & Assemble
 
@@ -16,9 +16,9 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 ## 2. Do the Job
 
 - Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
-- Commit scrubbed work incrementally (`data-boundaries`: no private PKB, task, or session IDs, `Task:` trailers, personal names, or private hostnames) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
-- Escalate blocking infrastructure or tool failures verbatim without hidden workarounds.
-- Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or a separate external agent or session, route follow-up task creation through the graph-custodian role as the composed workflow directs (placed under the governing parent linked to the result via `needs` with zero leaf `serves` edges, never parented under the task that found it; child tasks exist only when the parent cannot finish without them in the same session).
+- Commit work incrementally (scrubbed per `data-boundaries`) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
+- Never cross the sandbox boundary using `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; halt and report instead.
+- Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or a separate external agent or session, route follow-up task creation through the graph-custodian role (`crew:q`) as the composed workflow directs.
 
 ## 3. Consolidate Findings & Durable Facts
 
@@ -30,11 +30,11 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 Tick (`[x]`) each criterion your work meets, naming what shows it (`file:line`, quoted output, counts, PR URL, or test run); leave others unticked (`[ ]`) with limits stated.
 
 - `done`: All in-scope criteria are met with evidence in `## Report` and delivered where `Output` names in GitHub or the PKB (the PKB report or note, a pushed branch, or a PR with `pr_url` and `branch` when `Output` names one), with any out-of-session follow-up queued. Exit without waiting for CI, review, merge, or proof of user installation or deployment.
-  - Branch work counts as delivered only once `git ls-remote origin <branch>` shows the tip is, or contains, the commit you name; never leave deliverables in ephemeral `scratch` or local container paths (interactive `scratch` belongs strictly to interactive containers and is inaccessible to disposable polecats, which persist nothing outside GitHub or the PKB).
+  - Branch work counts as delivered only once `git ls-remote origin <branch>` shows the tip is, or contains, the commit you name; never leave deliverables in ephemeral `scratch` or local container paths.
 - `partial`: In-session criteria remain unfinished (blocker, missing tool, scope seam, missing evidence, a failed push with its error quoted in `reason`, or pre-work approval boundary), or the task checklist contains an unreachable post-exit criterion (complete reachable work, leave that item unticked, and cite it in `reason`).
 - `failed`: Check or review task fails; document failure evidence and root cause.
 - Never set `review`, and never create speculative follow-up tasks (partial and failed tasks are settled according to the composed workflow).
 
-## 5. Handover (`/dump`)
+## 5. Session Exit Handover
 
-Always invoke `/dump` on exit regardless of release status (`done`, `partial`, `failed`, `cancelled`, or `in_progress`) so `## Report` and the final handover report are recorded.
+Execute the composed workflow's session-exit handover step on exit regardless of release status (`done`, `partial`, `failed`, `cancelled`, or `in_progress`) so `## Report` and the final handover report are recorded.

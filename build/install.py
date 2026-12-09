@@ -1,8 +1,6 @@
 """Installer for the aops-owned slice of Claude Code's `autoMode` settings.
 
-specs/ARCHITECTURE.md "Installation": installation is the only stage
-permitted to touch a client installation, and it touches only what it
-declares. Claude Code applies classifier rules through `autoMode` in
+Installation is the only stage permitted to touch a client installation, and it touches only what it declares. Claude Code applies classifier rules through `autoMode` in
 ~/.claude/settings.json, read only from that file (and managed settings).
 The build emits one `auto-mode.json` per plugin that declares Claude Code
 classifier rules in `manifest/auto-mode.json` (see build/clients/claude.py);
@@ -35,9 +33,7 @@ The merge is scoped, idempotent, and reversible:
   owned sections, then deletes the state file -- idempotent if run twice.
   A section left holding nothing but the sentinel is dropped with it
 
-specs/ARCHITECTURE.md "Enforcement": autoMode is advisory, one of two
-overlapping mechanisms (the other is `cope`), never the real gate -- this
-module only keeps its data in sync, it does not evaluate or enforce anything.
+`autoMode` is advisory, one of two overlapping mechanisms (the other is `cope`), never the real gate -- this module only keeps its data in sync, it does not evaluate or enforce anything.
 
 Any real failure (unreadable/malformed settings.json, state file, or
 auto-mode.json; unwritable settings.json; unknown section key) is a hard,

@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-describe("Telegram Topic and Message Management Tools (specs/telegram/topic-and-message-management.md)", () => {
+describe("Telegram Topic and Message Management Tools (specs/telegram/threaded-conversations.md)", () => {
   const allowFrom = [12345];
 
   function setupHarness(initialThread?: number) {

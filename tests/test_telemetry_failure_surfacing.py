@@ -1,6 +1,6 @@
 """Tests for OpenTelemetry failure surfacing across emitters and hooks.
 
-Covers AC-1.1 through AC-4.2 of specs/observability/telemetry-failure-surfacing.md.
+Covers specs/observability/observability.md ("Telemetry failure surfacing and session gating").
 """
 
 from __future__ import annotations
@@ -16,8 +16,7 @@ import pytest
 from opentelemetry.sdk.trace.export import SpanExportResult
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
-CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 # IDA_HOOKS goes first: other test modules import ida's handlers.py by its bare name.
@@ -32,13 +31,13 @@ import dispatch
 import hearsay_gate
 import hearsay_verdict
 
-# crew owns session setup and the telemetry diagnostic handler.
+# ida owns session setup and the telemetry diagnostic handler.
 _handlers_spec = importlib.util.spec_from_file_location(
-    "telemetry_crew_handlers", CREW_HOOKS / "handlers.py"
+    "telemetry_ida_handlers", IDA_HOOKS / "handlers.py"
 )
 assert _handlers_spec is not None and _handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(_handlers_spec)
-sys.modules["telemetry_crew_handlers"] = handlers
+sys.modules["telemetry_ida_handlers"] = handlers
 _handlers_spec.loader.exec_module(handlers)
 
 
