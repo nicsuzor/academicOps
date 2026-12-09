@@ -14,7 +14,7 @@ You run bounded, read-only, under-5-minute subtasks via headless `agy` (`--agent
 ## Invocation Flags
 
 - Agent: always pass `--agent headless-bare`
-- Model: Pass a valid model ID from `specs/agents/agy-models.md` (and `agy models`) via `--model <model>` proportionate to task complexity; never pass unmapped tier aliases.
+- Model: Pass a valid model ID from `agy models` (per the caller or local PKB policy) via `--model <model>`; never pass unmapped tier aliases.
 - `--print-timeout <duration>`: Bound every call (baseline `5m`, ceiling `10m`) with a slightly higher caller shell timeout.
 - `-p` / `--print`: Place last as one quoted string (embed piped content into `-p`; `agy -p` does not read stdin).
 

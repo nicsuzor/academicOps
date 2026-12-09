@@ -8,7 +8,6 @@
 
 ## Agents
 
-- [agents/agy-models.md](agents/agy-models.md) -- valid `agy` model IDs, default (`gemini-4-hydrogen-medium`), and selection rules.
 - [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
 - [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 
