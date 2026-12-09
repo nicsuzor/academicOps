@@ -1,8 +1,4 @@
-"""Tests for ida hooks (hearsay, honesty) and the crew session hooks they run beside.
-
-ida owns the hearsay gate and the premise-check pointer. crew owns session
-metadata, the PKB pointer, PKB prompt grounding, and agent-name matching.
-"""
+"""Tests for ida hooks (hearsay, honesty, session metadata, PKB prompt grounding, and agent-name matching)."""
 
 from __future__ import annotations
 
@@ -17,7 +13,7 @@ from unittest.mock import patch
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 
 if str(IDA_HOOKS) not in sys.path:
     sys.path.insert(0, str(IDA_HOOKS))
@@ -28,15 +24,6 @@ handlers_spec = importlib.util.spec_from_file_location("ida_handlers", IDA_HOOKS
 assert handlers_spec is not None and handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(handlers_spec)
 handlers_spec.loader.exec_module(handlers)
-
-CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
-crew_spec = importlib.util.spec_from_file_location(
-    "ida_tests_crew_handlers", CREW_HOOKS / "handlers.py"
-)
-assert crew_spec is not None and crew_spec.loader is not None
-crew_handlers = importlib.util.module_from_spec(crew_spec)
-sys.modules["ida_tests_crew_handlers"] = crew_handlers
-crew_spec.loader.exec_module(crew_handlers)
 
 from dispatch import HookContext, Kind, load_message_pair  # type: ignore[import-not-found]
 
@@ -59,7 +46,7 @@ _PEER_REPORT = '<cross-session-message from="twin-a">PR #12 merged</cross-sessio
 _USER_MESSAGE = '<channel source="plugin:telegram:telegram" user="tester">ship it</channel>'
 
 
-@pytest.mark.parametrize("agent", ["ida:ida", "sara:sara"])
+@pytest.mark.parametrize("agent", ["crew:ida", "ida"])
 def test_hearsay_fires_on_a_peer_report(agent):
     ctx = HookContext(
         client="claude",
@@ -77,7 +64,7 @@ def test_hearsay_fires_on_a_peer_report(agent):
     assert res.user_text == expected_user
 
 
-@pytest.mark.parametrize("agent", ["ida:ida", "sara:sara", "sara"])
+@pytest.mark.parametrize("agent", ["crew:ida", "ida", "plugin:ida"])
 @pytest.mark.parametrize("bg_val", [None, False, "false"])
 def test_hearsay_fires_on_foreground_subagent_post_tool_use(agent, bg_val):
     tool_input = {"description": "foreground subagent"}
@@ -112,7 +99,7 @@ def test_hearsay_does_not_fire_on_background_subagent_post_tool_use(bg_val):
         client="claude",
         event="PostToolUse",
         tool="Agent",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-ida-bg",
         hooks_dir=IDA_HOOKS,
         raw={
@@ -128,7 +115,7 @@ def test_hearsay_does_not_fire_on_the_users_own_messages(prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id="s-ida-2",
         hooks_dir=IDA_HOOKS,
         raw={"prompt": prompt},
@@ -138,7 +125,7 @@ def test_hearsay_does_not_fire_on_the_users_own_messages(prompt):
 
 def test_hearsay_fires_for_all_agents():
     """Hearsay fires uniformly on peer reports across all agents without persona distinction."""
-    for agent in ("aops:james", "james", "worker", "pauli", "rbg"):
+    for agent in ("crew:james", "james", "worker", "pauli", "bayard"):
         ctx = HookContext(
             client="claude",
             event="UserPromptSubmit",
@@ -160,16 +147,16 @@ def test_hearsay_fires_for_all_agents():
 def test_is_ida_variants():
     from dispatch import HookContext
 
-    for valid_agent in ("ida", "ida:ida", "plugin:ida", "ida-prime", "ida_prime"):
+    for valid_agent in ("ida", "crew:ida", "plugin:ida", "ida-prime", "ida_prime"):
         ctx = HookContext(client="claude", event="Stop", agent_type=valid_agent)
-        assert crew_handlers._is_ida(ctx) is True, f"failed for {valid_agent}"
-        assert crew_handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
-        assert crew_handlers.is_agent(ctx, "ida") is True, f"failed for {valid_agent}"
+        assert handlers._is_ida(ctx) is True, f"failed for {valid_agent}"
+        assert handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
+        assert handlers.is_agent(ctx, "ida") is True, f"failed for {valid_agent}"
 
-    for invalid_agent in ("aops:james", "james", "pauli", "marsha", "rbg", "ida:custom", ""):
+    for invalid_agent in ("crew:james", "james", "pauli", "marsha", "bayard", "crew:custom", ""):
         ctx = HookContext(client="claude", event="Stop", agent_type=invalid_agent)
-        assert crew_handlers._is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
-        assert crew_handlers.is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
+        assert handlers._is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
+        assert handlers.is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
 
 
 def test_is_agent_variants():
@@ -177,25 +164,25 @@ def test_is_agent_variants():
 
     for valid_james in (
         "james",
-        "aops:james",
+        "crew:james",
         "james:james",
         "james-prime",
         "james_prime",
         "plugin:james",
     ):
         ctx = HookContext(client="claude", event="Stop", agent_type=valid_james)
-        assert crew_handlers.is_agent(ctx, "james") is True, f"failed for {valid_james}"
-        assert crew_handlers.is_agent(ctx, "ida", "james") is True, (
+        assert handlers.is_agent(ctx, "james") is True, f"failed for {valid_james}"
+        assert handlers.is_agent(ctx, "ida", "james") is True, (
             f"failed for multi target {valid_james}"
         )
-        assert crew_handlers.is_ida(ctx, "james") is True, (
+        assert handlers.is_ida(ctx, "james") is True, (
             f"failed for is_ida extra target {valid_james}"
         )
 
     # Also string directly and None handling
-    assert crew_handlers.is_agent("aops:james", "james") is True
-    assert crew_handlers.is_agent("ida", "ida") is True
-    assert crew_handlers.is_agent(None, "ida") is False
+    assert handlers.is_agent("crew:james", "james") is True
+    assert handlers.is_agent("ida", "ida") is True
+    assert handlers.is_agent(None, "ida") is False
 
 
 def test_normalize_resolves_agent_from_aliases_and_env(
@@ -211,7 +198,9 @@ def test_normalize_resolves_agent_from_aliases_and_env(
     # 1. From snake_case and camelCase keys
     assert normalize("claude", "Stop", {"agent_name": "ida"}, hooks_dir).agent_type == "ida"
     assert normalize("claude", "Stop", {"agent": "ida-prime"}, hooks_dir).agent_type == "ida-prime"
-    assert normalize("claude", "Stop", {"agentType": "ida:ida"}, hooks_dir).agent_type == "ida:ida"
+    assert (
+        normalize("claude", "Stop", {"agentType": "crew:ida"}, hooks_dir).agent_type == "crew:ida"
+    )
     assert normalize("claude", "Stop", {"agentName": "ida"}, hooks_dir).agent_type == "ida"
     assert (
         normalize("claude", "Stop", {"subagentType": "crew:pauli"}, hooks_dir).agent_type
@@ -302,8 +291,8 @@ def test_normalize_agy_ancestor_flag_overrides_ambient_aops_agent_name(
         hooks_dir,
     )
     assert ctx.agent_type == "pauli"
-    with patch.object(crew_handlers, "_run_pkb_search") as mock_search:
-        assert crew_handlers.search_the_pkb(ctx) is None
+    with patch.object(handlers, "_run_pkb_search") as mock_search:
+        assert handlers.hydrate(ctx) is None
         mock_search.assert_not_called()
 
     # Unnamed agy (no --agent flag) still falls back to AOPS_AGENT_NAME
@@ -357,18 +346,16 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
         raw={"prompt": prompt},
     )
 
-    with patch.object(
-        crew_handlers, "_run_pkb_search", return_value="1. Match in pkb"
-    ) as mock_search:
+    with patch.object(handlers, "_run_pkb_search", return_value="1. Match in pkb") as mock_search:
         # 1. PKB search runs with the unwrapped query
-        search_res = crew_handlers.search_the_pkb(ctx)
+        search_res = handlers.hydrate(ctx)
         mock_search.assert_called_once_with(expected_query, cwd="/workspace", session_id=session_id)
         assert search_res is not None
         assert "<academicOps PKB search results>" in search_res.inject_text
@@ -402,16 +389,16 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="ida:ida",
+        agent_type="crew:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
         raw={"prompt": peer_prompt},
     )
 
-    with patch.object(crew_handlers, "_run_pkb_search", return_value="1. note") as mock_search:
+    with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
         # 1. Hydration skips peer/agent/handback/task envelopes
-        search_res = crew_handlers.search_the_pkb(ctx)
+        search_res = handlers.hydrate(ctx)
         mock_search.assert_not_called()
         assert search_res is None
 
@@ -430,7 +417,7 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
 
 
 @pytest.mark.parametrize(
-    "agent", ["ida:ida", "sara:sara", "aops:james", "worker", "pauli", "marsha", "rbg", ""]
+    "agent", ["crew:ida", "ida", "crew:james", "worker", "pauli", "marsha", "bayard", ""]
 )
 def test_honest_output_fires_on_subagent_start_for_all_agents(agent: str):
     """When a subagent starts on SubagentStart, honesty.md fires for all agents."""
@@ -449,7 +436,7 @@ def test_honest_output_fires_on_subagent_start_for_all_agents(agent: str):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("agent", ["ida:ida", "aops:james", "worker"])
+@pytest.mark.parametrize("agent", ["crew:ida", "crew:james", "worker"])
 def test_dispatch_honesty_reaches_all_agents_on_subagent_start(staged_hooks: Path, agent: str):
     """End-to-end dispatch confirms honesty.md is returned on SubagentStart."""
     payload = {
@@ -475,7 +462,7 @@ def test_dispatch_honesty_reaches_all_agents_on_subagent_start(staged_hooks: Pat
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("client", "wire_event", "agent"),
-    [("claude", "UserPromptSubmit", "ida:ida"), ("agy", "PreInvocation", "ida")],
+    [("claude", "UserPromptSubmit", "crew:ida"), ("agy", "PreInvocation", "ida")],
 )
 def test_dispatch_peer_report_carries_hearsay_reminder(
     staged_hooks: Path, tmp_path: Path, client: str, wire_event: str, agent: str
@@ -557,7 +544,7 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     )
     payload = {
         "hook_event_name": "UserPromptSubmit",
-        "agent_type": "ida:ida",
+        "agent_type": "crew:ida",
         "session_id": "ff3bf890-046e-4d33-bc94-a4e33ac70e43",
         "prompt": sara_checkin_prompt,
     }
@@ -574,7 +561,7 @@ def test_peer_message_prompt_yields_single_user_prompt_submit_output(
     data = json.loads(proc.stdout)
     assert "systemMessage" not in data
     additional_context = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "Hearsay gate armed by report-59204fc6." in additional_context
+    assert "Hearsay gate armed by report-59204fc6" in additional_context
 
 
 @pytest.mark.integration
@@ -605,7 +592,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         }
     )
 
-    # 1. Claude Code UserPromptSubmit (arm) -> matches search_the_pkb shape (hookSpecificOutput, no systemMessage)
+    # 1. Claude Code UserPromptSubmit (arm) -> matches hydrate shape (hookSpecificOutput, no systemMessage)
     claude_sid = "sess-parity-claude"
     peer_prompt = '<cross-session-message from="twin-a" id="report-parity-1">Checked.\n```argdown\n(1) p -- src\n-- w --\n(2) c\n```\n</cross-session-message>'
     arm_proc = subprocess.run(
@@ -613,7 +600,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
                 "prompt": peer_prompt,
             }
@@ -636,7 +623,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "PreToolUse",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
                 "tool_name": "Dump",
                 "tool_input": {},
@@ -663,7 +650,7 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
         input=json.dumps(
             {
                 "hook_event_name": "Stop",
-                "agent_type": "ida:ida",
+                "agent_type": "crew:ida",
                 "session_id": claude_sid,
             }
         ),
@@ -773,10 +760,10 @@ def test_session_start_raises_when_pkb_mcp_url_unset(monkeypatch: pytest.MonkeyP
         client="claude",
         event="SessionStart",
         session_id="s-pkb-test",
-        hooks_dir=CREW_HOOKS,
+        hooks_dir=IDA_HOOKS,
     )
     with pytest.raises(RuntimeError, match="PKB_MCP_URL"):
-        crew_handlers.session_start(ctx)
+        handlers.session_start(ctx)
 
 
 # ---------------------------------------------------------------------------
@@ -827,13 +814,26 @@ def test_agy_first_pre_invocation_delivers_the_session_start_pointer_once(
     from dispatch import normalize
 
     parts = _session_start_parts(monkeypatch)
+    assert any("crew:premise-check" in p and "crew:argdown-toulmin" in p for p in parts)
+    assert not hasattr(handlers, "PREMISE_CHECK_POINTER")
+
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
+    transcript.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
+            }
+        )
+        + "\n"
+    )
 
     payload = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
     first = handlers.user_prompt_submit(normalize("agy", "UserPromptSubmit", payload, IDA_HOOKS))
     assert first is not None
-    assert first.inject_text in parts
+    expected_honesty, _ = load_message_pair(IDA_HOOKS, "honesty")
+    assert expected_honesty in first.inject_text
 
     for later in ("pre_invocation_later", "pre_invocation_next_turn"):
         payload_later = dict(_AGY_PAYLOADS[later], transcriptPath=str(transcript))
@@ -845,7 +845,16 @@ def test_agy_pointer_is_per_conversation(pointer_state: Path, tmp_path: Path):
     from dispatch import normalize
 
     transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
+    transcript.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
+            }
+        )
+        + "\n"
+    )
 
     one = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
     other = dict(one, conversationId="agy-conv-2")
@@ -879,11 +888,11 @@ def test_agy_session_start_renders_metadata_system_message(monkeypatch: pytest.M
     }
     assert to_canonical("agy", "SessionStart") == "SessionStart"
 
-    ctx = normalize("agy", "SessionStart", raw, CREW_HOOKS)
+    ctx = normalize("agy", "SessionStart", raw, IDA_HOOKS)
     assert ctx.session_id == "agy-sess-123"
     assert ctx.cwd == "/workspace"
 
-    res = crew_handlers.session_start(ctx)
+    res = handlers.session_start(ctx)
     assert res is not None
     assert "plugins: v1.0-rc10" in res.inject_text
     assert "session: agy-sess-123" in res.inject_text
@@ -907,7 +916,7 @@ def test_agy_session_start_renders_metadata_system_message(monkeypatch: pytest.M
     if len(steps) > 1:
         eph_step = steps[1]
         assert "ephemeralMessage" in eph_step
-        assert "# The crew" in eph_step["ephemeralMessage"]
+        assert "# Ida Core" in eph_step["ephemeralMessage"]
         assert "Pass active `session_id`" not in eph_step["ephemeralMessage"]
 
 
@@ -942,7 +951,7 @@ def test_session_start_startup_line_carries_plugin_version_from_manifest(
         "cwd": "/workspace",
     }
     ctx = normalize(client, "SessionStart", raw, hooks_dir)
-    res = crew_handlers.session_start(ctx)
+    res = handlers.session_start(ctx)
 
     assert res is not None
     startup_line = res.inject_text.splitlines()[0]
@@ -993,37 +1002,26 @@ def test_render_agy_formats_system_message_and_ephemeral_message():
     }
 
 
-@pytest.mark.parametrize(
-    ("plugin", "hooks_dir", "pointer_name"),
-    [
-        (handlers, IDA_HOOKS, "PREMISE_CHECK_POINTER"),
-    ],
-    ids=["ida"],
-)
 def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
-    plugin,
-    hooks_dir: Path,
-    pointer_name: str,
     pointer_state: Path,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """AC1: ida's premise-check pointer is emitted at SessionStart and not repeated on UserPromptSubmit."""
+    """AC1: crew CORE.md is emitted at SessionStart and not repeated on UserPromptSubmit."""
     from dispatch import normalize
 
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
-    pointer = getattr(plugin, pointer_name)
 
     conv_id = "agy-once-test-conv"
     start_payload = {
         "conversationId": conv_id,
         "workspacePaths": ["/workspace"],
     }
-    start_ctx = normalize("agy", "SessionStart", start_payload, hooks_dir)
-    start_res = plugin.session_start(start_ctx)
+    start_ctx = normalize("agy", "SessionStart", start_payload, IDA_HOOKS)
+    start_res = handlers.session_start(start_ctx)
     assert start_res is not None
-    assert pointer in start_res.inject_text
+    assert "crew:premise-check" in start_res.inject_text
 
     transcript = tmp_path / "transcript.jsonl"
     transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
@@ -1033,23 +1031,23 @@ def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
         "transcriptPath": str(transcript),
         "prompt": "hello",
     }
-    prompt_ctx = normalize("agy", "UserPromptSubmit", prompt_payload, hooks_dir)
-    prompt_res = plugin.user_prompt_submit(prompt_ctx)
+    prompt_ctx = normalize("agy", "UserPromptSubmit", prompt_payload, IDA_HOOKS)
+    prompt_res = handlers.user_prompt_submit(prompt_ctx)
     if prompt_res is not None:
-        assert pointer not in prompt_res.inject_text
+        assert "# Ida Core" not in prompt_res.inject_text
 
 
-def test_crew_session_start_omits_retired_pkb_session_pointer(monkeypatch: pytest.MonkeyPatch):
-    """Crew SessionStart no longer emits a manual MCP session_id pointer."""
+def test_ida_session_start_omits_retired_pkb_session_pointer(monkeypatch: pytest.MonkeyPatch):
+    """Ida SessionStart no longer emits a manual MCP session_id pointer."""
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
     ctx = HookContext(
         client="claude",
         event="SessionStart",
         session_id="sess-no-pointer",
-        hooks_dir=CREW_HOOKS,
+        hooks_dir=IDA_HOOKS,
     )
-    res = crew_handlers.session_start(ctx)
+    res = handlers.session_start(ctx)
     assert res is not None
     assert "session: sess-no-pointer" in res.inject_text
     assert "Pass active `session_id`" not in res.inject_text
@@ -1076,7 +1074,7 @@ def test_session_start_injects_only_workspace_core_md(
         session_id="sess-ws-1",
         cwd=str(ws_dir),
     )
-    res_with_core = crew_handlers.session_start(ctx_with_core)
+    res_with_core = handlers.session_start(ctx_with_core)
     assert res_with_core is not None
     assert "# Project Local Rules" in res_with_core.inject_text
     assert "- Custom workspace rule." in res_with_core.inject_text
@@ -1090,7 +1088,7 @@ def test_session_start_injects_only_workspace_core_md(
         session_id="sess-ws-2",
         cwd=str(empty_ws),
     )
-    res_empty = crew_handlers.session_start(ctx_empty)
+    res_empty = handlers.session_start(ctx_empty)
     assert res_empty is not None
     assert "# Project Local Rules" not in res_empty.inject_text
 

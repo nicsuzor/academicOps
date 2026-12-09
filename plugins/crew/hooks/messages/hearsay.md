@@ -1,0 +1,1 @@
+Incoming agent message: load `crew:premise-check` if not loaded this turn. Distinguish direction briefs (Turn-1 intake) from reports, review reports on the message alone (never check outside the message), and record your verdict via `verdict.py` (`PASS`, `AMENDED` for unambiguous fixes, or `REVISE`/`FAIL` for material defects).

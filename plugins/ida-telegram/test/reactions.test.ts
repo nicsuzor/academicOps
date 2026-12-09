@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 
-describe("Telegram Reactions & Shared Legend (specs/telegram/reactions.md)", () => {
+describe("Telegram Reactions & Shared Legend", () => {
   let tempDir: string;
   let config: PluginConfig;
   let origFetch: typeof globalThis.fetch;

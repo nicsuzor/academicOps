@@ -14,10 +14,7 @@ claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 
 # 2. Install plugins from the marketplace:
 claude plugin marketplace add nicsuzor/academicOps
-claude plugin install ida@academicOps
 claude plugin install crew@academicOps
-claude plugin install bayard@academicOps # workflows; crew needs it
-claude plugin install sara@academicOps   # optional: remote dispatch to polecat containers
 claude plugin install tools@academicOps
 ```
 
@@ -27,7 +24,8 @@ The `services` MCP server is installed at user level across all surfaces, never 
 - **Claude Code Cloud / Cowork**: The claude.ai account connector named `services`.
 - **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/services.json`).
 
-Plugins install with no `--config`: `ida-telegram` and `aops-debug` install the same way as `ida`, `crew`, `bayard`, `sara` and `tools`.
+Plugins install with no `--config`: `ida-telegram` installs the same way as
+`crew` and `tools`.
 
 Nothing else has a default. Set the environment variables each plugin needs
 before first use -- the per-surface list is in
@@ -43,21 +41,19 @@ No value is given here; every one is the installer's choice.
 
 **Surfaces.** _Laptop_ is Claude Code on the user's own machine (CLI or the
 desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
-`ida-telegram` channel. _Crew container_ is a long-lived container running the
-crew with the user's directions. _Web_ is Claude Code on the web, which runs
-the crew. _agy_ is an interactive Antigravity session. A crew container that carries the
-Telegram channel takes the Telegram column too. In a Cowork session the hooks
-do nothing (see [`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md#hooks)), so
-none of this applies there.
+`ida-telegram` channel. _Core (ida)_ is a long-lived container running the
+framework with the user's directions. _Web_ is Claude Code on the web, which runs
+the framework. _agy_ is an interactive Antigravity session. A core container that carries the
+Telegram channel takes the Telegram column too. In a Cowork session the hooks do nothing, so none of this applies there.
 
 **Cells.** _required_: the hook refuses, fails or loses its purpose on that
 surface without it. _optional_: read if set; behaviour degrades or falls back
 without it. _not set_: leave it unset on that surface.
 
-**Live tracing is crew's.** The OTel tracing hooks ship only in the `crew`
-plugin (`plugins/crew/hooks/handlers.py`, span pipeline
+**Live tracing is crew's.** The OTel tracing hooks ship in the `crew` plugin
+(`plugins/crew/hooks/handlers.py`, span pipeline
 `lib/hooks/claude_code_tracer.py`, agy spans `plugins/crew/hooks/agy_tracer.py`).
-Every surface that runs the crew is traced live, because it carries the user's
+Every interactive surface running `crew` is traced live, because it carries the user's
 directions and the responses to them. The tracer behaves the same on every
 surface: a missing endpoint or a failed export warns, unless
 `AOPS_TELEMETRY_FAILURE_MODE=block` is set, in which case `SessionStart`
@@ -65,16 +61,16 @@ refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
 
 **Polecat containers have no column.** A polecat is a headless, totally
 disposable worker container with strictly limited permissions: its image bakes
-one read-only framework plugin build (excluding crew-only dispatch and channel
-plugins), the launcher injects a fixed worker-scoped environment allowlist, it
-mounts no host or crew/interactive-container directories (such as `scratch`
+one read-only framework plugin build (excluding channel-only plugins such as
+`ida-telegram`), the launcher injects a fixed worker-scoped environment allowlist, it
+mounts no host or interactive-container directories (such as `scratch`
 folders), and it receives its instructions as its prompt. Nothing written inside
 the container persists on exit except what is saved to GitHub or the PKB
 (alongside the batch-uploaded session log).
 
 ### Tracing (crew)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `GENAI_ENGINE_TRACE_ENDPOINT`, else `OTEL_EXPORTER_OTLP_ENDPOINT`, else `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` -- OTLP collector; first one set wins | `lib/hooks/claude_code_tracer.py` `discover_config`, `is_telemetry_configured`; `plugins/crew/hooks/handlers.py` `_format_session_metadata` | optional | required | required | required | optional |
 | `GENAI_ENGINE_TRACE_PROTOCOL`, else `OTEL_EXPORTER_OTLP_PROTOCOL`, else `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | `lib/hooks/claude_code_tracer.py` `discover_config` | optional | optional | optional | optional | optional |
@@ -92,26 +88,25 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 ### PKB, sessions and credentials (crew)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `PKB_MCP_URL` -- PKB MCP endpoint; `SessionStart` raises without it | `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | required | required | required | required | required |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
 | `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
-| `POLECAT_HOME` -- worktree root named in crew's auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
+| `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
 | `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
 | `AOPS_GIT_CONFIG_GLOBAL` -- becomes session-scoped `GIT_CONFIG_GLOBAL` | `plugins/crew/hooks/handlers.py` `_isolate_credentials` | optional | optional | optional | optional | not set |
 | `AOPS_SURFACE` -- surface tag on PKB search requests | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` -- baked-image metadata | `plugins/crew/hooks/handlers.py` `_resolve_plugin_version`, `session_start` | not set | not set | optional | not set | not set |
-| `AOPS_SESSION_POINTER_DIR` | `plugins/ida/hooks/handlers.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
+| `AOPS_SESSION_POINTER_DIR` | `plugins/crew/hooks/handlers.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
-| `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py`, `plugins/ida/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
+| `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Hearsay gate (ida)
+### Hearsay gate (crew)
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_MODE` | `plugins/ida/hooks/hearsay_gate.py` `hearsay_handler` | optional | optional | optional | optional | optional |
-| `AOPS_HEARSAY_DIR` -- gate state | `plugins/ida/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
+| `AOPS_HEARSAY_DIR` -- gate state | `plugins/crew/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
 
 ### Telegram channel (ida-telegram)
 
@@ -133,7 +128,7 @@ environment, then `$STATE_DIR/.env`) unless noted. Every other surface: not set.
 
 ### Other plugins
 
-| Variable | Read at | Laptop | Telegram | Crew container | Web | agy |
+| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
 | `ACA_DATA` -- user data root (signature image for `pdf`) | `plugins/tools/skills/pdf/scripts/generate_pdf.py` | optional | optional | optional | optional | optional |
 | `COPE_EVALUATOR_OTEL_TRACE_PATH` -- the rule evaluator's OTel file; the evaluator is not wired | `lib/hooks/dispatch.py` `_get_evaluator_otel_trace` | not set | not set | not set | not set | not set |
@@ -157,7 +152,7 @@ service-token pair, named after the HTTP headers it becomes:
 
 - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` -- sent as
   `CF-Access-Client-Id` and `CF-Access-Client-Secret` on PKB/MCP calls and on
-  OTLP trace export. The launching context (interactive shell, crew
+  OTLP trace export. The launching context (interactive shell, core
   container, launchd, CI) decides which stored service token fills the pair;
   least privilege is the launcher's job (for example, a worker container gets
   a token without polecat dispatch access). Nothing reads the token from
@@ -166,7 +161,7 @@ service-token pair, named after the HTTP headers it becomes:
 
 **Check it is working.** A grounded turn carries
 `<academicOps PKB search results>` in its hook context. A failing one carries
-`aops hooks: handler 'search_the_pkb' failed with ...`. The MCP client reports
+`aops hooks: handler 'hydrate' failed with ...`. The MCP client reports
 an HTTP 401 as `MCPError(-32603, 'Server returned an error response')`; seen
 on every prompt, that means the hook has no valid credential.
 
@@ -208,8 +203,3 @@ make install-dev
 ## Polecat
 
 The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the `services` portal.
-
-## Design
-
-Build stages, client adapters, and what installation is permitted to touch:
-[`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md).

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Assembles dist/<marketplace-name>-<client>/ for every plugin and client.
 
-specs/ARCHITECTURE.md: "build/build.py assembles dist/<plugin>-<client> for
-each plugin and client." Stages, in order: inject, render
+Assembles dist/<marketplace-name>-<client>/ for each plugin and client. Stages, in order: inject, render
 manifests, adapt to client, package. Then generate the marketplace manifests.
 
 Usage (always as a module — `python build/build.py` breaks the `build.*`
@@ -53,6 +52,33 @@ CLIENT_ADAPTERS = {
 
 _STAGE_EXCLUDE_TOP = frozenset({"manifest"})  # manifest/ is rendered per client, never shipped raw
 
+_DEFAULT_PLUGIN_DEPENDENCIES = (
+    "pydantic>=2.0",
+    "fastmcp>=2.13.1",
+    "click>=8.2.0",
+    "pyyaml>=6.0",
+    "opentelemetry-sdk>=1.40.0",
+    "opentelemetry-api>=1.20.0",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.40.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.40.0",
+    "opentelemetry-exporter-otlp-json-file>=0.65b0",
+    "requests>=2.32.0",
+)
+
+
+def _render_default_pyproject(plugin: Plugin, version: str) -> str:
+    deps = "\n".join(f"  {json.dumps(dep)}," for dep in _DEFAULT_PLUGIN_DEPENDENCIES)
+    return (
+        "[project]\n"
+        f"name = {json.dumps(plugin.marketplace_name)}\n"
+        f"version = {json.dumps(version)}\n"
+        f"description = {json.dumps(plugin.description)}\n"
+        'requires-python = ">=3.11"\n'
+        "dependencies = [\n"
+        f"{deps}\n"
+        "]\n"
+    )
+
 
 def discover_plugins(
     project_root: Path, decl: dict[str, Any], requested: list[str] | None
@@ -92,10 +118,9 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
 
-    # The OTel span pipeline is shared code (crew's lifecycle tracing, ida's
-    # premise-check verdict spans, aops-debug's raw-payload debug spans), so it
-    # lives in lib/hooks/ and is injected like dispatch.py. Only crew registers
-    # the lifecycle tracing hooks.
+    # The OTel span pipeline is shared code (crew's lifecycle tracing and
+    # premise-check verdict spans), so it lives in lib/hooks/ and is injected
+    # like dispatch.py.
     shared_tracer = repo_root / "lib" / "hooks" / "claude_code_tracer.py"
     staged_hooks_dir = stage_dir / "hooks"
     staged_tracer = staged_hooks_dir / "claude_code_tracer.py"
@@ -112,13 +137,10 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
         if plugin_uvlock.exists():
             shutil.copy2(plugin_uvlock, stage_dir / "uv.lock")
     else:
-        template_path = repo_root / "templates" / "plugin" / "pyproject.template.toml"
-        if template_path.exists():
-            content = template_path.read_text(encoding="utf-8")
-            content = content.replace("${PLUGIN_NAME}", plugin.marketplace_name)
-            content = content.replace("${VERSION}", version)
-            content = content.replace("${PLUGIN_DESCRIPTION}", plugin.description)
-            (stage_dir / "pyproject.toml").write_text(content, encoding="utf-8")
+        (stage_dir / "pyproject.toml").write_text(
+            _render_default_pyproject(plugin, version),
+            encoding="utf-8",
+        )
 
 
 def _render_manifests(

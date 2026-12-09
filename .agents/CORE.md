@@ -4,31 +4,18 @@ This repository holds the `academicOps` (`aops`) framework.
 
 ## Orientation
 
-- What the framework is for and the principles every change is judged against: [`specs/VISION.md`](../specs/VISION.md) (read before designing or reviewing any change)
-- Architecture, plugin layout, hooks, and build stages: [`specs/ARCHITECTURE.md`](../specs/ARCHITECTURE.md) (read before scoping changes; never restate it)
-- Design specifications: [`specs/README.md`](../specs/README.md)
+- Design principles: [`specs/VISION.md`](../specs/VISION.md) (read before designing or reviewing any change)
+- Specifications: [`specs/README.md`](../specs/README.md)
 - Project-local rules: [`.agents/rules/`](rules/) (applied on top of [`plugins/crew/skills/axioms/`](../plugins/crew/skills/axioms/))
+
+## Framework Governance
+
+- When working on this repository or deployment rule files governing framework agents, route rule, instruction, or mechanism changes through the framework change workflow ([`.agents/rules/enforcement-changes.md`](rules/enforcement-changes.md)).
+- Diagnose owned framework faults and fix the cause through that workflow.
 
 ## Repository Constraints
 
-- **Integration base branch**: Active development and pull requests target `dev`; retarget PRs pointing elsewhere.
-- **Pre-approval PR readiness and consolidation**: Related changes gather on a shared feature branch (`bundle/<slug>` or `feat/<slug>`) targeting `dev` (merging reviewed constituent branches and closing absorbed PRs), needing green CI and a description-only compliance check before user approval; standalone PRs pass full three-lens review pre-approval, and rebase, conflict resolution, and combined review happen after approval before merge.
-- **Shared plugin code**: Code used by more than one plugin lives in `lib/` and is injected at build time; duplicate copies fail the build.
-- **Plugin isolation**: A plugin never reads another plugin's files (only `lib/`).
-- **No hardcoded defaults**: Endpoints, URLs, hosts, paths, tokens, and credentials come from the environment or client `userConfig`, never hardcoded in shipped artifacts.
-- **Installed runtime plugins are read-only**: Never modify `~/.gemini/config/plugins/` or `~/.claude/plugins/`; edit only the source repository.
-- **Scratch files & disposable polecats**: Write temporary validation files inside repo-local `scratch/` (gitignored), never `/tmp` or external scratchpads. Neither repo-local `scratch/` nor any interactive-container `scratch` folder is accessible to polecats; polecats live in totally disposable containers where nothing persists except what they save to GitHub or the PKB.
-- **Workspaces and worktrees**: Create git worktrees and clones under `$POLECAT_HOME/worktrees`, never inside the repository or `.agents/`.
-
-## Build and Test
-
-```bash
-make build          # assemble dist/ for every plugin, both clients
-make install-dev    # build and install dist/ as local development marketplace
-make uninstall-dev  # restore the released marketplace
-make test           # run pytest suite
-make lint           # ruff check, documented-reference check, basedpyright
-make format         # ruff format and dprint fmt
-```
-
-Run `make format` before committing.
+- **Integration base branch**: Target `dev` for active development and pull requests; retarget PRs pointing elsewhere.
+- **Shared plugin code & isolation**: Put code shared across plugins in `lib/` (injected at build time; duplicates fail the build); a plugin never reads another plugin's files.
+- **No hardcoded defaults**: Read endpoints, URLs, hosts, paths, tokens, and credentials from the environment or client `userConfig`; never hardcode them in shipped artifacts.
+- **Installed runtime plugins are read-only**: Edit only this source repository, never `~/.gemini/config/plugins/` or `~/.claude/plugins/`.

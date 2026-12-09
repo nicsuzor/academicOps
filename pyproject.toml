@@ -18,7 +18,7 @@ dependencies = [
   "streamlit>=1.54.0",
   "claude-code-log>=1.5.0",
   # OTel span emission, declared for every plugin in
-  # templates/plugin/pyproject.template.toml (see lib/hooks/claude_code_tracer.py,
+  # build/build.py (see lib/hooks/claude_code_tracer.py,
   # plugins/crew/hooks/agy_tracer.py) —
   # duplicated here, like every other plugin-scoped dependency, so the shared
   # dev venv basedpyright and pytest run under can resolve it too.
@@ -130,18 +130,21 @@ ignore = [
 include = [
   "plugins/**/*.md",
   ".agents/*.md",
-  ".agents/skills/**/*.md",
   ".agents/rules/**/*.md",
-  ".agents/commands/**/*.md",
-  ".agents/agents/**/*.md",
-  "templates/**/*.md",
-  "templates/**/*.md.template",
-  ".github/agents/*.md",
   "CONTRIBUTING.md",
   "README.md",
   "INSTALL.md",
   "AGENTS.md",
   ".github/copilot-instructions.md",
+  "specs/VISION.md",
+  "specs/README.md",
+  "specs/enforcement/*.md",
+  "specs/meta/*.md",
+  "specs/observability/*.md",
+  "specs/polecat/*.md",
+  "specs/telegram/*.md",
+  "specs/agents/prompt-hydration.md",
+  "specs/agents/startup-core-routing.md",
 ]
 
 [[tool.refcheck.allow]]
@@ -173,11 +176,6 @@ refs = [
 reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
 
 [[tool.refcheck.allow]]
-docs = "templates/github-agent/README.md"
-refs = [".github/agents/worker.agent.md"]
-reason = "Where the template is installed in a consuming repository."
-
-[[tool.refcheck.allow]]
 docs = "plugins/tools/skills/dbt/**"
 refs = [
   ".github/workflows/ci.yml",
@@ -187,14 +185,9 @@ refs = [
 reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
 
 [[tool.refcheck.allow]]
-docs = "templates/research-pipeline/**"
-refs = [
-  ".github/workflows/ci.yml",
-  "dbt/profiles.yml",
-  "manuscript/_quarto.yml",
-  "scripts/export_parquet.py",
-]
-reason = "Paths rendered in projects generated from this template (templated as .jinja)."
+docs = "specs/polecat/polecat-system.md"
+refs = ["scripts/polecat"]
+reason = "Container launcher lives outside this repository."
 
 [tool.basedpyright]
 # Exclude archived files from type checking - they are legacy code kept for reference
@@ -212,7 +205,6 @@ exclude = [
   "plugins/*/agents/", # Exclude non-code agent configs
   "plugins/*/commands/", # Exclude command specs
   "plugins/*/skills/", # Exclude skill definitions (markdown/YAML)
-  "plugins/aops/workflows/", # Exclude process-template markdown
   "*-claude/",
   "*-agy/",
   "*-openclaw/",
@@ -224,9 +216,6 @@ ignore = ["**/site-packages"]
 extraPaths = [
   "lib/hooks",
   "plugins/crew/hooks",
-  "plugins/ida/hooks",
-  "plugins/aops-debug/hooks",
-  "plugins/tools/hooks",
   "lib/py",
 ]
 # By default BasedPyright is very strict, so you almost certainly want to disable

@@ -13,10 +13,8 @@ make install-dev   # build, install the local marketplace, activate pre-commit
 
 ## Before you change anything
 
-Read [`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md) -- it is authoritative for
-the layout, the plugin boundaries, and the constraints on both. Then
-[`.agents/CORE.md`](.agents/CORE.md) for the rules that bind agents and people
-working in this repository.
+Read [`.agents/CORE.md`](.agents/CORE.md) for the layout, plugin boundaries, and
+rules that bind agents and people working in this repository.
 
 ## Checks
 
