@@ -14,7 +14,7 @@ Ends a task. Output goes where the composed workflow and task specify and the re
 
 ## Procedure
 
-Following `wf-task-base`'s output, escalation, and child-task rules (routing any follow-on task creation in PKB-connected sessions per `crew:q`):
+Following the composed task's output, escalation, and child-task rules (routing any follow-on task creation in PKB-connected sessions per `crew:q`):
 
 1. Tick each acceptance item only with its evidence; leave an unmet item unticked with the reason.
 2. End with one outcome (recorded via the session's release mechanism, or stated in a worker container's final report for the dispatch service to record):
