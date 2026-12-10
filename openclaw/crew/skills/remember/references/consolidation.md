@@ -6,6 +6,7 @@ Consolidation synthesises episodic records into durable knowledge, preserving of
 
 - **Dry run by default**: Bulk operations (`batch_update`, `batch_merge`, `apply_consolidation_batch`) default to `dry_run=true`. Set `dry_run=false` only after inspecting previews.
 - **Destination-first persistence**: Write the destination note before modifying or deleting any source task body or episodic note. If the destination write fails, halt immediately.
+- **Never delete protected records**: Never delete anything in `archive/`, and never delete meeting notes or other notes relating to real external work (as opposed to framework or development work), even when date-stamped.
 - **Halt on tool failure**: When a tool fails, emit `HALT: <tool_name>` and report immediately; never use workarounds or destructive partial edits.
 - **Control context volume**: Query slices by `status` or `project` rather than pulling full unindexed graphs.
 
@@ -15,7 +16,7 @@ When given a focus (keyword, topic, or path):
 
 - **Seed the working set**: Union of PKB search for the focus term and literal search across notes, memories, and tasks, plus nodes one `[[wikilink]]` hop out.
 - **Scope stages**: Run Stages 3, 4, 5, and 8 over the working set only; skip transcript mining unless the focus names a session.
-- **Verify current truth**: Check each claim against its source of record (live config, repo, code, or spec). Replace superseded claims in the canonical note and delete or archive nodes holding only superseded claims; resolve contradicting live sources into the settled fact (or ask if unresolvable); retain unreachable-source claims with low `confidence:` rather than deleting on suspicion.
+- **Verify current truth**: Check each claim against its source of record (live config, repo, code, or spec). Replace superseded claims in the canonical note and delete or archive nodes holding only superseded claims (respecting protected records above); resolve contradicting live sources into the settled fact (or ask if unresolvable); retain unreachable-source claims with low `confidence:` rather than deleting on suspicion.
 - **Report the working set**: List every working-set node with its outcome (verified, superseded, merged, deleted, unverifiable).
 
 Without a focus, run stages in order below.
@@ -51,7 +52,7 @@ Audit generated notes for: (1) duplicate canonical/narrow pairs, (2) title-encod
 
 1. **Baseline**: Run `pkb.status` and `pkb.get_stats`; record document count and index freshness.
 2. **Mine transcripts**: Process unmined transcripts (up to 15 per cycle) into current-state topic notes without modifying transcript bodies or recording `sources:` / `mined:` provenance arrays.
-3. **Consolidate knowledge**: Extract durable content from daily notes, meeting notes, and closed tasks into canonical topic notes per the extraction method. Create `type: index` navigation notes for clusters of 5+ notes (no `moc` type); delete episodic notes once persisted at the destination.
+3. **Consolidate knowledge**: Extract durable content from daily notes, meeting notes, and closed tasks into canonical topic notes per the extraction method. Create `type: index` navigation notes for clusters of 5+ notes (no `moc` type). Delete only ephemeral framework/development episodic notes once persisted at the destination--never `archive/`, meeting notes, or external-work notes (even when date-stamped).
 4. **Reconcile data quality**: Inspect `find_duplicates(mode="both")` candidates semantically before merging; surface stale items and reclassify or reposition misplaced tasks as governed by the composed workflow.
 5. **Sweep orphans**: Review tag-orphan notes via `pkb.get_consolidation_cluster` and parentless/projectless tasks via `pkb.batch_update(orphan=true, dry_run=true)`.
 6. **Process refiles**: Reposition `refile`-flagged tasks under their governing parent with zero leaf `serves` edges as governed by the composed workflow, then clear the flag.

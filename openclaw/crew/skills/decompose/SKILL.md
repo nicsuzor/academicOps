@@ -18,14 +18,14 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
    - Verify every pointer between artefacts and the graph both ways; any broken pointer is a finding.
 2. **Ground in existing means**:
    - Pull the stage skeleton for this class of work from the workflow template library (`/library list`) at stage depth. Place the objective against each stage (met, partly met, or open); any stage requiring a choice (method, frame, venue) becomes a fork, never a pre-chosen step.
-   - **Capabilities**: For each component, name required tools, services, data, and credentials and check the record. Ground on recorded working capabilities; add a prerequisite node when absent or refused everywhere; mint a probe wired via `needs: [<probe_id>]` when unrecorded (writing its finding back as a capability record). Defer executor assignment to workflow composition.
+   - **Capabilities**: For each component, name required tools, services, data, and credentials and check the record. Ground on recorded working capabilities; add a prerequisite node when absent or refused everywhere; mint a probe wired via `needs: [<probe_id>]` when unrecorded (writing its finding back as a capability record).
 3. **Expand within reliable inference**:
    - **Objective altitude**: Keep nodes at objective level bounded to shipping the deliverable and informing the user -- never mechanisms, tool-flag probes, or post-release user installation.
    - **Candidate options & stop rule**: Keep competing candidate options and evaluation criteria inside the scoping task or ADR body until chosen; when chosen, carry forward only the selected option under the governing parent (linked via `needs` from the scoping task where separate). Separate decision points from validation nodes. Stop modelling where the next step depends on an unresolved unknown.
 4. **Resolve unknowns**:
    - **Decide**: Choose the obvious path and record the rationale in one bullet.
    - **Defer**: Mint an empirical probe task (`classification: probe`) and wire dependent nodes via `needs: [<probe_id>]`.
-   - **Surface**: When interactive with the user, surface forks one per turn strictly when the user explicitly reserved that choice prior to action (or an invariant boundary applies); where directed work delegates or implies the choice, evaluate alternatives and select the recommended branch directly without holding downstream work. Reify only the selected branch under the governing parent (`needs` for downstream tasks).
+   - **Surface**: When interactive with the user, surface forks one per turn strictly when the user explicitly reserved that choice prior to action (or an invariant boundary applies); where directed work delegates or implies the choice, evaluate alternatives and select the recommended branch directly without holding downstream work. Carry forward only the selected branch under the governing parent (`needs` for downstream tasks).
 5. **Collapse and merge before minting**:
    - **Collapse to session units**: Cut longer-term targets into session-sized job nodes under the governing parent, each stating an achievable single-session end rather than ongoing state responsibility; combine two components one worker would execute in one session against the same material into one node, unless the composed workflow separates them, they wait on external approval, or choosing one alters the other.
    - **Merge into existing work**: Search the graph (`done` tasks and templates included) and extend overlapping nodes instead of minting siblings. Trim candidates overlapping completed work to what remains unanswered, linking context with `[[wikilinks]]` under `## Pointers`; mint nothing if nothing remains. A node's first execution belongs to that node.
@@ -50,4 +50,4 @@ Return these fields to calling agents:
 ## Constraints
 
 - Abstract outcomes only; no execution methods, mechanisms, or scripts.
-- Bind no node to an executor or workflow and write no acceptance criteria (deferred to workflow composition).
+- Bind no node to an executor or workflow and write no acceptance criteria.

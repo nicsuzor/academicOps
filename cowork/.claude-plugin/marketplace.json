@@ -10,7 +10,7 @@
     {
       "name": "crew",
       "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing.",
-      "version": "1.20.0-beta.1",
+      "version": "1.20.0-beta.2",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -20,7 +20,7 @@
     {
       "name": "tools",
       "description": "Domain research skills.",
-      "version": "1.20.0-beta.1",
+      "version": "1.20.0-beta.2",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -30,7 +30,7 @@
     {
       "name": "ida-telegram",
       "description": "Ida's custom Telegram channel and Mini App plugin for Claude Code.",
-      "version": "1.20.0-beta.1",
+      "version": "1.20.0-beta.2",
       "author": {
         "name": "Nicolas Suzor"
       },
