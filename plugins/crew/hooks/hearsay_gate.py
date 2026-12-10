@@ -76,6 +76,7 @@ _PEER_TAG_NAMES = (
 )
 _PEER_ENVELOPES = tuple(f"<{tag}" for tag in _PEER_TAG_NAMES)
 _PEER_TAG_ALTERNATION = "|".join(_PEER_TAG_NAMES)
+_PEER_ENVELOPE_START_RE = re.compile(rf"^<({_PEER_TAG_ALTERNATION})(?=[\s>])")
 
 
 # Tools that dispatch subagents
@@ -373,7 +374,7 @@ _HARNESS_PATTERN_BANNER_RE = re.compile(
 
 
 _OUTER_PEER_ENVELOPE_RE = re.compile(
-    rf"^\s*<({_PEER_TAG_ALTERNATION})\b[^>]*>(.*?)(?:</\1>\s*$|$)",
+    rf"^\s*<({_PEER_TAG_ALTERNATION})(?=[\s>])[^>]*>(.*?)(?:</\1>\s*$|$)",
     re.DOTALL,
 )
 
@@ -410,6 +411,7 @@ _NON_REPORT_TEAMMATE_TYPES = frozenset(
         "status",
         "status_notification",
         "shutdown_request",
+        "shutdown_response",
         "shutdown_approved",
     }
 )
@@ -929,7 +931,7 @@ def is_peer_report(ctx: HookContext) -> bool:
     text = _strip_peer_wrapper(raw).lstrip()
     if not text:
         return False
-    if text.startswith(_PEER_ENVELOPES):
+    if _PEER_ENVELOPE_START_RE.match(text):
         envelopes = _split_peer_envelopes(text)
         if envelopes:
             return any(carries_report(env_text) for env_text, _tag, _attrs, _inner in envelopes)
@@ -1394,7 +1396,7 @@ def carries_report(text: str) -> bool:
     return True
 
 
-_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALTERNATION})\b([^>]*)>")
+_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALTERNATION})(?=[\s>])([^>]*)>")
 
 
 def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
@@ -1419,7 +1421,7 @@ def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
         tag = open_m.group(1)
         attrs = open_m.group(2)
         inner_start = open_m.end()
-        tag_token_re = re.compile(rf"<(/?){re.escape(tag)}\b([^>]*)>")
+        tag_token_re = re.compile(rf"<(/?){re.escape(tag)}(?=[\s>/])([^>]*)>")
         depth = 1
         close_start: int | None = None
         close_end: int | None = None
@@ -1934,6 +1936,38 @@ def _tool_base_lower(tool_name: str | None) -> str:
     return (tool_name or "").strip().split("__")[-1].lower()
 
 
+def _pop_pending_spawn_locked(parents: dict[str, Any], tool_use_id: str) -> bool:
+    """Remove all pending spawn tracking entries for tool_use_id; return True if any existed."""
+    if not tool_use_id:
+        return False
+    removed = False
+    for key in (
+        "pending_spawns",
+        "pending_spawn_names",
+        "pending_spawn_prompts",
+        "pending_spawn_types",
+        "pending_spawn_agents",
+    ):
+        mapping = parents.get(key)
+        if isinstance(mapping, dict) and tool_use_id in mapping:
+            mapping.pop(tool_use_id, None)
+            removed = True
+    return removed
+
+
+def clear_failed_dispatch(ctx: HookContext) -> None:
+    """Remove pending spawn state for a failed dispatch tool_use_id under session lock."""
+    if ctx.tool not in _DISPATCH_TOOLS or not ctx.session_id:
+        return
+    tuid = _tool_use_id(ctx)
+    if not tuid:
+        return
+    with _session_file_lock(ctx.session_id):
+        parents = _load_parents(ctx.session_id)
+        if _pop_pending_spawn_locked(parents, tuid):
+            _save_parents(ctx.session_id, parents)
+
+
 def record_pre_dispatch(ctx: HookContext) -> None:
     """Record caller agent, prompt, and type for an in-flight dispatch tool_use_id under session lock."""
     if ctx.event != "PreToolUse" or ctx.tool not in _DISPATCH_TOOLS or not ctx.session_id:
@@ -1945,7 +1979,8 @@ def record_pre_dispatch(ctx: HookContext) -> None:
     ti = _tool_input(ctx)
     sub_name = str(ti.get("name") or "").strip()
     spawn_prompt = str(ti.get("prompt") or "")
-    spawn_type = str(ti.get("subagent_type") or "").strip()
+    spawn_type = str(ti.get("subagent_type") or "").strip() or "general-purpose"
+    resume_target = str(ti.get("resume") or "").strip()
     with _session_file_lock(ctx.session_id):
         parents = _load_parents(ctx.session_id)
         if caller_id:
@@ -1962,15 +1997,21 @@ def record_pre_dispatch(ctx: HookContext) -> None:
             pending_names[tuid] = sub_name
         if spawn_prompt.strip():
             pending_prompts[tuid] = spawn_prompt
-            if spawn_type:
-                pending_types[tuid] = spawn_type
+            pending_types[tuid] = spawn_type
+            if resume_target:
+                pending_agents[tuid] = resume_target
         while len(pending) > 100:
             oldest = next(iter(pending))
-            pending.pop(oldest, None)
-            pending_names.pop(oldest, None)
-            pending_prompts.pop(oldest, None)
-            pending_types.pop(oldest, None)
-            pending_agents.pop(oldest, None)
+            _pop_pending_spawn_locked(parents, oldest)
+        while len(pending_prompts) > 100:
+            oldest_p = next(iter(pending_prompts))
+            pending_prompts.pop(oldest_p, None)
+            pending_types.pop(oldest_p, None)
+            pending_agents.pop(oldest_p, None)
+        while len(pending_types) > 100:
+            pending_types.pop(next(iter(pending_types)), None)
+        while len(pending_agents) > 100:
+            pending_agents.pop(next(iter(pending_agents)), None)
         _save_parents(ctx.session_id, parents)
 
 
@@ -2009,6 +2050,8 @@ def _record_single_post_dispatch_locked(
     ctx: HookContext | None = None,
 ) -> None:
     if _is_failed_tool_response(ctx, tool_response):
+        if tool_name in _DISPATCH_TOOLS and tool_use_id:
+            _pop_pending_spawn_locked(parents, tool_use_id)
         return
     ti = tool_input if isinstance(tool_input, dict) else {}
     tr = tool_response if isinstance(tool_response, dict) else {}
@@ -2309,10 +2352,13 @@ def _format_notice_pair(
         report_id, cmd = items[0]
         if not agent_tmpl:
             agent_tmpl = (
-                "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
-                "check only whether the sender was instructed to ask for this; on a "
-                "report/claim, check formal validity on the message alone (never substance) "
-                "and record your verdict below (`--reason` or `--reason-file`).\n"
+                "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
+                "Claims/handbacks: formal check on the message alone (never check substance "
+                'outside it; cited grounds sufficient on their face; no self-certified "done" '
+                "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
+                "material defects). Briefs/requests: check one thing only -- was the sender "
+                "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
+                "Record verdict below (`--reason` or `--reason-file`):\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2323,10 +2369,13 @@ def _format_notice_pair(
         agent_tmpl.splitlines()[0]
         if agent_tmpl
         else (
-            "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
-            "check only whether the sender was instructed to ask for this; on a "
-            "report/claim, check formal validity on the message alone (never substance) "
-            "and record your verdict below (`--reason` or `--reason-file`)."
+            "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
+            "Claims/handbacks: formal check on the message alone (never check substance "
+            'outside it; cited grounds sufficient on their face; no self-certified "done" '
+            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
+            "material defects). Briefs/requests: check one thing only -- was the sender "
+            "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
+            "Record verdict below (`--reason` or `--reason-file`):"
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
@@ -2614,15 +2663,14 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 
         matched_tuid = ""
         sidecar_tuid = _lookup_sidecar_tool_use_id(ctx, canon_agent)
-        if sidecar_tuid:
-            if sidecar_tuid in pending_prompts:
-                matched_tuid = sidecar_tuid
+        if sidecar_tuid and sidecar_tuid in pending_prompts:
+            matched_tuid = sidecar_tuid
         elif pending_prompts:
             for cand_tuid in pending_prompts:
                 if pending_agents.get(cand_tuid) == canon_agent:
                     matched_tuid = cand_tuid
                     break
-            if not matched_tuid:
+            if not matched_tuid and not sidecar_tuid:
                 unassigned = [t for t in pending_prompts if not pending_agents.get(t)]
                 if ctx_type:
                     for cand_tuid in unassigned:
@@ -2734,7 +2782,26 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         target = _resolve_sendmessage_target(ctx.session_id, caller_id, ti, tr_dict)
         if not target:
             return None
-        msg = str(ti.get("message") or ti.get("content") or "").strip()
+        raw_msg = ti.get("message")
+        if raw_msg is None:
+            raw_msg = ti.get("content")
+        if isinstance(raw_msg, dict):
+            if str(raw_msg.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES:
+                return None
+            msg = json.dumps(raw_msg, sort_keys=True)
+        else:
+            msg = str(raw_msg or "").strip()
+            if msg.startswith("{") and msg.endswith("}"):
+                try:
+                    parsed_msg = json.loads(msg)
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    parsed_msg = None
+                if (
+                    isinstance(parsed_msg, dict)
+                    and str(parsed_msg.get("type") or "").strip().lower()
+                    in _NON_REPORT_TEAMMATE_TYPES
+                ):
+                    return None
         if not msg or not carries_report(msg):
             return None
         sender = caller_id or "main"
@@ -2833,10 +2900,13 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     agent_tmpl, _ = load_message_pair(ctx.hooks_dir, "hearsay_blocked")
     if not agent_tmpl:
         agent_tmpl = (
-            "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check`; "
-            "on a brief, check only whether the sender was instructed to ask for this; on a "
-            "report/claim, check formal validity on the message alone (never substance, never "
-            "bypass) and record your verdict below.\n{command}"
+            "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check` "
+            "and never bypass. Claims/handbacks: formal check on the message alone (never check "
+            'substance outside it; cited grounds sufficient on their face; no self-certified "done" '
+            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "defects). Briefs/requests: check one thing only -- was the sender instructed to ask "
+            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below:\n"
+            "{command}"
         )
 
     if len(pending_cids) == 1:

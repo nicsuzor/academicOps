@@ -5544,3 +5544,513 @@ def test_task_notification_pointer_stub_with_trailing_transcript_footer_stays_di
     sess_rep = "sess-report-footer-armed"
     assert hg.hearsay_arm(_prompt_ctx(sess_rep, report_with_footer)) is not None
     assert hg.is_armed(sess_rep) is True
+
+
+def test_failed_agent_dispatch_cleans_up_pending_spawn_state():
+    """Failed Agent PostToolUse(is_error=True) and PostToolUseFailure pop pending_spawn_* so next SubagentStart gets its own prompt."""
+    import handlers
+
+    # Case 1: PostToolUse with is_error=True
+    sess_err = "sess-failed-posttool"
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=sess_err,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_fail_1",
+                    "tool_input": {
+                        "subagent_type": "crew:james",
+                        "name": "failed-worker",
+                        "prompt": "Stale prompt from failed Agent call.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                sess_err,
+                tool_input={
+                    "subagent_type": "crew:james",
+                    "prompt": "Stale prompt from failed Agent call.",
+                },
+                tool_response={"is_error": True, "error": "spawn rejected"},
+                tool="Agent",
+                tool_use_id="toolu_fail_1",
+            )
+        )
+        is None
+    )
+    parents_err = json.loads(
+        (hg._state_dir() / f"{sess_err}.parents.json").read_text(encoding="utf-8")
+    )
+    for key in (
+        "pending_spawns",
+        "pending_spawn_names",
+        "pending_spawn_prompts",
+        "pending_spawn_types",
+        "pending_spawn_agents",
+    ):
+        assert "toolu_fail_1" not in (parents_err.get(key) or {})
+
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=sess_err,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_real_1",
+                    "tool_input": {
+                        "subagent_type": "crew:james",
+                        "prompt": "Real brief for succeeding Agent call.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=sess_err,
+            agent_id="child-real-1",
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "child-real-1", "agent_type": "crew:james"},
+        )
+    )
+    assert hg.is_armed(sess_err, agent_id="child-real-1") is True
+    cid_1 = hg.get_state(sess_err, agent_id="child-real-1")["report_id"]
+    stored_1, ref_1 = hg.get_judged(sess_err, cid_1, agent_id="child-real-1")
+    assert stored_1 == "Real brief for succeeding Agent call."
+    assert ref_1 == "toolu_real_1"
+
+    # Case 2: PostToolUseFailure
+    sess_fail = "sess-failed-posttoolfailure"
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=sess_fail,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_fail_2",
+                    "tool_input": {
+                        "subagent_type": "crew:james",
+                        "prompt": "Stale prompt from PostToolUseFailure.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+    handlers.post_tool_failure(
+        dispatch.HookContext(
+            client="claude",
+            event="PostToolUseFailure",
+            tool="Agent",
+            session_id=sess_fail,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_use_id": "toolu_fail_2", "error": "tool execution failed"},
+        )
+    )
+    parents_fail = json.loads(
+        (hg._state_dir() / f"{sess_fail}.parents.json").read_text(encoding="utf-8")
+    )
+    for key in (
+        "pending_spawns",
+        "pending_spawn_names",
+        "pending_spawn_prompts",
+        "pending_spawn_types",
+        "pending_spawn_agents",
+    ):
+        assert "toolu_fail_2" not in (parents_fail.get(key) or {})
+
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=sess_fail,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_real_2",
+                    "tool_input": {
+                        "subagent_type": "crew:james",
+                        "prompt": "Real brief after PostToolUseFailure.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=sess_fail,
+            agent_id="child-real-2",
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "child-real-2", "agent_type": "crew:james"},
+        )
+    )
+    assert hg.is_armed(sess_fail, agent_id="child-real-2") is True
+    cid_2 = hg.get_state(sess_fail, agent_id="child-real-2")["report_id"]
+    stored_2, ref_2 = hg.get_judged(sess_fail, cid_2, agent_id="child-real-2")
+    assert stored_2 == "Real brief after PostToolUseFailure."
+    assert ref_2 == "toolu_real_2"
+
+
+def test_concurrent_omitted_subagent_type_defaults_to_general_purpose():
+    """Concurrent Agent spawn with omitted subagent_type matches SubagentStart(agent_type='general-purpose')."""
+    import handlers
+
+    session_id = "sess-concurrent-general-purpose"
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=session_id,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_gp_1",
+                    "tool_input": {"prompt": "General-purpose brief without explicit type."},
+                },
+            )
+        )
+        is None
+    )
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=session_id,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_typed_1",
+                    "tool_input": {
+                        "subagent_type": "crew:james",
+                        "prompt": "Typed brief for crew:james.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id="gp-child-1",
+            agent_type="general-purpose",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "gp-child-1", "agent_type": "general-purpose"},
+        )
+    )
+    assert hg.is_armed(session_id, agent_id="gp-child-1") is True
+    gp_cid = hg.get_state(session_id, agent_id="gp-child-1")["report_id"]
+    gp_text, gp_ref = hg.get_judged(session_id, gp_cid, agent_id="gp-child-1")
+    assert gp_text == "General-purpose brief without explicit type."
+    assert gp_ref == "toolu_gp_1"
+
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id="typed-child-1",
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "typed-child-1", "agent_type": "crew:james"},
+        )
+    )
+    assert hg.is_armed(session_id, agent_id="typed-child-1") is True
+    typed_cid = hg.get_state(session_id, agent_id="typed-child-1")["report_id"]
+    typed_text, typed_ref = hg.get_judged(session_id, typed_cid, agent_id="typed-child-1")
+    assert typed_text == "Typed brief for crew:james."
+    assert typed_ref == "toolu_typed_1"
+
+
+@pytest.mark.parametrize(
+    ("case", "payload"),
+    [
+        ("dict_shutdown_request", {"type": "shutdown_request", "reason": "done"}),
+        ("dict_shutdown_response", {"type": "shutdown_response", "approve": True}),
+        ("dict_idle_notification", {"type": "idle_notification", "from": "w2"}),
+        ("json_shutdown_request", json.dumps({"type": "shutdown_request", "reason": "done"})),
+        ("json_shutdown_response", json.dumps({"type": "shutdown_response", "approve": True})),
+        ("json_idle_notification", json.dumps({"type": "idle_notification", "from": "w2"})),
+    ],
+)
+def test_send_message_structured_protocol_payloads_leave_target_disarmed(case: str, payload):
+    """SendMessage with structured non-report protocol payloads (dict or JSON string) does not arm target."""
+    import handlers
+
+    session_id = f"sess-sm-proto-{case}"
+    worker_id = "worker-proto-1"
+
+    # Register known subagent w1
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                session_id,
+                tool_input={"description": "Spawn w1", "name": "w1"},
+                tool_response={"isAsync": True, "status": "async_launched", "agentId": worker_id},
+                tool="Agent",
+                tool_use_id="toolu_spawn_w1",
+            )
+        )
+        is None
+    )
+
+    sm_ctx = _post_tool_ctx_for(
+        session_id,
+        tool_input={"to": "w1", "message": payload},
+        tool_response={"success": True},
+        tool="SendMessage",
+        tool_use_id=f"toolu_proto_{case}",
+    )
+    assert handlers.post_tool(sm_ctx) is None
+    assert hg.is_armed(session_id, agent_id=worker_id) is False
+    stop_res = handlers.stop(
+        dispatch.HookContext(
+            client="claude",
+            event="Stop",
+            session_id=session_id,
+            agent_id=worker_id,
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": worker_id},
+        )
+    )
+    assert stop_res is None
+
+
+def test_relay_tag_boundary_excludes_relayed_and_relay_notes():
+    """<relayed> and <relay-notes> tags do not false-positive match <relay> peer envelopes."""
+    for idx, prompt in enumerate(
+        (
+            "<relayed>User quoted a relayed note.</relayed>",
+            "<relay-notes>Draft notes for the meeting.</relay-notes>",
+        )
+    ):
+        session_id = f"sess-relay-boundary-{idx}"
+        ctx = _prompt_ctx(session_id, prompt)
+        assert hg.is_peer_report(ctx) is False
+        assert hg.hearsay_arm(ctx) is None
+        assert hg.is_armed(session_id) is False
+
+
+def test_subagent_start_async_before_start_and_sidecar_matching(tmp_path: Path):
+    """Async PostToolUse(Agent) binds pending_spawn_agents before SubagentStart; sidecar toolUseId and resume fallback resolve exact prompts."""
+    import handlers
+
+    # 1. Async PostToolUse before SubagentStart binds agent_id -> exact tool_use_id
+    sess_async = "sess-async-before-start"
+    for tuid, prompt in (
+        ("toolu_async_a", "Brief A for first worker."),
+        ("toolu_async_b", "Brief B for second worker."),
+    ):
+        assert (
+            handlers.pre_tool(
+                dispatch.HookContext(
+                    client="claude",
+                    event="PreToolUse",
+                    tool="Agent",
+                    session_id=sess_async,
+                    hooks_dir=_HOOKS_DIR,
+                    raw={
+                        "tool_use_id": tuid,
+                        "tool_input": {"subagent_type": "crew:james", "prompt": prompt},
+                    },
+                )
+            )
+            is None
+        )
+    # Second spawn completes async_launched first
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                sess_async,
+                tool_input={"subagent_type": "crew:james", "prompt": "Brief B for second worker."},
+                tool_response={"isAsync": True, "status": "async_launched", "agentId": "child-b"},
+                tool="Agent",
+                tool_use_id="toolu_async_b",
+            )
+        )
+        is None
+    )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=sess_async,
+            agent_id="child-b",
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "child-b", "agent_type": "crew:james"},
+        )
+    )
+    cid_b = hg.get_state(sess_async, agent_id="child-b")["report_id"]
+    text_b, ref_b = hg.get_judged(sess_async, cid_b, agent_id="child-b")
+    assert text_b == "Brief B for second worker."
+    assert ref_b == "toolu_async_b"
+
+    # 2. Sidecar meta.json toolUseId selects exact prompt among same-type spawns
+    sess_sc = "sess-sidecar-match"
+    transcript = tmp_path / "main.jsonl"
+    transcript.write_text("", encoding="utf-8")
+    sidecar = tmp_path / "agent-child-sc2.meta.json"
+    sidecar.write_text(json.dumps({"toolUseId": "toolu_sc_2"}), encoding="utf-8")
+    for tuid, prompt in (
+        ("toolu_sc_1", "Sidecar brief 1."),
+        ("toolu_sc_2", "Sidecar brief 2."),
+    ):
+        assert (
+            handlers.pre_tool(
+                dispatch.HookContext(
+                    client="claude",
+                    event="PreToolUse",
+                    tool="Agent",
+                    session_id=sess_sc,
+                    hooks_dir=_HOOKS_DIR,
+                    raw={
+                        "tool_use_id": tuid,
+                        "tool_input": {"subagent_type": "crew:james", "prompt": prompt},
+                    },
+                )
+            )
+            is None
+        )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=sess_sc,
+            agent_id="child-sc2",
+            agent_type="crew:james",
+            transcript_path=str(transcript),
+            hooks_dir=_HOOKS_DIR,
+            raw={
+                "agent_id": "child-sc2",
+                "agent_type": "crew:james",
+                "transcript_path": str(transcript),
+            },
+        )
+    )
+    cid_sc = hg.get_state(sess_sc, agent_id="child-sc2")["report_id"]
+    text_sc, ref_sc = hg.get_judged(sess_sc, cid_sc, agent_id="child-sc2")
+    assert text_sc == "Sidecar brief 2."
+    assert ref_sc == "toolu_sc_2"
+
+    # 3. Resumed agent whose sidecar still carries original toolUseId falls through to pending_spawn_agents
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=sess_sc,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_sc_resume",
+                    "tool_input": {
+                        "resume": "child-sc2",
+                        "subagent_type": "crew:james",
+                        "prompt": "Resumed follow-up brief.",
+                    },
+                },
+            )
+        )
+        is None
+    )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=sess_sc,
+            agent_id="child-sc2",
+            agent_type="crew:james",
+            transcript_path=str(transcript),
+            hooks_dir=_HOOKS_DIR,
+            raw={
+                "agent_id": "child-sc2",
+                "agent_type": "crew:james",
+                "transcript_path": str(transcript),
+            },
+        )
+    )
+    slot_resumed = hg.get_state(sess_sc, agent_id="child-sc2")
+    pending_ids = slot_resumed.get("report_ids") or [slot_resumed.get("report_id")]
+    judged_texts = [hg.get_judged(sess_sc, rid, agent_id="child-sc2")[0] for rid in pending_ids]
+    assert "Resumed follow-up brief." in judged_texts
+
+
+def test_pending_spawn_prompt_maps_enforce_independent_fifo_cap():
+    """pending_spawn_prompts/types/agents enforce a 100-entry FIFO cap even after pending_spawns entries pop."""
+    import handlers
+
+    session_id = "sess-fifo-cap"
+    for i in range(105):
+        tuid = f"toolu_fifo_{i}"
+        assert (
+            handlers.pre_tool(
+                dispatch.HookContext(
+                    client="claude",
+                    event="PreToolUse",
+                    tool="Agent",
+                    session_id=session_id,
+                    hooks_dir=_HOOKS_DIR,
+                    raw={
+                        "tool_use_id": tuid,
+                        "tool_input": {"subagent_type": "crew:james", "prompt": f"Prompt {i}"},
+                    },
+                )
+            )
+            is None
+        )
+        # Async launch pops pending_spawns[tuid] while keeping pending_spawn_prompts/types/agents
+        assert (
+            handlers.post_tool(
+                _post_tool_ctx_for(
+                    session_id,
+                    tool_input={"subagent_type": "crew:james", "prompt": f"Prompt {i}"},
+                    tool_response={
+                        "isAsync": True,
+                        "status": "async_launched",
+                        "agentId": f"c-{i}",
+                    },
+                    tool="Agent",
+                    tool_use_id=tuid,
+                )
+            )
+            is None
+        )
+
+    parents = json.loads(
+        (hg._state_dir() / f"{session_id}.parents.json").read_text(encoding="utf-8")
+    )
+    assert len(parents["pending_spawn_prompts"]) <= 100
+    assert len(parents["pending_spawn_types"]) <= 100
+    assert len(parents["pending_spawn_agents"]) <= 100
+    assert "toolu_fifo_0" not in parents["pending_spawn_prompts"]
+    assert "toolu_fifo_104" in parents["pending_spawn_prompts"]
