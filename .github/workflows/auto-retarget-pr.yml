@@ -1,45 +1,44 @@
-name: Retarget stray PRs to dev
+name: Retract stray PRs targeting main
 
 # `main` is the published distribution branch — only the release pipeline writes
-# to it, and nothing should open a PR against it. `dev` is the active development
-# branch and the default target for PRs. This is the safety net: any human/agent
-# PR accidentally opened against `main` — e.g. via the GitHub web UI, whose base
-# defaults to the repository default branch — is flipped to `dev` automatically. That
-# is what lets the default branch stay `main` (so client harnesses resolve plugins
-# from it) without ever fighting GitHub over PR base.
+# to it, and non-release PRs must never target it. PRs should target `dev` (or
+# `beta` for beta release fixes).
 #
-# IMPORTANT: pull_request_target reads this workflow from the *default* branch,
-# so this file must exist on `main` to fire. It only calls the GitHub API and
-# never checks out or executes PR contents, so it is safe to run with a write
-# token on fork PRs.
+# Uses `pull_request` (not `pull_request_target`) so GitHub's public-repo
+# Actions policy does not reject runs with `startup_failure`. On same-repo PRs,
+# this automatically closes the PR with an explanation and fails the check; on
+# fork PRs with a read-only token, closing is skipped/rejected and the failed
+# check still explicitly flags the PR as blocked.
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, edited, synchronize]
 
 permissions:
   pull-requests: write
-  # `gh pr comment` posts an issue comment (PRs are issues under the hood:
-  # POST /repos/{repo}/issues/{n}/comments), which the GITHUB_TOKEN can only
-  # do with `issues: write`. Without it the comment step fails with "Resource
-  # not accessible by integration" and reddens the run even though the retarget
-  # (the load-bearing `gh pr edit`) already succeeded.
+  # `gh pr close --comment` posts an issue comment (PRs are issues under the
+  # hood: POST /repos/{repo}/issues/{n}/comments), which GITHUB_TOKEN requires
+  # `issues: write` to post.
   issues: write
 
 jobs:
-  retarget:
+  retract:
     if: >-
       github.event.pull_request.base.ref == 'main' &&
       !startsWith(github.event.pull_request.head.ref, 'release-please')
     runs-on: ubuntu-latest
     steps:
-      - name: Flip base main -> dev
+      - name: Close stray PR targeting main
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          TARGET_BASE: dev
         run: |
           set -euo pipefail
-          gh pr edit "$PR" --repo "$REPO" --base "$TARGET_BASE"
-          gh pr comment "$PR" --repo "$REPO" --body \
-            "🤖 Retargeted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch — only the release pipeline writes to it, so all PRs go to \`${TARGET_BASE}\`. Nothing for you to do."
+          COMMENT="Closed automatically: \`main\` is the published distribution branch written only by the release pipeline. PRs must target \`dev\` (or \`beta\` for beta release fixes). Please reopen this PR against \`dev\` or \`beta\`."
+          if gh pr close "$PR" --repo "$REPO" --comment "$COMMENT"; then
+            echo "::error::PR #${PR} targeted main (published distribution branch) and was closed automatically. Reopen against dev or beta." >&2
+          else
+            echo "::error::PR #${PR} targets main (published distribution branch) and could not be auto-closed (e.g. read-only fork token). Reopen against dev or beta." >&2
+          fi
+          exit 1
