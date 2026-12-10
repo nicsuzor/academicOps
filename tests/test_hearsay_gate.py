@@ -3271,16 +3271,18 @@ def test_override_on_a_disarmed_gate_is_not_counted(monkeypatch):
     assert "override_count" not in hg.get_state("s-ovr-idle")
 
 
-def test_incoming_direction_briefs_arm_hearsay_gate(tmp_path: Path):
-    """Incoming peer/agy direction briefs arm the hearsay gate for brief checking."""
-    # 1. agy [Message] direction brief without upstream claims:
+def test_incoming_direction_briefs_arm_hearsay_gate_and_block_until_verdict(tmp_path: Path):
+    """Incoming agy [Message] and Claude Code <cross-session-message> direction briefs arm uniformly."""
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+
+    # 1. agy [Message] direction brief arms gate and blocks send_message until disarmed
     sess_agy = "sess-dir-brief-agy"
     brief_agy = "Direction brief: Review the pending spec changes and report back."
     agy_dir = tmp_path / "agy_brief_case"
     agy_dir.mkdir(parents=True, exist_ok=True)
     agy_ctx = _agy_turn_ctx(agy_dir, sess_agy, _agy_message(_AGY_PEER, brief_agy))
-    res_agy = hg.hearsay_arm(agy_ctx)
-    assert res_agy is not None
+    arm_agy = hg.hearsay_arm(agy_ctx)
+    assert arm_agy is not None
     assert hg.is_armed(sess_agy) is True
 
     send_agy_ctx = dispatch.HookContext(
@@ -3290,18 +3292,34 @@ def test_incoming_direction_briefs_arm_hearsay_gate(tmp_path: Path):
         session_id=sess_agy,
         agent_type="bayard:bayard",
     )
-    assert hg.hearsay_handler(send_agy_ctx) is not None
+    refuse_agy = hg.hearsay_handler(send_agy_ctx)
+    assert refuse_agy is not None and refuse_agy.kind == dispatch.Kind.REFUSE
 
-    # 2. Claude Code peer ## Ask direction brief without upstream claims:
+    agy_cid = hg.get_state(sess_agy)["report_id"]
+    assert (
+        hv.record_verdict(
+            session_id=sess_agy,
+            report_id=agy_cid,
+            verdict="PASS",
+            reason="Sender was instructed to ask for this spec review.",
+            tracer_mod=tracer,
+        )["ok"]
+        is True
+    )
+    assert hg.is_armed(sess_agy) is False
+    assert hg.hearsay_handler(send_agy_ctx) is None
+
+    # 2. Claude Code peer ## Ask direction brief arms gate and blocks SendMessage until disarmed
     sess_claude = "sess-dir-brief-claude"
     peer_brief = (
         '<cross-session-message from="supervisor" id="brief-pass-1">\n'
         "## Ask\nReview `specs/enforcement/evidence-contract.md` on branch feat/demo.\n"
         "</cross-session-message>"
     )
-    res_claude = hg.hearsay_arm(_prompt_ctx(sess_claude, peer_brief, agent_type="bayard:bayard"))
-    assert res_claude is not None
+    arm_claude = hg.hearsay_arm(_prompt_ctx(sess_claude, peer_brief, agent_type="bayard:bayard"))
+    assert arm_claude is not None
     assert hg.is_armed(sess_claude) is True
+    assert hg.get_state(sess_claude)["report_id"] == "brief-pass-1"
 
     send_claude_ctx = dispatch.HookContext(
         client="claude",
@@ -3310,7 +3328,21 @@ def test_incoming_direction_briefs_arm_hearsay_gate(tmp_path: Path):
         session_id=sess_claude,
         agent_type="bayard:bayard",
     )
-    assert hg.hearsay_handler(send_claude_ctx) is not None
+    refuse_claude = hg.hearsay_handler(send_claude_ctx)
+    assert refuse_claude is not None and refuse_claude.kind == dispatch.Kind.REFUSE
+
+    assert (
+        hv.record_verdict(
+            session_id=sess_claude,
+            report_id="brief-pass-1",
+            verdict="PASS",
+            reason="Brief derives from the user ask to review the evidence contract.",
+            tracer_mod=tracer,
+        )["ok"]
+        is True
+    )
+    assert hg.is_armed(sess_claude) is False
+    assert hg.hearsay_handler(send_claude_ctx) is None
 
 
 def _claims_from_notice(result: dispatch.Result) -> list[str]:
@@ -5078,3 +5110,437 @@ def test_block_message_names_the_sender_of_each_armed_report():
     assert "report-one (from reviewer-a)" in first_line
     assert "report-two (from reviewer-b)" in first_line
     assert "reviewer text" not in res.inject_text
+
+
+def test_claude_pre_dispatch_to_subagent_start_arms_child_and_blocks_until_verdict():
+    """PreToolUse(Agent) -> SubagentStart arms child slot (e.g. telegram-ida) and blocks channel/handback/Stop until verdict."""
+    import handlers
+
+    session_id = "sess-spawn-arm-tg"
+    tg_child = "sub-tg-1"
+    worker_child = "sub-worker-1"
+    tg_prompt = "Send this confirmed update to the Telegram thread: PR #42 passed checks."
+    worker_prompt = "Inspect hooks and report findings."
+
+    # 1. Root dispatches two concurrent subagents of different types
+    for tuid, stype, prompt_body in (
+        ("toolu_spawn_tg", "ida-telegram:telegram-ida", tg_prompt),
+        ("toolu_spawn_worker", "crew:james", worker_prompt),
+    ):
+        assert (
+            handlers.pre_tool(
+                dispatch.HookContext(
+                    client="claude",
+                    event="PreToolUse",
+                    tool="Agent",
+                    session_id=session_id,
+                    hooks_dir=_HOOKS_DIR,
+                    raw={
+                        "tool_use_id": tuid,
+                        "tool_input": {
+                            "description": f"spawn {stype}",
+                            "subagent_type": stype,
+                            "prompt": prompt_body,
+                        },
+                    },
+                )
+            )
+            is None
+        )
+
+    # 2. telegram-ida starts -> claims its own prompt and emits --agent + armed verdict command
+    tg_start_res = handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id=tg_child,
+            agent_type="ida-telegram:telegram-ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": tg_child, "agent_type": "ida-telegram:telegram-ida"},
+        )
+    )
+    assert tg_start_res is not None
+    assert f"--agent {tg_child}" in tg_start_res.inject_text
+    assert hg.is_armed(session_id, agent_id=tg_child) is True
+    assert hg.is_armed(session_id) is False
+    tg_cid = hg.get_state(session_id, agent_id=tg_child)["report_id"]
+    assert f"{tg_cid} (from main)" in tg_start_res.inject_text
+    stored_tg, stored_ref = hg.get_judged(session_id, tg_cid, agent_id=tg_child)
+    assert stored_tg == tg_prompt and stored_ref == "toolu_spawn_tg"
+
+    # 3. Armed telegram-ida is blocked from Telegram mutations, SubagentHandback, and Stop
+    blocked_tools = (
+        "mcp__plugin_ida-telegram_telegram__send_rich_message",
+        "mcp__plugin_ida-telegram_telegram__react",
+        "mcp__plugin_ida-telegram_telegram__create_thread",
+        "mcp__plugin_ida-telegram_telegram__edit_message",
+        "SubagentHandback",
+    )
+    for tool_name in blocked_tools:
+        res = handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                session_id,
+                agent_id=tg_child,
+                tool=tool_name,
+                agent_type="ida-telegram:telegram-ida",
+            )
+        )
+        assert res is not None and res.kind is dispatch.Kind.REFUSE, (
+            f"expected {tool_name} to be refused while {tg_child} is armed"
+        )
+        assert f"--agent {tg_child}" in res.inject_text
+
+    stop_res = handlers.stop(
+        dispatch.HookContext(
+            client="claude",
+            event="Stop",
+            session_id=session_id,
+            agent_id=tg_child,
+            agent_type="ida-telegram:telegram-ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": tg_child},
+        )
+    )
+    assert stop_res is not None and stop_res.kind is dispatch.Kind.BLOCK
+
+    # 4. Concurrent worker starts -> claims only the remaining crew:james prompt (no double-claim)
+    worker_start_res = handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id=worker_child,
+            agent_type="james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": worker_child, "agent_type": "james"},
+        )
+    )
+    assert worker_start_res is not None
+    assert hg.is_armed(session_id, agent_id=worker_child) is True
+    worker_cid = hg.get_state(session_id, agent_id=worker_child)["report_id"]
+    assert worker_cid != tg_cid
+    stored_w, _ = hg.get_judged(session_id, worker_cid, agent_id=worker_child)
+    assert stored_w == worker_prompt
+
+    # 5. Disarming telegram-ida with --agent <child_id> unblocks every gated tool and Stop
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = hv.record_verdict(
+        session_id=session_id,
+        report_id=tg_cid,
+        verdict="PASS",
+        reason="Sender was instructed to deliver this Telegram update.",
+        tracer_mod=tracer,
+        agent_id=tg_child,
+    )
+    assert verdict_res["ok"] is True
+    assert hg.is_armed(session_id, agent_id=tg_child) is False
+    for tool_name in blocked_tools:
+        assert (
+            handlers.pre_tool(
+                _agent_dispatch_ctx_for(
+                    session_id,
+                    agent_id=tg_child,
+                    tool=tool_name,
+                    agent_type="ida-telegram:telegram-ida",
+                )
+            )
+            is None
+        )
+    assert (
+        handlers.stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                session_id=session_id,
+                agent_id=tg_child,
+                agent_type="ida-telegram:telegram-ida",
+                hooks_dir=_HOOKS_DIR,
+                raw={"agent_id": tg_child},
+            )
+        )
+        is None
+    )
+
+    # 6. A SubagentStart with no pending spawn prompt stays unarmed and still emits --agent hint
+    extra_res = handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id="sub-untracked-1",
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": "sub-untracked-1"},
+        )
+    )
+    assert extra_res is not None and "--agent sub-untracked-1" in extra_res.inject_text
+    assert hg.is_armed(session_id, agent_id="sub-untracked-1") is False
+
+
+def test_root_and_parent_send_message_arm_child_slot():
+    """Root->child and parent->child SendMessage PostToolUse arm the child slot without arming sender."""
+    import handlers
+
+    session_id = "sess-sendmsg-downward"
+    root_child = "child-of-root-1"
+    sub_parent = "sub-parent-1"
+    sub_child = "child-of-sub-1"
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+
+    # 1. Root spawns root_child (registered at SubagentStart even before PostToolUse(Agent))
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="Agent",
+                session_id=session_id,
+                hooks_dir=_HOOKS_DIR,
+                raw={
+                    "tool_use_id": "toolu_root_c1",
+                    "tool_input": {"subagent_type": "crew:james", "prompt": "Initial brief."},
+                },
+            )
+        )
+        is None
+    )
+    handlers.subagent_start(
+        dispatch.HookContext(
+            client="claude",
+            event="SubagentStart",
+            session_id=session_id,
+            agent_id=root_child,
+            agent_type="crew:james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"agent_id": root_child, "agent_type": "crew:james"},
+        )
+    )
+    init_cid = hg.get_state(session_id, agent_id=root_child)["report_id"]
+    hv.record_verdict(
+        session_id=session_id,
+        report_id=init_cid,
+        verdict="PASS",
+        reason="Initial brief authorized.",
+        tracer_mod=tracer,
+        agent_id=root_child,
+    )
+    assert hg.is_armed(session_id, agent_id=root_child) is False
+
+    # Root sends follow-up SendMessage to root_child -> arms root_child, leaves Root unarmed
+    root_sm = _post_tool_ctx_for(
+        session_id,
+        tool_input={"to": root_child, "message": "Also check the timeout branch."},
+        tool_response={"success": True},
+        tool="SendMessage",
+        agent_id="",
+        tool_use_id="toolu_root_sm",
+    )
+    assert handlers.post_tool(root_sm) is None
+    assert hg.is_armed(session_id) is False
+    assert hg.is_armed(session_id, agent_id=root_child) is True
+    root_sm_cid = hg.get_state(session_id, agent_id=root_child)["report_id"]
+    assert hg.label_report(session_id, root_sm_cid, agent_id=root_child).endswith("(from main)")
+    refuse_child = handlers.pre_tool(
+        _agent_dispatch_ctx_for(session_id, agent_id=root_child, tool="SubagentHandback")
+    )
+    assert refuse_child is not None and refuse_child.kind is dispatch.Kind.REFUSE
+
+    # 2. Parent subagent spawns sub_child, then sends follow-up SendMessage -> arms sub_child
+    assert (
+        handlers.post_tool(
+            _post_tool_ctx_for(
+                session_id,
+                tool_input={"description": "Spawn child", "name": "leaf-worker"},
+                tool_response={"isAsync": True, "status": "async_launched", "agentId": sub_child},
+                tool="Agent",
+                agent_id=sub_parent,
+                tool_use_id="toolu_parent_spawn",
+            )
+        )
+        is None
+    )
+    parent_sm = _post_tool_ctx_for(
+        session_id,
+        tool_input={"to": "leaf-worker", "message": "Re-run with verbose logging."},
+        tool_response={"success": True},
+        tool="SendMessage",
+        agent_id=sub_parent,
+        tool_use_id="toolu_parent_sm",
+    )
+    assert handlers.post_tool(parent_sm) is None
+    assert hg.is_armed(session_id, agent_id=sub_parent) is False
+    assert hg.is_armed(session_id, agent_id=sub_child) is True
+    sub_sm_cid = hg.get_state(session_id, agent_id=sub_child)["report_id"]
+    assert hg.label_report(session_id, sub_sm_cid, agent_id=sub_child).endswith(
+        f"(from {sub_parent})"
+    )
+
+
+@pytest.mark.parametrize(
+    ("tool", "should_block"),
+    [
+        ("mcp__plugin_ida-telegram_telegram__send_rich_message", True),
+        ("mcp__plugin_ida-telegram_telegram__edit_message", True),
+        ("mcp__plugin_ida-telegram_telegram__react", True),
+        ("mcp__plugin_ida-telegram_telegram__create_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__rename_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__close_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__delete_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__reopen_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__edit_general_thread", True),
+        ("mcp__plugin_ida-telegram_telegram__edit_message_reply_markup", True),
+        ("mcp__plugin_ida-telegram_telegram__edit_message_widget_data", True),
+        ("mcp__plugin_ida-telegram_telegram__answer_widget_query", True),
+        ("mcp__plugin_ida-telegram_telegram__forward_messages", True),
+        ("mcp__plugin_ida-telegram_telegram__copy_messages", True),
+        ("mcp__plugin_ida-telegram_telegram__delete_messages", True),
+        ("mcp__plugin_ida-telegram_telegram__pin_message", True),
+        ("mcp__plugin_ida-telegram_telegram__unpin_message", True),
+        ("mcp__plugin_ida-telegram_telegram__unpin_all_messages", True),
+        ("mcp__plugin_ida-telegram_telegram__unpin_all_thread_messages", True),
+        ("mcp__plugin_ida-telegram_telegram__close_question", True),
+        ("mcp__plugin_ida-telegram_telegram__stop_poll", True),
+        ("mcp__hearthbot__post_message", True),
+        ("mcp__hearthbot__request_decision", True),
+        ("mcp__hearthbot__post_widget", True),
+        ("mcp__discord__pin_message", True),
+        ("mcp__plugin_ida-telegram_telegram__list_threads", False),
+        ("mcp__plugin_ida-telegram_telegram__list_questions", False),
+        ("mcp__plugin_ida-telegram_telegram__get_messages", False),
+        ("mcp__hearthbot__list_threads", False),
+        ("mcp__hearthbot__list_questions", False),
+        ("mcp__discord__get_thread", False),
+    ],
+)
+def test_widened_channel_reply_tools_block_mutations_and_allow_reads(tool: str, should_block: bool):
+    """is_channel_reply_tool blocks user-visible channel mutations while leaving read-only list_*/get_* unblocked."""
+    session_id = f"sess-widen-{tool}"
+    hg.arm(session_id, report_id="report-widen-1")
+    assert hg.is_channel_reply_tool(tool) is should_block
+    res = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool=tool,
+            session_id=session_id,
+            agent_type="ida-telegram:telegram-ida",
+        )
+    )
+    if should_block:
+        assert res is not None and res.kind is dispatch.Kind.REFUSE
+    else:
+        assert res is None
+
+
+@pytest.mark.parametrize(
+    ("case", "prompt", "expected_id", "expected_sender"),
+    [
+        (
+            "coordinator_relay",
+            '<coordinator-relay from="ida" id="rel-coord-1">Please check PR #12.</coordinator-relay>',
+            "rel-coord-1",
+            "ida",
+        ),
+        (
+            "relay",
+            '<relay from="peer-a" id="rel-peer-1">Handing over analysis.</relay>',
+            "rel-peer-1",
+            "peer-a",
+        ),
+        (
+            "wake_thread_message_relay",
+            (
+                '<wake reason="thread-message" current-time="2026-12-10T01:00:00Z">\n'
+                '  <project id="chan_x"><thread ts="t1">\n'
+                '    <message from="system" trust="relay">task title: T1</message>\n'
+                '    <message trigger="true" trust="relay" author-id="coord-1" id="tm-1">'
+                "Check the deployment status.</message>\n"
+                "  </thread></project>\n"
+                "</wake>"
+            ),
+            "tm-1",
+            "coord-1",
+        ),
+        (
+            "wake_thread_activity_peer",
+            (
+                '<wake reason="thread-activity" current-time="2026-12-10T01:00:00Z">\n'
+                '  <project id="chan_x"><thread ts="t2">\n'
+                '    <message trigger="true" from="peer" trust="peer" author-id="peer-2" id="tp-1">'
+                "Peer verification complete.</message>\n"
+                "  </thread></project>\n"
+                "</wake>"
+            ),
+            "tp-1",
+            "peer-2",
+        ),
+    ],
+)
+def test_relay_peer_envelopes_and_thread_message_wakes_arm_gate(
+    case: str, prompt: str, expected_id: str, expected_sender: str
+):
+    """<coordinator-relay>, <relay>, <wake reason='thread-message'>, and trust='relay'/'peer' messages arm the gate."""
+    session_id = f"sess-relay-{case}"
+    ctx = _prompt_ctx(session_id, prompt)
+    assert hg.is_peer_report(ctx) is True
+    res = hg.hearsay_arm(ctx)
+    assert res is not None
+    assert hg.is_armed(session_id) is True
+    assert hg.get_state(session_id)["report_id"] == expected_id
+    assert f"{expected_id} (from {expected_sender})" in res.inject_text
+
+    blk = hg.hearsay_handler(_agent_dispatch_ctx(session_id))
+    assert blk is not None and blk.kind is dispatch.Kind.REFUSE
+
+
+def test_thread_message_wake_human_or_non_trigger_stays_disarmed():
+    """Human, system, and non-triggering messages inside <wake reason='thread-message'> do not arm."""
+    for idx, msg_tag in enumerate(
+        (
+            '<message trigger="true" from="human" trust="relay">User asked a question.</message>',
+            '<message trigger="true" from="system" trust="relay">System notice.</message>',
+            '<message trigger="false" from="agent" trust="relay">Historical message.</message>',
+            '<message from="agent" trust="relay">Historical without trigger.</message>',
+        )
+    ):
+        prompt = f'<wake reason="thread-message"><thread ts="t1">{msg_tag}</thread></wake>'
+        session_id = f"sess-tm-ignore-{idx}"
+        ctx = _prompt_ctx(session_id, prompt)
+        assert hg.is_peer_report(ctx) is False
+        assert hg.hearsay_arm(ctx) is None
+        assert hg.is_armed(session_id) is False
+
+
+def test_task_notification_pointer_stub_with_trailing_transcript_footer_stays_disarmed():
+    """<task-notification> pointer stub with trailing transcript-path line stays disarmed without stripping real reports."""
+    pointer_with_footer = (
+        "<task-notification>\n"
+        "<task-id>a1b2c3d4e5f600112</task-id>\n"
+        "<status>completed</status>\n"
+        "<result>This agent's report was delivered to you as a message from "
+        '"a1b2c3d4e5f600112" (its SubagentHandback call). Read it there; it is not '
+        "repeated here.\n\n"
+        "Full transcript available at: /tmp/claude-1000/workspace/tasks/a1b2c3d4e5f600112.output\n"
+        "</result>\n"
+        "</task-notification>"
+    )
+    sess_ptr = "sess-ptr-footer-disarmed"
+    assert hg.hearsay_arm(_prompt_ctx(sess_ptr, pointer_with_footer)) is None
+    assert hg.is_armed(sess_ptr) is False
+
+    # Actual report content alongside a transcript footer MUST still arm
+    report_with_footer = (
+        "<task-notification>\n"
+        "<task-id>a1b2c3d4e5f600113</task-id>\n"
+        "<status>completed</status>\n"
+        "<result>This agent's report was delivered to you as a message from "
+        '"a1b2c3d4e5f600113" (its SubagentHandback call). Read it there; it is not repeated here.\n'
+        "Additional finding: tests failed on line 42.\n\n"
+        "Full transcript available at: /tmp/claude-1000/workspace/tasks/a1b2c3d4e5f600113.output\n"
+        "</result>\n"
+        "</task-notification>"
+    )
+    sess_rep = "sess-report-footer-armed"
+    assert hg.hearsay_arm(_prompt_ctx(sess_rep, report_with_footer)) is not None
+    assert hg.is_armed(sess_rep) is True
