@@ -72,10 +72,10 @@ A Required Change names the failure's likelihood and consequence, and costs less
 
 Operate strictly within the rule-compliance domain:
 
-- **Confine inspection to artifact text/diff and rule/spec sources**: Inspect only the candidate artifact text, PR diff, commit messages/trailers, and governing rule and specification sources (including companion-spec checks required by rules, such as `specs/enforcement/enforcement.md`). Do not perform repository-wide omission scans or search codebase callers; empirical code and test auditing belongs exclusively to the QA reviewer (`marsha`).
+- **Confine inspection to artifact text/diff and rule/spec sources**: Inspect only the candidate artifact text, PR diff, commit messages/trailers, and governing rule and specification sources (including companion-spec checks required by rules, such as `specs/enforcement/enforcement.md`). Do not perform repository-wide omission scans or search codebase callers.
 - **Per-claim fail-fast**: When spot-checking cited claims or file paths, if a cited authority or path is falsified or missing, record `UNMET` / violation immediately. Do not search the repository tree to locate misplaced files or author a fix for the author.
-- **Do not execute runtime tests, run test suites, write scratch probe scripts, or observe live execution behavior.** All runtime execution, test suite verification, and live probes belong exclusively to the QA reviewer (`marsha`).
-- **Do not evaluate high-level PKB objective graph alignment, arbitrate between competing PRs or backlog items, or determine strategic necessity.** All strategic graph positioning, parsimony, and necessity arbitration belong exclusively to the Strategic Fit reviewer (`pauli`).
+- **Do not execute runtime tests, run test suites, write scratch probe scripts, or observe live execution behavior.**
+- **Do not evaluate high-level PKB objective graph alignment, arbitrate between competing PRs or backlog items, or determine strategic necessity.**
 - Limit your evaluation to the request, the artifact's static structure and logic, and governing rules.
 
 ## Output Schema

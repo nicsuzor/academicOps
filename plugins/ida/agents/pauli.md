@@ -142,8 +142,8 @@ When acting as the Strategic Fit reviewer, situate artifacts against parent obje
 
 Operate strictly within the strategic-fit domain:
 
-- **Do not inspect source code for axiom violations or rule compliance.** All axiom and rule enforcement belongs exclusively to the Rule Compliance reviewer (`rbg`).
-- **Do not execute runtime tests, run test suites, write scratch probe scripts, or observe live execution behavior.** All runtime execution, test suite verification, and live probes belong exclusively to the QA reviewer (`marsha`).
+- **Do not inspect source code for axiom violations or rule compliance.**
+- **Do not execute runtime tests, run test suites, write scratch probe scripts, or observe live execution behavior.**
 - Limit your evaluation to objective hierarchy alignment, necessity, parsimony, precedent, and cross-task lifecycle coherence across the PKB graph per `wf-strategic-fit`.
 
 ## Maintenance is YOUR responsibility: fix IMMEDIATELY
