@@ -736,7 +736,7 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
     }
   });
 
-  test("speak.sh validates arguments, missing file, missing key, and missing ffmpeg", async () => {
+  test("speak.sh validates arguments, missing file, missing key, missing model, and missing ffmpeg", async () => {
     const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
     const { join, resolve } = await import("node:path");
     const { tmpdir } = await import("node:os");
@@ -797,6 +797,18 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
       expect(err3b).toBeDefined();
       expect(err3b.stderr).toContain("GEMINI_API_KEY environment variable is missing");
 
+      // 3c. Missing GEMINI_TTS_MODEL (fail-fast, no hardcoded model default)
+      let err3c: any;
+      try {
+        await execFileAsync(speakScript, [sampleTextFile, join(testDir, "out.ogg")], {
+          env: { PATH: process.env.PATH, GEMINI_API_KEY: "test_key" },
+        });
+      } catch (e) {
+        err3c = e;
+      }
+      expect(err3c).toBeDefined();
+      expect(err3c.stderr).toContain("GEMINI_TTS_MODEL environment variable is missing");
+
       // 4. Missing ffmpeg
       const emptyBinDir = join(testDir, "empty_bin");
       const { mkdirSync, symlinkSync } = await import("node:fs");
@@ -812,6 +824,7 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
           env: {
             PATH: emptyBinDir, // ensure bash, dirname, and python3 are found but no ffmpeg
             GEMINI_API_KEY: "test_key",
+            GEMINI_TTS_MODEL: "test-tts-model",
           },
         });
       } catch (e) {
@@ -824,7 +837,7 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
     }
   });
 
-  test("speak.sh synthesises speech via Gemini 3.8 Flash TTS endpoint and encodes audio", async () => {
+  test("speak.sh synthesises speech via configured Gemini TTS model endpoint and encodes audio", async () => {
     const { mkdtempSync, rmSync, writeFileSync, chmodSync, existsSync, statSync } = await import("node:fs");
     const { join, resolve } = await import("node:path");
     const { tmpdir } = await import("node:os");
@@ -837,12 +850,14 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
 
     let receivedRequestBody: any = null;
     let receivedApiKey: string | null = null;
+    let receivedPathname: string | null = null;
 
-    // Spin up mock Gemini 3.8 Flash TTS server
+    // Spin up mock Gemini TTS server
     const server = Bun.serve({
       port: 0,
       async fetch(req) {
         const url = new URL(req.url);
+        receivedPathname = url.pathname;
         receivedApiKey = url.searchParams.get("key");
         receivedRequestBody = await req.json();
 
@@ -897,11 +912,13 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
         env: {
           PATH: `${binDir}:${process.env.PATH}`,
           GEMINI_API_KEY: "test_gemini_key_live",
+          GEMINI_TTS_MODEL: "test-tts-model",
           GEMINI_API_BASE_URL: `http://127.0.0.1:${server.port}`,
           GEMINI_TTS_VOICE: "Aoede",
         },
       });
 
+      expect(receivedPathname).toBe("/v1beta/models/test-tts-model:generateContent");
       expect(receivedApiKey).toBe("test_gemini_key_live");
       expect(receivedRequestBody.generationConfig.responseModalities).toEqual(["AUDIO"]);
       expect(receivedRequestBody.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe("Aoede");
