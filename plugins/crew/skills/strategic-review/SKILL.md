@@ -34,6 +34,7 @@ Dispatch the specialist lenses selected by the composed workflow concurrently in
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
 - **Proportionality & bounded deference**: Every reviewer judges whether the artifact builds unnecessary machinery, whether each requested change justifies its cost, and whether discretionary choices within authorial remit are reasonable (not clearly wrong).
+- **Question failing instructions on repeated breaches**: When auditing repeated rule breaches, evaluate whether unclear, buried, or conflicting instructions caused the breach and propose simplifying or fixing the failing instructions rather than treating existing rules as fixed and blaming execution alone.
 - **Fix-in-place vs suggested fixes**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers suggest exact fixes for the coordinator or fix pass.
 
 ### 3. Dialectical Deliberation _(Proportional to Stakes)_

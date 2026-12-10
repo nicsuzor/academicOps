@@ -33,7 +33,7 @@ Tick (`[x]`) each criterion your work meets, naming what shows it (`file:line`, 
   - Branch work counts as delivered only once `git ls-remote origin <branch>` shows the tip is, or contains, the commit you name; never leave deliverables in ephemeral `scratch` or local container paths.
 - `partial`: In-session criteria remain unfinished (blocker, missing tool, scope seam, missing evidence, a failed push with its error quoted in `reason`, or pre-work approval boundary), or the task checklist contains an unreachable post-exit criterion (complete reachable work, leave that item unticked, and cite it in `reason`).
 - `failed`: Check or review task fails; document failure evidence and root cause.
-- Never set `review`, and never create speculative follow-up tasks (partial and failed tasks are settled according to the composed workflow).
+- Never set `review`, and never create speculative follow-up tasks.
 
 ## 5. Session Exit Handover
 
