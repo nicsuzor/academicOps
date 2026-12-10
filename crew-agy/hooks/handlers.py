@@ -35,6 +35,7 @@ from dispatch import (
 )
 from hearsay_gate import (
     _is_subagent_conversation,
+    clear_failed_dispatch,
     hearsay_arm,
     hearsay_handler,
     record_pre_dispatch,
@@ -103,7 +104,7 @@ _PEER_PREAMBLE = re.compile(
 _NON_CHANNEL_WRAPPER_RE = re.compile(
     r"^\s*<(?:"
     r"(?:cross-session-message|teammate-message|task-notification|subagent-handback|"
-    r"agent-message|handback|command-message|system-reminder|subagent_reminder|subagent-reminder)(?=[\s>/]|$)"
+    r"agent-message|coordinator-relay|relay|handback|command-message|system-reminder|subagent_reminder|subagent-reminder)(?=[\s>/]|$)"
     r"|local-command-"
     r"|scheduled-"
     r")",
@@ -907,7 +908,7 @@ def agy_session_pointer(ctx: HookContext) -> Result | None:
     if ctx.client != "agy" or not ctx.session_id:
         return None
     safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
-    marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
+    marker = _session_pointer_dir() / f"{safe_session}.agy_subagent.delivered"
     if marker.exists():
         return None
 
@@ -1134,13 +1135,14 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
 
     _run_claude_tracer(ctx, "handle_user_prompt_submit")
     agy_user_prompt_submit(ctx)
-    steps = (
-        agy_session_pointer,
-        rule_against_hearsay,
-        hearsay_arm,
-        hydrate,
-    )
-    return _merge([_run_handler(step, ctx) for step in steps])
+    results: list[Result | None] = [_run_handler(agy_session_pointer, ctx)]
+    arm_res = _run_handler(hearsay_arm, ctx)
+    if arm_res is not None:
+        results.append(arm_res)
+    else:
+        results.append(_run_handler(rule_against_hearsay, ctx))
+    results.append(_run_handler(hydrate, ctx))
+    return _merge(results)
 
 
 def pre_tool(ctx: HookContext) -> Result | None:
@@ -1163,8 +1165,9 @@ def post_tool(ctx: HookContext) -> Result | None:
 
 
 def post_tool_failure(ctx: HookContext) -> Result | None:
-    """Trace tool failure and surface telemetry diagnostics on PostToolUseFailure."""
+    """Trace tool failure, clear failed dispatch state, and surface telemetry diagnostics on PostToolUseFailure."""
     _run_claude_tracer(ctx, "handle_post_tool_failure")
+    clear_failed_dispatch(ctx)
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
@@ -1184,9 +1187,9 @@ def stop(ctx: HookContext) -> Result | None:
 
 
 def subagent_stop(ctx: HookContext) -> Result | None:
-    """Trace subagent completion and run hearsay_arm on SubagentStop."""
+    """Trace subagent completion on SubagentStop."""
     _run_claude_tracer(ctx, "handle_subagent_stop")
-    return _run_handler(hearsay_arm, ctx)
+    return None
 
 
 def stop_failure(ctx: HookContext) -> Result | None:
