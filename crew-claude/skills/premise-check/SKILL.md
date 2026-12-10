@@ -5,7 +5,7 @@ description: The hearsay rule and administrative-law judicial review for inter-a
 
 # Premise Check
 
-Inter-agent review is administrative-law judicial review on the message alone:
+Every agent (including peers) checks the **formal validity** of claims it receives -- **never the substance** -- using **proportionate judgment** about whether the evidence pointed to is sufficient on its face (a peer's claims get the handback test; a peer's request gets the brief test). Mechanical format verification stays dropped. Inter-agent review is administrative-law judicial review on the message alone:
 
 - **Closed record -- zero substantive checking**: The record is the message under review and nothing outside it.
   - Take facially grounded premises as given; never rely on, consult, or test against anything outside the message (in-context state, prior turns, harness telemetry, tool logs, external sources, or other agents) to verify truth, execution, or values, and never escalate receipt precision as an anti-fabrication proxy at any stakes.
@@ -38,11 +38,9 @@ Write every inter-agent message **exclusively** in unfenced prose Argdown blocks
 
 For complex, multi-hop, or contested messages, read `references/critique-guide.md` before writing.
 
-## Checking an Incoming Direction Brief
+## Checking an Incoming Brief
 
-1. **Turn-1 intake**: Verify `## Ask` derivation (preserving user authorization without unrequested holds/choices) and required inputs, task IDs, and artifacts; request gaps in prose Argdown without declining.
-2. **Traces & satisfiability**: Query configured tracing tools when trace inspection is needed (never scrape local logs). Flag demands beyond your stopping point or unverified prescriptions outside `## Ask`, context, and objective in prose Argdown without declining, and execute your role.
-3. **Disarm & freeze**: Skip `verdict.py` if unarmed; if armed, disarm first with the gate's own command (`REVISE` as a clarification hold pending inputs; `PASS` when ready or flagging). Log verified deliverables as a frozen `## Acceptance` checklist before work where the composed workflow specifies.
+Incoming briefs (from a caller or a peer) arm the hearsay gate. Check **one thing only**: was the sender instructed to ask for this? Disarm with `verdict.py` (`PASS` if authorized; `REVISE` back to the sender if unauthorized or missing derivation).
 
 ## Reviewing a Message (Active Critique Protocol)
 

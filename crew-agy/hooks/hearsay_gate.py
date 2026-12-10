@@ -6,10 +6,10 @@ against logic-check doctrine before dispatching further subagents, contacting th
 user, or finishing tasks:
 
 - ``hearsay_arm``: a ``UserPromptSubmit`` / ``PostToolUse`` handler that arms
-  the check when a report arrives: a peer or worker message, or a
-  foreground subagent's returned result. A spawn acknowledgement, any other of the
-  agent's own tool results, a non-claim system/idle/status notice, an incoming
-  direction brief without upstream claims, and the user's own messages never arm it.
+  the check when a report or brief arrives: a peer or worker message, a
+  direction brief, or a foreground subagent's returned result. A spawn
+  acknowledgement, any other of the agent's own tool results, a non-claim
+  system/idle/status notice, and the user's own messages never arm it.
 - ``hearsay_handler``: a ``PreToolUse`` / ``Stop`` handler that refuses the
   agent's next subagent dispatch, communication, channel reply, or stop while armed.
 - ``arm()`` / ``disarm()``: state management primitives. Calling ``disarm()``
@@ -854,7 +854,7 @@ def thread_reports(text: str) -> list[tuple[str, str]]:
 
 
 def is_peer_report(ctx: HookContext) -> bool:
-    """True when an incoming prompt is another agent's report, not the user's message or a direction brief."""
+    """True when an incoming prompt is another agent's report or brief, not the user's message."""
     if ctx.client == "agy":
         turn_start = _agy_turn_start(ctx)
         if turn_start and turn_start.get("type") == "SYSTEM_MESSAGE":
@@ -1278,17 +1278,6 @@ _NON_CLAIM_NOTICE_RE = re.compile(
     re.IGNORECASE,
 )
 
-_REPORT_ID_ATTR_RE = re.compile(r'\b(?:id|report_id)=["\']report-[^"\']+["\']', re.IGNORECASE)
-_BRIEF_ID_ATTR_RE = re.compile(r'\b(?:id|report_id)=["\']brief-[^"\']+["\']', re.IGNORECASE)
-_UPSTREAM_REPORT_HEADING_RE = re.compile(
-    r"^#{1,4}\s+(?:.*\bReport|Premise-Check Verdict)\b", re.MULTILINE | re.IGNORECASE
-)
-_UPSTREAM_CLAIM_RE = re.compile(r"^\[[^\]]+\]:\s*\S", re.MULTILINE)
-_UPSTREAM_BAR_RE = re.compile(r"^--\s+.+\s+--\s*$", re.MULTILINE)
-_UPSTREAM_REL_RE = re.compile(r"^\s*(?:->|_>|<\+|\+>|><)\s+\[", re.MULTILINE)
-_UPSTREAM_VERDICT_RE = re.compile(r"^Verdict:\s*(?:PASS|AMENDED|REVISE|FAIL)\b", re.MULTILINE)
-_UPSTREAM_ID_RE = re.compile(r"\b(?:report|verdict)-[0-9a-f]{8}\b")
-
 
 def _is_non_claim_notice(body: str) -> bool:
     """True when text is a non-claim system, idle, or status notice."""
@@ -1303,50 +1292,19 @@ def _is_non_claim_notice(body: str) -> bool:
     return False
 
 
-def _has_upstream_claims(body: str) -> bool:
-    """True when text carries upstream report, verdict, or Argdown claim structure."""
-    return bool(
-        _UPSTREAM_REPORT_HEADING_RE.search(body)
-        or _HANDBACK_PREAMBLE.search(body)
-        or _UPSTREAM_CLAIM_RE.search(body)
-        or _UPSTREAM_BAR_RE.search(body)
-        or _UPSTREAM_REL_RE.search(body)
-        or _UPSTREAM_VERDICT_RE.search(body)
-        or _UPSTREAM_ID_RE.search(body)
-    )
-
-
-def _is_incoming_direction_brief(body: str, *, tag: str = "", attrs: str = "") -> bool:
-    """True when text is an incoming direction brief without upstream claims."""
-    if tag == "subagent-handback" or _REPORT_ID_ATTR_RE.search(attrs):
-        return False
-    if _has_upstream_claims(body):
-        return False
-    if re.match(r"^\s*Direction\s+brief\s*:", body, re.IGNORECASE):
-        return True
-    if re.search(r"^##\s+Ask\b", body, re.MULTILINE):
-        return True
-    if re.match(r"^\s*Ask\s*:", body):
-        return True
-    if _BRIEF_ID_ATTR_RE.search(attrs):
-        return True
-    return False
-
-
 def carries_report(
     text: str,
     *,
-    check_direction_brief: bool = True,
     tag: str = "",
     attrs: str = "",
 ) -> bool:
-    """False when an arrival only announces, idles, directs without claims, or points at a report.
+    """False when an arrival only announces, idles, or points at a report.
 
     A task notification carries a report in its ``<result>``; one without (a
     background command finishing) carries none. Hand-back delivered/waiting pointer
-    notices, non-claim system/idle/status notices, resultless teammate
-    ``idle_notification`` JSON payloads, and incoming direction briefs
-    (``Direction brief:`` / ``## Ask`` / ``Ask:`` without upstream claims) arm nothing.
+    notices, non-claim system/idle/status notices, and resultless teammate
+    ``idle_notification`` JSON payloads arm nothing. Incoming direction briefs
+    and peer requests arm the brief check.
     """
     body = _strip_peer_wrapper(text).lstrip()
     if not body or _is_handback_pointer_text(body):
@@ -1385,10 +1343,6 @@ def carries_report(
             inner_body = env_m.group(2).strip()
 
     if _is_non_claim_notice(inner_body):
-        return False
-    if check_direction_brief and _is_incoming_direction_brief(
-        inner_body, tag=eff_tag, attrs=eff_attrs
-    ):
         return False
     return True
 
@@ -1621,7 +1575,7 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
         if _is_dispatch_pointer_only(resp):
             return []
         judged_text = _response_text(resp)
-        if not judged_text.strip() or not carries_report(judged_text, check_direction_brief=False):
+        if not judged_text.strip() or not carries_report(judged_text):
             return []
         call_id = _tool_use_id(ctx)
         ti_dict = _tool_input(ctx)
@@ -2251,7 +2205,6 @@ def _resolve_sendmessage_target(
     parents = _load_parents(session_id)
     known = set(parents.get("known_subagents") or [])
     names_map = parents.get("known_subagent_names") or {}
-    sub_parents = parents.get("subagent_parents") or {}
 
     candidates = [
         raw_resumed,
@@ -2270,8 +2223,6 @@ def _resolve_sendmessage_target(
             break
     if not target or target == sender_id:
         return ""
-    if sub_parents.get(target) == sender_id:
-        return ""
     return target
 
 
@@ -2286,10 +2237,10 @@ def _format_notice_pair(
         report_id, cmd = items[0]
         if not agent_tmpl:
             agent_tmpl = (
-                "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
-                "direction briefs vs reports, review on the message alone (never check outside "
-                "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
-                "and record your verdict via the command below (`--reason` or `--reason-file`).\n"
+                "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
+                "check only whether the sender was instructed to ask for this; on a "
+                "report/claim, check formal validity on the message alone (never substance) "
+                "and record your verdict below (`--reason` or `--reason-file`).\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2300,10 +2251,10 @@ def _format_notice_pair(
         agent_tmpl.splitlines()[0]
         if agent_tmpl
         else (
-            "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
-            "direction briefs vs reports, review on the message alone (never check outside "
-            "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
-            "and record your verdict via the command below (`--reason` or `--reason-file`)."
+            "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
+            "check only whether the sender was instructed to ask for this; on a "
+            "report/claim, check formal validity on the message alone (never substance) "
+            "and record your verdict below (`--reason` or `--reason-file`)."
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
@@ -2625,7 +2576,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         )
         return None
 
-    # 2. Subagent-to-subagent SendMessage PostToolUse: silently arm target (excluding parent->child briefs)
+    # 2. SendMessage PostToolUse: silently arm target (briefs and peer messages)
     if ctx.event == "PostToolUse" and tool_base in (
         "sendmessage",
         "send_message",
@@ -2641,7 +2592,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         if not target:
             return None
         msg = str(ti.get("message") or ti.get("content") or "").strip()
-        if not msg:
+        if not msg or not carries_report(msg):
             return None
         tuid = _tool_use_id(ctx) or f"sm-{caller_id}"
         base_cid = build_id("report", msg)
@@ -2739,9 +2690,9 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if not agent_tmpl:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check`; "
-            "distinguish direction briefs vs reports, review on the message alone (never check "
-            "outside the message, accept unambiguous fixes with `AMENDED`, remand material "
-            "defects, never bypass), and record the verdict below.\n{command}"
+            "on a brief, check only whether the sender was instructed to ask for this; on a "
+            "report/claim, check formal validity on the message alone (never substance, never "
+            "bypass) and record your verdict below.\n{command}"
         )
 
     if len(pending_cids) == 1:
