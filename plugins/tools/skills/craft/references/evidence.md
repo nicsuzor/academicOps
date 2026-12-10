@@ -23,7 +23,7 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 
 - `name`: Kebab-case, <=64 characters, matching directory name.
 - `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent and explicit exclusions.
-- Agent persona / system prompt: Target up to 1,000 words, ceiling 1,500 words.
+- Agent persona / system prompt: As concise as possible, ceiling 1,000–1,500 words.
 - Frontmatter: Plain YAML without XML tags.
 - Skill body (`SKILL.md`): Target 30–80 lines (~400–1,000 tokens), ceiling 150–200 lines (~1,500 tokens).
 - Workflow template: Target 30–60 lines, ceiling 100 lines.

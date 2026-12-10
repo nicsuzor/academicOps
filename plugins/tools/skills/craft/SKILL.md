@@ -33,7 +33,7 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 
 | Instruction Type | Target Length | Hard Ceiling | Contents & Placement |
 | :- | :- | :- | :- |
-| **Agent Persona** | Up to 1,000 words | 1,500 words | Role identity, behavioral boundaries, safety invariants, output schema. |
+| **Agent Persona** | As concise as possible | 1,000-1,500 words | Role identity, behavioral boundaries, safety invariants, output schema. |
 | **Skill Description** | 1-3 sentences (150-400 chars) | 1,024 chars | Frontmatter router: trigger conditions, primary domain, explicit exclusions. |
 | **Skill Body (`SKILL.md`)** | 30-80 lines (~400-1,000 tokens) | 150-200 lines (~1,500 tokens) | Step-by-step procedure, input/output contract, verification check. |
 | **Workflow Template** | 30-60 lines | 100 lines | High-level stage composition and handoff contracts. |

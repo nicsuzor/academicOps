@@ -1,6 +1,6 @@
 # Agent Definitions
 
-Agent persona definitions establish persistent role identity, authority limits, and output contracts loaded on every turn (target up to 1,000 words, hard ceiling 1,500 words).
+Agent persona definitions establish persistent role identity, authority limits, and output contracts loaded on every turn (as concise as possible, hard ceiling 1,000-1,500 words).
 
 ## Allowed Body Sections
 
