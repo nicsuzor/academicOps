@@ -12,7 +12,9 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 
 1. **Trust the harness, not today's quirks**: Write for durable capabilities; avoid workarounds for transient model behaviors, filler slots, or unheld constraints.
 2. **Specify process, not keystrokes**: State when to invoke a capability and what outcome proves it worked; omit sub-steps or flags the agent already knows.
-3. **One component, one job**: Keep each component focused on a single purpose. Dispatch to peer skills rather than summarizing their internals; name hand-offs, never how another agent works.
+3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
+   - Leave out another component's role, rules, internals, and how it differs from the reader. A hand-off names the recipient and the contract, never how the recipient works; dispatch to peer skills rather than summarizing them.
+   - State the reader's own rules directly, never by contrast with other roles, because a reader that can cast itself as the other role will exempt itself.
 4. **Name who you hand to**: An agent definition says plainly what the agent does and names the agents it takes work from and hands work to, in order. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow.
 5. **Decouple persona from execution (Who vs How)**: Personas define identity, authority, and tone; skills define reusable execution recipes. Skills owned by one agent name that owner in one line and remain otherwise agent-agnostic.
 6. **Progressive disclosure over monolithic injection**: Expose routing metadata upfront, load procedural bodies just-in-time, and offload dense references to on-demand files.
@@ -57,7 +59,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 ## Quality Standards
 
-Every agent instruction, skill, persona definition, and subagent prompt satisfies these eight quality standards (applied when review or verification is selected by the composed workflow):
+Every agent instruction, skill, persona definition, and subagent prompt satisfies these nine quality standards (applied when review or verification is selected by the composed workflow):
 
 1. **Categorical generality (Categorical Imperative)**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off incident over-fitting.
 2. **Entity and process abstraction**: Refer to the principal as "the user" with gender-neutral pronouns, never by a personal name. Specify actions by process rather than hardcoding specific agents or human vs. agent reviewers, and write spec user stories for human users (never "As an agent..."). Skills and workflow templates refer to collaborators by role or capability; agent definitions name the agents they hand to (principle 4).
@@ -67,3 +69,4 @@ Every agent instruction, skill, persona definition, and subagent prompt satisfie
 6. **Model, harness, OS, and shell agnosticism**: Stay harness-, model-, OS-, and shell-agnostic unless the file is an explicit adapter. Name models strictly by capability tier -- `flagship` (highest-capability synthesis), `mid-tier` (general tasks and coordination), or `fast` (lightweight or high-volume steps) -- never by concrete model name, family, or version; a polecat launch is the sole exception.
 7. **Single-session job and input-guard framing**: Frame every task body, routine prompt, and subagent brief as a single-session bounded job with its end stated (never ongoing responsibility to maintain state), wording input guards as what to inspect and judge; template-only rules (approval cuts, `tests`, `Worker:`/`Crew:` labels, `wf-` prefix) live in `references/workflow-templates.md`.
 8. **Runtime workflow composition**: Workflows determine what gets reviewed, where work goes, and who reviews what. Universal plugin files (agents, skills, hooks, templates, specs) never hardcode review routing, destinations, reviewer identity, or template chains (see `references/workflow-templates.md` for template contracts).
+9. **Strict need to know**: Test every line that names or describes another agent, role, skill, or component: would the reader do its own job any differently without it? If not, delete it. A surviving line states what the reader does with that component (hand to it, wait on it, read its output), never that component's own rules or nature.
