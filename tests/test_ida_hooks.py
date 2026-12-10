@@ -488,15 +488,22 @@ def test_dispatch_peer_report_carries_hearsay_reminder(
     )
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
-    expected_inject, _ = load_message_pair(staged_hooks, "hearsay")
-    assert expected_inject
+    hearsay_reminder, _ = load_message_pair(staged_hooks, "hearsay")
+    assert hearsay_reminder
     if client == "claude":
         specific = data["hookSpecificOutput"]
         assert specific["hookEventName"] == "UserPromptSubmit"
-        assert expected_inject in specific["additionalContext"]
+        ctx_text = specific["additionalContext"]
+        assert "Hearsay gate armed by" in ctx_text
+        assert "crew:premise-check" in ctx_text
+        assert hearsay_reminder not in ctx_text
     else:
         steps = data["injectSteps"]
-        assert any(expected_inject in step.get("ephemeralMessage", "") for step in steps)
+        ephemerals = [step.get("ephemeralMessage", "") for step in steps]
+        assert any(
+            "Hearsay gate armed by" in msg and "crew:premise-check" in msg for msg in ephemerals
+        )
+        assert all(hearsay_reminder not in msg for msg in ephemerals)
 
 
 @pytest.mark.integration
@@ -1116,3 +1123,102 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
 
     monkeypatch.delenv("ANTIGRAVITY_CONVERSATION_ID")
     assert normalize("agy", "PreToolUse", agy_raw, IDA_HOOKS).session_id == "stdin-agy"
+
+
+def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_honesty_and_caller_session(
+    pointer_state: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """agy SessionStart (.ida.delivered) must not suppress subagent honesty.md + caller_session on first PreInvocation."""
+    from dispatch import normalize
+
+    tracer_dir = tmp_path / "tracer_state"
+    tracer_dir.mkdir(parents=True)
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tracer_dir))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+
+    parent_sess = "agy-parent-root-1"
+    sub_sess = "agy-subagent-child-1"
+    (tracer_dir / f"{sub_sess}.json").write_text(
+        json.dumps(
+            {
+                "phoenix_session_id": f"{parent_sess}/{sub_sess}",
+                "parent_session_id": parent_sess,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # 1. SessionStart runs first and writes .ida.delivered
+    start_ctx = normalize(
+        "agy",
+        "SessionStart",
+        {"conversationId": sub_sess, "workspacePaths": ["/workspace"]},
+        IDA_HOOKS,
+    )
+    start_res = handlers.session_start(start_ctx)
+    assert start_res is not None
+    assert (pointer_state / f"{sub_sess}.ida.delivered").is_file()
+
+    # 2. First PreInvocation / UserPromptSubmit on the subagent STILL delivers honesty.md + caller_session
+    transcript = tmp_path / "sub_transcript.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\nDo task\n</USER_REQUEST>",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    first_ctx = normalize(
+        "agy",
+        "UserPromptSubmit",
+        {
+            "conversationId": sub_sess,
+            "invocationNum": 0,
+            "transcriptPath": str(transcript),
+        },
+        IDA_HOOKS,
+    )
+    first_res = handlers.user_prompt_submit(first_ctx)
+    assert first_res is not None
+    expected_honesty, _ = load_message_pair(IDA_HOOKS, "honesty")
+    assert expected_honesty in first_res.inject_text
+    assert f"caller_session: {parent_sess} | agent_id: {sub_sess}" in first_res.inject_text
+    assert (pointer_state / f"{sub_sess}.agy_subagent.delivered").is_file()
+
+    # 3. Subsequent invocation on the same subagent does not repeat honesty.md
+    later_ctx = normalize(
+        "agy",
+        "UserPromptSubmit",
+        {
+            "conversationId": sub_sess,
+            "invocationNum": 1,
+            "transcriptPath": str(transcript),
+        },
+        IDA_HOOKS,
+    )
+    assert handlers.user_prompt_submit(later_ctx) is None
+
+
+def test_subagent_stop_returns_none_without_arming(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """subagent_stop traces completion and returns None without invoking dead hearsay_arm."""
+    import hearsay_gate as hg
+
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+    ctx = HookContext(
+        client="claude",
+        event="SubagentStop",
+        session_id="s-sub-stop-noop",
+        agent_id="sub-1",
+        hooks_dir=IDA_HOOKS,
+    )
+    assert handlers.subagent_stop(ctx) is None
+    assert hg.is_armed("s-sub-stop-noop") is False
+    assert hg.is_armed("s-sub-stop-noop", agent_id="sub-1") is False
