@@ -35,6 +35,7 @@ from dispatch import (
 )
 from hearsay_gate import (
     _is_subagent_conversation,
+    clear_failed_dispatch,
     hearsay_arm,
     hearsay_handler,
     record_pre_dispatch,
@@ -1164,8 +1165,9 @@ def post_tool(ctx: HookContext) -> Result | None:
 
 
 def post_tool_failure(ctx: HookContext) -> Result | None:
-    """Trace tool failure and surface telemetry diagnostics on PostToolUseFailure."""
+    """Trace tool failure, clear failed dispatch state, and surface telemetry diagnostics on PostToolUseFailure."""
     _run_claude_tracer(ctx, "handle_post_tool_failure")
+    clear_failed_dispatch(ctx)
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
