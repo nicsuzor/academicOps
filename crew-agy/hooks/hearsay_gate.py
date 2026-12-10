@@ -6,10 +6,10 @@ against logic-check doctrine before dispatching further subagents, contacting th
 user, or finishing tasks:
 
 - ``hearsay_arm``: a ``UserPromptSubmit`` / ``PostToolUse`` handler that arms
-  the check when a report or direction arrives: a peer or worker message, or a
+  the check when a report arrives: a peer or worker message, or a
   foreground subagent's returned result. A spawn acknowledgement, any other of the
-  agent's own tool results, a notice with no report in it, and the user's own
-  messages never arm it.
+  agent's own tool results, a non-claim system/idle/status notice, an incoming
+  direction brief without upstream claims, and the user's own messages never arm it.
 - ``hearsay_handler``: a ``PreToolUse`` / ``Stop`` handler that refuses the
   agent's next subagent dispatch, communication, channel reply, or stop while armed.
 - ``arm()`` / ``disarm()``: state management primitives. Calling ``disarm()``
@@ -344,8 +344,20 @@ def _is_handback_pointer_text(text: str | None) -> bool:
     return bool(_HANDBACK_POINTER.match(s))
 
 
+_NON_REPORT_TEAMMATE_TYPES = frozenset(
+    {
+        "idle_notification",
+        "idle",
+        "status",
+        "status_notification",
+        "shutdown_request",
+        "shutdown_approved",
+    }
+)
+
+
 def _unpack_teammate_idle_json(inner: str) -> tuple[bool, str]:
-    """Return (is_idle_notification, extracted_result) for a teammate JSON payload."""
+    """Return (is_idle_or_status, extracted_result) for a teammate JSON payload."""
     stripped = inner.strip()
     if not (stripped.startswith("{") and stripped.endswith("}")):
         return False, ""
@@ -353,7 +365,7 @@ def _unpack_teammate_idle_json(inner: str) -> tuple[bool, str]:
         parsed = json.loads(stripped)
     except (json.JSONDecodeError, TypeError, ValueError):
         return False, ""
-    if not isinstance(parsed, dict) or parsed.get("type") != "idle_notification":
+    if not isinstance(parsed, dict) or parsed.get("type") not in _NON_REPORT_TEAMMATE_TYPES:
         return False, ""
     res = parsed.get("result")
     return True, res.strip() if isinstance(res, str) else ""
@@ -842,16 +854,25 @@ def thread_reports(text: str) -> list[tuple[str, str]]:
 
 
 def is_peer_report(ctx: HookContext) -> bool:
-    """True when an incoming prompt is another agent's report or direction, not the user's message."""
+    """True when an incoming prompt is another agent's report, not the user's message or a direction brief."""
     if ctx.client == "agy":
         turn_start = _agy_turn_start(ctx)
         if turn_start and turn_start.get("type") == "SYSTEM_MESSAGE":
-            return bool(agy_arrival(str(turn_start.get("content") or "")))
+            arrival = agy_arrival(str(turn_start.get("content") or ""))
+            return bool(arrival and carries_report(arrival))
     raw = _prompt_text(ctx)
     text = _strip_peer_wrapper(raw).lstrip()
     if not text:
         return False
-    return text.startswith(_PEER_ENVELOPES) or bool(thread_reports(text))
+    if text.startswith(_PEER_ENVELOPES):
+        envelopes = _split_peer_envelopes(text)
+        if envelopes:
+            return any(
+                carries_report(env_text, tag=tag, attrs=attrs)
+                for env_text, tag, attrs, _inner in envelopes
+            )
+        return carries_report(text)
+    return bool(thread_reports(text))
 
 
 def is_foreground_dispatch(ctx: HookContext) -> bool:
@@ -1237,7 +1258,7 @@ def _is_dispatch_pointer_only(resp: Any) -> bool:
 
 
 def _should_bridge_foreground_dispatch(caller_id: str, resp: Any) -> bool:
-    """True when foreground PostToolUse/PostToolBatch should bridge a silent/handback child report."""
+    """True when foreground PostToolUse should bridge a silent/handback child report."""
     if not (isinstance(resp, dict) and resp.get("status") == "completed"):
         return False
     if _is_dispatch_pointer_only(resp):
@@ -1245,28 +1266,130 @@ def _should_bridge_foreground_dispatch(caller_id: str, resp: Any) -> bool:
     return not _response_text(resp).strip()
 
 
-def carries_report(text: str) -> bool:
-    """False when an arrival only announces, idles, or points at a report.
+_NON_CLAIM_NOTICE_RE = re.compile(
+    r"^(?:"
+    r"\[Notice\]"
+    r"|<system-(?:reminder|note|message)\b"
+    r"|Subagent\s+\S+\s+has\s+gone\s+idle\b"
+    r'|Task\s+id\s+"[^"]+"\s+(?:finished|was\s+canceled)\b'
+    r"|The\s+command\s+output\s+has\s+stabilized\b"
+    r"|stop\s+hook\s+blocked\s+termination\b"
+    r")",
+    re.IGNORECASE,
+)
+
+_REPORT_ID_ATTR_RE = re.compile(r'\b(?:id|report_id)=["\']report-[^"\']+["\']', re.IGNORECASE)
+_BRIEF_ID_ATTR_RE = re.compile(r'\b(?:id|report_id)=["\']brief-[^"\']+["\']', re.IGNORECASE)
+_UPSTREAM_REPORT_HEADING_RE = re.compile(
+    r"^#{1,4}\s+(?:.*\bReport|Premise-Check Verdict)\b", re.MULTILINE | re.IGNORECASE
+)
+_UPSTREAM_CLAIM_RE = re.compile(r"^\[[^\]]+\]:\s*\S", re.MULTILINE)
+_UPSTREAM_BAR_RE = re.compile(r"^--\s+.+\s+--\s*$", re.MULTILINE)
+_UPSTREAM_REL_RE = re.compile(r"^\s*(?:->|_>|<\+|\+>|><)\s+\[", re.MULTILINE)
+_UPSTREAM_VERDICT_RE = re.compile(r"^Verdict:\s*(?:PASS|AMENDED|REVISE|FAIL)\b", re.MULTILINE)
+_UPSTREAM_ID_RE = re.compile(r"\b(?:report|verdict)-[0-9a-f]{8}\b")
+
+
+def _is_non_claim_notice(body: str) -> bool:
+    """True when text is a non-claim system, idle, or status notice."""
+    s = (body or "").strip()
+    if not s:
+        return True
+    if _NON_CLAIM_NOTICE_RE.match(s):
+        return True
+    is_idle, idle_res = _unpack_teammate_idle_json(s)
+    if is_idle and (not idle_res or _is_handback_pointer_text(idle_res)):
+        return True
+    return False
+
+
+def _has_upstream_claims(body: str) -> bool:
+    """True when text carries upstream report, verdict, or Argdown claim structure."""
+    return bool(
+        _UPSTREAM_REPORT_HEADING_RE.search(body)
+        or _HANDBACK_PREAMBLE.search(body)
+        or _UPSTREAM_CLAIM_RE.search(body)
+        or _UPSTREAM_BAR_RE.search(body)
+        or _UPSTREAM_REL_RE.search(body)
+        or _UPSTREAM_VERDICT_RE.search(body)
+        or _UPSTREAM_ID_RE.search(body)
+    )
+
+
+def _is_incoming_direction_brief(body: str, *, tag: str = "", attrs: str = "") -> bool:
+    """True when text is an incoming direction brief without upstream claims."""
+    if tag == "subagent-handback" or _REPORT_ID_ATTR_RE.search(attrs):
+        return False
+    if _has_upstream_claims(body):
+        return False
+    if re.match(r"^\s*Direction\s+brief\s*:", body, re.IGNORECASE):
+        return True
+    if re.search(r"^##\s+Ask\b", body, re.MULTILINE):
+        return True
+    if re.match(r"^\s*Ask\s*:", body):
+        return True
+    if _BRIEF_ID_ATTR_RE.search(attrs):
+        return True
+    return False
+
+
+def carries_report(
+    text: str,
+    *,
+    check_direction_brief: bool = True,
+    tag: str = "",
+    attrs: str = "",
+) -> bool:
+    """False when an arrival only announces, idles, directs without claims, or points at a report.
 
     A task notification carries a report in its ``<result>``; one without (a
     background command finishing) carries none. Hand-back delivered/waiting pointer
-    notices and resultless teammate ``idle_notification`` JSON payloads arm nothing.
+    notices, non-claim system/idle/status notices, resultless teammate
+    ``idle_notification`` JSON payloads, and incoming direction briefs
+    (``Direction brief:`` / ``## Ask`` / ``Ask:`` without upstream claims) arm nothing.
     """
     body = _strip_peer_wrapper(text).lstrip()
     if not body or _is_handback_pointer_text(body):
         return False
+    eff_tag = tag
+    eff_attrs = attrs
+    inner_body = body
     if body.startswith("<task-notification"):
         result = extract_notification_result(body)
         if not result or not result.strip():
             return False
-        if _is_handback_pointer_text(result):
+        if _is_handback_pointer_text(result) or _is_non_claim_notice(result):
             return False
+        return True
     elif body.startswith("<teammate-message"):
         env_m = _OUTER_PEER_ENVELOPE_RE.match(body)
         if env_m:
+            eff_tag = eff_tag or env_m.group(1)
+            if not eff_attrs:
+                open_m = re.match(r"^\s*<teammate-message\b([^>]*)>", body)
+                eff_attrs = open_m.group(1) if open_m else ""
             is_idle, idle_res = _unpack_teammate_idle_json(env_m.group(2))
-            if is_idle and (not idle_res or _is_handback_pointer_text(idle_res)):
-                return False
+            if is_idle:
+                if not idle_res or _is_handback_pointer_text(idle_res):
+                    return False
+                inner_body = idle_res
+            else:
+                inner_body = env_m.group(2).strip()
+    else:
+        env_m = _OUTER_PEER_ENVELOPE_RE.match(body)
+        if env_m:
+            eff_tag = eff_tag or env_m.group(1)
+            if not eff_attrs:
+                open_m = re.match(r"^\s*<[a-zA-Z0-9_\-]+\b([^>]*)>", body)
+                eff_attrs = open_m.group(1) if open_m else ""
+            inner_body = env_m.group(2).strip()
+
+    if _is_non_claim_notice(inner_body):
+        return False
+    if check_direction_brief and _is_incoming_direction_brief(
+        inner_body, tag=eff_tag, attrs=eff_attrs
+    ):
+        return False
     return True
 
 
@@ -1473,9 +1596,9 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
         for env_text, tag, attrs, inner in envelopes:
             judged_text, sender_id = _unpack_envelope(env_text, tag, attrs, inner)
             if (
-                not carries_report(env_text)
+                not carries_report(env_text, tag=tag, attrs=attrs)
                 if tag in ("task-notification", "teammate-message")
-                else not carries_report(judged_text)
+                else not carries_report(judged_text, tag=tag, attrs=attrs)
             ):
                 continue
             # Keep single-envelope legacy text identical when unpacked inner text lacked argdown/wrapper cues
@@ -1498,7 +1621,7 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
         if _is_dispatch_pointer_only(resp):
             return []
         judged_text = _response_text(resp)
-        if not judged_text.strip() or not carries_report(judged_text):
+        if not judged_text.strip() or not carries_report(judged_text, check_direction_brief=False):
             return []
         call_id = _tool_use_id(ctx)
         ti_dict = _tool_input(ctx)
@@ -1510,32 +1633,6 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
         base_cid = _call_description_id(ti_dict, call_id) or _derive_report_id(ctx)
         ref = call_id or base_cid
         return [IncomingItem(judged_text, ref, base_cid, sender_id, "agent_result")]
-
-    if ctx.event == "PostToolBatch":
-        if ctx.client == "agy":
-            return []
-        batch_items: list[IncomingItem] = []
-        for call in ctx.tool_calls:
-            if call.get("tool_name") not in _DISPATCH_TOOLS:
-                continue
-            resp = call.get("tool_response") or call.get("toolResponse")
-            if not (isinstance(resp, dict) and resp.get("status") == "completed"):
-                continue
-            if _is_dispatch_pointer_only(resp):
-                continue
-            judged_text = _response_text(resp)
-            if not judged_text.strip() or not carries_report(judged_text):
-                continue
-            call_id = str(call.get("tool_use_id") or call.get("id") or "")
-            raw_ti = call.get("tool_input") or call.get("toolInput") or {}
-            ti_dict = raw_ti if isinstance(raw_ti, dict) else {}
-            base_cid = _call_description_id(ti_dict, call_id)
-            ref = call_id or base_cid
-            sender_id = str(
-                resp.get("agentId") or resp.get("agent_id") or ti_dict.get("name") or ""
-            ).strip()
-            batch_items.append(IncomingItem(judged_text, ref, base_cid, sender_id, "agent_result"))
-        return batch_items
 
     return []
 
@@ -1641,17 +1738,6 @@ def _iter_dispatch_calls(ctx: HookContext) -> list[tuple[dict[str, Any], dict[st
     raw_calls: list[tuple[Any, Any, str, HookContext | None]] = []
     if ctx.event == "PostToolUse" and ctx.tool in _DISPATCH_TOOLS:
         raw_calls.append((_tool_input(ctx), _tool_response(ctx), _tool_use_id(ctx), ctx))
-    elif ctx.event == "PostToolBatch" and ctx.client != "agy":
-        for c in ctx.tool_calls:
-            if isinstance(c, dict) and c.get("tool_name") in _DISPATCH_TOOLS:
-                raw_calls.append(
-                    (
-                        c.get("tool_input") or c.get("toolInput") or {},
-                        c.get("tool_response") or c.get("toolResponse") or {},
-                        str(c.get("tool_use_id") or c.get("id") or ""),
-                        None,
-                    )
-                )
     out: list[tuple[dict[str, Any], dict[str, Any], str]] = []
     for ti, tr, tuid, call_ctx in raw_calls:
         if _is_failed_tool_response(call_ctx, tr):
@@ -1661,7 +1747,7 @@ def _iter_dispatch_calls(ctx: HookContext) -> list[tuple[dict[str, Any], dict[st
 
 
 def _in_flight_resume_ids(ctx: HookContext) -> set[str]:
-    """Collect resumed subagent IDs from non-failed dispatch calls in PostToolUse/PostToolBatch."""
+    """Collect resumed subagent IDs from non-failed dispatch calls in PostToolUse."""
     resumed: set[str] = set()
     for ti_dict, tr_dict, _tuid in _iter_dispatch_calls(ctx):
         rid = str(
@@ -1714,7 +1800,7 @@ def should_arm_hearsay(ctx: HookContext) -> bool:
     parents: dict[str, Any] = {}
     slot_judged: dict[str, Any] = {}
     slot_disarmed: dict[str, Any] = {}
-    if ctx.session_id and (items or (ctx.event == "PostToolBatch" and ctx.client != "agy")):
+    if ctx.session_id and items:
         canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
         parents = _with_inflight_aliases(ctx, _load_parents(ctx.session_id))
         slot_state = _load_state(ctx.session_id, agent_id=canon_agent)
@@ -1739,12 +1825,6 @@ def should_arm_hearsay(ctx: HookContext) -> bool:
         )
         if active is not None:
             _existing_cid, entry = active
-            if (
-                ctx.event == "PostToolBatch"
-                and entry.get("armed_via") == "PostToolUse"
-                and entry.get("ref") == judged_ref
-            ):
-                continue
             if not entry.get("caller_notified"):
                 return True
             continue
@@ -1764,8 +1844,6 @@ def should_arm_hearsay(ctx: HookContext) -> bool:
             ):
                 continue
         return True
-    if ctx.event == "PostToolBatch" and ctx.client != "agy":
-        return bool(_batch_handback_candidates(ctx))
     return False
 
 
@@ -1967,7 +2045,7 @@ def _record_single_post_dispatch_locked(
 
 
 def record_post_dispatch(ctx: HookContext) -> None:
-    """Record authoritative parent-child and subagent registry metadata on PostToolUse/PostToolBatch."""
+    """Record authoritative parent-child and subagent registry metadata on PostToolUse."""
     if not ctx.session_id:
         return
     caller_id = _canonical_agent_id(ctx.session_id, ctx.agent_id)
@@ -1986,28 +2064,6 @@ def record_post_dispatch(ctx: HookContext) -> None:
                 _tool_use_id(ctx),
                 ctx=ctx,
             )
-            _save_parents(ctx.session_id, parents)
-    elif ctx.event == "PostToolBatch" and ctx.tool_calls:
-        relevant = [
-            c
-            for c in ctx.tool_calls
-            if isinstance(c, dict)
-            and c.get("tool_name") in (*_DISPATCH_TOOLS, "SendMessage", "send_message")
-        ]
-        if not relevant:
-            return
-        with _session_file_lock(ctx.session_id):
-            parents = _load_parents(ctx.session_id)
-            for call in relevant:
-                _record_single_post_dispatch_locked(
-                    parents,
-                    ctx.session_id,
-                    caller_id,
-                    str(call.get("tool_name") or ""),
-                    call.get("tool_input") or call.get("toolInput") or {},
-                    call.get("tool_response") or call.get("toolResponse") or {},
-                    str(call.get("tool_use_id") or call.get("id") or ""),
-                )
             _save_parents(ctx.session_id, parents)
 
 
@@ -2219,109 +2275,6 @@ def _resolve_sendmessage_target(
     return target
 
 
-def _batch_handback_candidates(ctx: HookContext) -> list[tuple[str, str]]:
-    """Return [(child_id, description_or_call_id)] for foreground calls with bridged handbacks."""
-    if not ctx.session_id:
-        return []
-    caller_id = _canonical_agent_id(ctx.session_id, ctx.agent_id)
-    parents = _load_parents(ctx.session_id)
-    handbacks = parents.get("handbacks") or {}
-    slot_state = _load_state(ctx.session_id, agent_id=caller_id)
-    slot_judged = slot_state.get("judged") or {}
-    slot_disarmed = slot_state.get("disarmed_reports") or {}
-    found: list[tuple[str, str]] = []
-    for call in ctx.tool_calls:
-        if not isinstance(call, dict) or call.get("tool_name") not in _DISPATCH_TOOLS:
-            continue
-        resp = call.get("tool_response") or call.get("toolResponse")
-        if not isinstance(resp, dict) or not _should_bridge_foreground_dispatch(caller_id, resp):
-            continue
-        child_id = str(resp.get("agentId") or resp.get("agent_id") or "").strip()
-        if not child_id:
-            continue
-        buffered = handbacks.get(child_id)
-        has_buffered = False
-        if isinstance(buffered, dict):
-            msg = str(buffered.get("message") or "")
-            if msg.strip():
-                bsha = _normalized_body_hash(msg)
-                bref = str(buffered.get("ref") or child_id)
-                bcid = build_id("report", msg)
-                already_active = _find_channel_match(
-                    slot_judged,
-                    body_sha256=bsha,
-                    canon_sender=child_id,
-                    judged_ref=bref,
-                    base_cid=bcid,
-                    channel="post_tool_use",
-                    parents=parents,
-                    require_active=True,
-                )
-                already_disarmed = _find_channel_match(
-                    slot_disarmed,
-                    body_sha256=bsha,
-                    canon_sender=child_id,
-                    judged_ref=bref,
-                    base_cid=bcid,
-                    channel="post_tool_use",
-                    parents=parents,
-                    require_active=False,
-                )
-                if already_active is not None:
-                    has_buffered = not already_active[1].get("caller_notified")
-                elif already_disarmed is None:
-                    has_buffered = True
-        has_existing = any(
-            isinstance(e, dict)
-            and _resolve_sender_id(parents, str(e.get("source_agent_id") or "")) == child_id
-            and not e.get("caller_notified")
-            for e in slot_judged.values()
-        )
-        has_hr = False
-        if not has_buffered and not has_existing and caller_id and _is_dispatch_pointer_only(resp):
-            hr = resp.get("handbackReport")
-            if isinstance(hr, dict):
-                hr_msg = str(hr.get("text") or "")
-                if hr_msg.strip():
-                    hsha = _normalized_body_hash(hr_msg)
-                    href = str(hr.get("toolUseId") or call.get("tool_use_id") or child_id)
-                    hcid = build_id("report", hr_msg)
-                    already_active = _find_channel_match(
-                        slot_judged,
-                        body_sha256=hsha,
-                        canon_sender=child_id,
-                        judged_ref=href,
-                        base_cid=hcid,
-                        channel="agent_result",
-                        parents=parents,
-                        require_active=True,
-                    )
-                    already_disarmed = _find_channel_match(
-                        slot_disarmed,
-                        body_sha256=hsha,
-                        canon_sender=child_id,
-                        judged_ref=href,
-                        base_cid=hcid,
-                        channel="agent_result",
-                        parents=parents,
-                        require_active=False,
-                    )
-                    if already_active is not None:
-                        has_hr = not already_active[1].get("caller_notified")
-                    elif already_disarmed is None:
-                        has_hr = True
-        if has_buffered or has_existing or has_hr:
-            found.append(
-                (
-                    child_id,
-                    _call_description_id(
-                        call.get("tool_input"), str(call.get("tool_use_id") or "")
-                    ),
-                )
-            )
-    return found
-
-
 def _format_notice_pair(
     items: list[tuple[str, str]],
     hooks_dir: Path | None,
@@ -2333,11 +2286,11 @@ def _format_notice_pair(
         report_id, cmd = items[0]
         if not agent_tmpl:
             agent_tmpl = (
-                "Hearsay gate armed by {report_id}. Brief: check Turn-1 inputs, `## Ask`, "
-                "satisfiability (`PASS` before frozen acceptance checklist; `REVISE` if clarifying). "
-                "Report: load `crew:premise-check`, run judicial review on the message alone (zero "
-                "substantive checks; a simple claim of a routine action passes in one line; accept "
-                "unambiguous fixes with `AMENDED`, material remands only), record reasons.\n{command}"
+                "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
+                "direction briefs vs reports, review on the message alone (never check outside "
+                "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
+                "and record your verdict via the command below (`--reason` or `--reason-file`).\n"
+                "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
         return warn(inject)
@@ -2346,7 +2299,12 @@ def _format_notice_pair(
     first_line = (
         agent_tmpl.splitlines()[0]
         if agent_tmpl
-        else "Hearsay gate armed by {report_id}; run judicial review on the message alone (zero substantive checks; effort proportionate to stakes, accept unambiguous fixes with `AMENDED`) and record appealable reasons per `crew:premise-check`."
+        else (
+            "Hearsay gate armed by {report_id}: load `crew:premise-check`; distinguish "
+            "direction briefs vs reports, review on the message alone (never check outside "
+            "the message, accept unambiguous fixes with `AMENDED`, remand material defects), "
+            "and record your verdict via the command below (`--reason` or `--reason-file`)."
+        )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
     inject = f"{first_line}\n{cmd_block}"
@@ -2473,16 +2431,9 @@ def _apply_incoming_items(
                 continue
 
             # 3. Allocate non-colliding report_id across active + disarmed reports
-            cid, already_same_ref = _allocate_non_colliding_report_id(
+            cid, _already_same_ref = _allocate_non_colliding_report_id(
                 base_cid, judged_ref, body_sha, slot_judged, slot_disarmed, batch_used
             )
-            if ctx.event == "PostToolBatch" and already_same_ref:
-                raw_existing = slot_judged.get(cid)
-                if (
-                    isinstance(raw_existing, dict)
-                    and raw_existing.get("armed_via") == "PostToolUse"
-                ):
-                    continue
 
             _arm_locked(
                 ctx.session_id,
@@ -2639,11 +2590,11 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 
 
 def hearsay_arm(ctx: HookContext) -> Result | None:
-    """Arm recipient-scoped hearsay gates on incoming reports, handbacks, and completed batches."""
-    if ctx.event not in ("UserPromptSubmit", "PostToolUse", "PostToolBatch"):
+    """Arm recipient-scoped hearsay gates on incoming reports and handbacks."""
+    if ctx.event not in ("UserPromptSubmit", "PostToolUse"):
         return None
 
-    if ctx.event in ("PostToolUse", "PostToolBatch"):
+    if ctx.event == "PostToolUse":
         record_post_dispatch(ctx)
 
     caller_id = _canonical_agent_id(ctx.session_id, ctx.agent_id)
@@ -2702,7 +2653,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         )
         return None
 
-    # 3. Normal extraction (UserPromptSubmit envelopes, completed Agent PostToolUse, PostToolBatch)
+    # 3. Normal extraction (UserPromptSubmit envelopes, completed Agent PostToolUse)
     items = _extract_judged_items_with_channel(ctx)
     notice_items = _apply_incoming_items(
         ctx,
@@ -2712,7 +2663,7 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         emit_notice=True,
     )
 
-    # 4. Foreground bridge when PostToolUse(Agent) / PostToolBatch omits or pointer-stubs report body
+    # 4. Foreground bridge when PostToolUse(Agent) omits or pointer-stubs report body
     if ctx.event == "PostToolUse" and ctx.tool in _DISPATCH_TOOLS:
         resp = _tool_response(ctx)
         child_id = (
@@ -2729,26 +2680,6 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
             )
         elif not caller_id and _is_dispatch_pointer_only(resp) and child_id:
             _reconcile_buffered_root_handback(ctx.session_id, child_id)
-    elif ctx.event == "PostToolBatch" and ctx.client != "agy":
-        for call in ctx.tool_calls:
-            if not isinstance(call, dict) or call.get("tool_name") not in _DISPATCH_TOOLS:
-                continue
-            resp = call.get("tool_response") or call.get("toolResponse")
-            child_id = (
-                str(resp.get("agentId") or resp.get("agent_id") or "").strip()
-                if isinstance(resp, dict)
-                else ""
-            )
-            if _should_bridge_foreground_dispatch(caller_id, resp):
-                call_id = str(call.get("tool_use_id") or call.get("id") or "")
-                desc_id = _call_description_id(
-                    call.get("tool_input") or call.get("toolInput"), call_id
-                )
-                notice_items.extend(
-                    _bridge_foreground_child(ctx, caller_id, child_id, desc_id, call_id, resp=resp)
-                )
-            elif not caller_id and _is_dispatch_pointer_only(resp) and child_id:
-                _reconcile_buffered_root_handback(ctx.session_id, child_id)
 
     if not notice_items:
         return None
@@ -2792,9 +2723,6 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     if ctx.event == "PreToolUse" and not _is_blocked_tool(ctx.tool):
         return None
 
-    mode = os.environ.get("HEARSAY_MODE", "block").strip().lower()
-    if mode == "off":
-        return None
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
     if not is_armed(ctx.session_id, agent_id=canon_agent):
         return None
@@ -2810,11 +2738,10 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     agent_tmpl, _ = load_message_pair(ctx.hooks_dir, "hearsay_blocked")
     if not agent_tmpl:
         agent_tmpl = (
-            "Hearsay gate armed by {report_id} blocks {action_desc}; load "
-            "`crew:premise-check`, run judicial review on the message alone (zero substantive "
-            "checks; a simple claim of a routine action passes in one line; accept unambiguous "
-            "fixes with `AMENDED`, material remands only; never bypass) and record the verdict "
-            "below.\n{command}"
+            "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check`; "
+            "distinguish direction briefs vs reports, review on the message alone (never check "
+            "outside the message, accept unambiguous fixes with `AMENDED`, remand material "
+            "defects, never bypass), and record the verdict below.\n{command}"
         )
 
     if len(pending_cids) == 1:
@@ -2837,9 +2764,6 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
         reason = agent_tmpl.format(
             report_id=report_label, action_desc=action_desc, command="\n".join(cmds)
         )
-
-    if mode == "warn":
-        return warn(reason)
 
     if ctx.event == "Stop":
         return block(reason)

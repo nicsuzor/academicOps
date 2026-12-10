@@ -18,7 +18,7 @@ You run bounded, read-only, under-5-minute subtasks via headless `agy` (`--agent
 ## Invocation Flags
 
 - Agent: always pass `--agent headless-bare`
-- Model: Use `--model <model>` to select a model that is proportionate to the complexity of the work. Default to `flash` and use `flash-lite` for reading / writing / searching tasks.
+- Model: Pass a valid model ID from `agy models` via `--model <model>` proportionate to task complexity (for example, `gemini-4-hydrogen-medium` as default and `gemini-4-neon-low` for lightweight read/write/search tasks; never pass unmapped aliases such as `fast`, `flash`, or `flash-lite`).
 - `--print-timeout <duration>`: Bound every call (baseline `5m`, ceiling `10m`) with a slightly higher caller shell timeout.
 - `-p` / `--print`: Place last as one quoted string (embed piped content into `-p`; `agy -p` does not read stdin).
 
@@ -34,7 +34,7 @@ agy --agent headless-bare --model gemini-4-hydrogen-medium \
 
 ```bash
 SCHEMA="$(jq -ce 'if type == "object" and .type == "object" then . else error("root_not_object") end' schema.json)"
-agy --sandbox --agent headless-bare --model "<fast-model>" \
+agy --sandbox --agent headless-bare --model gemini-4-neon-low \
   --disable-slash-commands --print-timeout 5m \
   --output-format json --json-schema "$SCHEMA" -p "<prompt>"
 ```

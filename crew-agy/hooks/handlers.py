@@ -64,15 +64,6 @@ except ImportError as exc:
     agy_tracer = None
     log.warning("agy_tracer did not import (%s)", exc)
 
-PREMISE_CHECK_POINTER = (
-    "All agent-to-agent communication follows `premise-check` (`crew:premise-check`)."
-    " Write inter-agent messages in unfenced prose Argdown blocks stating the ask upfront"
-    " and sourcing load-bearing premises proportionately; a routine action is one simple claim."
-    " Run judicial review on the message alone -- zero substantive checking outside it --"
-    " scaling effort and reasons to what turns on it, accepting unambiguous fixes directly with"
-    " `AMENDED`, and remanding only remaining material defects."
-)
-
 _BASIC_VARS = (
     "AOPS_SESSIONS",
     "AOPS_BOT_GH_TOKEN",
@@ -582,7 +573,7 @@ def _run_pkb_search(
     return _post_mcp_search(mcp_url, query, headers)
 
 
-def search_the_pkb(ctx: HookContext) -> Result | None:
+def hydrate(ctx: HookContext) -> Result | None:
     """Ground real user prompts for top-level Ida sessions in the PKB before acting."""
     if not is_ida(ctx):
         return None
@@ -832,9 +823,9 @@ def rule_against_hearsay(ctx: HookContext) -> Result | None:
 
 
 def session_start(ctx: HookContext) -> Result | None:
-    """Inject metadata, PREMISE_CHECK_POINTER, ida CORE.md, and workspace CORE.md on SessionStart."""
+    """Inject metadata, crew CORE.md, and workspace CORE.md on SessionStart."""
     metadata = _format_session_metadata(ctx)
-    parts = [metadata, PREMISE_CHECK_POINTER]
+    parts = [metadata]
     core_path = (
         ctx.hooks_dir.parent
         if ctx.hooks_dir and str(ctx.hooks_dir) != "."
@@ -912,20 +903,25 @@ def session_start(ctx: HookContext) -> Result | None:
 
 
 def agy_session_pointer(ctx: HookContext) -> Result | None:
-    """Deliver PREMISE_CHECK_POINTER (and honesty notice for subagents) on agy once."""
+    """Deliver subagent honesty notice and caller metadata on agy once."""
     if ctx.client != "agy" or not ctx.session_id:
         return None
     safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
     marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
     if marker.exists():
         return None
-    try:
-        with marker.open("x", encoding="utf-8") as f:
-            f.write(datetime.now().astimezone().isoformat())
-    except (FileExistsError, OSError):
-        return None
 
-    pointer_text = PREMISE_CHECK_POINTER
+    parts: list[str] = []
+    if _is_subagent_conversation(ctx):
+        hooks_dir = (
+            ctx.hooks_dir
+            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
+            else Path(__file__).resolve().parent
+        )
+        honesty_agent, _honesty_user = load_message_pair(hooks_dir, "honesty")
+        if honesty_agent:
+            parts.append(honesty_agent)
+
     try:
         tracer_file = _tracer_state_dir() / f"{ctx.session_id}.json"
         if tracer_file.is_file():
@@ -934,25 +930,20 @@ def agy_session_pointer(ctx: HookContext) -> Result | None:
             if phx_sid:
                 phx_root = str(phx_sid).split("/", 1)[0]
                 if phx_root and phx_root != ctx.session_id:
-                    pointer_text = (
-                        f"{PREMISE_CHECK_POINTER}\n"
-                        f"caller_session: {phx_root} | agent_id: {ctx.session_id}"
-                    )
+                    parts.append(f"caller_session: {phx_root} | agent_id: {ctx.session_id}")
     except Exception:
         pass
 
-    if _is_subagent_conversation(ctx):
-        hooks_dir = (
-            ctx.hooks_dir
-            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
-            else Path(__file__).resolve().parent
-        )
-        honesty_agent, honesty_user = load_message_pair(hooks_dir, "honesty")
-        if honesty_agent:
-            pointer_text = f"{honesty_agent}\n\n{pointer_text}"
-        return warn(pointer_text, honesty_user or pointer_text)
+    if not parts:
+        return None
 
-    return warn(pointer_text)
+    try:
+        with marker.open("x", encoding="utf-8") as f:
+            f.write(datetime.now().astimezone().isoformat())
+    except (FileExistsError, OSError):
+        return None
+
+    return warn("\n\n".join(parts))
 
 
 def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
@@ -1147,7 +1138,7 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
         agy_session_pointer,
         rule_against_hearsay,
         hearsay_arm,
-        search_the_pkb,
+        hydrate,
     )
     return _merge([_run_handler(step, ctx) for step in steps])
 
@@ -1175,12 +1166,6 @@ def post_tool_failure(ctx: HookContext) -> Result | None:
     """Trace tool failure and surface telemetry diagnostics on PostToolUseFailure."""
     _run_claude_tracer(ctx, "handle_post_tool_failure")
     return _run_handler(telemetry_diagnostic_handler, ctx)
-
-
-def post_tool_batch(ctx: HookContext) -> Result | None:
-    """Arm hearsay gate on PostToolBatch."""
-    steps = (rule_against_hearsay, hearsay_arm)
-    return _merge([_run_handler(step, ctx) for step in steps])
 
 
 def subagent_start(ctx: HookContext) -> Result | None:
@@ -1245,7 +1230,6 @@ HANDLERS: dict[str, list] = {
     "PreToolUse": [pre_tool],
     "PostToolUse": [post_tool],
     "PostToolUseFailure": [post_tool_failure],
-    "PostToolBatch": [post_tool_batch],
     "SubagentStart": [subagent_start],
     "Stop": [stop],
     "SubagentStop": [subagent_stop],

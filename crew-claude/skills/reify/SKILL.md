@@ -9,11 +9,11 @@ Owned by the workflow-composer role. Bind one situated node or directive to an e
 
 ## In-session ask
 
-For an ask running now that is not a tracked task: fetch template names and descriptions in the precedence order of section 1 (local folder first, never skipped), read only the templates you select, and return their ordered steps naming the concrete evidence each leaves. Write nothing to the graph and stop.
+For an ask running now that is not a tracked task: for a trivial ask or 1-line lookup, skip template ceremony and return the direct 1-step answer path; otherwise fetch template names and descriptions in the precedence order of section 1 (local folder first, never skipped), read only the templates you select, and return their ordered steps naming the concrete evidence each leaves. Write nothing to the graph and stop.
 
 ## 0. Verify Placement & Search Graph
 
-- **Placement**: Before composing for a tracked task, situate unplaced tasks via the graph-custodian role under an active governing parent (`type: "task"`, never `type: "epic"`) wired per the Three-Purpose Taxonomy.
+- **Placement**: Before composing for a tracked task, situate unplaced tasks via the graph-custodian role per `crew:q`.
 - **Search first**: Search open and completed tasks before composing and cite findings: update matching open tasks rather than duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
 
 ## 1. Compose Workflows
@@ -33,8 +33,8 @@ For an ask running now that is not a tracked task: fetch template names and desc
 
 ## 2. Write Each Task (Tracked Work Only)
 
-- **Sizing & splitting**: Write one repo-scoped task (`50-150` words atomic, `<=300` words composite, `## Ask` aside), including review/delivery tasks only when the composed workflow names them. Split only across distinct repositories, external waits, or session-sized cuts of longer targets, routing new tasks via the graph custodian (follow-on work goes under the governing parent linked to the result; children under a session-scoped task exist only when the parent cannot finish without them in the same session).
-- **Topology**: Set `type: "task"` (never `"epic"`), wire sequencing via `needs`, keep `serves -> target` exclusively on Strategic Value Carriers (zero leaf `serves` edges), put citations as wikilinks under `## Pointers`, and set `status: "queued"`.
+- **Sizing & splitting**: Write one repo-scoped task (`50-150` words atomic, `<=300` words composite, `## Ask` aside), including review/delivery tasks only when the composed workflow names them. Split only across distinct repositories, external waits, or session-sized cuts of longer targets, routing new tasks via the graph custodian per `crew:q`.
+- **Topology**: Follow `crew:q` (`type: "task"`, `needs` sequencing, `## Pointers` wikilinks, zero leaf `serves` edges) and set `status: "queued"`.
 
 ```markdown
 ## Ask

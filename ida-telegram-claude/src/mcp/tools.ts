@@ -136,6 +136,27 @@ export const MCP_TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: "list_questions",
+    description: "List all pending ask_user questions awaiting a response in the Telegram channel and Mini App.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "close_question",
+    description:
+      "Close a pending ask_user question with an explicit stated reason, settling its Telegram card and Mini App state.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question_id: { type: "string", description: "Pending question ID to close" },
+        reason: { type: "string", description: "Explicit stated reason for closing the question" },
+      },
+      required: ["question_id", "reason"],
+    },
+  },
+  {
     name: "edit_message",
     description: "Edit an existing Telegram Rich Message (markdown, html, or blocks) sent by the bot.",
     inputSchema: {
@@ -214,7 +235,8 @@ export const MCP_TOOLS: ToolDefinition[] = [
   },
   {
     name: "close_thread",
-    description: "Close an open Telegram forum topic (closeForumTopic). Cannot close General topic #1.",
+    description:
+      "Close an open Telegram forum topic (closeForumTopic). Supported only in forum supergroup chats (returns 'Bad Request: the chat is not a supergroup forum' in private chats with topics). Cannot close General topic #1.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,7 +251,8 @@ export const MCP_TOOLS: ToolDefinition[] = [
   },
   {
     name: "reopen_thread",
-    description: "Reopen a closed Telegram forum topic (reopenForumTopic). Cannot reopen General topic #1.",
+    description:
+      "Reopen a closed Telegram forum topic (reopenForumTopic). Supported only in forum supergroup chats (not private chats with topics). Cannot reopen General topic #1.",
     inputSchema: {
       type: "object",
       properties: {

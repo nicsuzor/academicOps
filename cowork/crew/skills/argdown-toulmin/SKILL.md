@@ -12,6 +12,7 @@ The one grammar for all Argdown writing. Standalone `.argdown` documents (`argum
 - **Standalone document**: Open with YAML frontmatter between `===` lines (`title`, `granularity` with `level` and `floor`, `model: mode: strict`; add keys such as `source`, `author`, `date`, or `omitted` as needed). Follow with `# Main Conclusion` (`[Main Claim]: text`), then `# Arguments` (or one `# <Part>` heading per part in document order).
 - **Handback (shallow)**: Omit `===` frontmatter. Lead with `Ask: (<ask_id>) <original ask in full>`, then `[Main conclusion]: <bottom-line answer with earned qualifier>`. Directly beneath `[Main conclusion]`, indent the roll-up stating each block's conclusion once in full (`<+ [Block conclusion]: <text>`). Group distinct questions under `# <Block Title>` and `<Argument Title>`.
 - **Routine-action handback**: A routine action you did yourself (a write, read, run, or stamp) is one named claim on one line naming what it touched: `[Wrote task]: I wrote results to note xyz123.` It needs no `Ask:`, numbered block, warrant, or quoted output.
+- **Trivial ask / 1-line lookup**: A 1-line lookup or trivial factual ask needs no `Ask:`, inference bar, or multi-block tree; answer in one named claim with its source inline (`[Config port]: server.ts:12 sets PORT=8026.`).
 - **Verdict block**: Open with `Verdict: PASS|AMENDED|REVISE|FAIL`, followed by objections (`-> [Claim]` or `_> <Argument>`) and accepted claims (`[Claim] #accepted`).
 
 ## Statements, Arguments, and Names-Then-Record

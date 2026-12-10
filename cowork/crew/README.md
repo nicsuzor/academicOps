@@ -14,13 +14,13 @@ flowchart TD
     CHK -- "Incoming peer / subagent / task report" --> ARM["Arm recipient hearsay gate and inject hearsay notice"]
     PTU["PreToolUse"] --> TR2["Record tool start"]
     TR2 --> GATE{"Hearsay gate armed for gated tool?"}
-    GATE -- "Yes (HEARSAY_MODE=block)" --> DENY["Refuse dispatch/reply until verdict recorded"]
-    GATE -- "No / HEARSAY_MODE=off" --> ALLOW["Proceed and record subagent dispatch"]
-    PST["PostToolUse / PostToolBatch"] --> TR3["Export tool span, arm gate on handbacks/results, surface telemetry errors"]
+    GATE -- "Yes" --> DENY["Refuse dispatch/reply until verdict recorded"]
+    GATE -- "No" --> ALLOW["Proceed and record subagent dispatch"]
+    PST["PostToolUse"] --> TR3["Export tool span, arm gate on handbacks/results, surface telemetry errors"]
     SUB["SubagentStart"] --> HON["Inject honesty format reminder and pending gate notice"]
     STP["Stop"] --> TR4["Flush turn LLM/CHAIN spans and diagnostics"]
     STP --> SGATE{"Hearsay gate armed?"}
-    SGATE -- "Yes (HEARSAY_MODE=block)" --> BLK["Block stop until verdict recorded"]
+    SGATE -- "Yes" --> BLK["Block stop until verdict recorded"]
     SGATE -- "No" --> DONE["Allow turn stop"]
 ```
 
@@ -51,7 +51,7 @@ flowchart TD
 | Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
 | Skill | `strategize` | Graph-wide strategic reasoning and hypothesis structuring. |
 | Skill | `verify` | Qualitative verification across live rendered outputs. |
-| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, hearsay arm/gate lifecycle, and OpenTelemetry span tracing. |
+| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, hearsay arm/gate lifecycle, and OpenTelemetry span tracing. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
 
 ## How it is configured
@@ -69,7 +69,6 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_TELEMETRY_FAILURE_MODE` | Controls unconfigured/failed telemetry handling (`block` refuses; otherwise warns). |
 | `AOPS_TRACER_STATE_DIR`, `TRACER_STATE_DIR`, `AOPS_TRACER_DIR` | Override directory for per-session tracer state JSON files. |
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
-| `HEARSAY_MODE` | Controls hearsay gate behavior (`block` default, `warn`, or `off`). |
 | `AOPS_HEARSAY_DIR` | Override directory for hearsay gate state and judged text files. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `HEARSAY_OVERRIDE`, `AOP_FORCE`, `AOP_OVERRIDE` | Emergency override flags permitting gated actions while counting override spans. |
