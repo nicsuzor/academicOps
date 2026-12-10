@@ -6,9 +6,10 @@ against logic-check doctrine before dispatching further subagents, contacting th
 user, or finishing tasks:
 
 - ``hearsay_arm``: a ``UserPromptSubmit`` / ``PostToolUse`` handler that arms
-  the check when a report or brief arrives: a peer or worker message, a
-  direction brief, or a foreground subagent's returned result. A spawn
-  acknowledgement, any other of the agent's own tool results, a non-claim
+  the check when a report or direction brief arrives: a peer or worker message,
+  a foreground subagent's returned result, or a ``SendMessage`` to a known
+  subagent (initial ``Agent`` spawns arm the child at ``SubagentStart``). A
+  spawn acknowledgement, any other of the agent's own tool results, a non-claim
   system/idle/status notice, and the user's own messages never arm it.
 - ``hearsay_handler``: a ``PreToolUse`` / ``Stop`` handler that refuses the
   agent's next subagent dispatch, communication, channel reply, or stop while armed.
@@ -64,20 +65,25 @@ def _now() -> str:
 # Envelopes the harness wraps around a report or direction from another agent. Anything
 # else arriving on UserPromptSubmit -- a channel message or a typed prompt -- is
 # the user's own message, which is an ask, not a claim to check.
-_PEER_ENVELOPES = (
-    "<cross-session-message",
-    "<teammate-message",
-    "<task-notification",
-    "<subagent-handback",
-    "<agent-message",
+_PEER_TAG_NAMES = (
+    "cross-session-message",
+    "teammate-message",
+    "task-notification",
+    "subagent-handback",
+    "agent-message",
+    "coordinator-relay",
+    "relay",
 )
+_PEER_ENVELOPES = tuple(f"<{tag}" for tag in _PEER_TAG_NAMES)
+_PEER_TAG_ALTERNATION = "|".join(_PEER_TAG_NAMES)
+_PEER_ENVELOPE_START_RE = re.compile(rf"^<({_PEER_TAG_ALTERNATION})(?=[\s>])")
 
 
 # Tools that dispatch subagents
 _DISPATCH_TOOLS = ["Agent", "Task", "invoke_subagent"]
 
-# Tools that reach the user directly. Matched on the full name or the last
-# ``__`` segment, case-insensitively.
+# Tools that reach or mutate user-visible channels or prompt the user directly.
+# Matched on the full name or the last ``__`` segment, case-insensitively.
 _CHANNEL_REPLY_TOOLS = frozenset(
     name.lower()
     for name in (
@@ -91,7 +97,46 @@ _CHANNEL_REPLY_TOOLS = frozenset(
         "telegram_send_message",
         "discord_reply",
         "discord_send_message",
+        "post_message",
+        "edit_message",
+        "request_decision",
+        "post_widget",
+        "react",
+        "create_thread",
+        "rename_thread",
+        "close_thread",
+        "delete_thread",
+        "reopen_thread",
+        "edit_general_thread",
+        "edit_message_reply_markup",
+        "edit_message_widget_data",
+        "answer_widget_query",
+        "forward_messages",
+        "copy_messages",
+        "delete_messages",
+        "pin_message",
+        "unpin_message",
+        "unpin_all_messages",
+        "unpin_all_thread_messages",
+        "close_question",
+        "stop_poll",
     )
+)
+
+_CHANNEL_MUTATION_KEYWORDS = (
+    "reply",
+    "send",
+    "ask_user",
+    "edit",
+    "react",
+    "thread",
+    "pin",
+    "forward",
+    "copy",
+    "delete",
+    "close_question",
+    "stop_poll",
+    "answer_widget",
 )
 
 # Non-channel tools blocked while the check is armed
@@ -112,14 +157,17 @@ _GATED_TOOLS = frozenset(
 
 
 def is_channel_reply_tool(tool_name: str) -> bool:
-    """True when a tool sends a message to the user over a channel or prompt."""
+    """True when a tool sends a user-visible channel message/mutation or prompts the user."""
     if not tool_name:
         return False
     tool_lower = tool_name.lower()
-    if tool_lower in _CHANNEL_REPLY_TOOLS or tool_lower.split("__")[-1] in _CHANNEL_REPLY_TOOLS:
+    last_seg = tool_lower.split("__")[-1]
+    if tool_lower in _CHANNEL_REPLY_TOOLS or last_seg in _CHANNEL_REPLY_TOOLS:
         return True
-    return ("telegram" in tool_lower or "discord" in tool_lower) and (
-        "reply" in tool_lower or "send" in tool_lower or "ask_user" in tool_lower
+    if last_seg.startswith(("list_", "get_")):
+        return False
+    return ("telegram" in tool_lower or "discord" in tool_lower) and any(
+        kw in last_seg for kw in _CHANNEL_MUTATION_KEYWORDS
     )
 
 
@@ -287,6 +335,9 @@ def _load_parents(session_id: str) -> dict[str, Any]:
         "known_subagent_names": {},
         "pending_spawns": {},
         "pending_spawn_names": {},
+        "pending_spawn_prompts": {},
+        "pending_spawn_types": {},
+        "pending_spawn_agents": {},
         "handbacks": {},
     }
 
@@ -323,7 +374,7 @@ _HARNESS_PATTERN_BANNER_RE = re.compile(
 
 
 _OUTER_PEER_ENVELOPE_RE = re.compile(
-    r"^\s*<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b[^>]*>(.*?)(?:</\1>\s*$|$)",
+    rf"^\s*<({_PEER_TAG_ALTERNATION})(?=[\s>])[^>]*>(.*?)(?:</\1>\s*$|$)",
     re.DOTALL,
 )
 
@@ -335,13 +386,22 @@ _HANDBACK_POINTER = re.compile(
     re.IGNORECASE,
 )
 
+_TRANSCRIPT_FOOTER_LINE_RE = re.compile(
+    r"^[ \t]*Full\s+transcript\s+available\s+at:\s*\S.*$",
+    re.IGNORECASE,
+)
+
 
 def _is_handback_pointer_text(text: str | None) -> bool:
-    """True when text is a single-line SubagentHandback delivered/waiting pointer stub."""
-    s = (text or "").strip()
-    if not s or "\n" in s:
+    """True when text is a SubagentHandback delivered/waiting pointer stub (ignoring trailing transcript footer)."""
+    lines = (text or "").replace("\r\n", "\n").replace("\r", "\n").splitlines()
+    while lines and (not lines[-1].strip() or _TRANSCRIPT_FOOTER_LINE_RE.match(lines[-1])):
+        lines.pop()
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if len(lines) != 1:
         return False
-    return bool(_HANDBACK_POINTER.match(s))
+    return bool(_HANDBACK_POINTER.match(lines[0].strip()))
 
 
 _NON_REPORT_TEAMMATE_TYPES = frozenset(
@@ -351,6 +411,7 @@ _NON_REPORT_TEAMMATE_TYPES = frozenset(
         "status",
         "status_notification",
         "shutdown_request",
+        "shutdown_response",
         "shutdown_approved",
     }
 )
@@ -829,24 +890,30 @@ def _strip_peer_wrapper(text: str) -> str:
     return s
 
 
-# A Claude projects coordinator receives a thread session's report as a harness wake:
-# ``<wake reason="thread-activity">`` wrapping the triggering ``<message from="agent">``.
-# Human, system and quiet wakes carry no agent message and never match.
-_THREAD_WAKE_RE = re.compile(r"^<wake\b[^>]*\breason=[\"']thread-activity[\"']")
+# A Claude projects coordinator or thread receives an agent/relay message as a harness wake:
+# ``<wake reason="thread-activity">`` or ``<wake reason="thread-message">`` wrapping the
+# triggering ``<message>`` with ``from="agent"`` or ``trust="relay"``/``"peer"``.
+# Human, system, and non-triggering messages never match.
+_THREAD_WAKE_RE = re.compile(r"^<wake\b[^>]*\breason=[\"']thread-(?:activity|message)[\"']")
 _WAKE_MESSAGE_RE = re.compile(r"<message\b([^>]*)>(.*?)</message>", re.DOTALL)
 
 
 def thread_reports(text: str) -> list[tuple[str, str]]:
-    """Return (attrs, body) for each triggering agent message in a thread-activity wake."""
+    """Return (attrs, body) for each triggering agent/relay/peer message in a thread wake."""
     s = _strip_peer_wrapper(text or "").lstrip()
     if not _THREAD_WAKE_RE.match(s):
         return []
     items: list[tuple[str, str]] = []
     for m in _WAKE_MESSAGE_RE.finditer(s):
         attrs = m.group(1)
-        if re.search(r'\bfrom=["\']agent["\']', attrs) and re.search(
-            r'\btrigger=["\']true["\']', attrs
-        ):
+        if not re.search(r'\btrigger=["\']true["\']', attrs):
+            continue
+        from_m = re.search(r'\bfrom=["\']([^"\']+)["\']', attrs)
+        sender_kind = from_m.group(1).strip().lower() if from_m else ""
+        if sender_kind in ("human", "system"):
+            continue
+        is_relay_or_peer = bool(re.search(r'\btrust=["\'](?:relay|peer)["\']', attrs))
+        if sender_kind == "agent" or is_relay_or_peer:
             body = html.unescape(m.group(2)).strip()
             if body:
                 items.append((attrs, body))
@@ -854,7 +921,7 @@ def thread_reports(text: str) -> list[tuple[str, str]]:
 
 
 def is_peer_report(ctx: HookContext) -> bool:
-    """True when an incoming prompt is another agent's report or brief, not the user's message."""
+    """True when an incoming prompt is another agent's report or direction brief, not the user's message."""
     if ctx.client == "agy":
         turn_start = _agy_turn_start(ctx)
         if turn_start and turn_start.get("type") == "SYSTEM_MESSAGE":
@@ -864,13 +931,10 @@ def is_peer_report(ctx: HookContext) -> bool:
     text = _strip_peer_wrapper(raw).lstrip()
     if not text:
         return False
-    if text.startswith(_PEER_ENVELOPES):
+    if _PEER_ENVELOPE_START_RE.match(text):
         envelopes = _split_peer_envelopes(text)
         if envelopes:
-            return any(
-                carries_report(env_text, tag=tag, attrs=attrs)
-                for env_text, tag, attrs, _inner in envelopes
-            )
+            return any(carries_report(env_text) for env_text, _tag, _attrs, _inner in envelopes)
         return carries_report(text)
     return bool(thread_reports(text))
 
@@ -1031,7 +1095,7 @@ def _derive_report_id(ctx: HookContext) -> str:
             raw_env, _tag, attrs, _inner = envelopes[0]
             return _report_id_from_envelope(raw_env, attrs)
         match = re.match(
-            r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+            rf"<({_PEER_TAG_ALTERNATION})\b([^>]*)>(.*?)(?:</\1>|$)",
             prompt,
             re.DOTALL,
         )
@@ -1292,25 +1356,18 @@ def _is_non_claim_notice(body: str) -> bool:
     return False
 
 
-def carries_report(
-    text: str,
-    *,
-    tag: str = "",
-    attrs: str = "",
-) -> bool:
+def carries_report(text: str) -> bool:
     """False when an arrival only announces, idles, or points at a report.
 
     A task notification carries a report in its ``<result>``; one without (a
     background command finishing) carries none. Hand-back delivered/waiting pointer
     notices, non-claim system/idle/status notices, and resultless teammate
-    ``idle_notification`` JSON payloads arm nothing. Incoming direction briefs
-    and peer requests arm the brief check.
+    ``idle_notification`` JSON payloads arm nothing. Every other non-empty
+    incoming agent report or direction brief arms the gate.
     """
     body = _strip_peer_wrapper(text).lstrip()
     if not body or _is_handback_pointer_text(body):
         return False
-    eff_tag = tag
-    eff_attrs = attrs
     inner_body = body
     if body.startswith("<task-notification"):
         result = extract_notification_result(body)
@@ -1319,13 +1376,9 @@ def carries_report(
         if _is_handback_pointer_text(result) or _is_non_claim_notice(result):
             return False
         return True
-    elif body.startswith("<teammate-message"):
+    if body.startswith("<teammate-message"):
         env_m = _OUTER_PEER_ENVELOPE_RE.match(body)
         if env_m:
-            eff_tag = eff_tag or env_m.group(1)
-            if not eff_attrs:
-                open_m = re.match(r"^\s*<teammate-message\b([^>]*)>", body)
-                eff_attrs = open_m.group(1) if open_m else ""
             is_idle, idle_res = _unpack_teammate_idle_json(env_m.group(2))
             if is_idle:
                 if not idle_res or _is_handback_pointer_text(idle_res):
@@ -1336,10 +1389,6 @@ def carries_report(
     else:
         env_m = _OUTER_PEER_ENVELOPE_RE.match(body)
         if env_m:
-            eff_tag = eff_tag or env_m.group(1)
-            if not eff_attrs:
-                open_m = re.match(r"^\s*<[a-zA-Z0-9_\-]+\b([^>]*)>", body)
-                eff_attrs = open_m.group(1) if open_m else ""
             inner_body = env_m.group(2).strip()
 
     if _is_non_claim_notice(inner_body):
@@ -1347,16 +1396,7 @@ def carries_report(
     return True
 
 
-_PEER_TAG_NAMES = (
-    "cross-session-message",
-    "teammate-message",
-    "task-notification",
-    "subagent-handback",
-    "agent-message",
-)
-_PEER_OPEN_RE = re.compile(
-    r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)\b([^>]*)>"
-)
+_PEER_OPEN_RE = re.compile(rf"<({_PEER_TAG_ALTERNATION})(?=[\s>])([^>]*)>")
 
 
 def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
@@ -1381,7 +1421,7 @@ def _split_peer_envelopes(stripped: str) -> list[tuple[str, str, str, str]]:
         tag = open_m.group(1)
         attrs = open_m.group(2)
         inner_start = open_m.end()
-        tag_token_re = re.compile(rf"<(/?){re.escape(tag)}\b([^>]*)>")
+        tag_token_re = re.compile(rf"<(/?){re.escape(tag)}(?=[\s>/])([^>]*)>")
         depth = 1
         close_start: int | None = None
         close_end: int | None = None
@@ -1427,6 +1467,8 @@ def _unpack_envelope(env_text: str, tag: str, attrs: str, inner: str) -> tuple[s
     return inner.strip("\r\n") if len(inner.strip()) and tag in (
         "agent-message",
         "subagent-handback",
+        "coordinator-relay",
+        "relay",
     ) else env_text, sender_id
 
 
@@ -1440,7 +1482,7 @@ def _extract_judged_text(prompt: str) -> str:
     """
     stripped = _strip_peer_wrapper(prompt)
     match = re.search(
-        r"<(cross-session-message|teammate-message|task-notification|subagent-handback|agent-message)([^>]*)>(.*?)(?:</\1>|$)",
+        rf"<({_PEER_TAG_ALTERNATION})\b([^>]*)>(.*?)(?:</\1>|$)",
         stripped,
         re.DOTALL,
     )
@@ -1528,6 +1570,8 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                 if not carries_report(body):
                     continue
                 sender_m = re.search(r'\bauthor-id=["\']([^"\']+)["\']', attrs)
+                if not sender_m:
+                    sender_m = re.search(r'\bsender=["\']([^"\']+)["\']', attrs)
                 id_m = re.search(r'(?<![\w-])id=["\']([A-Za-z0-9_\-.:@]+)["\']', attrs)
                 cid = id_m.group(1) if id_m else build_id("report", body)
                 items.append(
@@ -1550,9 +1594,9 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
         for env_text, tag, attrs, inner in envelopes:
             judged_text, sender_id = _unpack_envelope(env_text, tag, attrs, inner)
             if (
-                not carries_report(env_text, tag=tag, attrs=attrs)
+                not carries_report(env_text)
                 if tag in ("task-notification", "teammate-message")
-                else not carries_report(judged_text, tag=tag, attrs=attrs)
+                else not carries_report(judged_text)
             ):
                 continue
             # Keep single-envelope legacy text identical when unpacked inner text lacked argdown/wrapper cues
@@ -1560,6 +1604,8 @@ def _extract_judged_items_with_channel(ctx: HookContext) -> list[IncomingItem]:
                 "cross-session-message",
                 "agent-message",
                 "subagent-handback",
+                "coordinator-relay",
+                "relay",
             ):
                 judged_text = _extract_judged_text(text)
             cid = _report_id_from_envelope(env_text, attrs)
@@ -1890,15 +1936,51 @@ def _tool_base_lower(tool_name: str | None) -> str:
     return (tool_name or "").strip().split("__")[-1].lower()
 
 
+def _pop_pending_spawn_locked(parents: dict[str, Any], tool_use_id: str) -> bool:
+    """Remove all pending spawn tracking entries for tool_use_id; return True if any existed."""
+    if not tool_use_id:
+        return False
+    removed = False
+    for key in (
+        "pending_spawns",
+        "pending_spawn_names",
+        "pending_spawn_prompts",
+        "pending_spawn_types",
+        "pending_spawn_agents",
+    ):
+        mapping = parents.get(key)
+        if isinstance(mapping, dict) and tool_use_id in mapping:
+            mapping.pop(tool_use_id, None)
+            removed = True
+    return removed
+
+
+def clear_failed_dispatch(ctx: HookContext) -> None:
+    """Remove pending spawn state for a failed dispatch tool_use_id under session lock."""
+    if ctx.tool not in _DISPATCH_TOOLS or not ctx.session_id:
+        return
+    tuid = _tool_use_id(ctx)
+    if not tuid:
+        return
+    with _session_file_lock(ctx.session_id):
+        parents = _load_parents(ctx.session_id)
+        if _pop_pending_spawn_locked(parents, tuid):
+            _save_parents(ctx.session_id, parents)
+
+
 def record_pre_dispatch(ctx: HookContext) -> None:
-    """Record caller agent for an in-flight dispatch tool_use_id under session lock."""
+    """Record caller agent, prompt, and type for an in-flight dispatch tool_use_id under session lock."""
     if ctx.event != "PreToolUse" or ctx.tool not in _DISPATCH_TOOLS or not ctx.session_id:
         return
     tuid = _tool_use_id(ctx)
     if not tuid:
         return
     caller_id = _canonical_agent_id(ctx.session_id, ctx.agent_id)
-    sub_name = str(_tool_input(ctx).get("name") or "").strip()
+    ti = _tool_input(ctx)
+    sub_name = str(ti.get("name") or "").strip()
+    spawn_prompt = str(ti.get("prompt") or "")
+    spawn_type = str(ti.get("subagent_type") or "").strip() or "general-purpose"
+    resume_target = str(ti.get("resume") or "").strip()
     with _session_file_lock(ctx.session_id):
         parents = _load_parents(ctx.session_id)
         if caller_id:
@@ -1907,13 +1989,29 @@ def record_pre_dispatch(ctx: HookContext) -> None:
                 known.append(caller_id)
         pending = parents.setdefault("pending_spawns", {})
         pending_names = parents.setdefault("pending_spawn_names", {})
+        pending_prompts = parents.setdefault("pending_spawn_prompts", {})
+        pending_types = parents.setdefault("pending_spawn_types", {})
+        pending_agents = parents.setdefault("pending_spawn_agents", {})
         pending[tuid] = caller_id
         if sub_name:
             pending_names[tuid] = sub_name
+        if spawn_prompt.strip():
+            pending_prompts[tuid] = spawn_prompt
+            pending_types[tuid] = spawn_type
+            if resume_target:
+                pending_agents[tuid] = resume_target
         while len(pending) > 100:
             oldest = next(iter(pending))
-            pending.pop(oldest, None)
-            pending_names.pop(oldest, None)
+            _pop_pending_spawn_locked(parents, oldest)
+        while len(pending_prompts) > 100:
+            oldest_p = next(iter(pending_prompts))
+            pending_prompts.pop(oldest_p, None)
+            pending_types.pop(oldest_p, None)
+            pending_agents.pop(oldest_p, None)
+        while len(pending_types) > 100:
+            pending_types.pop(next(iter(pending_types)), None)
+        while len(pending_agents) > 100:
+            pending_agents.pop(next(iter(pending_agents)), None)
         _save_parents(ctx.session_id, parents)
 
 
@@ -1952,20 +2050,32 @@ def _record_single_post_dispatch_locked(
     ctx: HookContext | None = None,
 ) -> None:
     if _is_failed_tool_response(ctx, tool_response):
+        if tool_name in _DISPATCH_TOOLS and tool_use_id:
+            _pop_pending_spawn_locked(parents, tool_use_id)
         return
     ti = tool_input if isinstance(tool_input, dict) else {}
     tr = tool_response if isinstance(tool_response, dict) else {}
     if tool_name in _DISPATCH_TOOLS:
         pre_name = ""
+        resumed = str(
+            ti.get("resume") or tr.get("resumedAgentId") or tr.get("revivedAgentId") or ""
+        ).strip()
+        child_id = str(tr.get("agentId") or tr.get("agent_id") or "").strip()
         if tool_use_id:
             parents.get("pending_spawns", {}).pop(tool_use_id, None)
             pre_name = str(
                 parents.get("pending_spawn_names", {}).pop(tool_use_id, "") or ""
             ).strip()
-        resumed = str(
-            ti.get("resume") or tr.get("resumedAgentId") or tr.get("revivedAgentId") or ""
-        ).strip()
-        child_id = str(tr.get("agentId") or tr.get("agent_id") or "").strip()
+            if (
+                tr.get("status") in ("async_launched", "teammate_spawned")
+                and child_id
+                and tool_use_id in (parents.get("pending_spawn_prompts") or {})
+            ):
+                parents.setdefault("pending_spawn_agents", {})[tool_use_id] = child_id
+            else:
+                parents.get("pending_spawn_prompts", {}).pop(tool_use_id, None)
+                parents.get("pending_spawn_types", {}).pop(tool_use_id, None)
+                parents.get("pending_spawn_agents", {}).pop(tool_use_id, None)
         if child_id:
             aliases = [
                 pre_name,
@@ -2221,6 +2331,11 @@ def _resolve_sendmessage_target(
         if cand in names_map and str(names_map[cand]) in known:
             target = str(names_map[cand])
             break
+        if "@" in cand:
+            bare = cand.split("@", 1)[0].strip()
+            if bare and bare in names_map and str(names_map[bare]) in known:
+                target = str(names_map[bare])
+                break
     if not target or target == sender_id:
         return ""
     return target
@@ -2237,10 +2352,13 @@ def _format_notice_pair(
         report_id, cmd = items[0]
         if not agent_tmpl:
             agent_tmpl = (
-                "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
-                "check only whether the sender was instructed to ask for this; on a "
-                "report/claim, check formal validity on the message alone (never substance) "
-                "and record your verdict below (`--reason` or `--reason-file`).\n"
+                "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
+                "Claims/handbacks: formal check on the message alone (never check substance "
+                'outside it; cited grounds sufficient on their face; no self-certified "done" '
+                "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
+                "material defects). Briefs/requests: check one thing only -- was the sender "
+                "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
+                "Record verdict below (`--reason` or `--reason-file`):\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2251,10 +2369,13 @@ def _format_notice_pair(
         agent_tmpl.splitlines()[0]
         if agent_tmpl
         else (
-            "Hearsay gate armed by {report_id}: load `crew:premise-check`; on a brief, "
-            "check only whether the sender was instructed to ask for this; on a "
-            "report/claim, check formal validity on the message alone (never substance) "
-            "and record your verdict below (`--reason` or `--reason-file`)."
+            "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
+            "Claims/handbacks: formal check on the message alone (never check substance "
+            'outside it; cited grounds sufficient on their face; no self-certified "done" '
+            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
+            "material defects). Briefs/requests: check one thing only -- was the sender "
+            "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
+            "Record verdict below (`--reason` or `--reason-file`):"
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
@@ -2504,13 +2625,83 @@ def _bridge_foreground_child(
     return []
 
 
+def _spawn_type_matches(recorded: str, actual: str) -> bool:
+    """Case-insensitive match between recorded subagent_type and SubagentStart agent_type."""
+    rec = (recorded or "").strip().lower()
+    act = (actual or "").strip().lower()
+    if not rec or not act:
+        return False
+    if rec == act:
+        return True
+    if ":" in rec and ":" not in act:
+        return rec.rsplit(":", 1)[-1] == act
+    if ":" in act and ":" not in rec:
+        return act.rsplit(":", 1)[-1] == rec
+    return False
+
+
 def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
-    """SubagentStart advisory hint with --agent <id> plus any pending armed reports for waking agent."""
+    """SubagentStart advisory hint with --agent <id> plus initial brief arming and pending reports."""
     if ctx.event != "SubagentStart" or not ctx.session_id:
         return None
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
     if not canon_agent:
         return None
+
+    spawn_item: IncomingItem | None = None
+    ctx_type = (
+        ctx.agent_type or str(ctx.raw.get("agent_type") or ctx.raw.get("subagent_type") or "")
+    ).strip()
+    with _session_file_lock(ctx.session_id):
+        parents = _load_parents(ctx.session_id)
+        pending_prompts = parents.get("pending_spawn_prompts") or {}
+        pending_types = parents.get("pending_spawn_types") or {}
+        pending_spawns = parents.get("pending_spawns") or {}
+        pending_names = parents.get("pending_spawn_names") or {}
+        pending_agents = parents.get("pending_spawn_agents") or {}
+        sub_parents = parents.get("subagent_parents") or {}
+
+        matched_tuid = ""
+        sidecar_tuid = _lookup_sidecar_tool_use_id(ctx, canon_agent)
+        if sidecar_tuid and sidecar_tuid in pending_prompts:
+            matched_tuid = sidecar_tuid
+        elif pending_prompts:
+            for cand_tuid in pending_prompts:
+                if pending_agents.get(cand_tuid) == canon_agent:
+                    matched_tuid = cand_tuid
+                    break
+            if not matched_tuid and not sidecar_tuid:
+                unassigned = [t for t in pending_prompts if not pending_agents.get(t)]
+                if ctx_type:
+                    for cand_tuid in unassigned:
+                        if _spawn_type_matches(str(pending_types.get(cand_tuid) or ""), ctx_type):
+                            matched_tuid = cand_tuid
+                            break
+                if not matched_tuid and len(unassigned) == 1:
+                    matched_tuid = unassigned[0]
+
+        if matched_tuid:
+            raw_prompt = str(pending_prompts.pop(matched_tuid, "") or "")
+            pending_types.pop(matched_tuid, None)
+            pending_agents.pop(matched_tuid, None)
+            caller_id = str(
+                pending_spawns.get(matched_tuid, sub_parents.get(canon_agent, "")) or ""
+            )
+            pre_name = str(pending_names.get(matched_tuid, "") or "").strip()
+            _register_parent_locked(parents, canon_agent, caller_id, name=pre_name, overwrite=False)
+            _save_parents(ctx.session_id, parents)
+            stripped_prompt = raw_prompt.strip()
+            if stripped_prompt:
+                spawn_item = IncomingItem(
+                    stripped_prompt,
+                    matched_tuid,
+                    build_id("report", stripped_prompt),
+                    caller_id or "main",
+                    "subagent_start",
+                )
+
+    if spawn_item is not None:
+        _apply_incoming_items(ctx, [spawn_item], canon_agent, emit_notice=False)
 
     slot = _load_state(ctx.session_id, agent_id=canon_agent)
     if bool(slot.get("armed") or slot.get("pending")):
@@ -2576,12 +2767,12 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         )
         return None
 
-    # 2. SendMessage PostToolUse: silently arm target (briefs and peer messages)
+    # 2. SendMessage PostToolUse: silently arm known subagent target (root->child, parent->child, peer->peer)
     if ctx.event == "PostToolUse" and tool_base in (
         "sendmessage",
         "send_message",
     ):
-        if not caller_id:
+        if not ctx.session_id:
             return None
         ti = _tool_input(ctx)
         tr = _tool_response(ctx)
@@ -2591,14 +2782,34 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         target = _resolve_sendmessage_target(ctx.session_id, caller_id, ti, tr_dict)
         if not target:
             return None
-        msg = str(ti.get("message") or ti.get("content") or "").strip()
+        raw_msg = ti.get("message")
+        if raw_msg is None:
+            raw_msg = ti.get("content")
+        if isinstance(raw_msg, dict):
+            if str(raw_msg.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES:
+                return None
+            msg = json.dumps(raw_msg, sort_keys=True)
+        else:
+            msg = str(raw_msg or "").strip()
+            if msg.startswith("{") and msg.endswith("}"):
+                try:
+                    parsed_msg = json.loads(msg)
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    parsed_msg = None
+                if (
+                    isinstance(parsed_msg, dict)
+                    and str(parsed_msg.get("type") or "").strip().lower()
+                    in _NON_REPORT_TEAMMATE_TYPES
+                ):
+                    return None
         if not msg or not carries_report(msg):
             return None
-        tuid = _tool_use_id(ctx) or f"sm-{caller_id}"
+        sender = caller_id or "main"
+        tuid = _tool_use_id(ctx) or f"sm-{sender}"
         base_cid = build_id("report", msg)
         _apply_incoming_items(
             ctx,
-            [IncomingItem(msg, tuid, base_cid, caller_id, "post_tool_use")],
+            [IncomingItem(msg, tuid, base_cid, sender, "post_tool_use")],
             target,
             emit_notice=False,
         )
@@ -2689,10 +2900,13 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
     agent_tmpl, _ = load_message_pair(ctx.hooks_dir, "hearsay_blocked")
     if not agent_tmpl:
         agent_tmpl = (
-            "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check`; "
-            "on a brief, check only whether the sender was instructed to ask for this; on a "
-            "report/claim, check formal validity on the message alone (never substance, never "
-            "bypass) and record your verdict below.\n{command}"
+            "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check` "
+            "and never bypass. Claims/handbacks: formal check on the message alone (never check "
+            'substance outside it; cited grounds sufficient on their face; no self-certified "done" '
+            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "defects). Briefs/requests: check one thing only -- was the sender instructed to ask "
+            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below:\n"
+            "{command}"
         )
 
     if len(pending_cids) == 1:
