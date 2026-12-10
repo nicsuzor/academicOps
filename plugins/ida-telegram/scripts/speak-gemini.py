@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Synthesise speech using Gemini 3.8 Flash TTS and encode to Telegram OGG/Opus.
+Synthesise speech using a configured Gemini TTS model and encode to Telegram OGG/Opus.
 
 Usage:
     speak-gemini.py <text-file> <out.ogg>
 
 Environment variables:
     GEMINI_API_KEY: Required Gemini API key.
+    GEMINI_TTS_MODEL: Required Gemini TTS model ID.
     GEMINI_API_BASE_URL: Optional API base URL override (default: https://generativelanguage.googleapis.com).
     GEMINI_TTS_VOICE: Optional voice name (default: Aoede).
 """
@@ -50,6 +51,11 @@ def main() -> None:
         sys.stderr.write("Error: GEMINI_API_KEY environment variable is missing\n")
         sys.exit(1)
 
+    tts_model = os.environ.get("GEMINI_TTS_MODEL", "").strip()
+    if not tts_model:
+        sys.stderr.write("Error: GEMINI_TTS_MODEL environment variable is missing\n")
+        sys.exit(1)
+
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         sys.stderr.write(
@@ -61,7 +67,7 @@ def main() -> None:
     base_url = os.environ.get(
         "GEMINI_API_BASE_URL", "https://generativelanguage.googleapis.com"
     ).rstrip("/")
-    endpoint = f"{base_url}/v1beta/models/gemini-3.8-flash-tts:generateContent?key={api_key}"
+    endpoint = f"{base_url}/v1beta/models/{tts_model}:generateContent?key={api_key}"
 
     payload = {
         "contents": [{"parts": [{"text": text}]}],
