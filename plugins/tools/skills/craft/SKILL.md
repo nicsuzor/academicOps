@@ -33,7 +33,7 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 
 | Instruction Type | Target Length | Hard Ceiling | Contents & Placement |
 | :- | :- | :- | :- |
-| **Agent Persona** | 30-60 lines (~200-500 tokens) | 100 lines (<2,500 chars) | Role identity, behavioral boundaries, safety invariants, output schema. |
+| **Agent Persona** | Up to 1,000 words | 1,500 words | Role identity, behavioral boundaries, safety invariants, output schema. |
 | **Skill Description** | 1-3 sentences (150-400 chars) | 1,024 chars | Frontmatter router: trigger conditions, primary domain, explicit exclusions. |
 | **Skill Body (`SKILL.md`)** | 30-80 lines (~400-1,000 tokens) | 150-200 lines (~1,500 tokens) | Step-by-step procedure, input/output contract, verification check. |
 | **Workflow Template** | 30-60 lines | 100 lines | High-level stage composition and handoff contracts. |
@@ -54,6 +54,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 - **Structural anchoring & caching**: Place critical invariants first and stopping rules at the start or end (U-shaped attention); emit static rules/templates before variable tail content to maximize prompt caching.
 - **Deletion test & schemas**: Delete or relocate any line whose removal leaves the median task unaffected, provide structural skeletons (`required` fields, `additionalProperties: false`) rather than exhaustive examples, and state current rules only.
+- **General examples only**: Include an example when it shows a pattern faster than a rule can, written as the most general instance that still shows it. Use placeholders for agent, skill, tool, path, model, and harness names, because a concrete example couples the instruction to one component or harness and gets copied literally.
 - **Positive imperatives with functional reasoning**: Frame rules around what to do ("Use X because Y"), pairing any prohibition with its mandatory alternative. Strip boilerplate padding without flattening distinctive authorial voice or public-law terminology.
 - **Scannable clauses, no walls of text**: Split dense multi-clause obligations into focused sentences or indented sub-bullets rather than packing 400+ character single-line bullets.
 
