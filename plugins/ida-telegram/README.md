@@ -51,6 +51,7 @@ Variables load from the environment and `$STATE_DIR/.env` (environment variables
 | `VOICE_SPEAK_CMD` | Executable used to synthesize outbound OGG/Opus voice replies. | Resolves bundled `scripts/speak.sh` or `$STATE_DIR/speak.sh`. |
 | `ASSEMBLY_AI_API_KEY` | API key passed to the default AssemblyAI voice transcription script. | No default. |
 | `GEMINI_API_KEY` | API key passed to the default Gemini speech synthesis script. | No default. |
+| `GEMINI_TTS_MODEL` | Gemini TTS model ID used by `scripts/speak.sh`. | Required when using Gemini TTS; fails fast if unset. |
 | `GEMINI_TTS_VOICE` | Prebuilt Gemini TTS voice name used by `scripts/speak.sh`. | `Aoede` |
 | `TELEGRAM_BOT_COMMANDS` | Explicit JSON array overriding the auto-discovered skill command menu. | Auto-discovered from installed skills. |
 | `TELEGRAM_AUTO_INTERRUPT` | Cancels active turns on new free-text messages unless set to `"false"`. | Enabled (`!== "false"`). |
