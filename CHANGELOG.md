@@ -1,5 +1,65 @@
 # Changelog
 
+## [1.19.0](https://github.com/nicsuzor/academicOps/compare/v1.18.0...v1.19.0) (2026-12-09)
+
+### Features
+
+- **auto-mode:** allow routine commit and push to working branches; state git safety net ([a288adc](https://github.com/nicsuzor/academicOps/commit/a288adcea60727cb56a5ac2f460d6cbfabaa3196))
+- **ida-telegram:** advertise list_questions and close_question MCP tools ([cb97481](https://github.com/nicsuzor/academicOps/commit/cb974814bf6e38d532b8bec7e3e23b05f73e8d11))
+- **ida-telegram:** advertise list_questions and close_question MCP tools ([6db4082](https://github.com/nicsuzor/academicOps/commit/6db408200845eeb8286cd5a4a6bfbf8251a51f45))
+- **ida:** gate polecat capabilities at dispatch and enforce pull sandbox boundary ([77e75ec](https://github.com/nicsuzor/academicOps/commit/77e75ec0e07a4c9074fe530a4c51092f36ae7f3f))
+- **worker:** give headless-bare the read_url_content page-fetch tool ([bfae89d](https://github.com/nicsuzor/academicOps/commit/bfae89d9db4445f6a2e7d6c484a03a665a8fcd44))
+- **worker:** let headless-bare read pages through the chrome-devtools browser ([d7fe787](https://github.com/nicsuzor/academicOps/commit/d7fe7877d86034dbd9db6f6d819e19187fa3efe5))
+
+### Bug Fixes
+
+- **crew:** forbid queueing SendMessage onto in-flight subagent turns ([5e0c960](https://github.com/nicsuzor/academicOps/commit/5e0c960f0dc6ca20e41a6900f6487a33c11631de))
+- **crew:** hearsay sender labels, stale reason refusal, single handback, face Ida delegates ([640a2a5](https://github.com/nicsuzor/academicOps/commit/640a2a5211f52eb854f2bd4286fd41c71cf1cd03))
+- **hearsay:** stop _agy_turn_start at prior-turn execution steps on lagged wakes ([f2c04e0](https://github.com/nicsuzor/academicOps/commit/f2c04e062a67af563558827b8ed97555d7646f37))
+- **ida-telegram:** add chat_id sign rule and thanks prompt override ([037b625](https://github.com/nicsuzor/academicOps/commit/037b625f84879ad36bbdd10a76f95ca1e3513c87))
+- **ida-telegram:** document private-chat close_thread limit and fallback ([482288a](https://github.com/nicsuzor/academicOps/commit/482288af3361f6c7b193720dfaa3fc5eed9dc4fa))
+- **ida-telegram:** re-apply create_thread enforcement for new topics on beta ([f256e68](https://github.com/nicsuzor/academicOps/commit/f256e682ff8a1f9845ce11f8d565d7a90eb5a4b3))
+- **ida-telegram:** split multi-topic inbound messages into separate threads ([741aee8](https://github.com/nicsuzor/academicOps/commit/741aee8706d59935dabb9060be9af7efd985b957))
+- **ida-telegram:** split multi-topic inbound messages into separate threads ([999e11f](https://github.com/nicsuzor/academicOps/commit/999e11f3d416b2b26ca70e391bbed3528e891bd9))
+- **ida,ida-telegram:** root-cause failures before blaming tools; fold error details ([#3872](https://github.com/nicsuzor/academicOps/issues/3872)) ([ed27795](https://github.com/nicsuzor/academicOps/commit/ed27795a525a0ba0e0a17063533439dadbf67b52))
+- **review:** align crew namespaces, setup script, polecat specs, and docs ([92c7854](https://github.com/nicsuzor/academicOps/commit/92c78548b732c47c7a2330cc5eaf8ab9cf626f7b))
+- **review:** label v1.18.0/Option A handlers trace and allow historical paths in refcheck ([f9e658d](https://github.com/nicsuzor/academicOps/commit/f9e658d972065f990f261fa3c7b112b8a3e6c1ea))
+- **review:** resolve Gate 2 strategic fit and rule compliance findings ([7fb9fa8](https://github.com/nicsuzor/academicOps/commit/7fb9fa86c433fda8cc6c7866005d757fccced3ae))
+- **setup:** install and enable only remaining plugins ([b14ddea](https://github.com/nicsuzor/academicOps/commit/b14ddea4e9e6b5584f8714efeb7e36258fa52a67))
+- **tests,tools:** update or remove stale deleted-spec citations ([f37137f](https://github.com/nicsuzor/academicOps/commit/f37137f9b1746aa355dc2e6997c233a3b68b5e15))
+- **tests:** point hook tests at plugins/crew after plugin rename ([57ca2dc](https://github.com/nicsuzor/academicOps/commit/57ca2dc2a3639f82d081a86ff6cae245ceb1a9c0))
+- **tests:** point hook tests at plugins/crew after rename ([c14111f](https://github.com/nicsuzor/academicOps/commit/c14111fa7abb265b49c891e42f6a583874556168))
+
+### Code Refactoring
+
+- **crew:** make universal workflow templates modular ([619009f](https://github.com/nicsuzor/academicOps/commit/619009ff2ba61f1d71f46e329a9b70967108d28a))
+- **crew:** make universal workflow templates modular ([f1d640c](https://github.com/nicsuzor/academicOps/commit/f1d640c02e033d83c627c78026073194f3d966a2))
+- **crew:** simplify hearsay gating, deduplicate instructions, and slim auto-mode ([96ef979](https://github.com/nicsuzor/academicOps/commit/96ef979c650e0702ba251fd48f14a7d7afaa3e02))
+- **instructions:** thin instruction layer and move practice to workflows ([570d4fa](https://github.com/nicsuzor/academicOps/commit/570d4fa6417efc06d0adc7ba1fd752e31684f99b))
+- **plugins,instructions:** consolidate core into crew, strip tools hooks, and thin instructions ([c9fd8fc](https://github.com/nicsuzor/academicOps/commit/c9fd8fcb2da9fb01c9d0c8e8bc94c0f3fd4c487b))
+- **plugins:** consolidate crew and craft into ida and strip tools hooks ([0f31a51](https://github.com/nicsuzor/academicOps/commit/0f31a519ce53384d3c1c6de416ff5e19e8af866f))
+
+### Documentation
+
+- **adr:** consolidate and refocus decision records to 15 concise ADRs ([d67cd35](https://github.com/nicsuzor/academicOps/commit/d67cd355fe4ce758bf22ecfaff48ddd2c4d29091))
+- **adr:** record all seven dev plugins and deleted plugins in ADR-0032 ([c4f14d1](https://github.com/nicsuzor/academicOps/commit/c4f14d1b9582d2448ac33d2e4437644b9ff1d9f9))
+- **agents:** consolidate specs/agents from 16 files to 4 concise specs ([5f46af1](https://github.com/nicsuzor/academicOps/commit/5f46af1deb1cd2da65f7cc619fd3faca87a852fc))
+- **decisions:** address Gate 1 review cures for ADR-0032 ([ae5b239](https://github.com/nicsuzor/academicOps/commit/ae5b2391a7d91d1ff96dd755bd5a654063de96c2))
+- **decisions:** address Step 3 review findings for ADR-0033 ([1a5d952](https://github.com/nicsuzor/academicOps/commit/1a5d95203b4da0ba8fcb5d12e35427de7ef3755e))
+- **decisions:** decide core framework seam and thin instruction layer ([98ea4b5](https://github.com/nicsuzor/academicOps/commit/98ea4b5421bb378e906ca1891509ed44faa9a33d))
+- **decisions:** propose ADR-0033 gating polecat capabilities and pull sandbox ([7d8a0b8](https://github.com/nicsuzor/academicOps/commit/7d8a0b845fc10149970953cccd316d508f9f1f80))
+- **enforcement:** consolidate specs/enforcement from 11 files to 5 concise specs ([ffaadc3](https://github.com/nicsuzor/academicOps/commit/ffaadc33b9e872a6ef6487e205a8a4e638f482a1))
+- **ida:** add hook requirements table comparing v1.18.0 and Option A ([9017acf](https://github.com/nicsuzor/academicOps/commit/9017acf1c7ef54f77e98b93683c4ba8c9a875a1e))
+- **specs:** consolidate polecat, observability, future, tools, and research-pipeline specs from 16 to 4 ([ee5e2c8](https://github.com/nicsuzor/academicOps/commit/ee5e2c87b0025d0620a09a1ec7b37461bb9c1812))
+- **specs:** slim top-level and meta specs, fix factual drift, drop superseded stubs ([5172227](https://github.com/nicsuzor/academicOps/commit/51722276be6b47d4f47b20dce9755bfd8aa0b3ff))
+- **specs:** trim VISION, decisions/INDEX, and ENFORCEMENT-MAP ([b15be99](https://github.com/nicsuzor/academicOps/commit/b15be9941203665d4a0c9e6fb34b4d971a2750d9))
+- **telegram:** consolidate specs/telegram from 11 files to 3 concise specs ([fbdb52b](https://github.com/nicsuzor/academicOps/commit/fbdb52b06c1d8b4d06085fc447cc1c3ee6e87ff9))
+- **workflows:** consolidate specs/workflows from 12 files to 6 concise specs ([11866ab](https://github.com/nicsuzor/academicOps/commit/11866ab194c548e4779c1933c18c7d610dd5463c))
+
+### Miscellaneous
+
+- restore build/ and align crew plugin and doc references ([6750001](https://github.com/nicsuzor/academicOps/commit/67500010cb8c9e7ff422a6ef1ba12a456d766d6d))
+
 ## [1.18.0](https://github.com/nicsuzor/academicOps/compare/v1.17.0...v1.18.0) (2026-12-05)
 
 ### Features
