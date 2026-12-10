@@ -2893,7 +2893,7 @@ def test_child_send_message_to_stopped_subcoordinator_arms_target_without_invert
     )
     assert parents["subagent_parents"].get(sub_coord) == ""
 
-    # Verify parent->child direction via SendMessage leaves child unarmed
+    # Verify parent->child direction via SendMessage arms child for brief check
     parent_dir = _post_tool_ctx_for(
         session_id,
         tool_input={"to": "reviewer-1", "message": "Please inspect line 10."},
@@ -2903,7 +2903,7 @@ def test_child_send_message_to_stopped_subcoordinator_arms_target_without_invert
         tool_use_id="toolu_dir_sm",
     )
     assert handlers.post_tool(parent_dir) is None
-    assert hg.is_armed(session_id, agent_id=child_r) is False
+    assert hg.is_armed(session_id, agent_id=child_r) is True
 
     cid = hg.get_state(session_id, agent_id=sub_coord)["report_id"]
     res = hv.record_verdict(
@@ -3271,16 +3271,17 @@ def test_override_on_a_disarmed_gate_is_not_counted(monkeypatch):
     assert "override_count" not in hg.get_state("s-ovr-idle")
 
 
-def test_incoming_direction_briefs_leave_hearsay_gate_disarmed(tmp_path: Path):
-    """Incoming peer/agy direction briefs (Direction brief: / ## Ask / Ask: without upstream claims) do not arm."""
+def test_incoming_direction_briefs_arm_hearsay_gate(tmp_path: Path):
+    """Incoming peer/agy direction briefs arm the hearsay gate for brief checking."""
     # 1. agy [Message] direction brief without upstream claims:
     sess_agy = "sess-dir-brief-agy"
     brief_agy = "Direction brief: Review the pending spec changes and report back."
     agy_dir = tmp_path / "agy_brief_case"
     agy_dir.mkdir(parents=True, exist_ok=True)
     agy_ctx = _agy_turn_ctx(agy_dir, sess_agy, _agy_message(_AGY_PEER, brief_agy))
-    assert hg.hearsay_arm(agy_ctx) is None
-    assert hg.is_armed(sess_agy) is False
+    res_agy = hg.hearsay_arm(agy_ctx)
+    assert res_agy is not None
+    assert hg.is_armed(sess_agy) is True
 
     send_agy_ctx = dispatch.HookContext(
         client="agy",
@@ -3289,7 +3290,7 @@ def test_incoming_direction_briefs_leave_hearsay_gate_disarmed(tmp_path: Path):
         session_id=sess_agy,
         agent_type="bayard:bayard",
     )
-    assert hg.hearsay_handler(send_agy_ctx) is None
+    assert hg.hearsay_handler(send_agy_ctx) is not None
 
     # 2. Claude Code peer ## Ask direction brief without upstream claims:
     sess_claude = "sess-dir-brief-claude"
@@ -3298,8 +3299,9 @@ def test_incoming_direction_briefs_leave_hearsay_gate_disarmed(tmp_path: Path):
         "## Ask\nReview `specs/enforcement/evidence-contract.md` on branch feat/demo.\n"
         "</cross-session-message>"
     )
-    assert hg.hearsay_arm(_prompt_ctx(sess_claude, peer_brief, agent_type="bayard:bayard")) is None
-    assert hg.is_armed(sess_claude) is False
+    res_claude = hg.hearsay_arm(_prompt_ctx(sess_claude, peer_brief, agent_type="bayard:bayard"))
+    assert res_claude is not None
+    assert hg.is_armed(sess_claude) is True
 
     send_claude_ctx = dispatch.HookContext(
         client="claude",
@@ -3308,7 +3310,7 @@ def test_incoming_direction_briefs_leave_hearsay_gate_disarmed(tmp_path: Path):
         session_id=sess_claude,
         agent_type="bayard:bayard",
     )
-    assert hg.hearsay_handler(send_claude_ctx) is None
+    assert hg.hearsay_handler(send_claude_ctx) is not None
 
 
 def _claims_from_notice(result: dispatch.Result) -> list[str]:
