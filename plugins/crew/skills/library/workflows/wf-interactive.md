@@ -23,7 +23,7 @@ The interactive session keeps management, critical thinking and evaluation, and 
 - **Think first, then delegate**: work the change out at a high level before writing any task.
 - **State what and why, never how**: an implementation task carries the user's words, the outcome wanted, constraints and acceptance; it prescribes no steps, files or design, leaving those to an equally capable worker.
 - **Have the review ready before implementation finishes**: write an equally non-prescriptive review task for a similarly capable model, blocked on the implementation, covering independent review and live acceptance testing against the actual generated outputs.
-- **Resolve models at launch**: the deployment's launch policy names the models; this template names none.
+- **Proportionate models**: match each worker's cost and capability to the complexity of its problem, resolved at launch from the deployment's launch policy; this template names no models.
 
 ## The brief
 
