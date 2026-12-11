@@ -5402,6 +5402,8 @@ def test_root_and_parent_send_message_arm_child_slot():
         ("mcp__plugin_ida-telegram_telegram__close_question", True),
         ("mcp__plugin_ida-telegram_telegram__stop_poll", True),
         ("mcp__hearthbot__post_message", True),
+        ("mcp__hearthbot__update_message", True),
+        ("mcp__hearthbot__reply", True),
         ("mcp__hearthbot__request_decision", True),
         ("mcp__hearthbot__post_widget", True),
         ("mcp__discord__pin_message", True),
@@ -5431,6 +5433,44 @@ def test_widened_channel_reply_tools_block_mutations_and_allow_reads(tool: str, 
         assert res is not None and res.kind is dispatch.Kind.REFUSE
     else:
         assert res is None
+
+
+def test_duet_verdict_recording_allowed_while_armed_and_unblocks_post():
+    """Recording a verdict via Bash stays unblocked while armed and unblocks Duet posts once disarmed."""
+    session_id = "sess-duet-verdict-unblocks"
+    hg.arm(session_id, report_id="report-duet-1")
+
+    bash_res = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="Bash",
+            session_id=session_id,
+        )
+    )
+    assert bash_res is None
+
+    blocked = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__hearthbot__post_message",
+            session_id=session_id,
+        )
+    )
+    assert blocked is not None and blocked.kind is dispatch.Kind.REFUSE
+
+    hg.disarm(session_id, report_id="report-duet-1", verdict="PASS", reason="verified")
+
+    unblocked = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__hearthbot__post_message",
+            session_id=session_id,
+        )
+    )
+    assert unblocked is None
 
 
 @pytest.mark.parametrize(

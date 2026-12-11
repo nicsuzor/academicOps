@@ -99,6 +99,7 @@ _CHANNEL_REPLY_TOOLS = frozenset(
         "discord_send_message",
         "post_message",
         "edit_message",
+        "update_message",
         "request_decision",
         "post_widget",
         "react",
@@ -128,6 +129,7 @@ _CHANNEL_MUTATION_KEYWORDS = (
     "send",
     "ask_user",
     "edit",
+    "update",
     "react",
     "thread",
     "pin",
@@ -166,9 +168,9 @@ def is_channel_reply_tool(tool_name: str) -> bool:
         return True
     if last_seg.startswith(("list_", "get_")):
         return False
-    return ("telegram" in tool_lower or "discord" in tool_lower) and any(
-        kw in last_seg for kw in _CHANNEL_MUTATION_KEYWORDS
-    )
+    return (
+        "telegram" in tool_lower or "discord" in tool_lower or "hearthbot" in tool_lower
+    ) and any(kw in last_seg for kw in _CHANNEL_MUTATION_KEYWORDS)
 
 
 def _is_blocked_tool(tool_name: str) -> bool:
