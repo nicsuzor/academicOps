@@ -12,19 +12,11 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## Structure
 
-1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether any work is prepared for worker containers.
-2. **Role assignment**: the composed workflow decides delegation and role routing rather than fixing an internal chain.
+1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether work is prepared for worker containers. When preparing implementation work for worker containers:
+   - think through the change at a high level first and frame outcomes, constraints, acceptance, and workflow stages without prescribing implementation design, file edits, or step-by-step code changes;
+   - when the composed workflow selects independent review, ready the follow-on non-prescriptive review task (covering live acceptance testing where the deliverable is built or testable) blocked on implementation before implementation finishes.
+2. **Role assignment**: reserve the interactive session's scarce context and model for framing, coordination, critical thinking, and evaluation. Orient against standing knowledge-base decisions first (directly or via an in-session subagent, never an isolated worker container) before deciding or dispatching, and let the composed workflow route intensive execution and any selected review to subagents or isolated worker containers matched in capability and cost to the problem's complexity rather than fixing an internal chain.
 3. **Handover**: session close and release follow the composed workflow and the session's release mechanism.
-
-## Delegating intensive work
-
-The interactive session keeps management, critical thinking and evaluation, and hands intensive implementation and review to worker containers running other models, because the session's own model is the scarcest resource.
-
-- **Read the knowledge base before managing**: before deciding, dispatching or running anything that touches data or settled plans, search the knowledge base (or have a worker search it) for the project's standing decisions, so no step contradicts a plan already made.
-- **Think first, then delegate**: work the change out at a high level before writing any task.
-- **State what and why, never how**: an implementation task carries the user's words, the outcome wanted, constraints and acceptance; it prescribes no steps, files or design, leaving those to an equally capable worker.
-- **Have the review ready before implementation finishes**: write an equally non-prescriptive review task for a similarly capable model, blocked on the implementation, covering independent review and live acceptance testing against the actual generated outputs.
-- **Proportionate models**: match each worker's cost and capability to the complexity of its problem, resolved at launch from the deployment's launch policy; this template names no models.
 
 ## The brief
 
