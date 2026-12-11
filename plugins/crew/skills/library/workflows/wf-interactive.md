@@ -20,6 +20,7 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 The interactive session keeps management, critical thinking and evaluation, and hands intensive implementation and review to worker containers running other models, because the session's own model is the scarcest resource.
 
+- **Read the knowledge base before managing**: before deciding, dispatching or running anything that touches data or settled plans, search the knowledge base (or have a worker search it) for the project's standing decisions, so no step contradicts a plan already made.
 - **Think first, then delegate**: work the change out at a high level before writing any task.
 - **State what and why, never how**: an implementation task carries the user's words, the outcome wanted, constraints and acceptance; it prescribes no steps, files or design, leaving those to an equally capable worker.
 - **Have the review ready before implementation finishes**: write an equally non-prescriptive review task for a similarly capable model, blocked on the implementation, covering independent review and live acceptance testing against the actual generated outputs.
