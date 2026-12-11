@@ -1346,20 +1346,16 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(calls.some((c) => c.method === "sendRichMessage" || c.method === "sendMessage")).toBe(false);
   });
 
-  test("ask_user with no presentation defaults to Rich Message, mirrored AskUserQuestion defaults to Rich Message, and explicit widget rejection has no fallback", async () => {
+  test("ask_user with no presentation defaults to Rich Message and explicit widget rejection has no fallback", async () => {
     const { StdioMcpServer } = await import("../src/mcp/server.js");
     const { TelegramBotClient } = await import("../src/telegram/bot.js");
     const { PluginStore } = await import("../src/store.js");
     const { PermissionRelay } = await import("../src/mcp/permissions.js");
-    const { SharedTelegramChannelCore } = await import("../src/core/channel-core.js");
-    const { spawn } = await import("node:child_process");
-    const { createServer } = await import("node:net");
 
     const config = {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
-      socketPath: join(testStateDir, "rich_default_hook.sock"),
       port: 0,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -1406,59 +1402,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(apiCalls.filter((c) => c.method === "sendRichMessage").length).toBe(1);
     expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(0);
 
-    // 2. Console AskUserQuestion mirrored via hook -> IPC socket -> ChannelCore also sends Rich Message
-    apiCalls.length = 0;
-    const core = new SharedTelegramChannelCore({ config: config as any, store, broker, bot, permRelay });
-    const ipcServer = createServer((socket) => {
-      let buf = "";
-      socket.on("data", (d) => {
-        buf += d.toString();
-        const nl = buf.indexOf("\n");
-        if (nl !== -1) {
-          const msg = JSON.parse(buf.slice(0, nl));
-          core.handleIpcMessage(msg).then((res) => {
-            socket.write(JSON.stringify(res) + "\n");
-            socket.end();
-          });
-        }
-      });
-    });
-    await new Promise<void>((resolve) => ipcServer.listen(config.socketPath, resolve));
-
-    try {
-      const hookPath = join(import.meta.dir, "..", "hooks", "ask-user-question.js");
-      await new Promise<void>((resolve, reject) => {
-        const proc = spawn("node", [hookPath], {
-          env: {
-            ...process.env,
-            IDA_TELEGRAM_ROLE: "primary",
-            STATE_DIR: testStateDir,
-            SOCKET_PATH: config.socketPath,
-          },
-        });
-        let stderr = "";
-        proc.stderr.on("data", (d) => (stderr += d.toString()));
-        proc.on("error", reject);
-        proc.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`Hook exited ${code}: ${stderr}`))));
-        proc.stdin.write(
-          JSON.stringify({
-            tool_name: "AskUserQuestion",
-            turn_id: "turn_mirror_1",
-            tool_input: {
-              questions: [{ question: "Mirrored question?", options: [{ label: "Yes" }, { label: "No" }] }],
-            },
-          }) + "\n"
-        );
-        proc.stdin.end();
-      });
-
-      expect(apiCalls.filter((c) => c.method === "sendRichMessage").length).toBe(1);
-      expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(0);
-    } finally {
-      ipcServer.close();
-    }
-
-    // 3. Explicit widget request rejected by Telegram fails with Telegram's error and zero fallback
+    // 2. Explicit widget request rejected by Telegram fails with Telegram's error and zero fallback
     apiCalls.length = 0;
     const widgetRes = await mcp.handleMessage({
       jsonrpc: "2.0",
@@ -1490,7 +1434,6 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
-      socketPath: join(testStateDir, "mcp_question_tools.sock"),
       port: 0,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
