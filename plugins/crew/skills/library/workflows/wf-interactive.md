@@ -16,6 +16,15 @@ Governs a session with the user on the other end. The composed workflow decides 
 2. **Role assignment**: the composed workflow decides delegation and role routing rather than fixing an internal chain.
 3. **Handover**: session close and release follow the composed workflow and the session's release mechanism.
 
+## Delegating intensive work
+
+The interactive session keeps management, critical thinking and evaluation, and hands intensive implementation and review to worker containers running other models, because the session's own model is the scarcest resource.
+
+- **Think first, then delegate**: work the change out at a high level before writing any task.
+- **State what and why, never how**: an implementation task carries the user's words, the outcome wanted, constraints and acceptance; it prescribes no steps, files or design, leaving those to an equally capable worker.
+- **Have the review ready before implementation finishes**: write an equally non-prescriptive review task for a similarly capable model, blocked on the implementation, covering independent review and live acceptance testing against the actual generated outputs.
+- **Resolve models at launch**: the deployment's launch policy names the models; this template names none.
+
 ## The brief
 
 The coordinator keeps briefs ultra-short with a concise summary of the originating ask (with message id) and authority boundary, states the depth of effort warranted, frames a job one agent finishes in one session with its end stated, and words input guards as what to judge. Closing reviews run only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
