@@ -18,7 +18,7 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## The brief
 
-The coordinator's brief carries the user's whole message attached with its message id, never a slice or restatement alone, and states the depth of effort it warrants, framing a job one agent finishes in one session with its end stated (never responsibility for maintaining a state) and wording any guard on inputs as what to judge. Closing reviews are included only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
+The coordinator keeps briefs ultra-short with a concise summary of the originating ask (with message id) and authority boundary, states the depth of effort warranted, frames a job one agent finishes in one session with its end stated (never maintaining a state), and words input guards as what to judge. Closing reviews run only when the composed workflow selects them. Any receiving party returns a brief that misjudges effort or distorts the ask.
 
 ## When to include
 
