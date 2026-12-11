@@ -29,6 +29,6 @@ Launch one isolated worker container per ready task in parallel via `polecat_run
 
 Containers start asynchronously; assume execution proceeds unless an immediate launch error returns. On launch failure, trace the cause first without substituting a fallback model: a refusal from bad input is correct tool behaviour (for example, a polecat launch with no model where the tool says there is no default model, or passing the key `MODEL` where `AGY_MODEL` is needed)--fix the input and retry, or report the mistake as your own. Report only a failure that survives correct input as a tool fault with the task ID and error details.
 
-## 3. Report and Stop (Fire-and-Forget)
+## 3. Report and Stop
 
-Report each dispatched task (title, ID, launched) and end your turn immediately. Never wait for container completion, block on event streams, or spin in shell polling or `sleep` loops; the polecat service records each completed task where configured by the workflow and dispatch service, and this skill runs no completion sweep.
+Report each dispatched task (title, ID, launched) and end your turn immediately: a container job runs outside your session and cannot be awaited here (unlike child runs inside your own session). Never wait for container completion, block on event streams, or spin in shell polling or `sleep` loops; the polecat service records completed tasks where configured by the workflow and dispatch service, and this skill runs no completion sweep.
