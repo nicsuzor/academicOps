@@ -38,7 +38,9 @@ Create at the start of each experiment and keep current:
 
 ## Observed Measures & Disposition
 
-[Computed diagnostic indicators and run receipts traced to executed code/logs. Mark disposition as integrated into <production path>, abandoned (<technical cause>), or deferred -- without substantive research interpretation or takeaways.]
+[Computed diagnostic indicators and run receipts traced to executed code/logs.
+Mark disposition as integrated into <production path>, abandoned (<technical cause>),
+or deferred -- without substantive research interpretation or takeaways.]
 ```
 
 ## Lifecycle and promotion

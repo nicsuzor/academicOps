@@ -145,6 +145,8 @@ def check_normality_per_group(
     pd.DataFrame
         Per-group diagnostic indicators with columns:
         `["group", "n", "n_missing", "statistic", "p_value", "alpha", "threshold_flagged"]`.
+        `result_df.attrs["figure"]` holds the `Figure | None` (open Q-Q `Figure` when
+        `plot=True`, or `None` when `plot=False` or there are no groups).
     """
     from scipy import stats
 
@@ -160,7 +162,9 @@ def check_normality_per_group(
     groups = data[group_col].unique()
     n_groups = len(groups)
     if n_groups == 0:
-        return pd.DataFrame(columns=columns)
+        empty_df = pd.DataFrame(columns=columns)
+        empty_df.attrs["figure"] = None
+        return empty_df
 
     fig: Figure | None = None
     axes_list: list[Any] = []
@@ -214,10 +218,10 @@ def check_normality_per_group(
         fig.tight_layout()
         if show:
             plt.show()
-        else:
-            plt.close(fig)
 
-    return pd.DataFrame(results, columns=columns)
+    result_df = pd.DataFrame(results, columns=columns)
+    result_df.attrs["figure"] = fig
+    return result_df
 
 
 def check_homogeneity_of_variance(
@@ -631,9 +635,11 @@ def comprehensive_assumption_check(
     }
 
     if group_col is not None:
-        results["normality_per_group"] = check_normality_per_group(
+        normality_results = check_normality_per_group(
             data, value_col, group_col, alpha=alpha, plot=plot, show=show
         )
+        results["normality_per_group"] = normality_results
+        results["normality_per_group_figure"] = normality_results.attrs.get("figure")
         results["homogeneity"] = check_homogeneity_of_variance(
             data, value_col, group_col, alpha=alpha, plot=plot, show=show
         )
