@@ -2803,6 +2803,35 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 # ---------------------------------------------------------------------------
 
 
+def _is_fresh_human_prompt(ctx: HookContext) -> bool:
+    """True only when UserPromptSubmit carries a fresh human prompt (never wakes or agy step >= 1)."""
+    if ctx.event != "UserPromptSubmit":
+        return False
+    raw = ctx.raw or {}
+    if ctx.client == "agy":
+        inv_num = raw.get("invocationNum")
+        if inv_num is not None and inv_num != 0:
+            return False
+        turn_start = _agy_turn_start(ctx)
+        return bool(turn_start and turn_start.get("type") == "USER_INPUT")
+    author = str(raw.get("author") or "").strip().lower()
+    if author in ("system", "timer", "schedule", "cron", "daemon", "subagent", "agent"):
+        return False
+    text = (_prompt_text(ctx) or "").strip()
+    if not text:
+        return False
+    if _is_non_claim_notice(text) or _is_handback_pointer_text(text) or thread_reports(text):
+        return False
+    if re.match(
+        r"^\s*<(?:cross-session-message|teammate-message|task-notification|subagent-handback|"
+        r"agent-message|coordinator-relay|relay|system_message|system-message)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return False
+    return True
+
+
 def hearsay_arm(ctx: HookContext) -> Result | None:
     """Arm recipient-scoped hearsay gates on incoming reports and handbacks."""
     if ctx.event not in ("UserPromptSubmit", "PostToolUse"):
@@ -2893,11 +2922,13 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
         ctx.event == "UserPromptSubmit"
         and not items
         and ctx.session_id
-        and not is_armed(ctx.session_id, agent_id=caller_id)
+        and _is_fresh_human_prompt(ctx)
     ):
         with _session_file_lock(ctx.session_id):
             locked_state = _load_state(ctx.session_id, agent_id=caller_id)
-            if locked_state.get("unproven_verdicts"):
+            if not (locked_state.get("armed") or locked_state.get("pending")) and locked_state.get(
+                "unproven_verdicts"
+            ):
                 locked_state["unproven_verdicts"] = []
                 _save_state(ctx.session_id, locked_state, agent_id=caller_id)
     notice_items = _apply_incoming_items(

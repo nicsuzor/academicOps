@@ -6470,3 +6470,136 @@ def test_fresh_human_user_prompt_clears_stale_unproven_verdicts():
         )
         is None
     )
+
+
+def test_non_human_wakes_and_agy_step1_do_not_clear_unproven_verdicts(tmp_path: Path):
+    """agy invocationNum>=1, agy SYSTEM_MESSAGE wakes, and Claude non-claim wakes preserve verdict proof holds."""
+    import handlers
+
+    # 1. agy invocationNum=1 mid-turn PreInvocation preserves unproven_verdicts
+    sid_agy = "sess-unproven-agy-step1"
+    hg.arm(
+        sid_agy,
+        "report-77778888",
+        armed_via="PreInvocation",
+        judged_text="Claim G",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_agy,
+        "report-77778888",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-aaaa2222",
+    )
+    agy_step1 = dispatch.normalize(
+        "agy",
+        "PreInvocation",
+        {"session_id": sid_agy, "invocationNum": 1},
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert handlers.user_prompt_submit(agy_step1) is None
+    refused_agy = handlers.pre_tool(
+        dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {
+                "session_id": sid_agy,
+                "toolCall": {
+                    "name": "send_message",
+                    "args": {"Recipient": "parent", "Message": "No verdict."},
+                },
+            },
+            hooks_dir=_HOOKS_DIR,
+        )
+    )
+    assert refused_agy is not None and refused_agy.kind == dispatch.Kind.REFUSE
+    assert "verdict-aaaa2222" in refused_agy.inject_text
+
+    # 2. agy SYSTEM_MESSAGE timer/idle wake preserves unproven_verdicts
+    sid_sys = "sess-unproven-agy-syswake"
+    transcript = tmp_path / "agy_syswake.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {
+                "type": "SYSTEM_MESSAGE",
+                "content": "<SYSTEM_MESSAGE>Timer fired: check status.</SYSTEM_MESSAGE>",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    hg.arm(
+        sid_sys,
+        "report-88889999",
+        armed_via="PreInvocation",
+        judged_text="Claim H",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_sys,
+        "report-88889999",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-bbbb3333",
+    )
+    agy_sys = dispatch.normalize(
+        "agy",
+        "PreInvocation",
+        {"session_id": sid_sys, "invocationNum": 0, "transcript_path": str(transcript)},
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert handlers.user_prompt_submit(agy_sys) is None
+    refused_sys = handlers.pre_tool(
+        dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {
+                "session_id": sid_sys,
+                "toolCall": {
+                    "name": "send_message",
+                    "args": {"Recipient": "parent", "Message": "No verdict."},
+                },
+            },
+            hooks_dir=_HOOKS_DIR,
+        )
+    )
+    assert refused_sys is not None and refused_sys.kind == dispatch.Kind.REFUSE
+    assert "verdict-bbbb3333" in refused_sys.inject_text
+
+    # 3. Claude <task-notification>, idle_notification, [Notice], and pointer wakes preserve unproven_verdicts
+    for idx, wake_text in enumerate(
+        [
+            "<task-notification><task-id>t1</task-id><status>completed</status><summary>Done</summary></task-notification>",
+            '<teammate-message teammate_id="worker@team">\n{"type":"idle_notification","from":"worker","idleReason":"available"}\n</teammate-message>',
+            "[Notice] Background task finished.",
+            "This agent has not reported yet: it will report via SubagentHandback.",
+        ]
+    ):
+        sid_cl = f"sess-unproven-cl-wake-{idx}"
+        hg.arm(
+            sid_cl,
+            f"report-9999000{idx}",
+            armed_via="PostToolUse",
+            judged_text="Claim I",
+            source_agent_id="child-1",
+        )
+        hg.disarm(
+            sid_cl,
+            f"report-9999000{idx}",
+            "PASS",
+            "Checked Argdown, logic, consistency, and evidence.",
+            verification_id=f"verdict-cccc444{idx}",
+        )
+        assert handlers.user_prompt_submit(_prompt_ctx(sid_cl, wake_text)) is None
+        refused_cl = handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_cl,
+                tool="SendMessage",
+                tool_input={"to": "parent", "message": "No verdict."},
+            )
+        )
+        assert refused_cl is not None and refused_cl.kind == dispatch.Kind.REFUSE, (
+            f"wake {idx} must not clear unproven_verdicts"
+        )
+        assert f"verdict-cccc444{idx}" in refused_cl.inject_text
