@@ -3,16 +3,16 @@ title: Exploratory Analysis
 type: note
 category: instruction
 permalink: analyst-chunk-exploratory-analysis
-description: Pattern for iterative data exploration with interactive checkpoints or task-driven progression.
+description: Pattern for building inspectable multi-angle exploratory views with live indicators and canonical paths.
 ---
 
 # Exploratory Analysis
 
-Exploratory analysis investigates patterns and relationships in clean data. For data quality issues (missing values, unexpected nulls, join defects), isolate them with reusable investigation scripts in the project's analysis directory (default `analyses/` unless the project or composed workflow specifies otherwise).
+Exploratory analysis builds inspectable, multi-angle views of clean modelled data. For data quality issues (missing values, unexpected nulls, duplicate keys, join defects), isolate them with reusable investigation scripts in the project's analysis directory (default `analyses/` unless the project or composed workflow specifies otherwise).
 
-## Iterative exploration workflow
+## Multi-angle exploratory workflow
 
-1. **Load data via canonical path and show summary statistics**:
+1. **Load modelled marts via canonical path and verify source parity**:
    ```python
    from pathlib import Path
    import duckdb
@@ -21,16 +21,16 @@ Exploratory analysis investigates patterns and relationships in clean data. For 
    DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
    conn = duckdb.connect(str(DB_PATH), read_only=True)
    df = conn.execute("SELECT * FROM fct_cases").df()
-   print(df.describe())
    ```
-2. **Report findings**: Record and share summary findings. In interactive workflows, stop and ask the user what to explore next; in headless workflows, proceed per task instructions.
-3. **Generate a single visualization or model**: Render output and interpret findings.
-4. **Confirm next step**: In interactive workflows, confirm the next question with the user before proceeding; in headless workflows, continue per task instructions and record the rationale.
+   Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.
+2. **Expose pipeline logic and live indicators**: Render executed code, queries, and parameters alongside live computed distributions and quality/statistical indicators (counts, denominators, missingness, uncertainty, and declared threshold flags without explaining, ranking, or interpreting values).
+3. **Build multi-angle visualisations, models, and drill-down tables**: Present visualisations, models, and full inspectable tables from multiple angles with record-level drill-down from aggregates rather than curated highlights.
+4. **Document steps and factual open items**: State only what each step computes, how each measure is computed and what it means, and factual open items (unchecked, uncomputed, or awaiting researcher decision). In interactive workflows, yield to the user on design forks; in headless workflows, proceed per the task contract.
 
 ## Discipline checklist
 
-- Take one analytical step at a time; never generate multi-chart dumps unprompted.
-- Access data exclusively via modelled marts or staging models; never query raw upstream sources.
-- Always resolve absolute canonical database paths; never use cwd-relative strings.
-- Verify canonical-source parity before drawing substantive conclusions.
-- Record notable findings in code comments or experiment READMEs.
+- Access data exclusively via modelled marts or staging models resolved by canonical absolute path; never query raw upstream sources or use cwd-relative strings.
+- Verify canonical-source parity before rendering indicators, tables, or figures.
+- Compute every number, status, table, and test output live from the pipeline; never hand-type numbers, write agent takeaways, state what a view shows, or rank directions.
+- Keep provisional exploratory groupings, taxonomies, or post-hoc categories out of source datasets, schemas, and record exclusions unless explicitly adopted by the researcher.
+- Preserve existing checks, logs, and measures when extending or reorganising exploratory views.

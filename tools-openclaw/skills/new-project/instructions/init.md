@@ -32,7 +32,7 @@ Create minimal files matching approved selections:
 
 - **Empirical data**: Create `data/raw/` (immutable source data), `data/processed/`, and `src/`.
 - **dbt**: Create `dbt_project/` with `dbt_project.yml`, `profiles.yml` (DuckDB target at `../data/processed/<name>.duckdb`), `dbt_project/models/schema.yml` (`sources: [raw]`), `staging/` and `marts/` `.gitkeep`s, `data/cache/.gitignore` (`*`), and executable `scripts/refresh.sh` (`uv run dbt build`).
-- **Quarto**: Create `manuscript/_quarto.yml` (`type: manuscript`, `execute: {freeze: true, echo: false}`, `bibliography: references.bib`), `manuscript/index.qmd`, empty `references.bib`, and optional `_setup.qmd` for read-only DuckDB reads.
+- **Quarto**: Scaffold `manuscript/_quarto.yml` (`execute: {freeze: true}`, `bibliography: references.bib`), `manuscript/index.qmd`, empty `references.bib`, and optional `_setup.qmd` for read-only DuckDB reads. For empirical research projects, include an analytical workbook part at the start alongside the manuscript, configuring workbook chapters with executed queries and code visible (`echo: true` or folded code blocks rather than `echo: false`) so pipeline logic, data-quality checks, and live statistical indicators are inspectable stage by stage while keeping workbook chapters separate from paper prose.
 - **MLflow / DVC**: Add `mlflow` to dependencies and create `experiments/`, or run `dvc init`, configure remote, and track `data/raw/`.
 
 ## Step 5: PKB Registration and Initial Push
