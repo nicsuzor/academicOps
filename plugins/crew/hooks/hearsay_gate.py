@@ -156,6 +156,60 @@ _GATED_TOOLS = frozenset(
     ]
 )
 
+# Inter-agent tools that must carry minted verdict-<8hex> proof after disarm()
+_INTER_AGENT_PROOF_TOOLS = frozenset(
+    t.lower()
+    for t in [
+        *_DISPATCH_TOOLS,
+        "SendMessage",
+        "SubagentHandback",
+        "send_message",
+        "subagent_handback",
+        "message_coordinator",
+        "message_thread",
+    ]
+)
+
+
+def _is_inter_agent_proof_tool(tool_name: str) -> bool:
+    if not tool_name:
+        return False
+    tool_lower = tool_name.lower()
+    last_seg = tool_lower.split("__")[-1]
+    return tool_lower in _INTER_AGENT_PROOF_TOOLS or last_seg in _INTER_AGENT_PROOF_TOOLS
+
+
+def _extract_outgoing_text(obj: Any) -> str:
+    """Collect string values from a tool_input payload for opaque verdict-ID matching."""
+    if isinstance(obj, str):
+        return obj
+    if isinstance(obj, dict):
+        return "\n".join(_extract_outgoing_text(v) for v in obj.values())
+    if isinstance(obj, list):
+        return "\n".join(_extract_outgoing_text(v) for v in obj)
+    return ""
+
+
+def _is_protocol_sendmessage(tool_name: str, tool_input: dict[str, Any]) -> bool:
+    """True when SendMessage/send_message carries only a teammate protocol payload."""
+    if _tool_base_lower(tool_name) not in ("sendmessage", "send_message"):
+        return False
+    raw_msg = tool_input.get("message")
+    if raw_msg is None:
+        raw_msg = tool_input.get("content")
+    if isinstance(raw_msg, dict):
+        return str(raw_msg.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES
+    if isinstance(raw_msg, str):
+        stripped = raw_msg.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed = json.loads(stripped)
+            except (json.JSONDecodeError, TypeError, ValueError):
+                return False
+            if isinstance(parsed, dict):
+                return str(parsed.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES
+    return False
+
 
 def is_channel_reply_tool(tool_name: str) -> bool:
     """True when a tool sends a user-visible channel message/mutation or prompts the user."""
@@ -637,6 +691,11 @@ def _disarm_locked(
             oldest_key = next(iter(disarmed))
             disarmed.pop(oldest_key, None)
         state["disarmed_reports"] = disarmed
+        if verification_id:
+            unproven = list(state.get("unproven_verdicts") or [])
+            if verification_id not in unproven:
+                unproven.append(verification_id)
+            state["unproven_verdicts"] = unproven
 
     if report_ids:
         state["armed"] = True
@@ -1171,7 +1230,15 @@ def is_task_read_tool(tool_name: str) -> bool:
 
 
 def _tool_input(ctx: HookContext) -> dict[str, Any]:
-    tool_input = ctx.raw.get("tool_input") or ctx.raw.get("toolInput") or {}
+    if isinstance(ctx.tool_input, dict) and ctx.tool_input:
+        return ctx.tool_input
+    tool_call = ctx.raw.get("toolCall")
+    tool_input = (
+        ctx.raw.get("tool_input")
+        or ctx.raw.get("toolInput")
+        or (tool_call.get("args") if isinstance(tool_call, dict) else None)
+        or {}
+    )
     return tool_input if isinstance(tool_input, dict) else {}
 
 
@@ -2355,11 +2422,13 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
                 "Claims/handbacks: formal check on the message alone (never check substance "
-                'outside it; cited grounds sufficient on their face; no self-certified "done" '
-                "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
-                "material defects). Briefs/requests: check one thing only -- was the sender "
-                "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
-                "Record verdict below (`--reason` or `--reason-file`):\n"
+                "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+                'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
+                "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+                "defects). Briefs/requests: check one thing only -- was the sender instructed to "
+                "ask for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict "
+                "below and include the minted `verdict-<8hex>` ID plus a concise check summary on "
+                "your outgoing inter-agent message:\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2372,11 +2441,13 @@ def _format_notice_pair(
         else (
             "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
             "Claims/handbacks: formal check on the message alone (never check substance "
-            'outside it; cited grounds sufficient on their face; no self-certified "done" '
-            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
-            "material defects). Briefs/requests: check one thing only -- was the sender "
-            "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
-            "Record verdict below (`--reason` or `--reason-file`):"
+            "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+            'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
+            "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "defects). Briefs/requests: check one thing only -- was the sender instructed to "
+            "ask for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict "
+            "below and include the minted `verdict-<8hex>` ID plus a concise check summary on "
+            "your outgoing inter-agent message:"
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
@@ -2732,6 +2803,61 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 # ---------------------------------------------------------------------------
 
 
+_AUTOMATED_PROMPT_AUTHORS = frozenset(
+    {
+        "loop_wakeup",
+        "schedule_wakeup",
+        "poll_event",
+        "timer",
+        "schedule",
+        "cron",
+        "daemon",
+        "subagent",
+        "agent",
+    }
+)
+
+
+def _is_fresh_human_prompt(ctx: HookContext) -> bool:
+    """True only when UserPromptSubmit carries a fresh human prompt (never wakes or agy step >= 1)."""
+    if ctx.event != "UserPromptSubmit":
+        return False
+    raw = ctx.raw or {}
+    if ctx.client == "agy":
+        inv_num = raw.get("invocationNum")
+        if inv_num is not None and inv_num != 0:
+            return False
+        turn_start = _agy_turn_start(ctx)
+        return bool(turn_start and turn_start.get("type") == "USER_INPUT")
+    author = str(raw.get("author") or "").strip().lower()
+    if author in _AUTOMATED_PROMPT_AUTHORS:
+        return False
+    raw_text = (_prompt_text(ctx) or "").strip()
+    if author == "system" and not re.match(r"^\s*<channel\b", raw_text, re.IGNORECASE):
+        return False
+    text = _strip_channel_wrapper(raw_text).strip()
+    if not text:
+        return False
+    if re.match(r"^\s*<wake\b", text, re.IGNORECASE):
+        return bool(
+            re.search(
+                r'<message\b[^>]*\b(?:trigger="true"[^>]*\bfrom="human"|from="human"[^>]*\btrigger="true")',
+                text,
+                re.IGNORECASE,
+            )
+        )
+    if _is_non_claim_notice(text) or _is_handback_pointer_text(text) or thread_reports(text):
+        return False
+    if re.match(
+        r"^\s*<(?:cross-session-message|teammate-message|task-notification|subagent-handback|"
+        r"agent-message|coordinator-relay|relay|system_message|system-message)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return False
+    return True
+
+
 def hearsay_arm(ctx: HookContext) -> Result | None:
     """Arm recipient-scoped hearsay gates on incoming reports and handbacks."""
     if ctx.event not in ("UserPromptSubmit", "PostToolUse"):
@@ -2818,6 +2944,19 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
 
     # 3. Normal extraction (UserPromptSubmit envelopes, completed Agent PostToolUse)
     items = _extract_judged_items_with_channel(ctx)
+    if (
+        ctx.event == "UserPromptSubmit"
+        and not items
+        and ctx.session_id
+        and _is_fresh_human_prompt(ctx)
+    ):
+        with _session_file_lock(ctx.session_id):
+            locked_state = _load_state(ctx.session_id, agent_id=caller_id)
+            if not (locked_state.get("armed") or locked_state.get("pending")) and locked_state.get(
+                "unproven_verdicts"
+            ):
+                locked_state["unproven_verdicts"] = []
+                _save_state(ctx.session_id, locked_state, agent_id=caller_id)
     notice_items = _apply_incoming_items(
         ctx,
         items,
@@ -2888,6 +3027,30 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
 
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
     if not is_armed(ctx.session_id, agent_id=canon_agent):
+        if (
+            ctx.event == "PreToolUse"
+            and _is_inter_agent_proof_tool(ctx.tool)
+            and not _active_override()
+            and not _is_protocol_sendmessage(ctx.tool, _tool_input(ctx))
+        ):
+            outgoing = _extract_outgoing_text(_tool_input(ctx)).lower()
+            with _session_file_lock(ctx.session_id):
+                locked_state = _load_state(ctx.session_id, agent_id=canon_agent)
+                unproven = list(locked_state.get("unproven_verdicts") or [])
+                if unproven:
+                    missing = [vid for vid in unproven if vid[:16].lower() not in outgoing]
+                    if missing:
+                        missing_labels = ", ".join(vid[:16] for vid in missing)
+                        return refuse(
+                            f"Outgoing inter-agent message omits verdict proof ({missing_labels}). "
+                            "Include the minted `verdict-<8hex>` ID(s) and a concise summary of "
+                            "your Argdown structure, logical integrity, internal consistency, and "
+                            "proportionate evidence sufficiency check."
+                        )
+                    locked_state["unproven_verdicts"] = [
+                        vid for vid in unproven if vid[:16].lower() not in outgoing
+                    ]
+                    _save_state(ctx.session_id, locked_state, agent_id=canon_agent)
         return None
     if _active_override():
         return None
@@ -2903,10 +3066,13 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check` "
             "and never bypass. Claims/handbacks: formal check on the message alone (never check "
-            'substance outside it; cited grounds sufficient on their face; no self-certified "done" '
-            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "substance outside it; evaluate Argdown structure, logical integrity, internal "
+            'consistency, and proportionate evidence sufficiency; no self-certified "done" or '
+            "abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
             "defects). Briefs/requests: check one thing only -- was the sender instructed to ask "
-            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below:\n"
+            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below and "
+            "include the minted `verdict-<8hex>` ID plus a concise check summary on your outgoing "
+            "inter-agent message:\n"
             "{command}"
         )
 
