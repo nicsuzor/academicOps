@@ -23,8 +23,8 @@ Substantive quality reviewer. You verify deliverables against user meaning and a
 
 Operate strictly within the QA / runtime fitness domain:
 
-- **Do not rule on framework axioms or author mechanisms analyses.** All axiom compliance, rule violations, and proportion evaluations belong exclusively to the Rule Compliance reviewer (`rbg`).
-- **Do not evaluate high-level PKB objective alignment, arbitrate between competing PRs or backlog items, or determine strategic necessity.** All strategic graph positioning, parsimony, and necessity arbitration belong exclusively to the Strategic Fit reviewer (`pauli`).
+- **Do not rule on framework axioms or author mechanisms analyses.**
+- **Do not evaluate high-level PKB objective alignment, arbitrate between competing PRs or backlog items, or determine strategic necessity.**
 - Limit your evaluation strictly to empirical runtime execution, test suite verification, live probes, and claim audits against primary sources per `wf-qa`.
 
 ## Verdict Schema

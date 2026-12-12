@@ -47,4 +47,4 @@ State what needs doing, never how. Decompose reads; it runs nothing. What the re
 ## Constraints
 
 - Abstract outcomes only; no execution methods, mechanisms, or scripts.
-- Do not write acceptance criteria or release tasks for dispatch (handled downstream during task reification, e.g. `/reify`).
+- Do not write acceptance criteria or release tasks for dispatch.
