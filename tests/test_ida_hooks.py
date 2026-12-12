@@ -760,17 +760,39 @@ def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_ag
     )
 
 
-def test_session_start_raises_when_pkb_mcp_url_unset(monkeypatch: pytest.MonkeyPatch):
-    """SessionStart fails loudly when PKB_MCP_URL is unset (no guessing, no fallback)."""
+def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """SessionStart warns about unreachable PKB when PKB_MCP_URL is unset and still loads CORE.md."""
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "session_pointer"))
+
+    ws_agents = tmp_path / ".agents"
+    ws_agents.mkdir(parents=True)
+    ws_marker = "# Workspace Core Rules"
+    (ws_agents / "CORE.md").write_text(f"{ws_marker}\n", encoding="utf-8")
+
     ctx = HookContext(
         client="claude",
         event="SessionStart",
         session_id="s-pkb-test",
+        cwd=tmp_path,
         hooks_dir=IDA_HOOKS,
     )
-    with pytest.raises(RuntimeError, match="PKB_MCP_URL"):
-        handlers.session_start(ctx)
+    result = handlers.session_start(ctx)
+    assert result is not None
+    assert result.inject_text is not None
+    assert result.user_text is not None
+
+    for text in (result.inject_text, result.user_text):
+        assert "PKB_MCP_URL" in text
+        assert "not reachable" in text.lower()
+
+    crew_core = (IDA_HOOKS.parent / "CORE.md").read_text(encoding="utf-8").strip()
+    assert crew_core
+    assert crew_core in result.inject_text
+    assert ws_marker in result.inject_text
 
 
 # ---------------------------------------------------------------------------
