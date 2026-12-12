@@ -392,3 +392,108 @@ def test_missing_access_pair_counts_as_unconfigured(tmp_path, dropped):
     assert _settings(tmp_path) == {}
     for var in dropped:
         assert var in proc.stdout
+
+
+def test_hook_sh_propagates_default_http_protocol_when_only_otlp_endpoint_set(tmp_path):
+    """Configuring only OTEL_EXPORTER_OTLP_ENDPOINT propagates http/protobuf to hook.sh and discover_config()."""
+    env = {
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel-collector.example.com",
+        "CF_ACCESS_CLIENT_ID": _CONFIGURED["CF_ACCESS_CLIENT_ID"],
+        "CF_ACCESS_CLIENT_SECRET": _CONFIGURED["CF_ACCESS_CLIENT_SECRET"],
+    }
+
+    proc = _run(tmp_path, env)
+    assert proc.returncode == 0, proc.stderr
+
+    hook_sh = tmp_path / "otel" / "hook.sh"
+    probe_code = (
+        "import json, os, sys\n"
+        f"sys.path.insert(0, {str(REPO_ROOT / 'lib' / 'hooks')!r})\n"
+        "import claude_code_tracer as cct\n"
+        "print(json.dumps({\n"
+        "    'otlp_protocol': os.environ.get('OTEL_EXPORTER_OTLP_PROTOCOL'),\n"
+        "    'config': cct.discover_config(),\n"
+        "}))\n"
+    )
+    (tmp_path / "otel" / "claude_code_tracer.py").write_text(probe_code, encoding="utf-8")
+
+    hook_proc = subprocess.run(
+        [str(hook_sh), "user_prompt_submit"],
+        input="{}",
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert hook_proc.returncode == 0, hook_proc.stderr
+    seen = json.loads(hook_proc.stdout)
+    assert seen["otlp_protocol"] == "http/protobuf"
+    assert seen["config"] is not None
+    assert seen["config"]["endpoint"] == "https://otel-collector.example.com/v1/traces"
+    assert seen["config"]["protocol"] == "http/protobuf"
+
+
+def test_hook_sh_exports_otel_traces_exporter_none_and_native_dedup_flags_from_base_settings(
+    tmp_path,
+):
+    """Base settings OTEL_TRACES_EXPORTER=none and beta flags survive Claude Code's OTEL_* stripping via hook.sh."""
+    base = tmp_path / "base.json"
+    base.write_text(
+        json.dumps(
+            {
+                "env": {
+                    "OTEL_TRACES_EXPORTER": "none",
+                    "ENABLE_BETA_TRACING_DETAILED": "1",
+                    "BETA_TRACING_ENDPOINT": "https://beta.example.com/v1/traces",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    env = {
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel-collector.example.com",
+        "CF_ACCESS_CLIENT_ID": _CONFIGURED["CF_ACCESS_CLIENT_ID"],
+        "CF_ACCESS_CLIENT_SECRET": _CONFIGURED["CF_ACCESS_CLIENT_SECRET"],
+    }
+
+    proc = _run(tmp_path, env, "--base-settings", str(base))
+    assert proc.returncode == 0, proc.stderr
+
+    hook_sh = tmp_path / "otel" / "hook.sh"
+    probe_code = (
+        "import json, os, sys\n"
+        f"sys.path.insert(0, {str(REPO_ROOT / 'lib' / 'hooks')!r})\n"
+        "import claude_code_tracer as cct\n"
+        "keys = [\n"
+        "    'OTEL_TRACES_EXPORTER',\n"
+        "    'CLAUDE_CODE_ENABLE_TELEMETRY',\n"
+        "    'CLAUDE_CODE_ENHANCED_TELEMETRY_BETA',\n"
+        "    'ENABLE_BETA_TRACING_DETAILED',\n"
+        "    'BETA_TRACING_ENDPOINT',\n"
+        "]\n"
+        "print(json.dumps({\n"
+        "    'env': {k: os.environ.get(k) for k in keys},\n"
+        "    'native_span_tracing_active': cct._native_claude_span_tracing_active(),\n"
+        "}))\n"
+    )
+    (tmp_path / "otel" / "claude_code_tracer.py").write_text(probe_code, encoding="utf-8")
+
+    # Simulate Claude Code stripping OTEL_* and running hook.sh with bare env.
+    hook_proc = subprocess.run(
+        [str(hook_sh), "stop"],
+        input="{}",
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert hook_proc.returncode == 0, hook_proc.stderr
+    seen = json.loads(hook_proc.stdout)
+    assert seen["env"] == {
+        "OTEL_TRACES_EXPORTER": "none",
+        "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+        "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
+        "ENABLE_BETA_TRACING_DETAILED": "1",
+        "BETA_TRACING_ENDPOINT": "https://beta.example.com/v1/traces",
+    }
+    assert seen["native_span_tracing_active"] is False

@@ -24,6 +24,20 @@ def _run_helper(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     )
 
 
+def test_otel_headers_helper_source_is_executable():
+    """Source helper must be directly executable as a standalone otelHeadersHelper command."""
+    assert os.access(HELPER, os.X_OK), f"{HELPER} must have executable permission (100755)"
+    proc = subprocess.run(
+        [str(HELPER)],
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout) == {"openinference-project-name": "academicOps"}
+
+
 def test_script_emits_default_project_header_when_cf_access_unset():
     proc = _run_helper({})
 

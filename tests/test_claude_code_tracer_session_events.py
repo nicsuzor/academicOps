@@ -76,6 +76,7 @@ def tracer_env(tmp_path, monkeypatch):
         "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
         "ENABLE_ENHANCED_TELEMETRY_BETA",
         "ENABLE_BETA_TRACING_DETAILED",
+        "BETA_TRACING_ENDPOINT",
         "OTEL_TRACES_EXPORTER",
         "AOPS_HOOK_EMIT_LLM_SPANS",
         "CLAUDE_CODE_REMOTE_SESSION_ID",
@@ -1529,3 +1530,108 @@ def test_subagent_start_to_subagent_stop_zero_tools_emits_correlated_agent_span(
     assert agent_span.attributes.get("agent.name") == "worker"
     assert agent_span.attributes.get("prompt.id") == "prompt-sub-01"
     assert agent_span.attributes.get("output.value") == "Finished with zero tool calls."
+
+
+def test_discover_config_defaults_http_protobuf_for_non_4317_and_retains_grpc_for_4317(
+    tracer_env, monkeypatch
+):
+    """Unset *_PROTOCOL defaults to http/protobuf for non-:4317 HTTP/HTTPS endpoints and keeps gRPC for :4317."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    cfg_https = cct.discover_config()
+    assert cfg_https is not None
+    assert cfg_https.get("protocol") == "http/protobuf"
+    assert cfg_https["endpoint"] == "https://otel-collector.example.com/v1/traces"
+
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector.example.com:4318")
+    cfg_4318 = cct.discover_config()
+    assert cfg_4318 is not None
+    assert cfg_4318.get("protocol") == "http/protobuf"
+    assert cfg_4318["endpoint"] == "http://otel-collector.example.com:4318/v1/traces"
+
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
+    cfg_4317_http = cct.discover_config()
+    assert cfg_4317_http is not None
+    assert cfg_4317_http.get("protocol", "") == ""
+    assert cfg_4317_http["endpoint"] == "http://localhost:4317"
+
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
+    cfg_4317_bare = cct.discover_config()
+    assert cfg_4317_bare is not None
+    assert cfg_4317_bare.get("protocol", "") == ""
+    assert cfg_4317_bare["endpoint"] == "localhost:4317"
+
+
+def test_start_turn_ignores_stale_pending_turn_trace_when_traceparent_arrives(
+    tracer_env, exporter, monkeypatch
+):
+    """A pre-turn debug span seeded without TRACEPARENT must not override a later valid TRACEPARENT."""
+    sid = f"{SESSION}-stale-pending"
+    monkeypatch.delenv("TRACEPARENT", raising=False)
+    monkeypatch.delenv("TRACESTATE", raising=False)
+
+    pre_payload = {"session_id": sid, "hook_event_name": "SessionStart"}
+    cct.emit_debug_hook_span(
+        pre_payload,
+        CONFIG,
+        client="claude",
+        event="SessionStart",
+        raw_payload=pre_payload,
+    )
+    seeded_tid = cct._load_state(sid)["pending_turn_trace"]["trace_id"]
+
+    native_tid = "11112222333344445555666677778888"
+    native_sid = "aaaabbbbccccdddd"
+    assert seeded_tid != native_tid
+    monkeypatch.setenv("TRACEPARENT", f"00-{native_tid}-{native_sid}-01")
+
+    cct.handle_user_prompt_submit(
+        {"session_id": sid, "prompt": "Start turn", "transcript_path": str(tracer_env)},
+        CONFIG,
+    )
+    cct.handle_stop(
+        {
+            "session_id": sid,
+            "last_assistant_message": "Done.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+
+    (turn_root,) = exporter.named("claude-code-turn")
+    assert f"{turn_root.context.trace_id:032x}" == native_tid
+    assert turn_root.parent is not None
+    assert _hex(turn_root.parent.span_id) == native_sid
+    assert _hex(turn_root.context.span_id) != native_sid
+
+
+def test_subagent_stop_with_fallback_subagent_id_sets_parent_session_id(tracer_env, exporter):
+    """SubagentStop carrying subagent_id without agent_id preserves parent.session_id."""
+    sid = f"{SESSION}-sub-fallback"
+    cct.handle_user_prompt_submit(
+        {"session_id": sid, "prompt": "run sub", "transcript_path": str(tracer_env)},
+        CONFIG,
+    )
+    cct.handle_subagent_start(
+        {
+            "session_id": sid,
+            "subagent_id": "sub-fallback-1",
+            "agent_type": "crew:worker",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    cct.handle_subagent_stop(
+        {
+            "session_id": sid,
+            "subagent_id": "sub-fallback-1",
+            "agent_type": "crew:worker",
+            "last_assistant_message": "Done.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+
+    (agent_span,) = exporter.named("subagent: worker")
+    assert agent_span.attributes.get("agent.id") == "sub-fallback-1"
+    assert agent_span.attributes.get("subagent.id") == "sub-fallback-1"
+    assert agent_span.attributes.get("parent.session_id") == sid
