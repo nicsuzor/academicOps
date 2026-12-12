@@ -16,14 +16,14 @@ on:
         required: false
         type: string
       prompt:
-        description: 'Instructions for Claude (optional — defaults to reviewing the PR)'
+        description: 'Instructions for Claude (optional -- defaults to reviewing the PR)'
         required: false
         type: string
 
 jobs:
   # PR-context job: full write/Bash access. Every trigger branch here is
   # anchored to an actual PR (a head branch to scope the checkout to), never
-  # a bare issue or the default branch — see claude-issue-triage below for why
+  # a bare issue or the default branch -- see claude-issue-triage below for why
   # that distinction matters.
   claude:
     timeout-minutes: 45
@@ -78,6 +78,8 @@ jobs:
         env:
           GENAI_ENGINE_TRACE_ENDPOINT: ${{ vars.GENAI_ENGINE_TRACE_ENDPOINT }}
           GENAI_ENGINE_TRACE_PROTOCOL: ${{ vars.GENAI_ENGINE_TRACE_PROTOCOL }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_PROTOCOL: ${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: python3 scripts/ci_otel_hooks.py --aops-root . --out-dir "$RUNNER_TEMP/aops-otel"
@@ -104,7 +106,7 @@ jobs:
           # (agent-mechanic.yml, agent-enforcer.yml, agent-qa.yml,
           # agent-pre-admission-responder.yml). Without this, Claude can
           # diagnose a stuck PR (e.g. a merge conflict) but cannot fetch,
-          # rebase, or push a fix — see PR #2048 for the failure mode this
+          # rebase, or push a fix -- see PR #2048 for the failure mode this
           # closes.
           claude_args: '--model sonnet --allowed-tools "Bash,Read,Edit,Write"'
           show_full_output: true
@@ -129,7 +131,7 @@ jobs:
 
   # Bare-issue job: read-only, no PAT, no --allowed-tools. A plain issue (not
   # a PR) has no head branch to scope a checkout to, so actions/checkout lands
-  # on the default branch — this path must never carry write/Bash access, or
+  # on the default branch -- this path must never carry write/Bash access, or
   # an @claude mention on a regular issue could commit/push straight to dev.
   # Same restrictive shape claude.yml had before PR #2078.
   claude-issue-triage:
@@ -160,6 +162,8 @@ jobs:
         env:
           GENAI_ENGINE_TRACE_ENDPOINT: ${{ vars.GENAI_ENGINE_TRACE_ENDPOINT }}
           GENAI_ENGINE_TRACE_PROTOCOL: ${{ vars.GENAI_ENGINE_TRACE_PROTOCOL }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_PROTOCOL: ${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: python3 scripts/ci_otel_hooks.py --aops-root . --out-dir "$RUNNER_TEMP/aops-otel"

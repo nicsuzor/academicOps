@@ -71,14 +71,7 @@ The `crew` hooks enforce the procedure, not the judgment. When a report from ano
 
 ## Telemetry & OTEL Tracing Architecture
 
-academicOps uses Claude Code's native OpenTelemetry export, sent to an OTLP collector the installer supplies:
-
-- **Collector:** Session and Polecat container traces send OTLP spans to the collector endpoint named by `OTEL_EXPORTER_OTLP_ENDPOINT`. Where the collector relays them is the installer's choice.
-- **Contract Variables:**
-  - `CLAUDE_CODE_ENABLE_TELEMETRY=true`
-  - `OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector-host>:4318`
-  - `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`
-  - `OTEL_RESOURCE_ATTRIBUTES=service.name=academicOps,service.version=<your installed version>`
+academicOps pairs collector-routed native Claude Code OpenTelemetry (`http/protobuf` with dynamic `otelHeadersHelper` authentication and project routing from runtime environment variables, keeping static secrets off disk) with single-emitter `LLM` deduplication across correlated hook, verdict, MCP, and Bash subprocess spans ([`specs/observability/observability.md`](specs/observability/observability.md)). Per-surface environment setup and native OTel configuration live in [`INSTALL.md`](INSTALL.md#tracing-crew).
 
 ## The Plugins
 

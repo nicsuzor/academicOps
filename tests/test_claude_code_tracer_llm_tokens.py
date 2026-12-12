@@ -53,8 +53,20 @@ class _CollectingExporter(SpanExporter):
 def tracer_env(tmp_path, monkeypatch):
     monkeypatch.setattr(cct, "STATE_DIR", tmp_path / "tracer")
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
-    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    for var in (
+        "AOPS_SESSION_ID",
+        "CLAUDE_PROJECT_DIR",
+        "TRACEPARENT",
+        "TRACESTATE",
+        "CLAUDE_CODE_ENABLE_TELEMETRY",
+        "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
+        "ENABLE_ENHANCED_TELEMETRY_BETA",
+        "ENABLE_BETA_TRACING_DETAILED",
+        "BETA_TRACING_ENDPOINT",
+        "OTEL_TRACES_EXPORTER",
+        "AOPS_HOOK_EMIT_LLM_SPANS",
+    ):
+        monkeypatch.delenv(var, raising=False)
     transcript = tmp_path / "session.jsonl"
     transcript.write_text("")
     return transcript
@@ -774,3 +786,213 @@ def test_delayed_transcript_without_current_turn_defers_and_does_not_misattribut
         assert attrs.get("llm.token_count.type") == "estimated"
         assert attrs["llm.token_count.prompt"] == 0
         assert attrs["llm.token_count.completion"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Single-emitter LLM deduplication when native Claude Code span tracing active
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "beta_var",
+    [
+        "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
+        "ENABLE_ENHANCED_TELEMETRY_BETA",
+    ],
+)
+def test_native_telemetry_with_beta_suppresses_duplicate_llm_spans(
+    tracer_env, exporter, monkeypatch, beta_var
+):
+    """When native telemetry + enhanced beta tracing are active, hook LLM spans are suppressed."""
+    monkeypatch.setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "1")
+    monkeypatch.setenv(beta_var, "1")
+    monkeypatch.setenv("OTEL_TRACES_EXPORTER", "otlp")
+
+    usage = {
+        "input_tokens": 120,
+        "output_tokens": 30,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+    }
+    cct.handle_user_prompt_submit(
+        {
+            "session_id": SESSION,
+            "prompt": "Native trace prompt",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    _write_transcript(
+        tracer_env,
+        [
+            _user_entry("Native trace prompt"),
+            _assistant_entry("msg_native_1", "claude-opus-5-5", usage),
+        ],
+    )
+    cct.handle_stop(
+        {
+            "session_id": SESSION,
+            "last_assistant_message": "Native trace reply.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+
+    assert exporter.kind("LLM") == []
+    (turn_root,) = exporter.named("claude-code-turn")
+    assert turn_root.attributes["input.value"] == "Native trace prompt"
+    assert turn_root.attributes["output.value"] == "Native trace reply."
+    assert not any(k.startswith("llm.token_count.") for k in turn_root.attributes)
+
+
+def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
+    tracer_env, exporter, monkeypatch
+):
+    """Valid TRACEPARENT suppresses hook LLM spans unless OTEL_TRACES_EXPORTER=none or AOPS_HOOK_EMIT_LLM_SPANS=1."""
+    usage = {
+        "input_tokens": 90,
+        "output_tokens": 10,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+    }
+    monkeypatch.setenv("TRACEPARENT", "00-11112222333344445555666677778888-aaaabbbbccccdddd-01")
+
+    def _run_turn(sid: str) -> None:
+        cct.handle_user_prompt_submit(
+            {"session_id": sid, "prompt": "Check dedup", "transcript_path": str(tracer_env)},
+            CONFIG,
+        )
+        _write_transcript(
+            tracer_env,
+            [
+                _user_entry("Check dedup"),
+                _assistant_entry("msg_tp_1", "claude-sonnet-4", usage),
+            ],
+        )
+        cct.handle_stop(
+            {
+                "session_id": sid,
+                "last_assistant_message": "Dedup checked.",
+                "transcript_path": str(tracer_env),
+            },
+            CONFIG,
+        )
+
+    # 1. TRACEPARENT alone suppresses LLM spans
+    _run_turn(f"{SESSION}-tp-only")
+    assert exporter.kind("LLM") == []
+    assert len(exporter.named("claude-code-turn")) == 1
+
+    # 2. OTEL_TRACES_EXPORTER=none keeps emitting hook LLM spans
+    exporter.spans.clear()
+    monkeypatch.setenv("OTEL_TRACES_EXPORTER", "none")
+    _run_turn(f"{SESSION}-tp-none")
+    assert len(exporter.kind("LLM")) == 1
+
+    # 3. AOPS_HOOK_EMIT_LLM_SPANS=1 forces hook LLM spans even with native exporter active
+    exporter.spans.clear()
+    monkeypatch.setenv("OTEL_TRACES_EXPORTER", "otlp")
+    monkeypatch.setenv("AOPS_HOOK_EMIT_LLM_SPANS", "1")
+    _run_turn(f"{SESSION}-tp-override")
+    assert len(exporter.kind("LLM")) == 1
+
+
+def test_telemetry_without_enhanced_beta_still_emits_llm_spans(tracer_env, exporter, monkeypatch):
+    """CLAUDE_CODE_ENABLE_TELEMETRY alone (without beta span tracing or TRACEPARENT) keeps emitting LLM spans."""
+    monkeypatch.setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "1")
+    usage = {
+        "input_tokens": 70,
+        "output_tokens": 15,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+    }
+    cct.handle_user_prompt_submit(
+        {"session_id": SESSION, "prompt": "Metrics only", "transcript_path": str(tracer_env)},
+        CONFIG,
+    )
+    _write_transcript(
+        tracer_env,
+        [
+            _user_entry("Metrics only"),
+            _assistant_entry("msg_nobeta_1", "claude-sonnet-4", usage),
+        ],
+    )
+    cct.handle_stop(
+        {
+            "session_id": SESSION,
+            "last_assistant_message": "Done.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+
+    assert len(exporter.kind("LLM")) == 1
+
+
+def test_detailed_beta_tracing_requires_non_blank_beta_tracing_endpoint(
+    tracer_env, exporter, monkeypatch
+):
+    """ENABLE_BETA_TRACING_DETAILED=1 only suppresses hook LLM spans when BETA_TRACING_ENDPOINT is non-blank."""
+    usage = {
+        "input_tokens": 110,
+        "output_tokens": 20,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+    }
+    monkeypatch.setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "1")
+    monkeypatch.setenv("ENABLE_BETA_TRACING_DETAILED", "1")
+    monkeypatch.setenv("OTEL_TRACES_EXPORTER", "otlp")
+
+    # 1. Without BETA_TRACING_ENDPOINT: native span tracing is inactive -> hook LLM span emits
+    assert cct._native_claude_span_tracing_active() is False
+    cct.handle_user_prompt_submit(
+        {
+            "session_id": f"{SESSION}-beta-no-ep",
+            "prompt": "No beta ep",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    _write_transcript(
+        tracer_env,
+        [_user_entry("No beta ep"), _assistant_entry("msg_beta_1", "claude-sonnet-4", usage)],
+    )
+    cct.handle_stop(
+        {
+            "session_id": f"{SESSION}-beta-no-ep",
+            "last_assistant_message": "Done.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    assert len(exporter.kind("LLM")) == 1
+
+    # 2. Whitespace-only BETA_TRACING_ENDPOINT still keeps hook LLM spans active
+    monkeypatch.setenv("BETA_TRACING_ENDPOINT", "   ")
+    assert cct._native_claude_span_tracing_active() is False
+
+    # 3. Non-blank BETA_TRACING_ENDPOINT activates native span tracing -> hook LLM spans suppressed
+    exporter.spans.clear()
+    monkeypatch.setenv("BETA_TRACING_ENDPOINT", "https://beta.example.com/v1/traces")
+    assert cct._native_claude_span_tracing_active() is True
+    cct.handle_user_prompt_submit(
+        {
+            "session_id": f"{SESSION}-beta-with-ep",
+            "prompt": "With beta ep",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    _write_transcript(
+        tracer_env,
+        [_user_entry("With beta ep"), _assistant_entry("msg_beta_2", "claude-sonnet-4", usage)],
+    )
+    cct.handle_stop(
+        {
+            "session_id": f"{SESSION}-beta-with-ep",
+            "last_assistant_message": "Done.",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    assert exporter.kind("LLM") == []
