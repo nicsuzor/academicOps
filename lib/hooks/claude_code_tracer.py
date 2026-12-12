@@ -478,6 +478,23 @@ def report_unconfigured_tracer_if_needed(session_id: str | None = None, caller: 
     )
 
 
+def _default_otlp_protocol(endpoint: str) -> str:
+    """Default HTTP/HTTPS non-:4317 OTLP endpoints to http/protobuf; keep :4317 gRPC-compatible."""
+    ep = endpoint.strip()
+    if "://" not in ep:
+        return ""
+    parsed = urllib.parse.urlsplit(ep)
+    if parsed.scheme.lower() not in ("http", "https"):
+        return ""
+    try:
+        port = parsed.port
+    except ValueError:
+        return ""
+    if port == 4317:
+        return ""
+    return "http/protobuf"
+
+
 def discover_config(data: dict | None = None) -> dict | None:
     """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
     Returns None if not configured."""
@@ -491,14 +508,19 @@ def discover_config(data: dict | None = None) -> dict | None:
     traces_ep = (os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or "").strip()
     generic_ep = (os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
 
+    raw_endpoint = genai_ep or traces_ep or generic_ep
+    if not raw_endpoint:
+        return None
+
+    if not protocol:
+        protocol = _default_otlp_protocol(raw_endpoint)
+
     if genai_ep:
         endpoint = genai_ep
     elif traces_ep:
         endpoint = traces_ep
-    elif generic_ep:
-        endpoint = _normalize_otlp_traces_endpoint(generic_ep, protocol)
     else:
-        endpoint = ""
+        endpoint = _normalize_otlp_traces_endpoint(generic_ep, protocol)
 
     if not endpoint:
         return None
@@ -631,6 +653,8 @@ def _resolve_agent_and_parent_ids(
     state: dict,
     data: dict | None = None,
     payload_key: str = "session_id",
+    *,
+    subagent_id: str | None = None,
 ) -> tuple[str, str | None, str | None]:
     """Resolve (phoenix_session_id, local_agent_id, parent_session_id).
 
@@ -640,9 +664,13 @@ def _resolve_agent_and_parent_ids(
     phoenix_session_id = _phoenix_session_id(state)
     local_agent_id = None
     if data:
-        local_agent_id = _subagent_id(data) or resolve_session_id(
-            data, payload_key, prefer_env=False
+        local_agent_id = (
+            _subagent_id(data)
+            or subagent_id
+            or resolve_session_id(data, payload_key, prefer_env=False)
         )
+    elif subagent_id:
+        local_agent_id = subagent_id
     if not local_agent_id:
         local_agent_id = state.get("session_id") or phoenix_session_id
 
@@ -757,13 +785,14 @@ def _native_claude_span_tracing_active() -> bool:
         return False
     if _parse_traceparent(os.environ.get("TRACEPARENT")) is not None:
         return True
-    return _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY") and any(
-        _is_env_truthy(v)
-        for v in (
-            "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
-            "ENABLE_ENHANCED_TELEMETRY_BETA",
-            "ENABLE_BETA_TRACING_DETAILED",
-        )
+    if not _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY"):
+        return False
+    if _is_env_truthy("CLAUDE_CODE_ENHANCED_TELEMETRY_BETA") or _is_env_truthy(
+        "ENABLE_ENHANCED_TELEMETRY_BETA"
+    ):
+        return True
+    return _is_env_truthy("ENABLE_BETA_TRACING_DETAILED") and bool(
+        (os.environ.get("BETA_TRACING_ENDPOINT") or "").strip()
     )
 
 
@@ -2983,6 +3012,12 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
 
     env_trace_id, env_parent_span_id, env_tp, env_ts = _env_trace_context()
     pending_turn = state.pop("pending_turn_trace", None) or {}
+    if (
+        parent_trace_id is None
+        and env_trace_id is not None
+        and pending_turn.get("trace_id") != env_trace_id
+    ):
+        pending_turn = {}
     effective_trace_id = (
         parent_trace_id or pending_turn.get("trace_id") or env_trace_id or _new_trace_id()
     )
@@ -3670,7 +3705,9 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
         trace_id = subagent.get("trace_id")
         agent_type = subagent.get("agent_type") or data.get("agent_type") or data.get("agentType")
 
-        phoenix_session_id, _, parent_session_id = _resolve_agent_and_parent_ids(state, data)
+        phoenix_session_id, _, parent_session_id = _resolve_agent_and_parent_ids(
+            state, data, subagent_id=agent_id
+        )
         sub_name = _subagent_name(agent_type)
         attrs: dict[str, Any] = {
             "openinference.span.kind": "AGENT",

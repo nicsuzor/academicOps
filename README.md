@@ -71,17 +71,7 @@ The `crew` hooks enforce the procedure, not the judgment. When a report from ano
 
 ## Telemetry & OTEL Tracing Architecture
 
-academicOps pairs collector-routed native Claude Code OpenTelemetry (`http/protobuf` + `otelHeadersHelper`) with correlated hook and verdict tracing (`lib/hooks/claude_code_tracer.py`, `lib/hooks/otel_headers_helper.py`):
-
-- **Collector & Auth:** Sessions, Polecat containers, and CI runs (`scripts/ci_otel_hooks.py`) send OTLP traces, logs, and metrics to the base collector URL in `OTEL_EXPORTER_OTLP_ENDPOINT` (or `GENAI_ENGINE_TRACE_ENDPOINT` for hooks/subprocesses). `otelHeadersHelper` supplies `openinference-project-name` and `CF-Access-Client-*` dynamically from runtime env without static secrets on disk.
-- **Correlation & Single-Emitter Deduplication:** Native spans/logs, hook spans, `hydrate`, verdicts, MCP calls, and Bash subprocesses join end-to-end via `TRACEPARENT` (`CLAUDE_CODE_PROPAGATE_TRACEPARENT=1`), `session.id`, `ccr.session.id`, `prompt.id`, `tool_use_id`/`gen_ai.tool.call.id`, `agent_id`, `mcp_server.{name,source}`/`mcp_tool.name`, and `task.id`. Hook-synthesized `LLM` spans are suppressed when native Claude Code tracing is active so cost views never double-count.
-- **Core Native Variables:**
-  - `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`
-  - `OTEL_TRACES_EXPORTER=otlp`, `OTEL_LOGS_EXPORTER=otlp`, `OTEL_METRICS_EXPORTER=otlp`
-  - `OTEL_EXPORTER_OTLP_ENDPOINT=https://otel-collector.example.com`
-  - `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`
-  - `CLAUDE_CODE_PROPAGATE_TRACEPARENT=1`, `OTEL_RESOURCE_INCLUDE_HOST=1`
-  - `OTEL_RESOURCE_ATTRIBUTES=openinference.project.name=academicOps,project.name=academicOps`
+academicOps pairs collector-routed native Claude Code OpenTelemetry (`http/protobuf` with dynamic `otelHeadersHelper` authentication and project routing from runtime environment variables, keeping static secrets off disk) with single-emitter `LLM` deduplication across correlated hook, verdict, MCP, and Bash subprocess spans ([`specs/observability/observability.md`](specs/observability/observability.md)). Per-surface environment setup and native OTel configuration live in [`INSTALL.md`](INSTALL.md#tracing-crew).
 
 ## The Plugins
 
