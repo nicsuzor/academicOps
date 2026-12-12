@@ -683,9 +683,10 @@ def _format_session_metadata(ctx: HookContext) -> str:
     ]
 
     pkb_url = os.environ.get("PKB_MCP_URL")
-    if not pkb_url:
-        raise RuntimeError("PKB_MCP_URL is not set; SessionStart requires it")
-    parts.append(f"pkb: {_scrub(pkb_url)}")
+    if pkb_url:
+        parts.append(f"pkb: {_scrub(pkb_url)}")
+    else:
+        parts.append("pkb: not reachable (PKB_MCP_URL is not set)")
 
     plugin_ver = _resolve_plugin_version(ctx)
     if plugin_ver:
@@ -837,6 +838,11 @@ def session_start(ctx: HookContext) -> Result | None:
         if core_text:
             parts.append(core_text)
     user_parts = [metadata]
+
+    if not os.environ.get("PKB_MCP_URL"):
+        pkb_warn = "WARNING: PKB server is not reachable because PKB_MCP_URL is not set."
+        parts.append(pkb_warn)
+        user_parts.append(pkb_warn)
 
     is_telemetry_ok = True
     if claude_code_tracer is not None:
