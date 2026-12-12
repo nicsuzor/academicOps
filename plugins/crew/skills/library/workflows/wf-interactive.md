@@ -12,8 +12,14 @@ Governs a session with the user on the other end. The composed workflow decides 
 
 ## Structure
 
-1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether any work is prepared for worker containers.
-2. **Role assignment**: the composed workflow decides delegation and role routing rather than fixing an internal chain.
+Orient against standing knowledge-base decisions first (directly or via an in-session subagent, never an isolated worker container) before framing tasks, deciding, or dispatching.
+
+1. **Task tracking and placement**: the composed workflow decides whether an outer task is opened, who creates or claims it, where outputs are placed, and whether work is prepared for worker containers. When preparing implementation work for worker containers:
+   - think through the change at a high level first and frame outcomes, constraints, acceptance, and workflow stages without prescribing implementation design, file edits, or step-by-step code changes;
+   - when the composed workflow selects independent review, ready the follow-on non-prescriptive review task blocked on implementation (covering live acceptance testing where the deliverable is built or testable).
+2. **Role assignment**:
+   - reserve the interactive session's scarce context and model for framing, coordination, critical thinking, and evaluation;
+   - let the composed workflow route intensive execution and any selected review to subagents or isolated worker containers matched in capability and cost to the problem's complexity rather than fixing an internal chain.
 3. **Handover**: session close and release follow the composed workflow and the session's release mechanism.
 
 ## The brief
