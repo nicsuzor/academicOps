@@ -32,9 +32,7 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `dev`. Structure the body as a reviewer-decision aid -- the sections
-are pre-filled from
-[`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Open against `beta` (passing `--base beta`, since GitHub's default branch is `main`). Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
 Releases are cut by release-please on `dev`; `CHANGELOG.md` is generated, never
 hand-edited.

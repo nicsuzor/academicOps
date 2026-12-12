@@ -15,7 +15,7 @@ This repository holds the `academicOps` (`aops`) framework.
 
 ## Repository Constraints
 
-- **Integration base branch**: Target `dev` for active development and pull requests; retarget PRs pointing elsewhere.
+- **Integration base branch**: Branch from and target the dispatched or task base branch when set (such as `$POLECAT_BASE`), otherwise `beta`, passing `--base` explicitly to `gh pr create` because GitHub's default branch is `main`, and retargeting stray PRs to that target base.
 - **Shared plugin code & isolation**: Put code shared across plugins in `lib/` (injected at build time; duplicates fail the build); a plugin never reads another plugin's files.
 - **No hardcoded defaults**: Read endpoints, URLs, hosts, paths, tokens, and credentials from the environment or client `userConfig`; never hardcode them in shipped artifacts.
 - **Installed runtime plugins are read-only**: Edit only this source repository, never `~/.gemini/config/plugins/` or `~/.claude/plugins/`.
