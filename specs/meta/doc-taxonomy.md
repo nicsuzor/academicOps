@@ -15,9 +15,9 @@ Live in `plugins/<plugin>/agents/*.md` (personas), `plugins/<plugin>/skills/<nam
 - Shipped instructions under `plugins/` are generic: no personal names, organisations, local paths, or private PKB/session IDs.
 - Keep instructions modular and self-contained; do not add back-pointers when removing references. Authoring standards live in `craft` (`plugins/tools/skills/craft/SKILL.md`).
 
-## 2. Specs -- for devs and auditors
+## 2. Specs and Decisions -- for devs and auditors
 
-Live in `specs/<subsystem>/<name>.md`. State intended behavior, shared contracts, and non-obvious invariants of one feature or subsystem; no private identifiers or decision history.
+Live in `specs/<subsystem>/<name>.md` (intended behavior, shared contracts, and non-obvious invariants of one feature or subsystem; no private identifiers or decision history) and `specs/decisions/<NNNN>-<slug>.md` (concise Markdown Architectural Decision Records when a framework change records evaluated options).
 
 ## 3. State -- current SSoT for what the system is right now
 

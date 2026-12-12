@@ -475,13 +475,18 @@ def test_cli_verdict_succeeds_and_disarms_when_span_emission_succeeds(monkeypatc
 # ---------------------------------------------------------------------------
 
 
-def _agent_dispatch_ctx(session_id: str, agent_type: str = "crew:ida") -> dispatch.HookContext:
+def _agent_dispatch_ctx(
+    session_id: str,
+    agent_type: str = "crew:ida",
+    tool_input: dict[str, Any] | None = None,
+) -> dispatch.HookContext:
     return dispatch.HookContext(
         client="claude",
         event="PreToolUse",
         tool="Agent",
         session_id=session_id,
         agent_type=agent_type,
+        raw={"tool_input": tool_input} if tool_input is not None else {},
     )
 
 
@@ -853,7 +858,7 @@ def test_end_to_end_claim_blocks_next_dispatch_until_verdicted():
     assert res is not None and res.kind == dispatch.Kind.REFUSE
 
     # The verdict script runs and disarms the check.
-    hv.record_verdict(
+    res_v = hv.record_verdict(
         session_id=session_id,
         report_id="researched-X",
         verdict="PASS",
@@ -861,9 +866,14 @@ def test_end_to_end_claim_blocks_next_dispatch_until_verdicted():
         tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
 
-    # Now the dispatch is permitted.
+    # Now the dispatch is permitted when carrying the verdict proof.
     assert hg.is_armed(session_id) is False
-    assert hg.hearsay_handler(_agent_dispatch_ctx(session_id)) is None
+    assert (
+        hg.hearsay_handler(
+            _agent_dispatch_ctx(session_id, tool_input={"prompt": res_v["verification_id"]})
+        )
+        is None
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2372,7 +2382,13 @@ def _agent_dispatch_ctx_for(
     agent_id: str = "",
     tool: str = "Agent",
     agent_type: str = "crew:ida",
+    tool_input: dict[str, Any] | None = None,
 ) -> dispatch.HookContext:
+    raw: dict[str, Any] = {}
+    if agent_id:
+        raw["agent_id"] = agent_id
+    if tool_input is not None:
+        raw["tool_input"] = tool_input
     return dispatch.HookContext(
         client="claude",
         event="PreToolUse",
@@ -2380,7 +2396,7 @@ def _agent_dispatch_ctx_for(
         session_id=session_id,
         agent_id=agent_id,
         agent_type=agent_type,
-        raw={"agent_id": agent_id} if agent_id else {},
+        raw=raw,
     )
 
 
@@ -2799,7 +2815,12 @@ def test_subcoordinator_async_and_sendmessage_resumed_child_handback_arms_subcoo
     assert res1["ok"] is True
     assert (
         hg.hearsay_handler(
-            _agent_dispatch_ctx_for(session_id, agent_id=sub_coord, tool="SubagentHandback")
+            _agent_dispatch_ctx_for(
+                session_id,
+                agent_id=sub_coord,
+                tool="SubagentHandback",
+                tool_input={"message": res1["verification_id"]},
+            )
         )
         is None
     )
@@ -3296,17 +3317,16 @@ def test_incoming_direction_briefs_arm_hearsay_gate_and_block_until_verdict(tmp_
     assert refuse_agy is not None and refuse_agy.kind == dispatch.Kind.REFUSE
 
     agy_cid = hg.get_state(sess_agy)["report_id"]
-    assert (
-        hv.record_verdict(
-            session_id=sess_agy,
-            report_id=agy_cid,
-            verdict="PASS",
-            reason="Sender was instructed to ask for this spec review.",
-            tracer_mod=tracer,
-        )["ok"]
-        is True
+    agy_verdict = hv.record_verdict(
+        session_id=sess_agy,
+        report_id=agy_cid,
+        verdict="PASS",
+        reason="Sender was instructed to ask for this spec review.",
+        tracer_mod=tracer,
     )
+    assert agy_verdict["ok"] is True
     assert hg.is_armed(sess_agy) is False
+    send_agy_ctx.raw["toolCall"] = {"args": {"Message": agy_verdict["verification_id"]}}
     assert hg.hearsay_handler(send_agy_ctx) is None
 
     # 2. Claude Code peer ## Ask direction brief arms gate and blocks SendMessage until disarmed
@@ -3331,17 +3351,16 @@ def test_incoming_direction_briefs_arm_hearsay_gate_and_block_until_verdict(tmp_
     refuse_claude = hg.hearsay_handler(send_claude_ctx)
     assert refuse_claude is not None and refuse_claude.kind == dispatch.Kind.REFUSE
 
-    assert (
-        hv.record_verdict(
-            session_id=sess_claude,
-            report_id="brief-pass-1",
-            verdict="PASS",
-            reason="Brief derives from the user ask to review the evidence contract.",
-            tracer_mod=tracer,
-        )["ok"]
-        is True
+    claude_verdict = hv.record_verdict(
+        session_id=sess_claude,
+        report_id="brief-pass-1",
+        verdict="PASS",
+        reason="Brief derives from the user ask to review the evidence contract.",
+        tracer_mod=tracer,
     )
+    assert claude_verdict["ok"] is True
     assert hg.is_armed(sess_claude) is False
+    send_claude_ctx.raw["tool_input"] = {"message": claude_verdict["verification_id"]}
     assert hg.hearsay_handler(send_claude_ctx) is None
 
 
@@ -3451,7 +3470,14 @@ def test_indented_harness_wrapped_handback_dedups_both_orders_and_unblocks(
     )
     assert res["ok"] is True
     assert hg.is_armed(session_id) is False
-    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
+    assert (
+        hg.hearsay_handler(
+            _agent_dispatch_ctx_for(
+                session_id, tool="SendMessage", tool_input={"message": res["verification_id"]}
+            )
+        )
+        is None
+    )
 
 
 def test_indented_no_claim_agent_message_does_not_disarm():
@@ -3540,7 +3566,14 @@ def test_delayed_twin_arrival_after_verdict_disarm_does_not_rearm_or_block(first
         assert handlers.post_tool(hb_ctx) is None
 
     assert hg.is_armed(session_id) is False
-    assert hg.hearsay_handler(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None
+    assert (
+        hg.hearsay_handler(
+            _agent_dispatch_ctx_for(
+                session_id, tool="SendMessage", tool_input={"message": res["verification_id"]}
+            )
+        )
+        is None
+    )
 
 
 def test_resumed_subagent_identical_body_arms_distinct_claim_after_verdict():
@@ -4990,20 +5023,23 @@ def test_twin_sendmessage_then_mid_turn_subagent_handback_leaves_root_unblocked_
     )
 
     # 3. Root records PASS on cid1 -> outbound SendMessage and Stop in Turn 1 must proceed unblocked
-    assert (
-        hv.record_verdict(
-            session_id=session_id,
-            report_id=cid1,
-            verdict="PASS",
-            reason=reason_sm.format(report_id=cid1),
-            tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
-        )["ok"]
-        is True
+    res_sm = hv.record_verdict(
+        session_id=session_id,
+        report_id=cid1,
+        verdict="PASS",
+        reason=reason_sm.format(report_id=cid1),
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
     )
+    assert res_sm["ok"] is True
     assert hg.is_armed(session_id) is False
-    assert handlers.pre_tool(_agent_dispatch_ctx_for(session_id, tool="SendMessage")) is None, (
-        "Outbound SendMessage in Turn 1 must not be blocked by unseen SubagentHandback"
-    )
+    assert (
+        handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                session_id, tool="SendMessage", tool_input={"message": res_sm["verification_id"]}
+            )
+        )
+        is None
+    ), "Outbound SendMessage in Turn 1 must not be blocked by unseen SubagentHandback"
     assert (
         handlers.stop(
             dispatch.HookContext(
@@ -5243,6 +5279,7 @@ def test_claude_pre_dispatch_to_subagent_start_arms_child_and_blocks_until_verdi
                     agent_id=tg_child,
                     tool=tool_name,
                     agent_type="ida-telegram:telegram-ida",
+                    tool_input={"message": verdict_res["verification_id"]},
                 )
             )
             is None
@@ -6105,3 +6142,550 @@ def test_pending_spawn_prompt_maps_enforce_independent_fifo_cap():
     assert len(parents["pending_spawn_agents"]) <= 100
     assert "toolu_fifo_0" not in parents["pending_spawn_prompts"]
     assert "toolu_fifo_104" in parents["pending_spawn_prompts"]
+
+
+def test_disarm_gates_subsequent_relay_only_for_gate_armed_reports():
+    """Gate-armed disarm requires verdict proof on next relay; out-of-band task checks do not."""
+    sid = "sess-unproven-1"
+    hg.arm(
+        sid,
+        "report-11112222",
+        armed_via="PostToolUse",
+        judged_text="Claim A",
+        source_agent_id="worker-1",
+    )
+    hg.disarm(
+        sid,
+        "report-11112222",
+        "PASS",
+        "Argdown structure, logical integrity, consistency, and evidence suffice.",
+        verification_id="verdict-aaaa1111",
+    )
+    refused = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SubagentHandback",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"message": "Done without citing verdict."}},
+        )
+    )
+    assert refused is not None and refused.kind == dispatch.Kind.REFUSE
+    assert "verdict-aaaa1111" in refused.inject_text
+
+    # Out-of-band task check (unarmed report) does not block subsequent relay
+    sid_oob = "sess-unproven-oob"
+    hg.disarm(
+        sid_oob,
+        "aops_deadbeef",
+        "PASS",
+        "Task report checked out of band.",
+        verification_id="verdict-bbbb2222",
+    )
+    assert (
+        hg.hearsay_handler(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="SubagentHandback",
+                session_id=sid_oob,
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": {"message": "Regular handback."}},
+            )
+        )
+        is None
+    )
+
+
+def test_unproven_verdicts_blocks_inter_agent_tools_until_cited():
+    """PreToolUse refuses inter-agent handbacks/dispatches missing verdict-<8hex> and clears once cited."""
+    sid = "sess-unproven-2"
+    hg.arm(
+        sid,
+        "report-22223333",
+        armed_via="PostToolUse",
+        judged_text="Claim B",
+        source_agent_id="child-1",
+        agent_id="sub-1",
+    )
+    hg.disarm(
+        sid,
+        "report-22223333",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-cccc3333-short-slug",
+        agent_id="sub-1",
+    )
+
+    for tool, tool_input in [
+        ("SubagentHandback", {"message": "All done, no verdict cited."}),
+        ("SendMessage", {"to": "parent", "message": "Relaying without proof."}),
+        ("send_message", {"Recipient": "parent", "Message": "Relaying without proof."}),
+        ("Agent", {"subagent_type": "crew:james", "prompt": "Dispatch without proof."}),
+        ("invoke_subagent", {"TypeName": "james", "Prompt": "Dispatch without proof."}),
+        ("message_coordinator", {"message": "Coordinator update without proof."}),
+    ]:
+        res = hg.hearsay_handler(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool=tool,
+                session_id=sid,
+                agent_id="sub-1",
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": tool_input},
+            )
+        )
+        assert res is not None, f"expected refusal for {tool}"
+        assert res.kind == dispatch.Kind.REFUSE
+        assert "verdict-cccc3333" in res.inject_text
+
+    # Once cited (8-hex prefix suffices), tool passes and subsequent relays no longer require it
+    allowed = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SubagentHandback",
+            session_id=sid,
+            agent_id="sub-1",
+            hooks_dir=_HOOKS_DIR,
+            raw={
+                "tool_input": {
+                    "message": "Checked Argdown, logic, consistency, and evidence (verdict-cccc3333)."
+                }
+            },
+        )
+    )
+    assert allowed is None
+    follow_up = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="Agent",
+            session_id=sid,
+            agent_id="sub-1",
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"subagent_type": "crew:james", "prompt": "Next task."}},
+        )
+    )
+    assert follow_up is None
+
+
+def test_unproven_verdicts_allows_protocol_and_channel_tools_without_clearing():
+    """Protocol SendMessage payloads and user-facing channel/question tools pass without clearing proof requirement."""
+    sid = "sess-unproven-3"
+    hg.arm(
+        sid,
+        "report-33334444",
+        armed_via="PostToolUse",
+        judged_text="Claim C",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-33334444",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-dddd4444",
+    )
+
+    for tool, tool_input in [
+        (
+            "SendMessage",
+            {"to": "child-1", "message": {"type": "shutdown_request", "reason": "done"}},
+        ),
+        ("update_message", {"message_id": "m1", "text": "Clean user markdown reply."}),
+        ("post_message", {"text": "Clean user markdown reply."}),
+        ("telegram_send_message", {"text": "Clean user markdown reply."}),
+        ("AskUserQuestion", {"question": "Proceed?"}),
+        ("dump", {"reason": "session end"}),
+    ]:
+        res = hg.hearsay_handler(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool=tool,
+                session_id=sid,
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": tool_input},
+            )
+        )
+        assert res is None, f"expected {tool} not to be blocked by unproven_verdicts"
+
+    # Must still refuse an inter-agent relay omitting verdict-dddd4444
+    still_blocked = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SendMessage",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"to": "peer", "message": "Relay without verdict."}},
+        )
+    )
+    assert still_blocked is not None and still_blocked.kind == dispatch.Kind.REFUSE
+    assert "verdict-dddd4444" in still_blocked.inject_text
+
+
+def test_unproven_verdicts_respects_override(monkeypatch):
+    """Override env var from policy bypasses unproven_verdicts holds."""
+    sid = "sess-unproven-override"
+    hg.arm(
+        sid,
+        "report-44445555",
+        armed_via="PostToolUse",
+        judged_text="Claim D",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-44445555",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-eeee5555",
+    )
+    monkeypatch.setenv(_POLICY["hearsay"]["override_vars"][0], "1")
+    res = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SubagentHandback",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"message": "No verdict id"}},
+        )
+    )
+    assert res is None
+
+
+def test_unproven_verdicts_agy_toolcall_args_enforced_and_cleared():
+    """Antigravity PreToolUse payloads (toolCall.args -> ctx.tool_input) enforce and clear verdict proof."""
+    sid = "sess-unproven-agy"
+    hg.arm(
+        sid,
+        "report-55556666",
+        armed_via="PreInvocation",
+        judged_text="Claim E",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-55556666",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-ffff6666",
+    )
+
+    for tool_name, args_missing in [
+        ("send_message", {"Recipient": "parent", "Message": "Relaying without verdict."}),
+        ("invoke_subagent", {"TypeName": "james", "Prompt": "Dispatch without verdict."}),
+    ]:
+        ctx_missing = dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {"session_id": sid, "toolCall": {"name": tool_name, "args": args_missing}},
+            hooks_dir=_HOOKS_DIR,
+        )
+        res_missing = hg.hearsay_handler(ctx_missing)
+        assert res_missing is not None and res_missing.kind == dispatch.Kind.REFUSE
+        assert "verdict-ffff6666" in res_missing.inject_text
+
+    ctx_ok = dispatch.normalize(
+        "agy",
+        "PreToolUse",
+        {
+            "session_id": sid,
+            "toolCall": {
+                "name": "send_message",
+                "args": {"Recipient": "parent", "Message": "Checked (verdict-ffff6666)."},
+            },
+        },
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert hg.hearsay_handler(ctx_ok) is None
+
+    # Cleared after cited on agy
+    ctx_next = dispatch.normalize(
+        "agy",
+        "PreToolUse",
+        {
+            "session_id": sid,
+            "toolCall": {
+                "name": "invoke_subagent",
+                "args": {"TypeName": "james", "Prompt": "Follow-on task."},
+            },
+        },
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert hg.hearsay_handler(ctx_next) is None
+
+
+def test_fresh_human_user_prompt_clears_stale_unproven_verdicts():
+    """After a user-facing reply, a fresh human UserPromptSubmit clears stale unproven_verdicts."""
+    import handlers
+
+    sid = "sess-unproven-human-turn2"
+    hg.arm(
+        sid,
+        "report-66667777",
+        armed_via="PostToolUse",
+        judged_text="Claim F",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-66667777",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-12345678",
+    )
+
+    # User-facing reply passes without clearing
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="update_message",
+                session_id=sid,
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": {"message_id": "m1", "text": "Clean markdown reply."}},
+            )
+        )
+        is None
+    )
+
+    # Turn 2: fresh human prompt arrives (no incoming agent envelope)
+    assert handlers.user_prompt_submit(_prompt_ctx(sid, "Start a brand new task.")) is None
+
+    # Turn 2 downward dispatch must proceed unblocked without citing Turn 1's verdict
+    assert (
+        handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid,
+                tool="Agent",
+                tool_input={"subagent_type": "crew:james", "prompt": "Fresh task."},
+            )
+        )
+        is None
+    )
+
+
+def test_non_human_wakes_and_agy_step1_do_not_clear_unproven_verdicts(tmp_path: Path):
+    """agy invocationNum>=1, agy SYSTEM_MESSAGE wakes, and Claude non-claim wakes preserve verdict proof holds."""
+    import handlers
+
+    # 1. agy invocationNum=1 mid-turn PreInvocation preserves unproven_verdicts
+    sid_agy = "sess-unproven-agy-step1"
+    hg.arm(
+        sid_agy,
+        "report-77778888",
+        armed_via="PreInvocation",
+        judged_text="Claim G",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_agy,
+        "report-77778888",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-aaaa2222",
+    )
+    agy_step1 = dispatch.normalize(
+        "agy",
+        "PreInvocation",
+        {"session_id": sid_agy, "invocationNum": 1},
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert handlers.user_prompt_submit(agy_step1) is None
+    refused_agy = handlers.pre_tool(
+        dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {
+                "session_id": sid_agy,
+                "toolCall": {
+                    "name": "send_message",
+                    "args": {"Recipient": "parent", "Message": "No verdict."},
+                },
+            },
+            hooks_dir=_HOOKS_DIR,
+        )
+    )
+    assert refused_agy is not None and refused_agy.kind == dispatch.Kind.REFUSE
+    assert "verdict-aaaa2222" in refused_agy.inject_text
+
+    # 2. agy SYSTEM_MESSAGE timer/idle wake preserves unproven_verdicts
+    sid_sys = "sess-unproven-agy-syswake"
+    transcript = tmp_path / "agy_syswake.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {
+                "type": "SYSTEM_MESSAGE",
+                "content": "<SYSTEM_MESSAGE>Timer fired: check status.</SYSTEM_MESSAGE>",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    hg.arm(
+        sid_sys,
+        "report-88889999",
+        armed_via="PreInvocation",
+        judged_text="Claim H",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_sys,
+        "report-88889999",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-bbbb3333",
+    )
+    agy_sys = dispatch.normalize(
+        "agy",
+        "PreInvocation",
+        {"session_id": sid_sys, "invocationNum": 0, "transcript_path": str(transcript)},
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert handlers.user_prompt_submit(agy_sys) is None
+    refused_sys = handlers.pre_tool(
+        dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {
+                "session_id": sid_sys,
+                "toolCall": {
+                    "name": "send_message",
+                    "args": {"Recipient": "parent", "Message": "No verdict."},
+                },
+            },
+            hooks_dir=_HOOKS_DIR,
+        )
+    )
+    assert refused_sys is not None and refused_sys.kind == dispatch.Kind.REFUSE
+    assert "verdict-bbbb3333" in refused_sys.inject_text
+
+    # 3. Claude <task-notification>, idle_notification, [Notice], and pointer wakes preserve unproven_verdicts
+    for idx, wake_text in enumerate(
+        [
+            "<task-notification><task-id>t1</task-id><status>completed</status><summary>Done</summary></task-notification>",
+            '<teammate-message teammate_id="worker@team">\n{"type":"idle_notification","from":"worker","idleReason":"available"}\n</teammate-message>',
+            "[Notice] Background task finished.",
+            "This agent has not reported yet: it will report via SubagentHandback.",
+        ]
+    ):
+        sid_cl = f"sess-unproven-cl-wake-{idx}"
+        hg.arm(
+            sid_cl,
+            f"report-9999000{idx}",
+            armed_via="PostToolUse",
+            judged_text="Claim I",
+            source_agent_id="child-1",
+        )
+        hg.disarm(
+            sid_cl,
+            f"report-9999000{idx}",
+            "PASS",
+            "Checked Argdown, logic, consistency, and evidence.",
+            verification_id=f"verdict-cccc444{idx}",
+        )
+        assert handlers.user_prompt_submit(_prompt_ctx(sid_cl, wake_text)) is None
+        refused_cl = handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_cl,
+                tool="SendMessage",
+                tool_input={"to": "parent", "message": "No verdict."},
+            )
+        )
+        assert refused_cl is not None and refused_cl.kind == dispatch.Kind.REFUSE, (
+            f"wake {idx} must not clear unproven_verdicts"
+        )
+        assert f"verdict-cccc444{idx}" in refused_cl.inject_text
+
+    # 4. Automated authors, non-human <wake>, and empty <channel> wrappers preserve unproven_verdicts
+    for idx, (wake_prompt, author) in enumerate(
+        [
+            ("Check status", "loop_wakeup"),
+            ("Check status", "schedule_wakeup"),
+            ("Check status", "poll_event"),
+            (
+                '<wake reason="thread-message"><thread ts="t1"><message trigger="true" from="system" trust="relay">System notice.</message></thread></wake>',
+                "",
+            ),
+            ('<channel source="telegram">   </channel>', "system"),
+        ]
+    ):
+        sid_auto = f"sess-unproven-auto-{idx}"
+        hg.arm(
+            sid_auto,
+            f"report-aaaa000{idx}",
+            armed_via="PostToolUse",
+            judged_text="Claim J",
+            source_agent_id="child-1",
+        )
+        hg.disarm(
+            sid_auto,
+            f"report-aaaa000{idx}",
+            "PASS",
+            "Checked Argdown, logic, consistency, and evidence.",
+            verification_id=f"verdict-dddd555{idx}",
+        )
+        auto_ctx = dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_auto,
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": wake_prompt, **({"author": author} if author else {})},
+        )
+        assert handlers.user_prompt_submit(auto_ctx) is None
+        refused_auto = handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_auto,
+                tool="SendMessage",
+                tool_input={"to": "parent", "message": "No verdict."},
+            )
+        )
+        assert refused_auto is not None and refused_auto.kind == dispatch.Kind.REFUSE, (
+            f"automated/empty wake {idx} must not clear unproven_verdicts"
+        )
+        assert f"verdict-dddd555{idx}" in refused_auto.inject_text
+
+    # 5. Genuine <channel> human message with author="system" clears stale unproven_verdicts
+    sid_chan = "sess-unproven-channel-human"
+    hg.arm(
+        sid_chan,
+        "report-bbbb1111",
+        armed_via="PostToolUse",
+        judged_text="Claim K",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_chan,
+        "report-bbbb1111",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-eeee6666",
+    )
+    chan_ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=sid_chan,
+        hooks_dir=_HOOKS_DIR,
+        raw={
+            "prompt": '<channel source="plugin:ida-telegram:telegram" chat_id="1">check inbox</channel>',
+            "author": "system",
+        },
+    )
+    assert handlers.user_prompt_submit(chan_ctx) is None
+    assert (
+        handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_chan,
+                tool="Agent",
+                tool_input={"subagent_type": "crew:james", "prompt": "Check inbox."},
+            )
+        )
+        is None
+    )
