@@ -15,16 +15,16 @@ As an agent session operator, I want messages posted to a shared Telegram group 
 
 - **AC-1.1** Given a valid bot token and configured group chat ID, when an allowed sender (human or bot) posts a text message in that group, then the server emits a `notifications/claude/channel` JSON-RPC notification containing the message text and string metadata (`event`, `chat_id`, `message_id`, `sender_id`, `sender_name`, `is_bot`, and `thread_id` when present).
 - **AC-1.2** Given an update from a chat ID not in the configured group allowlist, when the update is processed, then the server drops it without emitting a notification.
-- **AC-1.3** Given a configured sender allowlist or bot-sender setting, when a message arrives from an unlisted sender or from a bot while bot senders are disabled, then the server drops it without emitting a notification.
-- **AC-1.4** Given an optional thread ID or text filter, when a group message does not match the configured thread or text prefix/substring filter, then the server drops it; when it matches, the server emits the channel notification.
+- **AC-1.3** Given a configured sender allowlist and bot-sender setting, when a message arrives from an unlisted sender or from a bot while bot senders are disabled, then the server drops it without emitting a notification.
+- **AC-1.4** Given an optional thread ID filter, when a group message does not belong to that thread, then the server drops it; when it matches, the server emits the channel notification.
 
-### US-2 Fail fast on configuration errors and track update offset
+### US-2 Fail fast on configuration or polling errors and track update offset
 
-As a framework maintainer, I want the plugin to require explicit configuration and persist its update offset, so that misconfigured sessions fail loudly and restarts do not replay old events.
+As a framework maintainer, I want the plugin to require explicit configuration, fail fast on polling conflicts, and persist its update offset, so that misconfigured or conflicting sessions fail loudly and restarts do not replay old events.
 
-- **AC-2.1** Given a missing bot token or missing group chat ID, when the server starts, then it writes an explicit error to stderr and exits non-zero without falling back to default values.
-- **AC-2.2** Given a configured state directory, when updates are processed, then the highest processed `update_id + 1` is persisted and used on subsequent restarts.
-- **AC-2.3** Given a `409 Conflict` response from the Telegram Bot API during polling, when the server retries, then it applies exponential backoff rather than tight-looping.
+- **AC-2.1** Given any missing or invalid required configuration variable, when the server starts, then it writes an explicit error to stderr and exits non-zero without falling back to default values.
+- **AC-2.2** Given the configured state directory, when updates are processed, then the highest processed `update_id + 1` is persisted in that directory and used on subsequent restarts.
+- **AC-2.3** Given a `409 Conflict` response from the Telegram Bot API during polling, when the conflict occurs, then the server writes an explicit error to stderr and exits non-zero immediately without retrying.
 
 ### US-3 Post messages to the shared group
 
@@ -35,17 +35,14 @@ As an agent session, I want a tool to send messages to the configured Telegram g
 
 ## Design
 
-The plugin runs as a stdio MCP server declaring `protocolVersion` `2024-11-05` and capabilities `tools` and `experimental["claude/channel"]`.
-
-Configuration is read exclusively from environment variables (with no hardcoded tokens, chat IDs, user IDs, or endpoints other than the public Telegram Bot API base URL override):
+The plugin runs as a stdio MCP server exposing tools and channel notifications. Configuration is read exclusively from environment variables with zero hardcoded defaults:
 
 - `TELEGRAM_BOT_TOKEN` (required): Bot token for the subscribing session.
 - `TELEGRAM_GROUP_IDS` (required): Comma- or space-separated list of allowed group/supergroup chat IDs.
-- `TELEGRAM_ALLOWED_SENDER_IDS` (optional): Comma- or space-separated list of allowed sender user/bot IDs; when omitted, any sender in an allowed group is accepted subject to `TELEGRAM_ALLOW_BOTS`.
-- `TELEGRAM_ALLOW_BOTS` (optional): Boolean (`true`/`false`, default `true`) controlling whether `from.is_bot` messages are accepted.
+- `TELEGRAM_ALLOWED_SENDER_IDS` (required): Comma- or space-separated list of allowed sender user/bot IDs, or `*` to accept any sender in an allowed group (subject to `TELEGRAM_ALLOW_BOTS`).
+- `TELEGRAM_ALLOW_BOTS` (required): Explicit boolean (`true` or `false`) controlling whether `from.is_bot` messages are accepted.
+- `STATE_DIR` (required): Directory where the update offset is persisted across restarts.
+- `TELEGRAM_API_BASE_URL` (required): Base URL for the Telegram Bot API.
 - `TELEGRAM_THREAD_ID` (optional): Integer `message_thread_id` to restrict inbound and default outbound messages to a single forum topic.
-- `TELEGRAM_EVENT_FILTER` (optional): Case-sensitive substring or prefix filter matched against inbound message text.
-- `STATE_DIR` (optional): Directory where `offset.json` is persisted; when omitted, offset is tracked in memory for the lifetime of the process.
-- `TELEGRAM_API_BASE_URL` (optional): Base URL override for the Telegram Bot API (for testing or proxies).
 
-Inbound `message` and `channel_post` updates are validated against chat allowlist, sender policy, optional thread ID, and optional text filter. Metadata keys are sanitized to `[a-zA-Z0-9_]` with all values serialized as strings to satisfy the channel notification contract.
+Inbound group `message` updates are validated against the group chat allowlist, sender allowlist, `TELEGRAM_ALLOW_BOTS`, and optional `TELEGRAM_THREAD_ID`. Metadata keys are sanitized to `[a-zA-Z0-9_]` with all values serialized as strings to satisfy the channel notification contract. On any `409 Conflict` from `getUpdates`, the poller halts immediately with a non-zero exit so concurrent pollers on the same bot token cannot silently hijack updates. Outbound `send_group_message` calls validate target `chat_id` against `TELEGRAM_GROUP_IDS` before calling the Bot API `sendMessage` endpoint.
