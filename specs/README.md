@@ -5,6 +5,7 @@
 - [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
+- [decisions/0002-claude-code-native-otel-correlated-tracing.md](decisions/0002-claude-code-native-otel-correlated-tracing.md) -- MADR enabling collector-routed, full-text correlated Claude Code native OTel tracing.
 
 ## Agents
 
