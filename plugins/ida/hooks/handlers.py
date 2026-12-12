@@ -21,9 +21,11 @@ from typing import Any
 
 from dispatch import (
     HookContext,
+    Kind,
     Result,
     _merge,
     _run_handler,
+    block,
     load_message_pair,
     warn,
 )
@@ -903,6 +905,24 @@ def session_start(ctx: HookContext) -> Result | None:
         parts.append(files_str)
         user_parts.append(files_str)
 
+    if ctx.client == "claude" and claude_code_tracer is not None:
+        try:
+            tracer_cfg = claude_code_tracer.discover_config(_prepare_tracer_data(ctx))
+            if tracer_cfg and tracer_cfg.get("mode") == "mcp_spool":
+                phoenix_sid = os.environ.get("AOPS_SESSION_ID") or ctx.session_id or "default"
+                claude_code_tracer.activate_spool_session(tracer_cfg["spool_dir"], phoenix_sid)
+                spool_path = claude_code_tracer.spool_path_for_session(
+                    tracer_cfg["spool_dir"], phoenix_sid
+                )
+                proj = tracer_cfg.get("project_name") or "academicOps"
+                parts.append(
+                    f"OTel endpoint unset; spans spool to {spool_path}. "
+                    f"When services:portal_codemode_execute (phoenix_createSpans) is available, "
+                    f"flush un-flushed spans to Phoenix project '{proj}'."
+                )
+        except Exception as exc:
+            log.debug("SessionStart spool check failed: %s", exc)
+
     return warn("\n\n".join(parts), "\n\n".join(user_parts))
 
 
@@ -1157,7 +1177,25 @@ def stop(ctx: HookContext) -> Result | None:
     emit_debug_span(ctx)
     _run_claude_tracer(ctx, "handle_stop")
     agy_stop(ctx)
-    return _run_handler(hearsay_handler, ctx)
+    res = _run_handler(hearsay_handler, ctx)
+    if res is not None and res.kind == Kind.BLOCK:
+        return res
+    if ctx.client == "claude" and claude_code_tracer is not None and ctx.session_id:
+        try:
+            tracer_cfg = claude_code_tracer.discover_config(_prepare_tracer_data(ctx))
+            phoenix_sid = os.environ.get("AOPS_SESSION_ID") or ctx.session_id
+            pending = claude_code_tracer.pending_spool_flush(phoenix_sid, tracer_cfg)
+            if pending:
+                return block(
+                    f"Flush {pending['pending_count']} spooled trace spans "
+                    f"(lines {pending['flushed_lines']}..{pending['total_lines']}) "
+                    f"from {pending['spool_path']} to Phoenix project '{pending['project_name']}' "
+                    f"via services:portal_codemode_execute (phoenix_createSpans), "
+                    f"then update flushed_lines to {pending['total_lines']} in {pending['state_path']}."
+                )
+        except Exception as exc:
+            log.debug("Stop spool check failed: %s", exc)
+    return res
 
 
 def subagent_stop(ctx: HookContext) -> Result | None:

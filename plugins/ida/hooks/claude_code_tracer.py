@@ -29,6 +29,7 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -377,7 +378,21 @@ def discover_config(data: dict | None = None) -> dict | None:
     )
 
     if not endpoint:
-        return None
+        if os.environ.get("AOPS_TRACE_DISABLE_SPOOL", "").strip().lower() in ("1", "true", "yes"):
+            return None
+        project_name = resolve_project_name(data)
+        cwd = resolve_cwd(data)
+        agent_name = resolve_agent_name(data)
+        return {
+            "mode": "mcp_spool",
+            "api_key": "",
+            "task_id": "",
+            "endpoint": "",
+            "spool_dir": spool_dir_default(),
+            "project_name": project_name,
+            "cwd": cwd,
+            "agent_name": agent_name,
+        }
 
     project_name = resolve_project_name(data)
 
@@ -1304,6 +1319,186 @@ def _known_span_parents(current_trace: dict) -> dict[str, str | None]:
 # ---------------------------------------------------------------------------
 
 
+def spool_dir_default() -> str:
+    return os.environ.get("AOPS_TRACE_SPOOL_DIR") or str(
+        Path(tempfile.gettempdir()) / "aops_trace_spool"
+    )
+
+
+def spool_path_for_session(spool_dir: str | Path, session_id: str) -> Path:
+    safe = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", session_id or "default")
+    return Path(spool_dir) / f"{safe}.jsonl"
+
+
+def spool_state_path_for_session(spool_dir: str | Path, session_id: str) -> Path:
+    safe = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", session_id or "default")
+    return Path(spool_dir) / f"{safe}.state.json"
+
+
+def _read_spool_state(spool_dir: str | Path, session_id: str) -> dict[str, int]:
+    path = spool_state_path_for_session(spool_dir, session_id)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            "flushed_lines": int(data.get("flushed_lines", 0)),
+            "prompted_lines": int(data.get("prompted_lines", 0)),
+        }
+    except (OSError, ValueError, TypeError):
+        return {"flushed_lines": 0, "prompted_lines": 0}
+
+
+def _write_spool_state(
+    spool_dir: str | Path,
+    session_id: str,
+    *,
+    flushed_lines: int | None = None,
+    prompted_lines: int | None = None,
+) -> None:
+    path = spool_state_path_for_session(spool_dir, session_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = _read_spool_state(spool_dir, session_id)
+    if flushed_lines is not None:
+        state["flushed_lines"] = flushed_lines
+    if prompted_lines is not None:
+        state["prompted_lines"] = prompted_lines
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def mark_spool_flushed(spool_dir: str | Path, session_id: str, flushed_lines: int) -> None:
+    """Record how many lines of the session spool have been flushed to Phoenix."""
+    _write_spool_state(spool_dir, session_id, flushed_lines=flushed_lines)
+
+
+def _spool_active_marker(spool_dir: str | Path, session_id: str) -> Path:
+    safe = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", session_id or "default")
+    return Path(spool_dir) / f"{safe}.active"
+
+
+def activate_spool_session(spool_dir: str | Path, session_id: str) -> None:
+    """Mark a session as having started with MCP spooling active."""
+    marker = _spool_active_marker(spool_dir, session_id)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("1", encoding="utf-8")
+
+
+def pending_spool_flush(session_id: str, config: dict | None) -> dict[str, Any] | None:
+    """Return flush metadata if un-flushed real-work spans await MCP export, else None."""
+    if not config or config.get("mode") != "mcp_spool":
+        return None
+    spool_dir = config.get("spool_dir") or spool_dir_default()
+    if (
+        not os.environ.get("AOPS_TRACE_SPOOL_DIR")
+        and not _spool_active_marker(spool_dir, session_id).is_file()
+    ):
+        return None
+    spool_path = spool_path_for_session(spool_dir, session_id)
+    if not spool_path.is_file():
+        return None
+    lines = [line for line in spool_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    total_lines = len(lines)
+    state = _read_spool_state(spool_dir, session_id)
+    flushed = state["flushed_lines"]
+    prompted = state["prompted_lines"]
+    if total_lines <= flushed or total_lines <= prompted:
+        return None
+
+    new_spans: list[dict[str, Any]] = []
+    for raw in lines[prompted:]:
+        try:
+            new_spans.append(json.loads(raw))
+        except ValueError:
+            continue
+
+    has_flush_tool = any(
+        "portal_codemode_execute" in str((s.get("attributes") or {}).get("tool.name", ""))
+        for s in new_spans
+    )
+    if flushed >= prompted and has_flush_tool:
+        return None
+    has_any_tool = any(s.get("span_kind") == "TOOL" for s in new_spans)
+    if prompted > flushed and not has_any_tool:
+        return None
+
+    _write_spool_state(spool_dir, session_id, prompted_lines=total_lines)
+    return {
+        "spool_path": str(spool_path),
+        "state_path": str(spool_state_path_for_session(spool_dir, session_id)),
+        "flushed_lines": flushed,
+        "total_lines": total_lines,
+        "pending_count": total_lines - flushed,
+        "project_name": config.get("project_name") or "academicOps",
+    }
+
+
+def _ns_to_iso(ns: int) -> str:
+    return datetime.fromtimestamp(ns / 1_000_000_000, tz=UTC).isoformat()
+
+
+def _json_safe_attrs(attrs: dict[str, Any]) -> dict[str, Any]:
+    safe: dict[str, Any] = {}
+    for k, v in attrs.items():
+        if isinstance(v, (str, int, float, bool)) or v is None:
+            safe[k] = v
+        elif isinstance(v, (list, tuple)):
+            safe[k] = [
+                x if isinstance(x, (str, int, float, bool)) or x is None else str(x) for x in v
+            ]
+        else:
+            safe[k] = str(v)
+    return safe
+
+
+def _spool_spans_for_mcp(
+    config: dict,
+    session_id: str,
+    span_records: list[dict],
+    common_attrs: dict[str, Any],
+    known_parents: dict[str, str | None] | None = None,
+) -> bool:
+    spool_dir = config.get("spool_dir") or spool_dir_default()
+    spool_path = spool_path_for_session(spool_dir, session_id)
+    spool_path.parent.mkdir(parents=True, exist_ok=True)
+    parents: dict[str, str | None] = dict(known_parents or {})
+    lines: list[str] = []
+    for rec in span_records:
+        parent_hex: str | None = rec.get("parent_span_id_hex")
+        if rec.get("force_span_id"):
+            span_id_hex = rec["span_id_hex"]
+            if parent_hex and _closes_parent_cycle(span_id_hex, parent_hex, parents):
+                parent_hex = None
+            parents[span_id_hex] = parent_hex
+        else:
+            span_id_hex = _new_span_id()
+
+        merged = dict(common_attrs)
+        merged.update(rec.get("attributes", {}))
+        span_kind = str(merged.get("openinference.span.kind") or "CHAIN")
+        item = {
+            "name": rec["name"],
+            "context": {
+                "trace_id": rec["trace_id_hex"],
+                "span_id": span_id_hex,
+            },
+            "span_kind": span_kind,
+            "parent_id": parent_hex,
+            "start_time": _ns_to_iso(rec["start_ns"]),
+            "end_time": _ns_to_iso(rec["end_ns"]),
+            "status_code": "ERROR" if rec.get("error") else "OK",
+            "status_message": rec.get("error_msg", "") if rec.get("error") else "",
+            "attributes": _json_safe_attrs(merged),
+        }
+        lines.append(json.dumps(item, ensure_ascii=False))
+
+    if lines:
+        with spool_path.open("a", encoding="utf-8") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                fh.write("\n".join(lines) + "\n")
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+    return True
+
+
 def _build_and_export_spans(
     config: dict,
     session_id: str,
@@ -1466,6 +1661,15 @@ def _build_and_export_spans(
         resource_attrs["cwd"] = cwd
     github_attrs = _github_resource_attrs()
     resource_attrs.update(github_attrs)
+
+    if config.get("mode") == "mcp_spool":
+        return _spool_spans_for_mcp(
+            config=config,
+            session_id=session_id,
+            span_records=span_records,
+            common_attrs=resource_attrs,
+            known_parents=known_parents,
+        )
 
     resource = Resource.create(resource_attrs)
     parents: dict[str, str | None] = dict(known_parents or {})

@@ -361,7 +361,9 @@ def record_verdict(
 
     if tracer_mod is None:
         tracer_mod = _import_claude_code_tracer()
+    assert tracer_mod is not None
 
+    cfg = tracer_mod.discover_config()
     emit_verdict_span(
         tracer_mod,
         session_id,
@@ -370,6 +372,7 @@ def record_verdict(
         reason,
         verification_id=verification_id,
         title=clean_title,
+        config=cfg,
         attributes=attributes,
     )
 
@@ -395,6 +398,10 @@ def record_verdict(
         "no_claim": bool(attributes.get("premise_check.no_claim")),
         "machine": bool(attributes.get("premise_check.machine")),
     }
+    if isinstance(cfg, dict) and cfg.get("mode") == "mcp_spool":
+        phoenix_sid = os.environ.get("AOPS_SESSION_ID") or session_id
+        result["transport"] = "mcp_spool"
+        result["spool_path"] = str(tracer_mod.spool_path_for_session(cfg["spool_dir"], phoenix_sid))
     if clean_title:
         result["title"] = clean_title
     return result
