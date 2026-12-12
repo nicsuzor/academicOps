@@ -58,6 +58,7 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.AOPS_BOT_GH_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPO: ${{ github.repository }}
           TARGET_BASE: beta
         run: |
@@ -67,9 +68,14 @@ jobs:
             exit 1
           fi
           export GH_TOKEN="$BOT_TOKEN"
-          gh pr edit "$PR" --repo "$REPO" --base "$TARGET_BASE"
-          gh pr comment "$PR" --repo "$REPO" --body \
-            "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)."
+          if [ "$HEAD_REF" = "$TARGET_BASE" ]; then
+            gh pr close "$PR" --repo "$REPO" --comment \
+              "Closed automatically: cannot divert \`${TARGET_BASE}\` onto itself. \`main\` is the published distribution branch written only by the release pipeline."
+          else
+            gh pr edit "$PR" --repo "$REPO" --base "$TARGET_BASE"
+            gh pr comment "$PR" --repo "$REPO" --body \
+              "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)."
+          fi
 
   sweep:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -87,15 +93,29 @@ jobs:
             exit 1
           fi
           export GH_TOKEN="$BOT_TOKEN"
-          PR_NUMBERS="$(gh pr list --repo "$REPO" --base main --state open --limit 100 --json number,headRefName --jq '.[] | select(.headRefName | startswith("release-please") | not) | .number')"
-          if [ -z "$PR_NUMBERS" ]; then
+          PR_ROWS="$(gh pr list --repo "$REPO" --base main --state open --limit 100 --json number,headRefName,isCrossRepository --jq '.[] | select(.headRefName | startswith("release-please") | not) | "\(.number)\t\(.isCrossRepository)\t\(.headRefName)"')"
+          if [ -z "$PR_ROWS" ]; then
             echo "No open non-release PRs targeting main."
             exit 0
           fi
-          while IFS= read -r pr; do
+          failed=0
+          while IFS=$'\t' read -r pr is_cross_repo head_ref; do
             [ -n "$pr" ] || continue
-            echo "Diverting PR #${pr} from main to ${TARGET_BASE}..."
-            gh pr edit "$pr" --repo "$REPO" --base "$TARGET_BASE"
-            gh pr comment "$pr" --repo "$REPO" --body \
-              "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)."
-          done <<< "$PR_NUMBERS"
+            if [ "$is_cross_repo" = "false" ] && [ "$head_ref" = "$TARGET_BASE" ]; then
+              echo "Closing same-repo PR #${pr} (${head_ref} -> main); cannot divert ${TARGET_BASE} onto itself..."
+              if ! gh pr close "$pr" --repo "$REPO" --comment \
+                "Closed automatically: cannot divert \`${TARGET_BASE}\` onto itself. \`main\` is the published distribution branch written only by the release pipeline." < /dev/null; then
+                echo "::error::Failed to close same-repo PR #${pr} (${head_ref} -> main)." >&2
+                failed=1
+              fi
+            else
+              echo "Diverting PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}..."
+              if ! gh pr edit "$pr" --repo "$REPO" --base "$TARGET_BASE" < /dev/null || \
+                 ! gh pr comment "$pr" --repo "$REPO" --body \
+                   "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)." < /dev/null; then
+                echo "::error::Failed to divert PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}." >&2
+                failed=1
+              fi
+            fi
+          done <<< "$PR_ROWS"
+          exit "$failed"
