@@ -2803,6 +2803,21 @@ def subagent_start_gate_notice(ctx: HookContext) -> Result | None:
 # ---------------------------------------------------------------------------
 
 
+_AUTOMATED_PROMPT_AUTHORS = frozenset(
+    {
+        "loop_wakeup",
+        "schedule_wakeup",
+        "poll_event",
+        "timer",
+        "schedule",
+        "cron",
+        "daemon",
+        "subagent",
+        "agent",
+    }
+)
+
+
 def _is_fresh_human_prompt(ctx: HookContext) -> bool:
     """True only when UserPromptSubmit carries a fresh human prompt (never wakes or agy step >= 1)."""
     if ctx.event != "UserPromptSubmit":
@@ -2815,11 +2830,22 @@ def _is_fresh_human_prompt(ctx: HookContext) -> bool:
         turn_start = _agy_turn_start(ctx)
         return bool(turn_start and turn_start.get("type") == "USER_INPUT")
     author = str(raw.get("author") or "").strip().lower()
-    if author in ("system", "timer", "schedule", "cron", "daemon", "subagent", "agent"):
+    if author in _AUTOMATED_PROMPT_AUTHORS:
         return False
-    text = (_prompt_text(ctx) or "").strip()
+    raw_text = (_prompt_text(ctx) or "").strip()
+    if author == "system" and not re.match(r"^\s*<channel\b", raw_text, re.IGNORECASE):
+        return False
+    text = _strip_channel_wrapper(raw_text).strip()
     if not text:
         return False
+    if re.match(r"^\s*<wake\b", text, re.IGNORECASE):
+        return bool(
+            re.search(
+                r'<message\b[^>]*\b(?:trigger="true"[^>]*\bfrom="human"|from="human"[^>]*\btrigger="true")',
+                text,
+                re.IGNORECASE,
+            )
+        )
     if _is_non_claim_notice(text) or _is_handback_pointer_text(text) or thread_reports(text):
         return False
     if re.match(

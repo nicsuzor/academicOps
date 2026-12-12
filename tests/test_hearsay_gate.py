@@ -6603,3 +6603,89 @@ def test_non_human_wakes_and_agy_step1_do_not_clear_unproven_verdicts(tmp_path: 
             f"wake {idx} must not clear unproven_verdicts"
         )
         assert f"verdict-cccc444{idx}" in refused_cl.inject_text
+
+    # 4. Automated authors, non-human <wake>, and empty <channel> wrappers preserve unproven_verdicts
+    for idx, (wake_prompt, author) in enumerate(
+        [
+            ("Check status", "loop_wakeup"),
+            ("Check status", "schedule_wakeup"),
+            ("Check status", "poll_event"),
+            (
+                '<wake reason="thread-message"><thread ts="t1"><message trigger="true" from="system" trust="relay">System notice.</message></thread></wake>',
+                "",
+            ),
+            ('<channel source="telegram">   </channel>', "system"),
+        ]
+    ):
+        sid_auto = f"sess-unproven-auto-{idx}"
+        hg.arm(
+            sid_auto,
+            f"report-aaaa000{idx}",
+            armed_via="PostToolUse",
+            judged_text="Claim J",
+            source_agent_id="child-1",
+        )
+        hg.disarm(
+            sid_auto,
+            f"report-aaaa000{idx}",
+            "PASS",
+            "Checked Argdown, logic, consistency, and evidence.",
+            verification_id=f"verdict-dddd555{idx}",
+        )
+        auto_ctx = dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_auto,
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": wake_prompt, **({"author": author} if author else {})},
+        )
+        assert handlers.user_prompt_submit(auto_ctx) is None
+        refused_auto = handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_auto,
+                tool="SendMessage",
+                tool_input={"to": "parent", "message": "No verdict."},
+            )
+        )
+        assert refused_auto is not None and refused_auto.kind == dispatch.Kind.REFUSE, (
+            f"automated/empty wake {idx} must not clear unproven_verdicts"
+        )
+        assert f"verdict-dddd555{idx}" in refused_auto.inject_text
+
+    # 5. Genuine <channel> human message with author="system" clears stale unproven_verdicts
+    sid_chan = "sess-unproven-channel-human"
+    hg.arm(
+        sid_chan,
+        "report-bbbb1111",
+        armed_via="PostToolUse",
+        judged_text="Claim K",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid_chan,
+        "report-bbbb1111",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-eeee6666",
+    )
+    chan_ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=sid_chan,
+        hooks_dir=_HOOKS_DIR,
+        raw={
+            "prompt": '<channel source="plugin:ida-telegram:telegram" chat_id="1">check inbox</channel>',
+            "author": "system",
+        },
+    )
+    assert handlers.user_prompt_submit(chan_ctx) is None
+    assert (
+        handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid_chan,
+                tool="Agent",
+                tool_input={"subagent_type": "crew:james", "prompt": "Check inbox."},
+            )
+        )
+        is None
+    )
