@@ -25,4 +25,7 @@ The answer first, then only the evidence needed to check it, placed where the co
 
 ## When to include
 
-Any task whose job is to find something out.
+Bounded tasks whose job is to find something out and return answer-first curated evidence:
+
+- **Include**: factual, system, or literature questions and option comparisons.
+- **Exclude**: empirical dataset pipelines and research workbooks, where outputs expose pipeline logic, live indicators, and full data for researcher judgment rather than agent-curated conclusions.

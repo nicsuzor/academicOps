@@ -23,9 +23,14 @@ project_root/
 ├── data/                   # Local cache (gitignored, re-extractable)
 │   └── README.md           # Provenance, schemas, refresh procedures, known caveats
 ├── <transformation_layer>/ # Versioned models (e.g., dbt/models/, schema.yml)
-├── <presentation_layer>/   # Dashboards, reports (e.g., streamlit/dashboard.py)
+├── <presentation_layer>/   # Analytical workbooks, dashboards, researcher-authored manuscripts (e.g., manuscript/, streamlit/dashboard.py)
 └── output/ or _book/       # Build artifacts only (gitignored, expendable)
 ```
+
+Keep analytical workbooks distinct from researcher-authored manuscripts and dashboards within `<presentation_layer>/`:
+
+- **Analytical workbooks**: Present stage-by-stage pipeline logic as run, run receipts, live completeness/quality/statistical indicators, full inspectable tables with record drill-down, and factual unchecked items. Zero agent narrative or takeaways; preserve all existing checks, logs, and measures on reorganisation.
+- **Researcher-authored manuscripts and dashboards**: Keep substantive claims and paper narrative separate from workbook instrumentation, while dashboards respect presentation-layer boundaries.
 
 Do not generate ad-hoc analysis reports, weekly summary markdowns, or temporary notes files. Place all durable context into the destination specified by the project and composed workflow (or the default structures above and code comments).
 
