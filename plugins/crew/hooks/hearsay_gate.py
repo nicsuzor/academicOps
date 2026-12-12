@@ -156,6 +156,60 @@ _GATED_TOOLS = frozenset(
     ]
 )
 
+# Inter-agent tools that must carry minted verdict-<8hex> proof after disarm()
+_INTER_AGENT_PROOF_TOOLS = frozenset(
+    t.lower()
+    for t in [
+        *_DISPATCH_TOOLS,
+        "SendMessage",
+        "SubagentHandback",
+        "send_message",
+        "subagent_handback",
+        "message_coordinator",
+        "message_thread",
+    ]
+)
+
+
+def _is_inter_agent_proof_tool(tool_name: str) -> bool:
+    if not tool_name:
+        return False
+    tool_lower = tool_name.lower()
+    last_seg = tool_lower.split("__")[-1]
+    return tool_lower in _INTER_AGENT_PROOF_TOOLS or last_seg in _INTER_AGENT_PROOF_TOOLS
+
+
+def _extract_outgoing_text(obj: Any) -> str:
+    """Collect string values from a tool_input payload for opaque verdict-ID matching."""
+    if isinstance(obj, str):
+        return obj
+    if isinstance(obj, dict):
+        return "\n".join(_extract_outgoing_text(v) for v in obj.values())
+    if isinstance(obj, list):
+        return "\n".join(_extract_outgoing_text(v) for v in obj)
+    return ""
+
+
+def _is_protocol_sendmessage(tool_name: str, tool_input: dict[str, Any]) -> bool:
+    """True when SendMessage/send_message carries only a teammate protocol payload."""
+    if _tool_base_lower(tool_name) not in ("sendmessage", "send_message"):
+        return False
+    raw_msg = tool_input.get("message")
+    if raw_msg is None:
+        raw_msg = tool_input.get("content")
+    if isinstance(raw_msg, dict):
+        return str(raw_msg.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES
+    if isinstance(raw_msg, str):
+        stripped = raw_msg.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed = json.loads(stripped)
+            except (json.JSONDecodeError, TypeError, ValueError):
+                return False
+            if isinstance(parsed, dict):
+                return str(parsed.get("type") or "").strip().lower() in _NON_REPORT_TEAMMATE_TYPES
+    return False
+
 
 def is_channel_reply_tool(tool_name: str) -> bool:
     """True when a tool sends a user-visible channel message/mutation or prompts the user."""
@@ -637,6 +691,11 @@ def _disarm_locked(
             oldest_key = next(iter(disarmed))
             disarmed.pop(oldest_key, None)
         state["disarmed_reports"] = disarmed
+        if verification_id:
+            unproven = list(state.get("unproven_verdicts") or [])
+            if verification_id not in unproven:
+                unproven.append(verification_id)
+            state["unproven_verdicts"] = unproven
 
     if report_ids:
         state["armed"] = True
@@ -2888,6 +2947,29 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
 
     canon_agent = _canonical_agent_id(ctx.session_id, ctx.agent_id)
     if not is_armed(ctx.session_id, agent_id=canon_agent):
+        if (
+            ctx.event == "PreToolUse"
+            and _is_inter_agent_proof_tool(ctx.tool)
+            and not _active_override()
+            and not _is_protocol_sendmessage(ctx.tool, _tool_input(ctx))
+        ):
+            state = get_state(ctx.session_id, agent_id=canon_agent)
+            unproven = list(state.get("unproven_verdicts") or [])
+            if unproven:
+                outgoing = _extract_outgoing_text(_tool_input(ctx)).lower()
+                missing = [vid for vid in unproven if vid[:16].lower() not in outgoing]
+                if missing:
+                    missing_labels = ", ".join(vid[:16] for vid in missing)
+                    return refuse(
+                        f"Outgoing inter-agent message omits verdict proof ({missing_labels}). "
+                        "Include the minted `verdict-<8hex>` ID(s) and a concise summary of your "
+                        "Argdown structure, logical integrity, internal consistency, and "
+                        "proportionate evidence sufficiency check."
+                    )
+                with _session_file_lock(ctx.session_id):
+                    locked_state = _load_state(ctx.session_id, agent_id=canon_agent)
+                    locked_state["unproven_verdicts"] = []
+                    _save_state(ctx.session_id, locked_state, agent_id=canon_agent)
         return None
     if _active_override():
         return None
