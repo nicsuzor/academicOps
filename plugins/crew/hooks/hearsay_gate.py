@@ -1230,7 +1230,15 @@ def is_task_read_tool(tool_name: str) -> bool:
 
 
 def _tool_input(ctx: HookContext) -> dict[str, Any]:
-    tool_input = ctx.raw.get("tool_input") or ctx.raw.get("toolInput") or {}
+    if isinstance(ctx.tool_input, dict) and ctx.tool_input:
+        return ctx.tool_input
+    tool_call = ctx.raw.get("toolCall")
+    tool_input = (
+        ctx.raw.get("tool_input")
+        or ctx.raw.get("toolInput")
+        or (tool_call.get("args") if isinstance(tool_call, dict) else None)
+        or {}
+    )
     return tool_input if isinstance(tool_input, dict) else {}
 
 
@@ -2414,11 +2422,13 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
                 "Claims/handbacks: formal check on the message alone (never check substance "
-                'outside it; cited grounds sufficient on their face; no self-certified "done" '
-                "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
-                "material defects). Briefs/requests: check one thing only -- was the sender "
-                "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
-                "Record verdict below (`--reason` or `--reason-file`):\n"
+                "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+                'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
+                "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+                "defects). Briefs/requests: check one thing only -- was the sender instructed to "
+                "ask for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict "
+                "below and include the minted `verdict-<8hex>` ID plus a concise check summary on "
+                "your outgoing inter-agent message:\n"
                 "{command}"
             )
         inject = agent_tmpl.format(report_id=report_id, command=cmd)
@@ -2431,11 +2441,13 @@ def _format_notice_pair(
         else (
             "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
             "Claims/handbacks: formal check on the message alone (never check substance "
-            'outside it; cited grounds sufficient on their face; no self-certified "done" '
-            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for "
-            "material defects). Briefs/requests: check one thing only -- was the sender "
-            "instructed to ask for this (`PASS` if authorized, `REVISE` to caller if not). "
-            "Record verdict below (`--reason` or `--reason-file`):"
+            "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+            'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
+            "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "defects). Briefs/requests: check one thing only -- was the sender instructed to "
+            "ask for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict "
+            "below and include the minted `verdict-<8hex>` ID plus a concise check summary on "
+            "your outgoing inter-agent message:"
         )
     ).format(report_id=report_label, command="")
     cmd_block = "\n".join(cmd for _cid, cmd in items)
@@ -2877,6 +2889,17 @@ def hearsay_arm(ctx: HookContext) -> Result | None:
 
     # 3. Normal extraction (UserPromptSubmit envelopes, completed Agent PostToolUse)
     items = _extract_judged_items_with_channel(ctx)
+    if (
+        ctx.event == "UserPromptSubmit"
+        and not items
+        and ctx.session_id
+        and not is_armed(ctx.session_id, agent_id=caller_id)
+    ):
+        with _session_file_lock(ctx.session_id):
+            locked_state = _load_state(ctx.session_id, agent_id=caller_id)
+            if locked_state.get("unproven_verdicts"):
+                locked_state["unproven_verdicts"] = []
+                _save_state(ctx.session_id, locked_state, agent_id=caller_id)
     notice_items = _apply_incoming_items(
         ctx,
         items,
@@ -2953,22 +2976,23 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
             and not _active_override()
             and not _is_protocol_sendmessage(ctx.tool, _tool_input(ctx))
         ):
-            state = get_state(ctx.session_id, agent_id=canon_agent)
-            unproven = list(state.get("unproven_verdicts") or [])
-            if unproven:
-                outgoing = _extract_outgoing_text(_tool_input(ctx)).lower()
-                missing = [vid for vid in unproven if vid[:16].lower() not in outgoing]
-                if missing:
-                    missing_labels = ", ".join(vid[:16] for vid in missing)
-                    return refuse(
-                        f"Outgoing inter-agent message omits verdict proof ({missing_labels}). "
-                        "Include the minted `verdict-<8hex>` ID(s) and a concise summary of your "
-                        "Argdown structure, logical integrity, internal consistency, and "
-                        "proportionate evidence sufficiency check."
-                    )
-                with _session_file_lock(ctx.session_id):
-                    locked_state = _load_state(ctx.session_id, agent_id=canon_agent)
-                    locked_state["unproven_verdicts"] = []
+            outgoing = _extract_outgoing_text(_tool_input(ctx)).lower()
+            with _session_file_lock(ctx.session_id):
+                locked_state = _load_state(ctx.session_id, agent_id=canon_agent)
+                unproven = list(locked_state.get("unproven_verdicts") or [])
+                if unproven:
+                    missing = [vid for vid in unproven if vid[:16].lower() not in outgoing]
+                    if missing:
+                        missing_labels = ", ".join(vid[:16] for vid in missing)
+                        return refuse(
+                            f"Outgoing inter-agent message omits verdict proof ({missing_labels}). "
+                            "Include the minted `verdict-<8hex>` ID(s) and a concise summary of "
+                            "your Argdown structure, logical integrity, internal consistency, and "
+                            "proportionate evidence sufficiency check."
+                        )
+                    locked_state["unproven_verdicts"] = [
+                        vid for vid in unproven if vid[:16].lower() not in outgoing
+                    ]
                     _save_state(ctx.session_id, locked_state, agent_id=canon_agent)
         return None
     if _active_override():
@@ -2985,10 +3009,13 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check` "
             "and never bypass. Claims/handbacks: formal check on the message alone (never check "
-            'substance outside it; cited grounds sufficient on their face; no self-certified "done" '
-            "or abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
+            "substance outside it; evaluate Argdown structure, logical integrity, internal "
+            'consistency, and proportionate evidence sufficiency; no self-certified "done" or '
+            "abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
             "defects). Briefs/requests: check one thing only -- was the sender instructed to ask "
-            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below:\n"
+            "for this (`PASS` if authorized, `REVISE` to caller if not). Record verdict below and "
+            "include the minted `verdict-<8hex>` ID plus a concise check summary on your outgoing "
+            "inter-agent message:\n"
             "{command}"
         )
 

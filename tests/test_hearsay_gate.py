@@ -3326,7 +3326,7 @@ def test_incoming_direction_briefs_arm_hearsay_gate_and_block_until_verdict(tmp_
     )
     assert agy_verdict["ok"] is True
     assert hg.is_armed(sess_agy) is False
-    send_agy_ctx.raw["tool_input"] = {"Message": agy_verdict["verification_id"]}
+    send_agy_ctx.raw["toolCall"] = {"args": {"Message": agy_verdict["verification_id"]}}
     assert hg.hearsay_handler(send_agy_ctx) is None
 
     # 2. Claude Code peer ## Ask direction brief arms gate and blocks SendMessage until disarmed
@@ -6144,8 +6144,8 @@ def test_pending_spawn_prompt_maps_enforce_independent_fifo_cap():
     assert "toolu_fifo_104" in parents["pending_spawn_prompts"]
 
 
-def test_disarm_records_unproven_verdicts_and_skips_out_of_band():
-    """Gate-armed disarm records verification_id in unproven_verdicts; out-of-band task checks do not."""
+def test_disarm_gates_subsequent_relay_only_for_gate_armed_reports():
+    """Gate-armed disarm requires verdict proof on next relay; out-of-band task checks do not."""
     sid = "sess-unproven-1"
     hg.arm(
         sid,
@@ -6161,10 +6161,20 @@ def test_disarm_records_unproven_verdicts_and_skips_out_of_band():
         "Argdown structure, logical integrity, consistency, and evidence suffice.",
         verification_id="verdict-aaaa1111",
     )
-    state = hg.get_state(sid)
-    assert state.get("unproven_verdicts") == ["verdict-aaaa1111"]
+    refused = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SubagentHandback",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"message": "Done without citing verdict."}},
+        )
+    )
+    assert refused is not None and refused.kind == dispatch.Kind.REFUSE
+    assert "verdict-aaaa1111" in refused.inject_text
 
-    # Out-of-band task check (unarmed report) does not populate unproven_verdicts
+    # Out-of-band task check (unarmed report) does not block subsequent relay
     sid_oob = "sess-unproven-oob"
     hg.disarm(
         sid_oob,
@@ -6173,7 +6183,19 @@ def test_disarm_records_unproven_verdicts_and_skips_out_of_band():
         "Task report checked out of band.",
         verification_id="verdict-bbbb2222",
     )
-    assert not hg.get_state(sid_oob).get("unproven_verdicts")
+    assert (
+        hg.hearsay_handler(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="SubagentHandback",
+                session_id=sid_oob,
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": {"message": "Regular handback."}},
+            )
+        )
+        is None
+    )
 
 
 def test_unproven_verdicts_blocks_inter_agent_tools_until_cited():
@@ -6218,11 +6240,8 @@ def test_unproven_verdicts_blocks_inter_agent_tools_until_cited():
         assert res is not None, f"expected refusal for {tool}"
         assert res.kind == dispatch.Kind.REFUSE
         assert "verdict-cccc3333" in res.inject_text
-        assert hg.get_state(sid, agent_id="sub-1").get("unproven_verdicts") == [
-            "verdict-cccc3333-short-slug"
-        ]
 
-    # Once cited (8-hex prefix suffices), tool passes and unproven_verdicts clears
+    # Once cited (8-hex prefix suffices), tool passes and subsequent relays no longer require it
     allowed = hg.hearsay_handler(
         dispatch.HookContext(
             client="claude",
@@ -6239,11 +6258,22 @@ def test_unproven_verdicts_blocks_inter_agent_tools_until_cited():
         )
     )
     assert allowed is None
-    assert hg.get_state(sid, agent_id="sub-1").get("unproven_verdicts") == []
+    follow_up = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="Agent",
+            session_id=sid,
+            agent_id="sub-1",
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"subagent_type": "crew:james", "prompt": "Next task."}},
+        )
+    )
+    assert follow_up is None
 
 
 def test_unproven_verdicts_allows_protocol_and_channel_tools_without_clearing():
-    """Protocol SendMessage payloads and user-facing channel/question tools pass without clearing unproven_verdicts."""
+    """Protocol SendMessage payloads and user-facing channel/question tools pass without clearing proof requirement."""
     sid = "sess-unproven-3"
     hg.arm(
         sid,
@@ -6283,12 +6313,23 @@ def test_unproven_verdicts_allows_protocol_and_channel_tools_without_clearing():
         )
         assert res is None, f"expected {tool} not to be blocked by unproven_verdicts"
 
-    # Must NOT have been cleared by non-relay tools
-    assert hg.get_state(sid).get("unproven_verdicts") == ["verdict-dddd4444"]
+    # Must still refuse an inter-agent relay omitting verdict-dddd4444
+    still_blocked = hg.hearsay_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="SendMessage",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_input": {"to": "peer", "message": "Relay without verdict."}},
+        )
+    )
+    assert still_blocked is not None and still_blocked.kind == dispatch.Kind.REFUSE
+    assert "verdict-dddd4444" in still_blocked.inject_text
 
 
 def test_unproven_verdicts_respects_override(monkeypatch):
-    """HEARSAY_OVERRIDE bypasses unproven_verdicts holds."""
+    """Override env var from policy bypasses unproven_verdicts holds."""
     sid = "sess-unproven-override"
     hg.arm(
         sid,
@@ -6304,7 +6345,7 @@ def test_unproven_verdicts_respects_override(monkeypatch):
         "Checked Argdown, logic, consistency, and evidence.",
         verification_id="verdict-eeee5555",
     )
-    monkeypatch.setenv("HEARSAY_OVERRIDE", "1")
+    monkeypatch.setenv(_POLICY["hearsay"]["override_vars"][0], "1")
     res = hg.hearsay_handler(
         dispatch.HookContext(
             client="claude",
@@ -6316,3 +6357,116 @@ def test_unproven_verdicts_respects_override(monkeypatch):
         )
     )
     assert res is None
+
+
+def test_unproven_verdicts_agy_toolcall_args_enforced_and_cleared():
+    """Antigravity PreToolUse payloads (toolCall.args -> ctx.tool_input) enforce and clear verdict proof."""
+    sid = "sess-unproven-agy"
+    hg.arm(
+        sid,
+        "report-55556666",
+        armed_via="PreInvocation",
+        judged_text="Claim E",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-55556666",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-ffff6666",
+    )
+
+    for tool_name, args_missing in [
+        ("send_message", {"Recipient": "parent", "Message": "Relaying without verdict."}),
+        ("invoke_subagent", {"TypeName": "james", "Prompt": "Dispatch without verdict."}),
+    ]:
+        ctx_missing = dispatch.normalize(
+            "agy",
+            "PreToolUse",
+            {"session_id": sid, "toolCall": {"name": tool_name, "args": args_missing}},
+            hooks_dir=_HOOKS_DIR,
+        )
+        res_missing = hg.hearsay_handler(ctx_missing)
+        assert res_missing is not None and res_missing.kind == dispatch.Kind.REFUSE
+        assert "verdict-ffff6666" in res_missing.inject_text
+
+    ctx_ok = dispatch.normalize(
+        "agy",
+        "PreToolUse",
+        {
+            "session_id": sid,
+            "toolCall": {
+                "name": "send_message",
+                "args": {"Recipient": "parent", "Message": "Checked (verdict-ffff6666)."},
+            },
+        },
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert hg.hearsay_handler(ctx_ok) is None
+
+    # Cleared after cited on agy
+    ctx_next = dispatch.normalize(
+        "agy",
+        "PreToolUse",
+        {
+            "session_id": sid,
+            "toolCall": {
+                "name": "invoke_subagent",
+                "args": {"TypeName": "james", "Prompt": "Follow-on task."},
+            },
+        },
+        hooks_dir=_HOOKS_DIR,
+    )
+    assert hg.hearsay_handler(ctx_next) is None
+
+
+def test_fresh_human_user_prompt_clears_stale_unproven_verdicts():
+    """After a user-facing reply, a fresh human UserPromptSubmit clears stale unproven_verdicts."""
+    import handlers
+
+    sid = "sess-unproven-human-turn2"
+    hg.arm(
+        sid,
+        "report-66667777",
+        armed_via="PostToolUse",
+        judged_text="Claim F",
+        source_agent_id="child-1",
+    )
+    hg.disarm(
+        sid,
+        "report-66667777",
+        "PASS",
+        "Checked Argdown, logic, consistency, and evidence.",
+        verification_id="verdict-12345678",
+    )
+
+    # User-facing reply passes without clearing
+    assert (
+        handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool="update_message",
+                session_id=sid,
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_input": {"message_id": "m1", "text": "Clean markdown reply."}},
+            )
+        )
+        is None
+    )
+
+    # Turn 2: fresh human prompt arrives (no incoming agent envelope)
+    assert handlers.user_prompt_submit(_prompt_ctx(sid, "Start a brand new task.")) is None
+
+    # Turn 2 downward dispatch must proceed unblocked without citing Turn 1's verdict
+    assert (
+        handlers.pre_tool(
+            _agent_dispatch_ctx_for(
+                sid,
+                tool="Agent",
+                tool_input={"subagent_type": "crew:james", "prompt": "Fresh task."},
+            )
+        )
+        is None
+    )
