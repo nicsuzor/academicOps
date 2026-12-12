@@ -93,6 +93,8 @@ def _configured_tracer(export_ok: bool = True, raises: BaseException | None = No
 def _isolate_state(tmp_path, monkeypatch):
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
     monkeypatch.setenv("AOPS_SESSION_ID", "test-verdict-session")
+    for var in ("TRACEPARENT", "TRACESTATE", "CLAUDE_CODE_REMOTE_SESSION_ID"):
+        monkeypatch.delenv(var, raising=False)
     yield
 
 
@@ -1016,3 +1018,90 @@ def test_reason_file_written_before_the_report_arrived_is_refused(tmp_path: Path
     )
     assert res["ok"] is True
     assert hg.is_armed(sess) is False
+
+
+def test_verdict_span_inherits_traceparent_and_stamps_prompt_id_and_ccr_session_id(monkeypatch):
+    """Valid TRACEPARENT sets verdict trace_id/parent_span_id while stamping prompt.id and ccr.session.id."""
+    native_tid = "aaaa1111bbbb2222cccc3333dddd4444"
+    native_sid = "1234567890abcdef"
+    monkeypatch.setenv("TRACEPARENT", f"00-{native_tid}-{native_sid}-01")
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "ccr-verdict-42")
+
+    tracer = _configured_tracer()
+    session_id = "sess-verdict-tp"
+    tracer._load_state = lambda sid: (
+        {
+            "session_id": session_id,
+            "phoenix_session_id": session_id,
+            "current_trace": {
+                "trace_id": "9" * 32,
+                "root_span_id": "8" * 16,
+                "prompt_id": "prompt-verdict-77",
+            },
+        }
+        if sid == session_id
+        else {}
+    )
+    hg.arm(session_id, report_id="report-tp-1", judged_text="Claim text.", judged_ref="ref-tp")
+    res = hv.record_verdict(
+        session_id=session_id,
+        report_id="report-tp-1",
+        verdict="PASS",
+        reason="Supported by primary output.",
+        tracer_mod=tracer,
+    )
+    assert res["ok"] is True
+    span = tracer.exported[0]["spans"][0]
+    assert span["trace_id_hex"] == native_tid
+    assert span["parent_span_id_hex"] == native_sid
+    assert span["attributes"]["prompt.id"] == "prompt-verdict-77"
+    assert span["attributes"]["ccr.session.id"] == "ccr-verdict-42"
+
+
+@pytest.mark.parametrize(
+    "bad_traceparent",
+    [
+        None,
+        "not-a-traceparent",
+        "00-00000000000000000000000000000000-1234567890abcdef-01",
+    ],
+)
+def test_verdict_span_falls_back_to_current_trace_when_traceparent_unset_or_invalid(
+    monkeypatch, bad_traceparent
+):
+    """When TRACEPARENT is absent or invalid, verdict span falls back to current_trace in session state."""
+    if bad_traceparent is None:
+        monkeypatch.delenv("TRACEPARENT", raising=False)
+    else:
+        monkeypatch.setenv("TRACEPARENT", bad_traceparent)
+
+    tracer = _configured_tracer()
+    session_id = "sess-verdict-fallback"
+    state_tid = "a" * 32
+    state_sid = "b" * 16
+    tracer._load_state = lambda sid: (
+        {
+            "session_id": session_id,
+            "phoenix_session_id": session_id,
+            "current_trace": {
+                "trace_id": state_tid,
+                "root_span_id": state_sid,
+                "prompt_id": "prompt-state-88",
+            },
+        }
+        if sid == session_id
+        else {}
+    )
+    hg.arm(session_id, report_id="report-fb-1", judged_text="Claim text.", judged_ref="ref-fb")
+    res = hv.record_verdict(
+        session_id=session_id,
+        report_id="report-fb-1",
+        verdict="PASS",
+        reason="Supported by primary output.",
+        tracer_mod=tracer,
+    )
+    assert res["ok"] is True
+    span = tracer.exported[0]["spans"][0]
+    assert span["trace_id_hex"] == state_tid
+    assert span["parent_span_id_hex"] == state_sid
+    assert span["attributes"]["prompt.id"] == "prompt-state-88"

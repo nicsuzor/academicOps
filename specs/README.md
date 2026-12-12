@@ -7,6 +7,7 @@
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
 - [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR binding verdict proof to inter-agent messages without new hooks.
 - [decisions/0002-telegram-group-channel.md](decisions/0002-telegram-group-channel.md) -- MADR for adding a dedicated minimal Telegram-group channel plugin for MCP event push.
+- [decisions/0003-claude-code-native-otel-correlated-tracing.md](decisions/0003-claude-code-native-otel-correlated-tracing.md) -- MADR enabling collector-routed, full-text correlated Claude Code native OTel tracing.
 
 ## Agents
 
