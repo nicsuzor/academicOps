@@ -50,12 +50,16 @@ Telegram channel takes the Telegram column too. In a Cowork session the hooks do
 surface without it. _optional_: read if set; behaviour degrades or falls back
 without it. _not set_: leave it unset on that surface.
 
-**Live tracing is crew's.** The OTel tracing hooks ship in the `crew` plugin
+**Live tracing is crew's.** The OTel tracing hooks and native header helper ship in the `crew` plugin
 (`plugins/crew/hooks/handlers.py`, span pipeline
-`lib/hooks/claude_code_tracer.py`, agy spans `plugins/crew/hooks/agy_tracer.py`).
+`lib/hooks/claude_code_tracer.py`, native header helper `lib/hooks/otel_headers_helper.py`, agy spans `plugins/crew/hooks/agy_tracer.py`).
 Every interactive surface running `crew` is traced live, because it carries the user's
-directions and the responses to them. The tracer behaves the same on every
-surface: a missing endpoint or a failed export warns, unless
+directions and the responses to them. Because Claude Code ignores OTel opt-in keys in project-level
+`.claude` settings and strips `OTEL_*` from hook and Bash subprocesses, native Claude Code
+OTel (`otelHeadersHelper` + `CLAUDE_CODE_ENABLE_TELEMETRY`) is injected via managed settings,
+launchd (`scripts/macos-launchd/launchd-env.sh`), container env, or CI settings (`scripts/ci_otel_hooks.py`),
+while hook and verdict tracing resolves `GENAI_ENGINE_TRACE_* > OTEL_EXPORTER_OTLP_TRACES_* > OTEL_EXPORTER_OTLP_*`.
+The tracer behaves the same on every surface: a missing endpoint or a failed export warns, unless
 `AOPS_TELEMETRY_FAILURE_MODE=block` is set, in which case `SessionStart`
 refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
 
@@ -70,21 +74,47 @@ the container persists on exit except what is saved to GitHub or the PKB
 
 ### Tracing (crew)
 
-| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
-| - | - | - | - | - | - | - |
-| `GENAI_ENGINE_TRACE_ENDPOINT`, else `OTEL_EXPORTER_OTLP_ENDPOINT`, else `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` -- OTLP collector; first one set wins | `lib/hooks/claude_code_tracer.py` `discover_config`, `is_telemetry_configured`; `plugins/crew/hooks/handlers.py` `_format_session_metadata` | optional | required | required | required | optional |
-| `GENAI_ENGINE_TRACE_PROTOCOL`, else `OTEL_EXPORTER_OTLP_PROTOCOL`, else `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | `lib/hooks/claude_code_tracer.py` `discover_config` | optional | optional | optional | optional | optional |
-| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` -- one Cloudflare Access pair, sent as headers on OTLP export and on the PKB search (both halves or neither) | `lib/hooks/claude_code_tracer.py` `_cf_access_headers`; `plugins/crew/hooks/handlers.py` `_resolve_mcp_headers` | required | required | required | optional | required |
-| `AOPS_TELEMETRY_FAILURE_MODE` -- `block` or `warn` | `lib/hooks/claude_code_tracer.py` `get_telemetry_failure_mode`; `plugins/crew/hooks/handlers.py` `session_start` | optional | optional | optional | optional | optional |
-| `OTEL_SERVICE_NAME` | `lib/hooks/claude_code_tracer.py` `_build_and_export_spans`; `plugins/crew/hooks/handlers.py` `_format_session_metadata` | optional | optional | optional | optional | optional |
-| `PHOENIX_PROJECT_NAME` | `lib/hooks/claude_code_tracer.py` `resolve_project_name` | optional | optional | optional | optional | optional |
-| `BETA_TRACING_ENDPOINT` -- shown in the `SessionStart` banner only; the tracer never exports to it | `plugins/crew/hooks/handlers.py` `_format_session_metadata` | optional | optional | optional | optional | not set |
-| `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT` | `lib/hooks/claude_code_tracer.py` `_MAX_ATTR_BYTES` | optional | optional | optional | optional | optional |
-| `HTTPS_PROXY` / `ALL_PROXY`; `REQUESTS_CA_BUNDLE` / `CURL_CA_BUNDLE` / `SSL_CERT_FILE`; `OTEL_EXPORTER_OTLP_CERTIFICATE` / `OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE` -- egress proxy and CA for OTLP export | `lib/hooks/claude_code_tracer.py` `_proxy_http_kwargs` | optional | optional | optional | optional | optional |
-| `AOPS_TRACER_STATE_DIR`, else `TRACER_STATE_DIR`, else `AOPS_TRACER_DIR` -- per-session tracer state | `lib/hooks/claude_code_tracer.py` `_tracer_state_dir`; `lib/hooks/dispatch.py` `_tracer_state_dir` | optional | optional | optional | optional | optional |
-| `AOPS_AGENT_NAME` -- agent name when the payload has none | `lib/hooks/claude_code_tracer.py` `resolve_agent_name` | optional | optional | optional | optional | optional |
-| `AOPS_TASK_ID`, `GENAI_ENGINE_TASK_ID` -- task id on spans | `lib/hooks/claude_code_tracer.py` `discover_config` | not set | not set | optional | not set | not set |
-| `ANTIGRAVITY_APP_DATA_DIR` -- where agy token counts are read from | `plugins/crew/hooks/token_extractor.py` (Gemini conversation db lookup) | not set | not set | optional | not set | optional |
+Precedence for endpoint and protocol variables: `GENAI_ENGINE_TRACE_* > OTEL_EXPORTER_OTLP_TRACES_* > OTEL_EXPORTER_OTLP_*`.
+
+| Variable & source | Laptop | Telegram | Core (ida) | Web | agy |
+| - | - | - | - | - | - |
+| `GENAI_ENGINE_TRACE_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- OTLP collector URL (native strips `/v1/traces`, `/v1/logs`, `/v1/metrics`) | optional | required | required | required | optional |
+| `GENAI_ENGINE_TRACE_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`, `OTEL_EXPORTER_OTLP_PROTOCOL` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- `http/protobuf` for HTTP/HTTPS non-`:4317` and native OTel | optional | optional | optional | optional | optional |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` ([`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_headers`; [`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py)) -- Cloudflare Access pair for OTLP and PKB (both or neither) | required | required | required | optional | required |
+| `CLAUDE_CODE_ENABLE_TELEMETRY`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`, `OTEL_METRICS_EXPORTER` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- native OTel opt-in and exporters | optional | optional | optional | optional | not set |
+| `CLAUDE_CODE_PROPAGATE_TRACEPARENT`, `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`, `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- trace context, 512 KiB caps, plus content logging below | optional | optional | optional | optional | not set |
+| `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_RESOURCE_INCLUDE_HOST` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- resource attrs, plus metrics, interval, and timeout vars below | optional | optional | optional | optional | not set |
+| `AOPS_TELEMETRY_FAILURE_MODE` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `main`; [`handlers.py`](plugins/crew/hooks/handlers.py) `session_start`) -- `block` or `warn` | optional | optional | optional | optional | optional |
+| `AOPS_HOOK_EMIT_LLM_SPANS` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py), LLM span dedup) -- `1` forces hook `LLM` spans (required outside CI if `OTEL_TRACES_EXPORTER=none` with beta enabled) | optional | optional | optional | optional | not set |
+| `OTEL_SERVICE_NAME` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_build_and_export_spans`) -- leave unset globally so native Claude Code keeps its own service name | optional | optional | optional | optional | optional |
+| `PHOENIX_PROJECT_NAME` ([`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_headers`) -- `openinference-project-name` header and resource attr; default `academicOps` | optional | optional | optional | optional | optional |
+| `ENABLE_BETA_TRACING_DETAILED`, `BETA_TRACING_ENDPOINT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_native_claude_span_tracing_active`; [`handlers.py`](plugins/crew/hooks/handlers.py)) -- detailed beta-tracing gate (`ENABLE_BETA_TRACING_DETAILED` truthy paired with non-blank `BETA_TRACING_ENDPOINT` triggers hook `LLM` dedup on non-`agy` surfaces with `CLAUDE_CODE_ENABLE_TELEMETRY=1` when `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA` is unset; primary dedup uses `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`, `OTEL_EXPORTER_OTLP_ENDPOINT` set, and `OTEL_TRACES_EXPORTER` not `none`; `BETA_TRACING_ENDPOINT` shown in `SessionStart`) | optional | optional | optional | optional | not set |
+| `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_MAX_ATTR_BYTES`) | optional | optional | optional | optional | optional |
+| `HTTPS_PROXY`, `ALL_PROXY`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `SSL_CERT_FILE`, `OTEL_EXPORTER_OTLP_CERTIFICATE`, `OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_proxy_http_kwargs`) -- proxy and CA | optional | optional | optional | optional | optional |
+| `AOPS_TRACER_STATE_DIR`, else `TRACER_STATE_DIR`, else `AOPS_TRACER_DIR` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_tracer_state_dir`) -- per-session tracer state | optional | optional | optional | optional | optional |
+| `AOPS_AGENT_NAME` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `resolve_agent_name`) -- agent name when the payload has none | optional | optional | optional | optional | optional |
+| `AOPS_TASK_ID`, `GENAI_ENGINE_TASK_ID` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`) -- task id on spans | not set | not set | optional | not set | not set |
+| `ANTIGRAVITY_APP_DATA_DIR` ([`token_extractor.py`](plugins/crew/hooks/token_extractor.py)) -- where agy token counts are read from | not set | not set | optional | not set | optional |
+
+Native Claude Code OTel profile variables (optional on Claude Code surfaces, not set on `agy`; built by [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_claude_native_otel_env` -- see [`specs/observability/observability.md`](specs/observability/observability.md#native-claude-code-otel-otelheadershelper-and-hook-tracing) for their exact `1`/`true`/ms defaults):
+
+- **Content logging:** `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`, `OTEL_LOG_MANAGED_SETTINGS`
+- **Metrics inclusion:** `OTEL_METRICS_INCLUDE_SESSION_ID`, `OTEL_METRICS_INCLUDE_VERSION`, `OTEL_METRICS_INCLUDE_ACCOUNT_UUID`, `OTEL_METRICS_INCLUDE_ENTRYPOINT`, `OTEL_METRICS_INCLUDE_RESOURCE_ATTRIBUTES`, `OTEL_METRICS_INCLUDE_REPOSITORY`
+- **Export intervals and timeouts:** `OTEL_TRACES_EXPORT_INTERVAL`, `OTEL_LOGS_EXPORT_INTERVAL`, `OTEL_METRIC_EXPORT_INTERVAL`, `CLAUDE_CODE_OTEL_FLUSH_TIMEOUT_MS`, `CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS`
+
+Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) at the `crew` plugin's bundled `otel_headers_helper.py` (for example under `~/.claude/plugins/cache/<marketplace>/crew/<version>/hooks/otel_headers_helper.py`):
+
+```json
+{ "otelHeadersHelper": "<crew-plugin-dir>/hooks/otel_headers_helper.py" }
+```
+
+**Verify tracing setup.** Run the helper from the client's launch environment and check `SessionStart` output:
+
+```bash
+"<crew-plugin-dir>/hooks/otel_headers_helper.py"
+# Expect non-empty JSON headers, e.g. {"openinference-project-name": "academicOps", ...}
+# In a new session, confirm the SessionStart header shows `tracing: <collector-url>` (not `tracing: unconfigured`)
+```
 
 ### PKB, sessions and credentials (crew)
 
