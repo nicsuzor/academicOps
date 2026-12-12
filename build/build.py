@@ -4,7 +4,7 @@
 Assembles dist/<marketplace-name>-<client>/ for each plugin and client. Stages, in order: inject, render
 manifests, adapt to client, package. Then generate the marketplace manifests.
 
-Usage (always as a module — `python build/build.py` breaks the `build.*`
+Usage (always as a module -- `python build/build.py` breaks the `build.*`
 package imports):
     uv run python -m build.build                       # build everything, both clients
     uv run python -m build.build --plugins aops pkb     # build a subset
@@ -118,19 +118,15 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
 
-    # The OTel span pipeline is shared code (crew's lifecycle tracing and
-    # premise-check verdict spans), so it lives in lib/hooks/ and is injected
-    # like dispatch.py.
-    shared_tracer = repo_root / "lib" / "hooks" / "claude_code_tracer.py"
+    # The OTel span pipeline and header helper are shared code (crew's lifecycle
+    # tracing, native OTel header emission, and premise-check verdict spans), so
+    # they live in lib/hooks/ and are injected like dispatch.py.
     staged_hooks_dir = stage_dir / "hooks"
-    staged_tracer = staged_hooks_dir / "claude_code_tracer.py"
-    if staged_hooks_dir.is_dir() and shared_tracer.is_file() and not staged_tracer.exists():
-        shutil.copy2(shared_tracer, staged_tracer)
-
-    shared_dispatch = repo_root / "lib" / "hooks" / "dispatch.py"
-    staged_dispatch = staged_hooks_dir / "dispatch.py"
-    if staged_hooks_dir.is_dir() and shared_dispatch.is_file() and not staged_dispatch.exists():
-        shutil.copy2(shared_dispatch, staged_dispatch)
+    for hook_name in ("claude_code_tracer.py", "dispatch.py", "otel_headers_helper.py"):
+        shared_hook = repo_root / "lib" / "hooks" / hook_name
+        staged_hook = staged_hooks_dir / hook_name
+        if staged_hooks_dir.is_dir() and shared_hook.is_file() and not staged_hook.exists():
+            shutil.copy2(shared_hook, staged_hook)
 
     if plugin_pyproject.exists():
         shutil.copy2(plugin_pyproject, stage_dir / "pyproject.toml")
@@ -277,7 +273,7 @@ def build_all(
     for client in clients:
         if client not in CLIENT_ADAPTERS:
             raise BuildError(
-                f"unknown client {client!r} — expected one of {sorted(CLIENT_ADAPTERS)}"
+                f"unknown client {client!r} -- expected one of {sorted(CLIENT_ADAPTERS)}"
             )
     marketplace_path = marketplace_path or (project_root / "build" / "marketplace.toml")
     decl = load_marketplace_toml(marketplace_path)

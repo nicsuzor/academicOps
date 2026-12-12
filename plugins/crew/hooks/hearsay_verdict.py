@@ -2,8 +2,8 @@
 """Record a hearsay verdict, emit its OpenTelemetry span, and disarm the gate.
 
 A verdict is one token (PASS, AMENDED, REVISE, FAIL) and a non-empty natural-language
-reason. The reason may come from a file or stdin so that free text stays off
-the command line, where harness guards scan it. Substantive review of reports
+reason. The reason may come from stdin ('--reason-file -') so that free text stays
+off the command line, where harness guards scan it. Substantive review of reports
 and reasons belongs to checking agents; this recorder enforces only gate slot
 integrity, token validity, non-empty reasons, and fail-closed OTel emission.
 
@@ -23,7 +23,6 @@ import os
 import re
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +114,20 @@ def _surface(state: dict[str, Any] | None) -> str:
     return "claude-code"
 
 
+_TRACEPARENT_RE = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
+
+
+def _parse_traceparent(raw: str | None) -> tuple[str, str, str] | None:
+    tp = (raw or "").strip().lower()
+    m = _TRACEPARENT_RE.fullmatch(tp)
+    if not m:
+        return None
+    version, trace_id, span_id, _flags = m.groups()
+    if version == "ff" or trace_id == "0" * 32 or span_id == "0" * 16:
+        return None
+    return trace_id, span_id, tp
+
+
 def _export_tool_span(
     tracer_mod: Any,
     session_id: str,
@@ -165,8 +178,16 @@ def _export_tool_span(
         if not parent_session_id and phoenix_session_id and canon_agent != phoenix_session_id:
             parent_session_id = phoenix_session_id
 
-    current_trace = state.get("current_trace") if state else None
-    if current_trace:
+    parsed_tp = _parse_traceparent(os.environ.get("TRACEPARENT"))
+    current_trace = state.get("current_trace") if isinstance(state, dict) else None
+    clean_tp: str | None = None
+    if parsed_tp is not None:
+        trace_id, parent_span_id, clean_tp = parsed_tp
+    elif (
+        isinstance(current_trace, dict)
+        and current_trace.get("trace_id")
+        and current_trace.get("root_span_id")
+    ):
         trace_id = current_trace["trace_id"]
         parent_span_id = current_trace["root_span_id"]
 
@@ -187,6 +208,16 @@ def _export_tool_span(
     )
     surface = _surface(state)
     record["attributes"].update(attrs_to_apply)
+    if isinstance(current_trace, dict) and current_trace.get("prompt_id"):
+        record["attributes"].setdefault("prompt.id", str(current_trace["prompt_id"]))
+    ccr_session_id = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "").strip()
+    if ccr_session_id:
+        record["attributes"].setdefault("ccr.session.id", ccr_session_id)
+    if clean_tp:
+        record["attributes"].setdefault("claude_code.traceparent", clean_tp)
+        tracestate = (os.environ.get("TRACESTATE") or "").strip()
+        if tracestate:
+            record["attributes"].setdefault("claude_code.tracestate", tracestate)
     if isinstance(tool_input, dict) and "judged_text" in tool_input:
         record["attributes"]["input.value"] = tracer_mod._redact_secrets(tool_input)
     record["attributes"]["service.name"] = "aops-verdict-hooks"
@@ -357,26 +388,6 @@ def _judged_matches_stored(jf_text: str, stored_text: str) -> bool:
     return False
 
 
-_REASON_FILE_CLOCK_SLACK_SECONDS = 2.0
-
-
-def _refuse_stale_reason_file(reason_file: str | Path, cid: str, judged_entry: Any) -> None:
-    """Refuse a reason file last written before the report it is offered for arrived."""
-    if not isinstance(judged_entry, dict) or not judged_entry.get("armed_at"):
-        return
-    try:
-        armed_at = datetime.fromisoformat(str(judged_entry["armed_at"])).timestamp()
-    except ValueError:
-        return
-    written_at = Path(reason_file).stat().st_mtime
-    if written_at + _REASON_FILE_CLOCK_SLACK_SECONDS < armed_at:
-        raise ValueError(
-            f"--reason-file {str(reason_file)!r} was last written before {cid!r} arrived, so it"
-            " holds the reason for an earlier report; nothing was recorded. Write this report's"
-            " reason to the file (or pass --reason) and run the command again."
-        )
-
-
 def record_verdict(
     session_id: str = "",
     report_id: str = "",
@@ -388,7 +399,6 @@ def record_verdict(
     judged_file: str | Path | None = None,
     judged_text: str | None = None,
     agent_id: str | None = None,
-    reason_file: str | Path | None = None,
 ) -> dict[str, Any]:
     """Validate, emit the span, and disarm the hearsay gate."""
     cid = (report_id or "").strip()
@@ -437,9 +447,6 @@ def record_verdict(
                 raise ValueError(
                     f"unknown or mismatched report id {cid!r}; gate is armed for {expected_id!r}"
                 )
-
-    if is_active_in_slot and reason_file is not None:
-        _refuse_stale_reason_file(reason_file, cid, judged_map.get(cid))
 
     if judged_file is not None:
         jf_path = Path(judged_file)
@@ -567,9 +574,12 @@ def record_verdict(
 
 
 def _read_reason(path: str) -> str:
-    if path == "-":
-        return sys.stdin.read()
-    return Path(path).read_text(encoding="utf-8")
+    if path != "-":
+        raise ValueError(
+            "--reason-file only accepts '-' (stdin); pipe or heredoc the reason via "
+            "'--reason-file -' or pass --reason"
+        )
+    return sys.stdin.read()
 
 
 def resolve_session_id(session_arg: str = "", report_id: str = "", agent_id: str = "") -> str:
@@ -674,7 +684,7 @@ def main(argv: list[str] | None = None) -> int:
     reason.add_argument("--reason", help="The checker's reason, inline.")
     reason.add_argument(
         "--reason-file",
-        help="Read the reason from this file, or from stdin when '-'.",
+        help="Read the reason from stdin ('-').",
     )
     parser.add_argument(
         "--session",
@@ -723,9 +733,6 @@ def main(argv: list[str] | None = None) -> int:
             title=args.title,
             judged_file=args.judged_file,
             agent_id=args.agent_id or None,
-            reason_file=(
-                args.reason_file if args.reason_file and args.reason_file != "-" else None
-            ),
         )
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f"hearsay_verdict: {exc}", file=sys.stderr)

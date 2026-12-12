@@ -55,7 +55,7 @@ try:
 except ImportError as exc:
     claude_code_tracer = None
     log.warning(
-        "claude_code_tracer did not import (%s) — OTel tracing is disabled for every hook",
+        "claude_code_tracer did not import (%s) -- OTel tracing is disabled for every hook",
         exc,
     )
 
@@ -192,8 +192,8 @@ def extract_prompt_query(prompt: str) -> str:
 
     Unwraps at most one outer `<channel ...>...</channel>` envelope (e.g.
     Telegram, Discord, Slack). Rejects peer preambles and non-channel
-    system/peer/agent/command/reminder wrappers — both at top level and nested
-    inside `<channel>` — returning an empty string so zero peer or automated
+    system/peer/agent/command/reminder wrappers -- both at top level and nested
+    inside `<channel>` -- returning an empty string so zero peer or automated
     envelopes are searched. ANSI escape codes are removed and surrounding
     whitespace stripped.
 
@@ -278,8 +278,9 @@ def _resolve_tracer_traceparent(session_id: str | None = None) -> str:
             except Exception as exc:
                 log.debug("Could not read tracer file for session %s: %s", session_id, exc)
 
-    env_tp = os.environ.get("TRACEPARENT")
-    if env_tp and re.match(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$", env_tp):
+    env_tp = (os.environ.get("TRACEPARENT") or "").strip().lower()
+    m_tp = re.fullmatch(r"([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}", env_tp)
+    if m_tp and m_tp.group(1) != "ff" and m_tp.group(2) != "0" * 32 and m_tp.group(3) != "0" * 16:
         return env_tp
 
     trace_id = secrets.token_hex(16)
@@ -967,6 +968,12 @@ def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
         data.setdefault("agent_id", ctx.agent_id)
     if getattr(ctx, "prompt_id", None):
         data.setdefault("prompt_id", ctx.prompt_id)
+    if getattr(ctx, "tool_use_id", None):
+        data.setdefault("tool_use_id", ctx.tool_use_id)
+    if getattr(ctx, "mcp_server", None):
+        data.setdefault("mcp_server", ctx.mcp_server)
+    if getattr(ctx, "duration_ms", None) is not None:
+        data.setdefault("duration_ms", ctx.duration_ms)
     if ctx.tool:
         data.setdefault("tool_name", ctx.tool)
     if "toolName" in data and "tool_name" not in data:
@@ -978,11 +985,15 @@ def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
     return data
 
 
-def _run_claude_tracer(ctx: HookContext, handler_name: str) -> None:
+def _run_claude_tracer(
+    ctx: HookContext, handler_name: str, extra_data: dict[str, Any] | None = None
+) -> None:
     if claude_code_tracer is None or ctx.client != "claude":
         return
     try:
         data = _prepare_tracer_data(ctx)
+        if extra_data:
+            data.update(extra_data)
         config = claude_code_tracer.discover_config(data)
         if config is not None:
             getattr(claude_code_tracer, handler_name)(data, config)
@@ -1119,27 +1130,31 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     prompt_id = (
         getattr(ctx, "prompt_id", None) or ctx.raw.get("prompt_id") or ctx.raw.get("promptId")
     )
+    is_fallback_prompt_id = False
     if not prompt_id:
-        sess_id = (
-            ctx.session_id
-            or ctx.raw.get("session_id")
-            or ctx.raw.get("conversationId")
-            or os.environ.get("AOPS_SESSION_ID")
-        )
-        if sess_id:
-            tracer_file = _tracer_state_dir() / f"{sess_id}.json"
-            if tracer_file.is_file():
-                try:
-                    tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
-                    prompt_id = (tdata.get("current_trace") or {}).get("prompt_id")
-                except Exception:
-                    pass
-    if not prompt_id:
-        prompt_id = secrets.token_hex(8)
+        if ctx.client == "agy" and (ctx.raw or {}).get("invocationNum") not in (None, 0):
+            sess_id = (
+                ctx.session_id
+                or ctx.raw.get("session_id")
+                or ctx.raw.get("conversationId")
+                or os.environ.get("AOPS_SESSION_ID")
+            )
+            if sess_id:
+                tracer_file = _tracer_state_dir() / f"{sess_id}.json"
+                if tracer_file.is_file():
+                    try:
+                        tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+                        prompt_id = (tdata.get("current_trace") or {}).get("prompt_id")
+                    except Exception:
+                        pass
+        if not prompt_id:
+            prompt_id = secrets.token_hex(8)
+            is_fallback_prompt_id = True
 
     ctx = replace(ctx, prompt_id=prompt_id)
 
-    _run_claude_tracer(ctx, "handle_user_prompt_submit")
+    extra = {"_aops_prompt_id_fallback": True} if is_fallback_prompt_id else None
+    _run_claude_tracer(ctx, "handle_user_prompt_submit", extra_data=extra)
     agy_user_prompt_submit(ctx)
     results: list[Result | None] = [_run_handler(agy_session_pointer, ctx)]
     arm_res = _run_handler(hearsay_arm, ctx)
@@ -1178,7 +1193,8 @@ def post_tool_failure(ctx: HookContext) -> Result | None:
 
 
 def subagent_start(ctx: HookContext) -> Result | None:
-    """Emit honesty reminder and active gate notice on SubagentStart."""
+    """Register subagent start in tracer state and emit honesty/gate notices on SubagentStart."""
+    _run_claude_tracer(ctx, "handle_subagent_start")
     steps = (honest_output, subagent_start_gate_notice)
     return _merge([_run_handler(step, ctx) for step in steps])
 
