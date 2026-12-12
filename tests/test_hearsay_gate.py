@@ -248,7 +248,7 @@ def test_cli_reads_reason_from_stdin(monkeypatch, capsys):
     assert hg.is_armed(session_id) is False
 
 
-def test_cli_reads_reason_from_file(tmp_path, monkeypatch):
+def test_cli_rejects_reason_file_path(tmp_path, monkeypatch, capsys):
     session_id = "sess-cli-file"
     hg.arm(session_id, report_id="report-1")
     monkeypatch.setattr(
@@ -270,10 +270,9 @@ def test_cli_reads_reason_from_file(tmp_path, monkeypatch):
         ]
     )
 
-    assert rc == 0
-    last = hg.get_state(session_id)["last_verdict"]
-    assert last["verdict"] == "FAIL"
-    assert last["reason"] == "Claims follow from the cited evidence."
+    assert rc != 0
+    assert "stdin" in capsys.readouterr().err.lower()
+    assert hg.is_armed(session_id) is True
 
 
 def test_cli_rejects_free_text_as_the_verdict(monkeypatch):
@@ -1700,6 +1699,8 @@ def test_format_verdict_command_prints_absolute_paths():
         proj_path = Path(tokens[proj_idx])
         assert proj_path.is_absolute(), f"project path must be absolute, got: {proj_path}"
         assert proj_path.is_dir(), f"project path does not exist: {proj_path}"
+    assert "--reason-file -" in cmd
+    assert "<path>" not in cmd
 
 
 def _make_stub_tracer_dir(target_dir: Path) -> Path:
@@ -1806,16 +1807,11 @@ def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_p
         assert hg.is_armed(session_id) is True
 
         stub_dir = _make_stub_tracer_dir(tmp_path)
-        reason_file = tmp_path / f"reason-{client}.txt"
-        reason_file.write_text(_pass_reason(report_id), encoding="utf-8")
-        run_tokens = shlex.split(
-            cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS").replace(
-                "<path>", shlex.quote(str(reason_file))
-            )
-        )
+        run_tokens = shlex.split(cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS"))
         res_verdict = subprocess.run(
             run_tokens,
             cwd=outside_dir,
+            input=_pass_reason(report_id),
             capture_output=True,
             text=True,
             env={
@@ -1877,16 +1873,11 @@ def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, 
     hg.arm(session_id, report_id=report_id)
 
     stub_dir = _make_stub_tracer_dir(tmp_path)
-    reason_file = tmp_path / "reason-rel.txt"
-    reason_file.write_text(_pass_reason(report_id), encoding="utf-8")
-    run_tokens = shlex.split(
-        cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS").replace(
-            "<path>", shlex.quote(str(reason_file))
-        )
-    )
+    run_tokens = shlex.split(cmd.replace("<PASS|AMENDED|REVISE|FAIL>", "PASS"))
     res = subprocess.run(
         run_tokens,
         cwd=outside_dir,
+        input=_pass_reason(report_id),
         capture_output=True,
         text=True,
         env={
