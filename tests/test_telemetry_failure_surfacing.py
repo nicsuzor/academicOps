@@ -68,11 +68,13 @@ def clean_env(monkeypatch, tmp_path):
 # ==============================================================================
 
 
-def test_unconfigured_session_start_warns_and_injects_notice(capsys, tmp_path):
+def test_unconfigured_session_start_warns_and_injects_notice(monkeypatch, capsys, tmp_path):
     """AC-1.1: Emitter detecting unconfigured endpoint at session start logs warning to stderr
 
     and injects diagnostic notice into session context.
     """
+    monkeypatch.setattr(claude_code_tracer, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
+    monkeypatch.setattr(handlers, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
     ctx = dispatch.HookContext(
         client="claude",
         event="SessionStart",
@@ -96,6 +98,8 @@ def test_unconfigured_session_start_warns_and_injects_notice(capsys, tmp_path):
 
 def test_unconfigured_session_start_blocks_when_mode_is_block(monkeypatch, capsys, tmp_path):
     """AC-1.2: In mandatory/block mode, unconfigured telemetry returns refusal."""
+    monkeypatch.setattr(claude_code_tracer, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
+    monkeypatch.setattr(handlers, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
     monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "block")
     ctx = dispatch.HookContext(
         client="claude",
@@ -115,6 +119,7 @@ def test_unconfigured_session_start_blocks_when_mode_is_block(monkeypatch, capsy
 
 def test_unconfigured_tracer_cli_exit_code(monkeypatch, capsys):
     """AC-1.2: CLI execution exits 0 in warn mode, 1 in block mode when unconfigured."""
+    monkeypatch.setattr(claude_code_tracer, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
     # 1. warn mode -> exit 0
     monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
     with pytest.raises(SystemExit) as exc_warn:
@@ -343,6 +348,7 @@ def test_export_timeout_bounding():
 
 def test_verdict_tracing_unconfigured_records_untraced_and_disarms(monkeypatch, capsys, tmp_path):
     """AC-4.2: When unconfigured, the verdict goes to a local ledger, flagged untraced, and the gate disarms."""
+    monkeypatch.setattr(claude_code_tracer, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
     monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
     session_id = "sess-verdict-req"
     report_id = "report-test-01"

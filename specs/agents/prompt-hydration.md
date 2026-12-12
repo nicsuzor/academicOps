@@ -17,7 +17,7 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 
 ## Hook -> MCP Contract
 
-- **Transport**: Single stateless MCP `2026-07-28` streamable-HTTP `tools/call` POST to `PKB_MCP_URL` (appending `codemode=off` on HTTPS portal endpoints when unset; no `initialize` handshake or session cache). If `PKB_MCP_URL` is unset, no call runs and the turn proceeds.
+- **Transport**: Single stateless MCP `2026-07-28` streamable-HTTP `tools/call` POST to `PKB_MCP_URL` (defaulting to `https://mcp.suzor.com/mcp` in `crew` when unset; env var overrides; appending `codemode=off` on HTTPS portal endpoints when unset; no `initialize` handshake or session cache). If `PKB_MCP_URL` resolves to empty, no call runs and the turn proceeds.
 - **Payload**: Calls `<PKB_MCP_TOOL_PREFIX>` (default `pkb_search`) with `arguments: {query, detail: "snippet", limit: 5}` only (zero `session_id` argument or `x-session-id` header). Headers carry `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method: tools/call`, `Mcp-Name`, `traceparent`, W3C `baggage` (`session.id`, `agent.id` when subagent-scoped, `prompt.id`), and a non-urllib `User-Agent`; `params._meta` carries `io.modelcontextprotocol/{protocolVersion,clientCapabilities,clientInfo}`, `traceparent`, and `baggage`.
 - **Credentials**: Reads `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` strictly from the hook's process environment and sends them as `CF-Access-Client-Id` and `CF-Access-Client-Secret` (never reading credentials from a client's MCP config; unauthenticated when unset so a cloud proxy can inject them). Least privilege is the launcher's responsibility.
 

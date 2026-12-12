@@ -40,6 +40,17 @@ import hearsay_gate as hg
 import hearsay_verdict as hv
 
 
+@pytest.fixture(autouse=True)
+def _isolate_default_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep hearsay_gate tests hermetic by disabling hardcoded live default endpoints."""
+    import claude_code_tracer
+    import handlers
+
+    monkeypatch.setattr(claude_code_tracer, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
+    monkeypatch.setattr(handlers, "DEFAULT_OTEL_COLLECTOR_ENDPOINT", "")
+    monkeypatch.setattr(handlers, "DEFAULT_PKB_MCP_URL", "")
+
+
 def _pass_reason(report_id: str) -> str:
     """A natural-language PASS reason for an armed claim."""
     return (

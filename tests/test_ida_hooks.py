@@ -765,6 +765,7 @@ def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
 ):
     """SessionStart warns about unreachable PKB when PKB_MCP_URL is unset and still loads CORE.md."""
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
+    monkeypatch.setattr(handlers, "DEFAULT_PKB_MCP_URL", "")
     monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "session_pointer"))
 

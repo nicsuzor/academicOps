@@ -532,6 +532,30 @@ def _post_mcp_search(
     return _parse_mcp_response(body)
 
 
+DEFAULT_PKB_MCP_URL = "https://mcp.suzor.com/mcp"
+DEFAULT_OTEL_COLLECTOR_ENDPOINT = (
+    claude_code_tracer.DEFAULT_OTEL_COLLECTOR_ENDPOINT
+    if claude_code_tracer is not None
+    else "https://otel.suzor.com/v1/traces"
+)
+
+
+def _resolve_pkb_mcp_url() -> str:
+    """Return PKB_MCP_URL from the environment, or the hardcoded crew default."""
+    return (os.environ.get("PKB_MCP_URL") or DEFAULT_PKB_MCP_URL).strip()
+
+
+def _resolve_otel_endpoint() -> str:
+    """Return the OTel collector endpoint from env vars, or the hardcoded crew default."""
+    return (
+        os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+        or os.environ.get("BETA_TRACING_ENDPOINT")
+        or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+        or DEFAULT_OTEL_COLLECTOR_ENDPOINT
+    ).strip()
+
+
 def _run_pkb_search(
     prompt: str,
     cwd: str | Path | None = None,
@@ -547,7 +571,7 @@ def _run_pkb_search(
     if not query:
         return None
 
-    mcp_url = os.environ.get("PKB_MCP_URL")
+    mcp_url = _resolve_pkb_mcp_url()
     if not mcp_url:
         log.warning("PKB_MCP_URL not found for UserPromptSubmit hook")
         return None
@@ -682,7 +706,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
         f"cwd: {_scrub(cwd)}" if cwd else "cwd: unknown",
     ]
 
-    pkb_url = os.environ.get("PKB_MCP_URL")
+    pkb_url = _resolve_pkb_mcp_url()
     if pkb_url:
         parts.append(f"pkb: {_scrub(pkb_url)}")
     else:
@@ -692,11 +716,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
     if plugin_ver:
         parts.append(f"plugins: {_scrub(plugin_ver)}")
 
-    otel_endpoint = (
-        os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("BETA_TRACING_ENDPOINT")
-        or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-    )
+    otel_endpoint = _resolve_otel_endpoint()
     if otel_endpoint:
         service_name = os.environ.get("OTEL_SERVICE_NAME", "").strip()
         if service_name:
@@ -839,7 +859,7 @@ def session_start(ctx: HookContext) -> Result | None:
             parts.append(core_text)
     user_parts = [metadata]
 
-    if not os.environ.get("PKB_MCP_URL"):
+    if not _resolve_pkb_mcp_url():
         pkb_warn = "WARNING: PKB server is not reachable because PKB_MCP_URL is not set."
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
@@ -848,11 +868,7 @@ def session_start(ctx: HookContext) -> Result | None:
     if claude_code_tracer is not None:
         is_telemetry_ok = claude_code_tracer.is_telemetry_configured()
     else:
-        is_telemetry_ok = bool(
-            os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-            or os.environ.get("BETA_TRACING_ENDPOINT")
-            or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        )
+        is_telemetry_ok = bool(_resolve_otel_endpoint())
 
     mode = "warn"
     if claude_code_tracer is not None:

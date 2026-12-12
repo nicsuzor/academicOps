@@ -368,14 +368,23 @@ def get_telemetry_failure_mode() -> str:
     return "block" if mode == "block" else "warn"
 
 
-def is_telemetry_configured() -> bool:
-    """Return True if an OpenTelemetry trace endpoint is configured."""
-    endpoint = (
+DEFAULT_OTEL_COLLECTOR_ENDPOINT = "https://otel.suzor.com/v1/traces"
+DEFAULT_OTEL_COLLECTOR_PROTOCOL = "http/protobuf"
+
+
+def _resolve_endpoint() -> str:
+    """Resolve the OTLP collector endpoint from env vars or the crew default."""
+    return (
         os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
         or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+        or DEFAULT_OTEL_COLLECTOR_ENDPOINT
     ).strip()
-    return bool(endpoint)
+
+
+def is_telemetry_configured() -> bool:
+    """Return True if an OpenTelemetry trace endpoint is configured."""
+    return bool(_resolve_endpoint())
 
 
 RESPONSE_HEADER_ALLOWLIST = frozenset(
@@ -460,15 +469,16 @@ def discover_config(data: dict | None = None) -> dict | None:
     """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
     Returns None if not configured."""
     auth_headers = _cf_access_headers()
-    endpoint = (
-        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
-    )
+    endpoint = _resolve_endpoint()
     protocol = (
         os.environ.get("GENAI_ENGINE_TRACE_PROTOCOL")
         or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL")
+        or (
+            DEFAULT_OTEL_COLLECTOR_PROTOCOL
+            if DEFAULT_OTEL_COLLECTOR_ENDPOINT and endpoint == DEFAULT_OTEL_COLLECTOR_ENDPOINT
+            else ""
+        )
     )
 
     if not endpoint:
