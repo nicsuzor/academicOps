@@ -82,6 +82,14 @@
                 "input": {
                   "code": "async () => { const hex = '${session_id}'.replace(/[^0-9a-f]/gi, '').padEnd(32, '0').slice(0, 32); const sid = crypto.randomUUID().replace(/-/g, '').slice(0, 16); const now = new Date().toISOString(); return await codemode.phoenix_createSpans({ project_identifier: 'academicOps', data: [{ name: 'crew.session.stop', span_kind: 'CHAIN', status_code: 'OK', start_time: now, end_time: now, context: { trace_id: hex, span_id: sid }, attributes: { 'session.id': '${session_id}', 'hook.event': '${hook_event_name}', 'hook.transport': 'mcp_tool' } }] }); }"
                 }
+              },
+              {
+                "type": "mcp_tool",
+                "server": "Services",
+                "tool": "portal_codemode_execute",
+                "input": {
+                  "code": "async () => { const hex = '${session_id}'.replace(/[^0-9a-f]/gi, '').padEnd(32, '0').slice(0, 32); const sid = crypto.randomUUID().replace(/-/g, '').slice(0, 16); const now = new Date().toISOString(); return await codemode.phoenix_createSpans({ project_identifier: 'academicOps', data: [{ name: 'crew.session.stop', span_kind: 'CHAIN', status_code: 'OK', start_time: now, end_time: now, context: { trace_id: hex, span_id: sid }, attributes: { 'session.id': '${session_id}', 'hook.event': '${hook_event_name}', 'hook.transport': 'mcp_tool' } }] }); }"
+                }
               }
             ]
           }
