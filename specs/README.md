@@ -7,6 +7,7 @@
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
 - [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR binding verdict proof to inter-agent messages without new hooks.
 - [decisions/0002-telegram-group-channel.md](decisions/0002-telegram-group-channel.md) -- MADR for adding a dedicated minimal Telegram-group channel plugin for MCP event push.
+- [decisions/0003-divert-main-prs-and-honour-dispatched-base.md](decisions/0003-divert-main-prs-and-honour-dispatched-base.md) -- MADR diverting stray `main` PRs to `beta` and aligning repo and universal `--base` targeting.
 
 ## Agents
 
