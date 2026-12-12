@@ -67,8 +67,26 @@ class _CollectingExporter(SpanExporter):
 def tracer_env(tmp_path, monkeypatch):
     monkeypatch.setattr(cct, "STATE_DIR", tmp_path / "tracer")
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
-    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    for var in (
+        "AOPS_SESSION_ID",
+        "CLAUDE_PROJECT_DIR",
+        "TRACEPARENT",
+        "TRACESTATE",
+        "CLAUDE_CODE_ENABLE_TELEMETRY",
+        "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
+        "ENABLE_ENHANCED_TELEMETRY_BETA",
+        "ENABLE_BETA_TRACING_DETAILED",
+        "OTEL_TRACES_EXPORTER",
+        "AOPS_HOOK_EMIT_LLM_SPANS",
+        "CLAUDE_CODE_REMOTE_SESSION_ID",
+        "GENAI_ENGINE_TRACE_ENDPOINT",
+        "GENAI_ENGINE_TRACE_PROTOCOL",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_PROTOCOL",
+        "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
+    ):
+        monkeypatch.delenv(var, raising=False)
     transcript = tmp_path / "session.jsonl"
     transcript.write_text("")
     return transcript
@@ -971,3 +989,543 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
 
     assert any(s.name == "agy-turn" for s in exporter.spans), "agy real turn span should export"
     assert exporter.named("run_command"), "agy real tool span should export"
+
+
+# --- MADR 0002 Option 3: Correlation, Endpoint Normalization & SubagentStart ---
+
+
+def test_discover_config_normalizes_generic_otlp_http_endpoint(tracer_env, monkeypatch):
+    """Generic OTEL_EXPORTER_OTLP_ENDPOINT appends /v1/traces once under HTTP protocol."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+
+    cfg = cct.discover_config()
+    assert cfg is not None
+    assert cfg["endpoint"] == "https://otel-collector.example.com/v1/traces"
+
+    monkeypatch.setenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com/v1/traces"
+    )
+    cfg_existing = cct.discover_config()
+    assert cfg_existing is not None
+    assert cfg_existing["endpoint"] == "https://otel-collector.example.com/v1/traces"
+
+
+def test_discover_config_respects_signal_and_genai_endpoint_precedence(tracer_env, monkeypatch):
+    """OTEL_EXPORTER_OTLP_TRACES_ENDPOINT overrides generic endpoint; GENAI_ENGINE_TRACE_ENDPOINT wins."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.setenv(
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "https://signal.example.com/custom-traces"
+    )
+
+    cfg_signal = cct.discover_config()
+    assert cfg_signal is not None
+    assert cfg_signal["endpoint"] == "https://signal.example.com/custom-traces"
+
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "https://direct.example.com/trace")
+    cfg_genai = cct.discover_config()
+    assert cfg_genai is not None
+    assert cfg_genai["endpoint"] == "https://direct.example.com/trace"
+
+
+def test_traceparent_inherited_across_sequential_turns_without_span_id_collision(
+    tracer_env, exporter, monkeypatch
+):
+    """Sequential turns sharing inbound TRACEPARENT inherit trace_id, parent under span_id, and mint distinct roots."""
+    native_tid = "11112222333344445555666677778888"
+    native_sid = "aaaabbbbccccdddd"
+    tp = f"00-{native_tid}-{native_sid}-01"
+    ts = "vendor=opaque-state"
+    monkeypatch.setenv("TRACEPARENT", tp)
+    monkeypatch.setenv("TRACESTATE", ts)
+
+    for prompt in ("turn one", "turn two"):
+        _hook(cct.handle_user_prompt_submit, tracer_env, prompt=prompt)
+        _hook(cct.handle_stop, tracer_env, last_assistant_message=f"done {prompt}")
+
+    roots = exporter.named("claude-code-turn")
+    assert len(roots) == 2
+    root_ids = {_hex(r.context.span_id) for r in roots}
+    assert len(root_ids) == 2
+    assert native_sid not in root_ids
+    for root in roots:
+        assert f"{root.context.trace_id:032x}" == native_tid
+        assert root.parent is not None
+        assert _hex(root.parent.span_id) == native_sid
+        assert root.attributes.get("claude_code.traceparent") == tp
+        assert root.attributes.get("claude_code.tracestate") == ts
+
+
+def test_traceparent_inherited_by_standalone_tool_call_and_debug_hook_span(
+    tracer_env, exporter, monkeypatch
+):
+    """Standalone _start_tool_call and emit_debug_hook_span inherit TRACEPARENT and record traceparent/tracestate."""
+    native_tid = "99998888777766665555444433332222"
+    native_sid = "1234567890abcdef"
+    tp = f"00-{native_tid}-{native_sid}-01"
+    ts = "k=v"
+    monkeypatch.setenv("TRACEPARENT", tp)
+    monkeypatch.setenv("TRACESTATE", ts)
+
+    cct.handle_pre_tool(
+        {
+            "session_id": f"{SESSION}-standalone",
+            "tool_name": "Bash",
+            "tool_input": {"command": "echo ok"},
+            "tool_use_id": "toolu_standalone_1",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+    cct.handle_stop(
+        {
+            "session_id": f"{SESSION}-standalone",
+            "last_assistant_message": "done",
+            "transcript_path": str(tracer_env),
+        },
+        CONFIG,
+    )
+
+    debug_payload = {"session_id": f"{SESSION}-debug", "hook_event_name": "Notification"}
+    cct.emit_debug_hook_span(
+        debug_payload,
+        CONFIG,
+        client="claude",
+        event="Notification",
+        raw_payload=debug_payload,
+    )
+
+    (turn_root,) = exporter.named("claude-code-turn")
+    assert f"{turn_root.context.trace_id:032x}" == native_tid
+    assert turn_root.parent is not None
+    assert _hex(turn_root.parent.span_id) == native_sid
+    assert _hex(turn_root.context.span_id) != native_sid
+    assert turn_root.attributes.get("claude_code.traceparent") == tp
+    assert turn_root.attributes.get("claude_code.tracestate") == ts
+
+    (debug_span,) = exporter.named("aops-debug.Notification")
+    assert f"{debug_span.context.trace_id:032x}" == native_tid
+    assert debug_span.parent is not None
+    assert _hex(debug_span.parent.span_id) == native_sid
+    assert debug_span.attributes.get("claude_code.traceparent") == tp
+    assert debug_span.attributes.get("claude_code.tracestate") == ts
+
+
+def test_handlers_hydrate_propagates_native_traceparent_and_prompt_id_baggage(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """user_prompt_submit links native TRACEPARENT into turn state and hydrate forwards traceparent and prompt.id."""
+    native_tid = "abcdef0123456789abcdef0123456789"
+    native_sid = "fedcba9876543210"
+    monkeypatch.setenv("TRACEPARENT", f"00-{native_tid}-{native_sid}-01")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.setenv("PKB_MCP_URL", "http://pkb.invalid/mcp")
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+
+    captured_requests: list[dict] = []
+
+    def fake_urlopen(req, timeout=None):
+        captured_requests.append(
+            {
+                "headers": {k.lower(): v for k, v in req.header_items()},
+                "body": json.loads(req.data.decode("utf-8")),
+            }
+        )
+
+        class _Resp:
+            status = 200
+
+            def read(self):
+                return json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {"content": [{"type": "text", "text": "matched note"}]},
+                    }
+                ).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        return _Resp()
+
+    raw = {
+        "session_id": f"{SESSION}-hydrate",
+        "transcript_path": str(tracer_env),
+        "prompt": "Find correlation specification notes",
+        "prompt_id": "prompt-native-001",
+    }
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=f"{SESSION}-hydrate",
+        agent_type="crew:ida",
+        prompt_id="prompt-native-001",
+        raw=raw,
+        hooks_dir=IDA_HOOKS,
+    )
+
+    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+        handlers.user_prompt_submit(ctx)
+        handlers.stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                session_id=f"{SESSION}-hydrate",
+                raw={
+                    "session_id": f"{SESSION}-hydrate",
+                    "transcript_path": str(tracer_env),
+                    "last_assistant_message": "Done.",
+                },
+                hooks_dir=IDA_HOOKS,
+            )
+        )
+
+    assert len(captured_requests) == 1
+    req = captured_requests[0]
+    (turn_root,) = exporter.named("claude-code-turn")
+    expected_tp = f"00-{native_tid}-{_hex(turn_root.context.span_id)}-01"
+    assert req["headers"]["traceparent"] == expected_tp
+    assert req["body"]["params"]["_meta"]["traceparent"] == expected_tp
+    assert "prompt.id=prompt-native-001" in req["headers"]["baggage"]
+    assert "prompt.id=prompt-native-001" in req["body"]["params"]["_meta"]["baggage"]
+    assert turn_root.attributes.get("prompt.id") == "prompt-native-001"
+
+
+def test_hook_context_normalizes_correlation_fields(tmp_path):
+    """HookContext normalizes prompt_id, tool_use_id, mcp_server dict, and duration_ms."""
+    raw = {
+        "session_id": "sess-norm-1",
+        "promptId": "prompt-camel-1",
+        "toolUseId": "toolu_camel_1",
+        "tool_name": "mcp__docs__search",
+        "mcp_server": {"name": "docs", "source": "user"},
+        "duration_ms": 42,
+    }
+    ctx = dispatch.normalize("claude", "PostToolUse", raw, tmp_path)
+    assert ctx.prompt_id == "prompt-camel-1"
+    assert ctx.tool_use_id == "toolu_camel_1"
+    assert ctx.mcp_server == {"name": "docs", "source": "user"}
+    assert ctx.duration_ms == 42
+
+
+def test_prompt_id_fallback_updated_by_later_hook_and_stamped_across_spans(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """A pre-input fallback prompt_id is superseded when a later Claude hook carries prompt_id."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.delenv("PKB_MCP_URL", raising=False)
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+    sid = f"{SESSION}-prompt-sync"
+
+    # UserPromptSubmit without client prompt_id triggers fallback in handlers
+    ups_ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=sid,
+        raw={"session_id": sid, "transcript_path": str(tracer_env), "prompt": "check sync"},
+        hooks_dir=IDA_HOOKS,
+    )
+    handlers.user_prompt_submit(ups_ctx)
+    pre_sync_pid = cct._load_state(sid)["current_trace"].get("prompt_id")
+    assert pre_sync_pid
+
+    # Later hook brings Claude's real prompt_id
+    real_pid = "claude-real-prompt-99"
+    _hook_args = {"session_id": sid, "transcript_path": str(tracer_env), "prompt_id": real_pid}
+    cct.handle_pre_tool(
+        {**_hook_args, "tool_name": "Bash", "tool_input": {"command": "true"}, "tool_use_id": "t1"},
+        CONFIG,
+    )
+    cct.handle_post_tool(
+        {
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "tool_name": "Bash",
+            "tool_input": {"command": "true"},
+            "tool_response": {"stdout": ""},
+            "tool_use_id": "t1",
+        },
+        CONFIG,
+    )
+    cct.handle_permission_request(
+        {
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "tool_name": "Bash",
+            "tool_input": {"command": "true"},
+            "permission_mode": "default",
+        },
+        CONFIG,
+    )
+    cct.handle_permission_denied(
+        {
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "tool_name": "Write",
+            "tool_input": {"file_path": "/tmp/x"},
+            "tool_use_id": "t_deny",
+            "reason": "blocked",
+        },
+        CONFIG,
+    )
+    cct.handle_notification(
+        {
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "notification_type": "idle_prompt",
+            "message": "ping",
+        },
+        CONFIG,
+    )
+    cct.handle_pre_compact(
+        {"session_id": sid, "transcript_path": str(tracer_env), "trigger": "manual"},
+        CONFIG,
+    )
+    cct.handle_post_compact(
+        {
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "trigger": "manual",
+            "compact_summary": "ok",
+        },
+        CONFIG,
+    )
+    cct.emit_debug_hook_span(
+        {"session_id": sid, "hook_event_name": "Notification"},
+        CONFIG,
+        client="claude",
+        event="Notification",
+        raw_payload={"session_id": sid},
+    )
+    cct.handle_stop(
+        {"session_id": sid, "transcript_path": str(tracer_env), "last_assistant_message": "done"},
+        CONFIG,
+    )
+
+    for span_name in (
+        "Bash",
+        "Permission Request",
+        "Permission Denied",
+        "Notification: idle_prompt",
+        "Compact (manual)",
+        "aops-debug.Notification",
+        "claude-code-turn",
+    ):
+        (sp,) = exporter.named(span_name)
+        assert sp.attributes.get("prompt.id") == real_pid, f"{span_name} missing synced prompt.id"
+
+
+def test_tool_use_id_and_gen_ai_tool_call_id_stamped_on_tool_permission_and_debug_spans(
+    tracer_env, exporter
+):
+    """Both tool_use_id and gen_ai.tool.call.id are stamped whenever tool_use_id is present."""
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="run tools")
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="Bash",
+        tool_input={"command": "echo hi"},
+        tool_use_id="toolu_bash_1",
+    )
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Bash",
+        tool_input={"command": "echo hi"},
+        tool_response={"stdout": "hi"},
+        tool_use_id="toolu_bash_1",
+    )
+    _hook(
+        cct.handle_permission_denied,
+        tracer_env,
+        tool_name="Write",
+        tool_input={"file_path": "/tmp/a"},
+        tool_use_id="toolu_denied_1",
+        reason="denied",
+    )
+    debug_payload = {
+        "session_id": SESSION,
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Read",
+        "tool_use_id": "toolu_debug_1",
+    }
+    cct.emit_debug_hook_span(
+        debug_payload,
+        CONFIG,
+        client="claude",
+        event="PostToolUse",
+        raw_payload=debug_payload,
+    )
+
+    (bash_span,) = exporter.named("Bash")
+    assert bash_span.attributes.get("tool_use_id") == "toolu_bash_1"
+    assert bash_span.attributes.get("gen_ai.tool.call.id") == "toolu_bash_1"
+
+    (denied_span,) = exporter.named("Permission Denied")
+    assert denied_span.attributes.get("tool_use_id") == "toolu_denied_1"
+    assert denied_span.attributes.get("gen_ai.tool.call.id") == "toolu_denied_1"
+
+    (debug_span,) = exporter.named("aops-debug.PostToolUse")
+    assert debug_span.attributes.get("tool_use_id") == "toolu_debug_1"
+    assert debug_span.attributes.get("gen_ai.tool.call.id") == "toolu_debug_1"
+
+
+def test_mcp_server_attributes_stamped_from_payload_and_tool_name_fallback(tracer_env, exporter):
+    """mcp_server.name, mcp_tool.name, and optional mcp_server.source are stamped on MCP tool calls."""
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="call mcp")
+
+    # 1. Explicit mcp_server dict with source
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__docs_srv__query",
+        tool_input={"q": "x"},
+        tool_use_id="toolu_mcp_1",
+        mcp_server={"name": "docs_srv", "source": "project"},
+    )
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__docs_srv__query",
+        tool_input={"q": "x"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_mcp_1",
+        mcp_server={"name": "docs_srv", "source": "project"},
+    )
+
+    # 2. Fallback from mcp__<server>__<tool> tool name without mcp_server dict
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__example_srv__fetch_item",
+        tool_input={"id": "1"},
+        tool_use_id="toolu_mcp_2",
+    )
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__example_srv__fetch_item",
+        tool_input={"id": "1"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_mcp_2",
+    )
+
+    (span_1,) = exporter.named("mcp__docs_srv__query")
+    assert span_1.attributes.get("mcp_server.name") == "docs_srv"
+    assert span_1.attributes.get("mcp_server.source") == "project"
+    assert span_1.attributes.get("mcp_tool.name") == "query"
+
+    (span_2,) = exporter.named("mcp__example_srv__fetch_item")
+    assert span_2.attributes.get("mcp_server.name") == "example_srv"
+    assert span_2.attributes.get("mcp_tool.name") == "fetch_item"
+    assert "mcp_server.source" not in span_2.attributes
+
+
+def test_ccr_session_id_and_subagent_agent_id_stamped_on_spans(tracer_env, exporter, monkeypatch):
+    """CLAUDE_CODE_REMOTE_SESSION_ID stamps ccr.session.id and subagent spans stamp agent_id alongside agent.id."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "ccr-session-99")
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="run subagent")
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-worker-1",
+        agent_type="researcher",
+        tool_name="Read",
+        tool_input={"file_path": "/tmp/a"},
+        tool_use_id="toolu_sub_read",
+    )
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-worker-1",
+        agent_type="researcher",
+        tool_name="Read",
+        tool_input={"file_path": "/tmp/a"},
+        tool_response={"content": "ok"},
+        tool_use_id="toolu_sub_read",
+    )
+
+    (read_span,) = exporter.named("Read")
+    assert read_span.attributes.get("ccr.session.id") == "ccr-session-99"
+    assert read_span.attributes.get("agent.id") == "sub-worker-1"
+    assert read_span.attributes.get("agent_id") == "sub-worker-1"
+
+
+def test_subagent_start_to_subagent_stop_zero_tools_emits_correlated_agent_span(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """SubagentStart -> SubagentStop with zero intermediate tool calls still emits a correlated AGENT span."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.delenv("PKB_MCP_URL", raising=False)
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
+
+    sid = f"{SESSION}-sub-zero-tools"
+    ups_ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=sid,
+        prompt_id="prompt-sub-01",
+        raw={
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "prompt": "spawn worker",
+            "prompt_id": "prompt-sub-01",
+        },
+        hooks_dir=IDA_HOOKS,
+    )
+    handlers.user_prompt_submit(ups_ctx)
+
+    start_ctx = dispatch.HookContext(
+        client="claude",
+        event="SubagentStart",
+        session_id=sid,
+        agent_id="sub-zero-1",
+        agent_type="crew:worker",
+        raw={
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "agent_id": "sub-zero-1",
+            "agent_type": "crew:worker",
+        },
+        hooks_dir=IDA_HOOKS,
+    )
+    for h in handlers.HANDLERS["SubagentStart"]:
+        h(start_ctx)
+
+    stop_ctx = dispatch.HookContext(
+        client="claude",
+        event="SubagentStop",
+        session_id=sid,
+        agent_id="sub-zero-1",
+        agent_type="crew:worker",
+        raw={
+            "session_id": sid,
+            "transcript_path": str(tracer_env),
+            "agent_id": "sub-zero-1",
+            "agent_type": "crew:worker",
+            "last_assistant_message": "Finished with zero tool calls.",
+        },
+        hooks_dir=IDA_HOOKS,
+    )
+    for h in handlers.HANDLERS["SubagentStop"]:
+        h(stop_ctx)
+
+    (agent_span,) = exporter.named("subagent: worker")
+    assert agent_span.attributes.get("openinference.span.kind") == "AGENT"
+    assert agent_span.attributes.get("agent.id") == "sub-zero-1"
+    assert agent_span.attributes.get("subagent.id") == "sub-zero-1"
+    assert agent_span.attributes.get("agent_id") == "sub-zero-1"
+    assert agent_span.attributes.get("agent.name") == "worker"
+    assert agent_span.attributes.get("prompt.id") == "prompt-sub-01"
+    assert agent_span.attributes.get("output.value") == "Finished with zero tool calls."

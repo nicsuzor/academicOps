@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-claude_code_tracer.py — OpenInference tracer for Claude Code hooks.
+claude_code_tracer.py -- OpenInference tracer for Claude Code hooks.
 
 Ships Claude Code activities as OpenTelemetry / OpenInference traces to Phoenix or an OTLP collector.
 
@@ -10,11 +10,11 @@ Trace model:
   - Traces are linked by session.id attribute
 
 Hook events:
-  user_prompt_submit — start a new trace; complete previous trace if in progress
-  pre_tool           — record current tool start (fallback trace creation if UserPromptSubmit unavailable)
-  post_tool          — send a TOOL/RETRIEVER/AGENT span for the completed tool call
-  post_tool_failure  — send an error TOOL/RETRIEVER/AGENT span for a failed tool call
-  stop               — complete the current trace and clean up session state
+  user_prompt_submit -- start a new trace; complete previous trace if in progress
+  pre_tool           -- record current tool start (fallback trace creation if UserPromptSubmit unavailable)
+  post_tool          -- send a TOOL/RETRIEVER/AGENT span for the completed tool call
+  post_tool_failure  -- send an error TOOL/RETRIEVER/AGENT span for a failed tool call
+  stop               -- complete the current trace and clean up session state
 
 Config priority (highest first):
   1. Env vars: CF_ACCESS_CLIENT_ID + CF_ACCESS_CLIENT_SECRET, GENAI_ENGINE_TASK_ID, GENAI_ENGINE_TRACE_ENDPOINT
@@ -30,13 +30,14 @@ import re
 import socket
 import sys
 import time
+import urllib.parse
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 # ---------------------------------------------------------------------------
-# Logging — stderr only so stdout stays clean for Claude hooks
+# Logging -- stderr only so stdout stays clean for Claude hooks
 # ---------------------------------------------------------------------------
 logging.basicConfig(
     level=logging.WARNING,
@@ -372,10 +373,31 @@ def is_telemetry_configured() -> bool:
     """Return True if an OpenTelemetry trace endpoint is configured."""
     endpoint = (
         os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
     ).strip()
     return bool(endpoint)
+
+
+def _normalize_otlp_traces_endpoint(endpoint: str, protocol: str) -> str:
+    """Append /v1/traces to generic OTEL_EXPORTER_OTLP_ENDPOINT under HTTP protocols."""
+    ep = endpoint.strip()
+    if not ep:
+        return ""
+    if protocol.strip().lower() not in ("http/protobuf", "http/json", "http"):
+        return ep
+    if "://" in ep:
+        parsed = urllib.parse.urlsplit(ep)
+        path = parsed.path.rstrip("/")
+        if not path.endswith("/v1/traces"):
+            path = f"{path}/v1/traces"
+        return urllib.parse.urlunsplit(
+            (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
+        )
+    ep_clean = ep.rstrip("/")
+    if not ep_clean.endswith("/v1/traces"):
+        return f"{ep_clean}/v1/traces"
+    return ep_clean
 
 
 RESPONSE_HEADER_ALLOWLIST = frozenset(
@@ -460,16 +482,23 @@ def discover_config(data: dict | None = None) -> dict | None:
     """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
     Returns None if not configured."""
     auth_headers = _cf_access_headers()
-    endpoint = (
-        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
-    )
     protocol = (
         os.environ.get("GENAI_ENGINE_TRACE_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "")
-    )
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL")
+        or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL", "")
+    ).strip()
+    genai_ep = (os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT") or "").strip()
+    traces_ep = (os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or "").strip()
+    generic_ep = (os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
+
+    if genai_ep:
+        endpoint = genai_ep
+    elif traces_ep:
+        endpoint = traces_ep
+    elif generic_ep:
+        endpoint = _normalize_otlp_traces_endpoint(generic_ep, protocol)
+    else:
+        endpoint = ""
 
     if not endpoint:
         return None
@@ -531,7 +560,7 @@ def resolve_session_id(
     "The `using_session` context manager sets the `session.id` attribute on
     every span within its scope, which is used by Phoenix to group traces
     into sessions."). A fabricated fallback like ``"unknown"`` silently
-    merges every session lacking an id into one bucket — the opposite of
+    merges every session lacking an id into one bucket -- the opposite of
     groupability, and a "No defaults" axiom violation.
 
     Two distinct identifiers are in play and this function resolves either,
@@ -540,18 +569,18 @@ def resolve_session_id(
     - **State key** (``prefer_env=False``, the default): the hook payload's
       own id (``session_id`` for claude, ``conversationId`` for agy).
       Subagent-tool dispatches get their OWN distinct payload session id
-      (verified empirically — see field test in PR #2461/#2462 discussion:
+      (verified empirically -- see field test in PR #2461/#2462 discussion:
       subagent hook payloads carry a UUID different from the parent's), so
       this value MUST stay per-process to avoid two concurrent subagents
       clobbering one state file (``_state_path`` keys the state file, and
       ``_session_lock`` keys the lock, by exactly this value).
     - **Phoenix grouping id** (``prefer_env=True``): the id stamped on the
-      ``session.id`` span attribute so a whole multi-agent working session —
-      root turn plus every subagent it dispatches — lands in ONE Phoenix
+      ``session.id`` span attribute so a whole multi-agent working session --
+      root turn plus every subagent it dispatches -- lands in ONE Phoenix
       session. ``$AOPS_SESSION_ID`` is written at each session's SessionStart
       into ``CLAUDE_ENV_FILE`` (handlers.py:_export_session_id)
       and inherited via the environment by every descendant subagent
-      process — empirically confirmed: a live subagent process in this
+      process -- empirically confirmed: a live subagent process in this
       session has ``AOPS_SESSION_ID`` in its environment equal to
       ``CLAUDE_CODE_SESSION_ID`` of the root session, even though its own
       hook payload's ``session_id`` is a different UUID. Preferring it here
@@ -560,7 +589,7 @@ def resolve_session_id(
 
     Either way, payload and env are the only two sources: there is no third,
     state-file fallback for the state-key role, since the state file is
-    itself keyed by the id being resolved (``_state_path``) — it cannot
+    itself keyed by the id being resolved (``_state_path``) -- it cannot
     supply the id needed to look itself up.
 
     Returns None when no real id is available at all; callers must skip
@@ -679,6 +708,142 @@ def _extract_payload_context_attrs(
     if session_title:
         attrs["session.title"] = str(session_title)
 
+    return attrs
+
+
+_TRACEPARENT_RE = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
+
+
+def _parse_traceparent(raw: str | None) -> tuple[str, str, str] | None:
+    """Validate W3C traceparent and return (trace_id, parent_span_id, normalized_traceparent)."""
+    tp = (raw or "").strip().lower()
+    m = _TRACEPARENT_RE.fullmatch(tp)
+    if not m:
+        return None
+    version, trace_id, span_id, _flags = m.groups()
+    if version == "ff" or trace_id == "0" * 32 or span_id == "0" * 16:
+        return None
+    return trace_id, span_id, tp
+
+
+def _env_trace_context() -> tuple[str | None, str | None, str | None, str | None]:
+    """Return (trace_id, parent_span_id, traceparent, tracestate) from env when valid."""
+    parsed = _parse_traceparent(os.environ.get("TRACEPARENT"))
+    if parsed is None:
+        return None, None, None, None
+    trace_id, span_id, clean_tp = parsed
+    tracestate = (os.environ.get("TRACESTATE") or "").strip() or None
+    return trace_id, span_id, clean_tp, tracestate
+
+
+def _distinct_span_id(*excluded: str | None) -> str:
+    """Mint a fresh span ID guaranteed not to collide with any excluded ID."""
+    excluded_set = {x for x in excluded if x}
+    candidate = _new_span_id()
+    while candidate in excluded_set:
+        candidate = _new_span_id()
+    return candidate
+
+
+def _is_env_truthy(var: str) -> bool:
+    return (os.environ.get(var) or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _native_claude_span_tracing_active() -> bool:
+    """True when Claude Code native OTel span tracing is emitting LLM spans."""
+    if _is_env_truthy("AOPS_HOOK_EMIT_LLM_SPANS"):
+        return False
+    if (os.environ.get("OTEL_TRACES_EXPORTER") or "").strip().lower() == "none":
+        return False
+    if _parse_traceparent(os.environ.get("TRACEPARENT")) is not None:
+        return True
+    return _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY") and any(
+        _is_env_truthy(v)
+        for v in (
+            "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
+            "ENABLE_ENHANCED_TELEMETRY_BETA",
+            "ENABLE_BETA_TRACING_DETAILED",
+        )
+    )
+
+
+def _sync_prompt_id(data: dict | None, current_trace: dict | None) -> str | None:
+    """Record prompt_id onto current_trace, replacing any pre-input fallback when real prompt_id arrives."""
+    is_fallback = (
+        bool(data.pop("_aops_prompt_id_fallback", False)) if isinstance(data, dict) else False
+    )
+    incoming = (
+        (data.get("prompt_id") or data.get("promptId") or "") if isinstance(data, dict) else ""
+    )
+    incoming_str = str(incoming).strip()
+    if isinstance(current_trace, dict):
+        existing = str(current_trace.get("prompt_id") or "").strip()
+        if incoming_str and (
+            not existing or (current_trace.get("prompt_id_fallback") and not is_fallback)
+        ):
+            current_trace["prompt_id"] = incoming_str
+            current_trace["prompt_id_fallback"] = is_fallback
+            ctx_attrs = current_trace.setdefault("context_attrs", {})
+            if isinstance(ctx_attrs, dict):
+                ctx_attrs["prompt.id"] = incoming_str
+        return str(current_trace.get("prompt_id") or "").strip() or None
+    return incoming_str or None
+
+
+def _extract_mcp_attrs(tool_name: Any, mcp_server: Any = None) -> dict[str, str]:
+    """Extract mcp_server.name, mcp_server.source, and mcp_tool.name from payload or tool name."""
+    attrs: dict[str, str] = {}
+    server_name = ""
+    server_source = ""
+    mcp_tool_name = ""
+
+    if isinstance(mcp_server, dict):
+        raw_name = mcp_server.get("name")
+        if isinstance(raw_name, str) and raw_name.strip():
+            server_name = raw_name.strip()
+        raw_source = mcp_server.get("source")
+        if isinstance(raw_source, str) and raw_source.strip():
+            server_source = raw_source.strip()
+        raw_tool = mcp_server.get("tool") or mcp_server.get("tool_name")
+        if isinstance(raw_tool, str) and raw_tool.strip():
+            mcp_tool_name = raw_tool.strip()
+
+    tname = str(tool_name or "").strip()
+    if tname.startswith("mcp__"):
+        parts = tname.split("__", 2)
+        if len(parts) == 3:
+            if not server_name and parts[1].strip():
+                server_name = parts[1].strip()
+            if not mcp_tool_name and parts[2].strip():
+                mcp_tool_name = parts[2].strip()
+
+    if server_name and not mcp_tool_name and tname:
+        mcp_tool_name = tname
+
+    if server_name:
+        attrs["mcp_server.name"] = server_name
+    if server_source:
+        attrs["mcp_server.source"] = server_source
+    if mcp_tool_name:
+        attrs["mcp_tool.name"] = mcp_tool_name
+    return attrs
+
+
+def _extract_traceparent_attrs(current_trace: dict | None = None) -> dict[str, str]:
+    """Return claude_code.traceparent (and optional claude_code.tracestate) from env or turn state."""
+    attrs: dict[str, str] = {}
+    _, _, clean_tp, tracestate = _env_trace_context()
+    if not clean_tp and isinstance(current_trace, dict):
+        saved_tp = current_trace.get("traceparent")
+        if isinstance(saved_tp, str) and saved_tp:
+            clean_tp = saved_tp
+            saved_ts = current_trace.get("tracestate")
+            if isinstance(saved_ts, str) and saved_ts:
+                tracestate = saved_ts
+    if clean_tp:
+        attrs["claude_code.traceparent"] = clean_tp
+        if tracestate:
+            attrs["claude_code.tracestate"] = tracestate
     return attrs
 
 
@@ -848,7 +1013,7 @@ def _find_transcript_path(data: dict, session_id: str) -> str | None:
     that contains real conversation content (at least one user/assistant entry).
     Callers that need a stable path across the lifetime of a session should
     cache the result in session state via ``_get_cached_transcript_path``
-    rather than calling this function repeatedly — the ``transcript_path``
+    rather than calling this function repeatedly -- the ``transcript_path``
     value in hook ``data`` can change mid-session when Claude Code writes
     entries to a *different* project directory (e.g. after ``gh pr create``
     in a worktree context).
@@ -1464,7 +1629,7 @@ def _format_assistant_message(msg: Any) -> str:
 
 
 # ---------------------------------------------------------------------------
-# FixedSpanIdGenerator — forces the pre-generated root span ID
+# FixedSpanIdGenerator -- forces the pre-generated root span ID
 # ---------------------------------------------------------------------------
 
 
@@ -1920,6 +2085,7 @@ def _build_and_export_spans(
         host_name = ""
 
     is_subagent = bool(parent_session_id or (agent_id and agent_id != session_id))
+    ccr_session_id = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "").strip()
     resource_attrs = {
         "service.name": service_name,
         "service.instance.id": session_id,
@@ -1928,6 +2094,8 @@ def _build_and_export_spans(
         "project.name": project_name,
         "session.id": session_id,
     }
+    if ccr_session_id:
+        resource_attrs["ccr.session.id"] = ccr_session_id
     if repo:
         resource_attrs["aops.repo"] = repo
     if project_dir:
@@ -1936,6 +2104,7 @@ def _build_and_export_spans(
         resource_attrs["agent.id"] = agent_id
         if is_subagent:
             resource_attrs["subagent.id"] = agent_id
+            resource_attrs["agent_id"] = agent_id
         if str(agent_id).startswith("task-"):
             resource_attrs["agent.task_id"] = str(agent_id)
     if parent_session_id:
@@ -2047,6 +2216,8 @@ def _build_and_export_spans(
             span.set_attribute("service.name", service_name)
             span.set_attribute("aops.surface", surface)
             span.set_attribute("session.id", session_id)
+            if ccr_session_id:
+                span.set_attribute("ccr.session.id", ccr_session_id)
             if repo:
                 span.set_attribute("aops.repo", repo)
             if project_dir:
@@ -2057,6 +2228,7 @@ def _build_and_export_spans(
                 span.set_attribute("agent.id", agent_id)
                 if is_subagent:
                     span.set_attribute("subagent.id", agent_id)
+                    span.set_attribute("agent_id", agent_id)
                 if str(agent_id).startswith("task-"):
                     span.set_attribute("agent.task_id", str(agent_id))
             if parent_session_id:
@@ -2262,6 +2434,8 @@ def _emit_pending_llm_spans(
     force_remaining: bool = False,
 ) -> None:
     """Emit pending hook-derived LLM spans joined with token counts from transcript."""
+    if (state.get("surface") or "claude") != "agy" and _native_claude_span_tracing_active():
+        return
     current_trace = state.get("current_trace")
     if not current_trace:
         return
@@ -2427,7 +2601,7 @@ def _complete_turn(
     prompt_preview = current_trace.get("prompt_preview", "")
     final_output = current_trace.get("last_llm_output", "")
 
-    # Root CHAIN span. Always a genuine trace root — including for subagent
+    # Root CHAIN span. Always a genuine trace root -- including for subagent
     # turns, which are NOT nested inside the dispatching session's trace (see
     # the comment on the Agent/Task branch in handle_pre_tool). Subagent and
     # parent are connected instead via the shared "session.id" attribute.
@@ -2447,6 +2621,7 @@ def _complete_turn(
         root_attrs["agent.id"] = agent_id
         if is_subagent:
             root_attrs["subagent.id"] = agent_id
+            root_attrs["agent_id"] = agent_id
     if current_trace.get("handback_subagent_id"):
         hb_id = current_trace["handback_subagent_id"]
         root_attrs["subagent.id"] = hb_id
@@ -2459,6 +2634,10 @@ def _complete_turn(
     if current_trace.get("channel_source"):
         root_attrs["channel.source"] = current_trace["channel_source"]
     for k, v in (current_trace.get("context_attrs") or {}).items():
+        root_attrs.setdefault(k, v)
+    if current_trace.get("prompt_id"):
+        root_attrs["prompt.id"] = str(current_trace["prompt_id"])
+    for k, v in _extract_traceparent_attrs(current_trace).items():
         root_attrs.setdefault(k, v)
     if parent_session_id:
         root_attrs["parent.session_id"] = parent_session_id
@@ -2527,6 +2706,7 @@ def _build_tool_span_record(
     error_msg: str = "",
     span_id: str | None = None,
     tool_call_id: str | None = None,
+    mcp_server: Any = None,
 ) -> dict:
     """Build a span record dict for a tool call (success or failure).
 
@@ -2586,7 +2766,12 @@ def _build_tool_span_record(
             or parsed_input.get("tool_call_id")
         )
     if tool_call_id:
-        attrs["tool.call_id"] = str(tool_call_id)
+        tcid_str = str(tool_call_id)
+        attrs["tool.call_id"] = tcid_str
+        attrs["tool_use_id"] = tcid_str
+        attrs["gen_ai.tool.call.id"] = tcid_str
+
+    attrs.update(_extract_mcp_attrs(tool_name, mcp_server))
 
     # agent.name for AGENT spans: prefer subagent_type from input, fall back to tool_name
     if span_kind_str == "AGENT":
@@ -2651,7 +2836,7 @@ def handle_user_prompt_submit(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_user_prompt_submit: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     with _session_lock(session_id):
@@ -2737,7 +2922,7 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
     # Initialize session on first event
     if not state.get("session_id"):
         state["session_id"] = session_id
-        # Grouping id for the "session.id" span attribute — the root session's
+        # Grouping id for the "session.id" span attribute -- the root session's
         # id when this is a subagent (see resolve_session_id docstring),
         # falling back to this process's own id when there is no root to
         # inherit from (e.g. AOPS_SESSION_ID unset). Cached once at init so
@@ -2796,11 +2981,25 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
     )
     context_attrs = _extract_payload_context_attrs(data, state)
 
+    env_trace_id, env_parent_span_id, env_tp, env_ts = _env_trace_context()
     pending_turn = state.pop("pending_turn_trace", None) or {}
-    state["current_trace"] = {
-        "trace_id": parent_trace_id or pending_turn.get("trace_id") or _new_trace_id(),
-        "root_span_id": pending_turn.get("root_span_id") or _new_span_id(),
-        "parent_span_id": parent_span_id,
+    effective_trace_id = (
+        parent_trace_id or pending_turn.get("trace_id") or env_trace_id or _new_trace_id()
+    )
+    effective_parent_span_id = parent_span_id or env_parent_span_id
+    last_root = (
+        state["last_trace"].get("root_span_id")
+        if isinstance(state.get("last_trace"), dict)
+        else None
+    )
+    cand_root = pending_turn.get("root_span_id")
+    if not cand_root or cand_root == effective_parent_span_id or cand_root == last_root:
+        cand_root = _distinct_span_id(effective_parent_span_id, last_root)
+
+    trace_record: dict[str, Any] = {
+        "trace_id": effective_trace_id,
+        "root_span_id": cand_root,
+        "parent_span_id": effective_parent_span_id,
         "turn_start_ns": now_ns,
         "turn_number": turn_number,
         "prompt": prompt,
@@ -2819,6 +3018,12 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
             "tool_calls": [],
         },
     }
+    if env_tp:
+        trace_record["traceparent"] = env_tp
+        if env_ts:
+            trace_record["tracestate"] = env_ts
+    _sync_prompt_id(data, trace_record)
+    state["current_trace"] = trace_record
 
     _save_state(session_id, state)
 
@@ -2933,7 +3138,7 @@ def handle_pre_tool(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_pre_tool: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     # Parallel tool calls fire concurrent PreToolUse hooks; without the lock
@@ -2973,8 +3178,9 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
         state["agent_name"] = client_agent
 
     subagent_id = _subagent_id(data)
-    if subagent_id:
-        _subagent_record(state, subagent_id, data.get("agent_type"))
+    subagent_rec = (
+        _subagent_record(state, subagent_id, data.get("agent_type")) if subagent_id else None
+    )
 
     # Fallback: create a trace if UserPromptSubmit has not set one yet,
     # but ONLY for main-thread tool calls. In-process subagents run tools
@@ -3013,14 +3219,25 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
 
         turn_number = _next_turn_number(state, max(0, current_human_count - 1))
 
-        state["current_trace"] = {
-            "trace_id": parent_trace_id or _new_trace_id(),
-            "root_span_id": _new_span_id(),
-            "parent_span_id": parent_span_id,
+        env_trace_id, env_parent_span_id, env_tp, env_ts = _env_trace_context()
+        effective_trace_id = parent_trace_id or env_trace_id or _new_trace_id()
+        effective_parent_span_id = parent_span_id or env_parent_span_id
+        last_root = (
+            state["last_trace"].get("root_span_id")
+            if isinstance(state.get("last_trace"), dict)
+            else None
+        )
+        root_span_id = _distinct_span_id(effective_parent_span_id, last_root)
+
+        trace_record: dict[str, Any] = {
+            "trace_id": effective_trace_id,
+            "root_span_id": root_span_id,
+            "parent_span_id": effective_parent_span_id,
             "turn_start_ns": now_ns,
             "turn_number": turn_number,
             "prompt_preview": _truncate(prompt_preview) if prompt_preview else "",
             "turn_source": turn_source,
+            "context_attrs": _extract_payload_context_attrs(data, state),
             "human_count_at_start": max(0, current_human_count - 1),
             "model_calls": [],
             "emitted_llm_span_count": 0,
@@ -3031,8 +3248,16 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
                 "tool_calls": [],
             },
         }
+        if env_tp:
+            trace_record["traceparent"] = env_tp
+            if env_ts:
+                trace_record["tracestate"] = env_ts
+        state["current_trace"] = trace_record
 
     current_trace = state.get("current_trace")
+    synced_pid = _sync_prompt_id(data, current_trace)
+    if subagent_rec is not None and synced_pid and not subagent_rec.get("prompt_id"):
+        subagent_rec["prompt_id"] = synced_pid
     if current_trace and not subagent_id:
         pmc = current_trace.setdefault(
             "pending_model_call",
@@ -3066,6 +3291,9 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
         "tool_input": tool_input,
         "start_ns": now_ns,
     }
+    mcp_srv = data.get("mcp_server") or data.get("mcpServer")
+    if mcp_srv is not None:
+        pending_entry["mcp_server"] = mcp_srv
 
     if tool_name in ("Agent", "Task") and current_trace:
         agent_span_id = _new_span_id()
@@ -3087,7 +3315,7 @@ def handle_post_tool(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_post_tool: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     end_ns = time.time_ns()
@@ -3131,10 +3359,13 @@ def _finish_tool_call(
             return
 
         current_trace = state.get("current_trace")
+        synced_pid = _sync_prompt_id(data, current_trace)
         subagent_id = _subagent_id(data)
         subagent = (
             _subagent_record(state, subagent_id, data.get("agent_type")) if subagent_id else None
         )
+        if subagent is not None and synced_pid and not subagent.get("prompt_id"):
+            subagent["prompt_id"] = synced_pid
         if not current_trace and not (subagent_id and subagent is not None):
             log.debug("No current trace for session %s in %s", session_id, event)
             return
@@ -3155,7 +3386,15 @@ def _finish_tool_call(
         # span keeps a fresh id.
         pre_allocated_span_id = None if is_failure else current_tool.get("pre_allocated_span_id")
 
-        tool_call_id = data.get("tool_use_id") or data.get("tool_call_id") or data.get("id")
+        tool_call_id = (
+            data.get("tool_use_id")
+            or data.get("toolUseId")
+            or data.get("tool_call_id")
+            or data.get("id")
+        )
+        mcp_server = (
+            data.get("mcp_server") or data.get("mcpServer") or current_tool.get("mcp_server")
+        )
 
         # Move completed pending_model_call to model_calls (main-thread only)
         if current_trace and not subagent_id:
@@ -3217,7 +3456,14 @@ def _finish_tool_call(
             error_msg=_tool_error_message(data, tool_response) if is_failure else "",
             span_id=pre_allocated_span_id,
             tool_call_id=tool_call_id,
+            mcp_server=mcp_server,
         )
+        for k, v in _extract_payload_context_attrs(data, state).items():
+            span_record["attributes"].setdefault(k, v)
+        if "prompt.id" not in span_record["attributes"] and subagent and subagent.get("prompt_id"):
+            span_record["attributes"]["prompt.id"] = str(subagent["prompt_id"])
+        for k, v in _extract_traceparent_attrs(current_trace).items():
+            span_record["attributes"].setdefault(k, v)
 
         dispatched_id = (
             str(tool_response.get("agentId") or "")
@@ -3292,7 +3538,7 @@ def handle_post_tool_failure(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_post_tool_failure: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     end_ns = time.time_ns()
@@ -3304,7 +3550,7 @@ def handle_stop(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_stop: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     end_ns = time.time_ns()
@@ -3315,6 +3561,8 @@ def handle_stop(data: dict, config: dict) -> None:
         if not current_trace:
             log.debug("No active trace for session %s at stop", session_id)
             return
+
+        _sync_prompt_id(data, current_trace)
 
         last_message = (
             data.get("last_assistant_message")
@@ -3345,18 +3593,69 @@ def handle_stop(data: dict, config: dict) -> None:
     _cleanup_stale_states()
 
 
+def handle_subagent_start(data: dict, config: dict) -> None:
+    """Handle SubagentStart: register subagent in session state so zero-tool runs still correlate."""
+    session_id = resolve_session_id(data, "session_id")
+    agent_id = _subagent_id(data) or str(data.get("subagent_id") or "").strip() or None
+    if session_id is None or agent_id is None:
+        log.warning(
+            "handle_subagent_start: payload lacks 'session_id' or 'agent_id' -- skipping",
+        )
+        return
+    now_ns = time.time_ns()
+    with _session_lock(session_id):
+        state = _load_state(session_id)
+        if not state.get("session_id"):
+            state["session_id"] = session_id
+            state["phoenix_session_id"] = resolve_session_id(
+                data,
+                "session_id",
+                prefer_env=True,
+            )
+            state["session_start_ns"] = now_ns
+            state["username"] = os.environ.get("USER") or os.environ.get("USERNAME") or None
+            state["turn_number"] = 0
+
+        resolved_cwd = resolve_cwd(data, state)
+        if resolved_cwd and not state.get("cwd"):
+            state["cwd"] = resolved_cwd
+
+        current_trace = state.get("current_trace")
+        synced_pid = _sync_prompt_id(data, current_trace)
+
+        agent_type = data.get("agent_type") or data.get("agentType")
+        rec: dict[str, Any] | None = _subagent_record(state, agent_id, agent_type)
+        if rec is None:
+            env_trace_id, env_parent_span_id, _, _ = _env_trace_context()
+            rec = {
+                "agent_type": str(agent_type or ""),
+                "trace_id": env_trace_id or _new_trace_id(),
+                "agent_span_id": env_parent_span_id,
+            }
+            state.setdefault("subagents", {})[agent_id] = rec
+        if "launch_ns" not in rec:
+            rec["launch_ns"] = now_ns
+        if agent_type and not rec.get("agent_type"):
+            rec["agent_type"] = str(agent_type)
+        if synced_pid and not rec.get("prompt_id"):
+            rec["prompt_id"] = synced_pid
+        _save_state(session_id, state)
+
+
 def handle_subagent_stop(data: dict, config: dict) -> None:
     """Handle SubagentStop: emit one span from launch to SubagentStop under the parent's Agent span."""
     session_id = resolve_session_id(data, "session_id")
-    agent_id = _subagent_id(data)
+    agent_id = _subagent_id(data) or str(data.get("subagent_id") or "").strip() or None
     if session_id is None or agent_id is None:
         log.warning(
-            "handle_subagent_stop: payload lacks 'session_id' or 'agent_id' — skipping",
+            "handle_subagent_stop: payload lacks 'session_id' or 'agent_id' -- skipping",
         )
         return
     end_ns = time.time_ns()
     with _session_lock(session_id):
         state = _load_state(session_id)
+        current_trace = state.get("current_trace")
+        synced_pid = _sync_prompt_id(data, current_trace)
         subagent = (state.get("subagents") or {}).get(agent_id)
         if not subagent:
             log.debug(
@@ -3369,7 +3668,7 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
         start_ns = subagent.get("launch_ns", end_ns - 1_000_000)
         parent_span_id = subagent.get("agent_span_id")
         trace_id = subagent.get("trace_id")
-        agent_type = subagent.get("agent_type") or data.get("agent_type")
+        agent_type = subagent.get("agent_type") or data.get("agent_type") or data.get("agentType")
 
         phoenix_session_id, _, parent_session_id = _resolve_agent_and_parent_ids(state, data)
         sub_name = _subagent_name(agent_type)
@@ -3378,11 +3677,19 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
             "session.id": phoenix_session_id,
             "agent.id": agent_id,
             "subagent.id": agent_id,
+            "agent_id": agent_id,
         }
         if parent_session_id:
             attrs["parent.session_id"] = parent_session_id
         if sub_name:
             attrs["agent.name"] = sub_name
+        if agent_type:
+            attrs["agent.type"] = str(agent_type)
+        prompt_id = synced_pid or subagent.get("prompt_id")
+        if prompt_id:
+            attrs["prompt.id"] = str(prompt_id)
+        for k, v in _extract_traceparent_attrs(current_trace).items():
+            attrs.setdefault(k, v)
         tool_in = subagent.get("tool_input") or {}
         prompt_val = tool_in.get("prompt") or tool_in.get("description") or ""
         if prompt_val:
@@ -3414,6 +3721,7 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
             parent_session_id=parent_session_id,
             agent_name=sub_name,
             cwd=state.get("cwd"),
+            known_parents=_known_span_parents(current_trace) if current_trace else None,
         )
         _save_state(session_id, state)
 
@@ -3446,7 +3754,7 @@ def handle_stop_failure(data: dict, config: dict) -> None:
     if session_id is None:
         log.warning(
             "handle_stop_failure: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
         )
         return
     end_ns = time.time_ns()
@@ -3457,6 +3765,8 @@ def handle_stop_failure(data: dict, config: dict) -> None:
         if not current_trace:
             log.debug("No active trace for session %s at stop failure", session_id)
             return
+
+        _sync_prompt_id(data, current_trace)
 
         error_type = str(data.get("error") or "unknown")
         last_message = (
@@ -3512,7 +3822,7 @@ def _emit_event_span(
     if session_id is None:
         log.warning(
             "%s: no session id in payload ('session_id' missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
             event,
         )
         return
@@ -3524,11 +3834,17 @@ def _emit_event_span(
         if not current_trace:
             log.debug("No active trace for session %s at %s", session_id, event)
             return
+        _sync_prompt_id(data, current_trace)
         built = build(current_trace)
         _save_state(session_id, state)
     if built is None:
         return
     name, attrs, start_ns = built
+    merged_attrs = {"openinference.span.kind": "CHAIN", **attrs}
+    for k, v in _extract_payload_context_attrs(data, state).items():
+        merged_attrs.setdefault(k, v)
+    for k, v in _extract_traceparent_attrs(current_trace).items():
+        merged_attrs.setdefault(k, v)
 
     (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
     phoenix_session_id, agent_id, parent_session_id = _resolve_agent_and_parent_ids(state, data)
@@ -3545,7 +3861,7 @@ def _emit_event_span(
                 "kind": SpanKind.INTERNAL,
                 "start_ns": start_ns,
                 "end_ns": end_ns,
-                "attributes": {"openinference.span.kind": "CHAIN", **attrs},
+                "attributes": merged_attrs,
             },
         ],
         agent_id=agent_id,
@@ -3571,9 +3887,15 @@ def _permission_attrs(data: dict) -> dict[str, Any]:
     suggestions = data.get("permission_suggestions")
     if suggestions:
         attrs["permission.suggestions"] = _truncate(suggestions)
-    tool_call_id = data.get("tool_use_id")
+    tool_call_id = data.get("tool_use_id") or data.get("toolUseId")
     if tool_call_id:
-        attrs["tool.call_id"] = str(tool_call_id)
+        tcid_str = str(tool_call_id)
+        attrs["tool.call_id"] = tcid_str
+        attrs["tool_use_id"] = tcid_str
+        attrs["gen_ai.tool.call.id"] = tcid_str
+    attrs.update(
+        _extract_mcp_attrs(data.get("tool_name"), data.get("mcp_server") or data.get("mcpServer"))
+    )
     return attrs
 
 
@@ -3717,7 +4039,7 @@ def emit_debug_hook_span(
     if session_id is None:
         log.warning(
             "emit_debug_hook_span (%s/%s): no session id in payload (%r missing) "
-            "and $AOPS_SESSION_ID unset — skipping span emission",
+            "and $AOPS_SESSION_ID unset -- skipping span emission",
             client,
             event,
             payload_key,
@@ -3760,8 +4082,12 @@ def emit_debug_hook_span(
         current_trace = state.get("current_trace")
         last_trace = state.get("last_trace")
         known_parents: dict[str, str | None] | None = None
+        env_trace_id, env_parent_span_id, _, _ = (
+            _env_trace_context() if client != "agy" else (None, None, None, None)
+        )
 
         if isinstance(current_trace, dict) and current_trace.get("trace_id"):
+            _sync_prompt_id(data, current_trace)
             trace_id = current_trace["trace_id"]
             parent_span_id = current_trace.get("root_span_id")
             sub_id = _subagent_id(data)
@@ -3774,9 +4100,25 @@ def emit_debug_hook_span(
             isinstance(last_trace, dict)
             and last_trace.get("trace_id")
             and event not in ("SessionStart", "Setup", "UserPromptSubmit", "PreInvocation")
+            and (env_trace_id is None or last_trace.get("trace_id") == env_trace_id)
         ):
             trace_id = last_trace["trace_id"]
             parent_span_id = last_trace.get("root_span_id")
+        elif env_trace_id is not None:
+            trace_id = env_trace_id
+            parent_span_id = env_parent_span_id
+            pending = state.get("pending_turn_trace")
+            if (
+                not isinstance(pending, dict)
+                or pending.get("trace_id") != env_trace_id
+                or not pending.get("root_span_id")
+                or pending.get("root_span_id") == env_parent_span_id
+            ):
+                last_root = last_trace.get("root_span_id") if isinstance(last_trace, dict) else None
+                state["pending_turn_trace"] = {
+                    "trace_id": env_trace_id,
+                    "root_span_id": _distinct_span_id(env_parent_span_id, last_root),
+                }
         else:
             pending = state.get("pending_turn_trace")
             if (
@@ -3849,11 +4191,20 @@ def emit_debug_hook_span(
 
     tool_call_id = (
         data.get("tool_use_id")
+        or data.get("toolUseId")
         or data.get("toolCallId")
         or (raw_payload.get("tool_use_id") if isinstance(raw_payload, dict) else None)
     )
     if tool_call_id:
-        attrs["tool.call_id"] = str(tool_call_id)
+        tcid_str = str(tool_call_id)
+        attrs["tool.call_id"] = tcid_str
+        attrs["tool_use_id"] = tcid_str
+        attrs["gen_ai.tool.call.id"] = tcid_str
+
+    mcp_srv = data.get("mcp_server") or data.get("mcpServer")
+    if mcp_srv is None and isinstance(raw_payload, dict):
+        mcp_srv = raw_payload.get("mcp_server") or raw_payload.get("mcpServer")
+    attrs.update(_extract_mcp_attrs(tool_name, mcp_srv))
 
     desc = _extract_debug_hook_description(data, raw_payload, client, event)
     attrs["description"] = desc
@@ -3862,6 +4213,11 @@ def emit_debug_hook_span(
 
     for k, v in _extract_payload_context_attrs(data, state).items():
         attrs.setdefault(k, v)
+    if client != "agy":
+        for k, v in _extract_traceparent_attrs(
+            current_trace if isinstance(current_trace, dict) else None
+        ).items():
+            attrs.setdefault(k, v)
 
     prompt_text = data.get("prompt")
     if isinstance(prompt_text, str) and prompt_text:
@@ -3915,7 +4271,7 @@ def main(argv: list[str] | None = None) -> None:
     args = argv if argv is not None else sys.argv
     if len(args) < 2:
         print(
-            "Usage: claude_code_tracer.py <pre_tool|post_tool|post_tool_failure|user_prompt_submit|stop|subagent_stop>",
+            "Usage: claude_code_tracer.py <pre_tool|post_tool|post_tool_failure|user_prompt_submit|stop|subagent_start|subagent_stop>",
             file=sys.stderr,
         )
         sys.exit(0)
@@ -3949,6 +4305,8 @@ def main(argv: list[str] | None = None) -> None:
             handle_user_prompt_submit(data, config)
         elif event == "stop":
             handle_stop(data, config)
+        elif event == "subagent_start":
+            handle_subagent_start(data, config)
         elif event == "subagent_stop":
             handle_subagent_stop(data, config)
         else:

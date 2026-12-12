@@ -246,14 +246,95 @@ def test_hook_wrapper_success_leaves_no_marker(tmp_path):
 
 def test_configured_merges_hooks_into_base_settings(tmp_path):
     base = tmp_path / "base.json"
-    base.write_text(json.dumps({"env": {"OTEL_LOGS_EXPORTER": "otlp"}, "model": "sonnet"}))
+    base.write_text(
+        json.dumps(
+            {
+                "env": {"OTEL_LOGS_EXPORTER": "console", "CUSTOM_SETTING": "keep"},
+                "model": "sonnet",
+            }
+        )
+    )
 
     _run(tmp_path, _CONFIGURED, "--base-settings", str(base))
 
     settings = _settings(tmp_path)
-    assert settings["env"] == {"OTEL_LOGS_EXPORTER": "otlp"}
     assert settings["model"] == "sonnet"
     assert set(settings["hooks"]) == set(_EVENTS)
+    assert settings["env"]["OTEL_LOGS_EXPORTER"] == "console"
+    assert settings["env"]["CUSTOM_SETTING"] == "keep"
+    assert settings["env"]["CLAUDE_CODE_ENABLE_TELEMETRY"] == "1"
+    assert settings["env"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://otel.example.test"
+    assert settings["otelHeadersHelper"] == str(tmp_path / "otel" / "otel-headers.sh")
+
+
+def test_configured_via_otel_exporter_otlp_endpoint_populates_native_and_helper(tmp_path):
+    env = {k: v for k, v in _CONFIGURED.items() if k != "GENAI_ENGINE_TRACE_ENDPOINT"}
+    env["OTEL_EXPORTER_OTLP_ENDPOINT"] = "https://gateway.example.com/otel/v1/traces"
+
+    proc = _run(tmp_path, env)
+
+    assert proc.returncode == 0, proc.stderr
+    settings = _settings(tmp_path)
+    assert settings["env"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://gateway.example.com/otel"
+    assert settings["otelHeadersHelper"] == str(tmp_path / "otel" / "otel-headers.sh")
+    assert "OTEL_EXPORTER_OTLP_ENDPOINT" in (tmp_path / "otel" / "hook.sh").read_text()
+
+
+def test_otel_headers_helper_wrapper_is_private_and_emits_expected_json(tmp_path):
+    _run(tmp_path, _CONFIGURED, "--project", "gh-test")
+
+    out = tmp_path / "otel"
+    helper_sh = out / "otel-headers.sh"
+    copied_helper = out / "otel_headers_helper.py"
+    settings = _settings(tmp_path)
+    settings_text = (out / "settings.json").read_text()
+
+    assert stat.S_IMODE(helper_sh.stat().st_mode) == 0o700
+    assert (
+        copied_helper.read_bytes()
+        == (REPO_ROOT / "lib" / "hooks" / "otel_headers_helper.py").read_bytes()
+    )
+    assert settings["otelHeadersHelper"] == str(helper_sh)
+    assert "s3cr3t" not in settings_text
+    assert "abc.access" not in settings_text
+    assert "CF_ACCESS_CLIENT" not in settings_text
+    assert "OTEL_EXPORTER_OTLP_HEADERS" not in settings_text
+
+    proc = subprocess.run(
+        [str(helper_sh)],
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout) == {
+        "openinference-project-name": "gh-test",
+        "CF-Access-Client-Id": _CONFIGURED["CF_ACCESS_CLIENT_ID"],
+        "CF-Access-Client-Secret": _CONFIGURED["CF_ACCESS_CLIENT_SECRET"],
+    }
+
+
+def test_configured_populates_full_native_otel_profile_and_resource_attrs(tmp_path):
+    _run(tmp_path, _CONFIGURED, "--project", "gh-test")
+
+    env = _settings(tmp_path)["env"]
+    assert env["CLAUDE_CODE_ENABLE_TELEMETRY"] == "1"
+    assert env["CLAUDE_CODE_ENHANCED_TELEMETRY_BETA"] == "1"
+    assert env["OTEL_LOG_TOOL_CONTENT"] == "1"
+    assert env["OTEL_LOG_MANAGED_SETTINGS"] == "1"
+    assert env["CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH"] == "524288"
+    assert env["OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT"] == "524288"
+    assert env["CLAUDE_CODE_PROPAGATE_TRACEPARENT"] == "1"
+    assert env["OTEL_RESOURCE_INCLUDE_HOST"] == "1"
+    assert env["OTEL_METRICS_INCLUDE_SESSION_ID"] == "true"
+    assert env["OTEL_METRICS_INCLUDE_REPOSITORY"] == "true"
+
+    attrs = dict(item.split("=", 1) for item in env["OTEL_RESOURCE_ATTRIBUTES"].split(","))
+    assert attrs["openinference.project.name"] == "gh-test"
+    assert attrs["project.name"] == "gh-test"
+    assert attrs["aops.surface"] == "github-actions"
+    assert attrs["aops.repo"] == "nicsuzor/academicOps"
 
 
 def test_missing_tracer_degrades_to_no_hooks(tmp_path):
