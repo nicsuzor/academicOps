@@ -99,6 +99,7 @@ _CHANNEL_REPLY_TOOLS = frozenset(
         "discord_send_message",
         "post_message",
         "edit_message",
+        "update_message",
         "request_decision",
         "post_widget",
         "react",
@@ -164,7 +165,7 @@ def is_channel_reply_tool(tool_name: str) -> bool:
     last_seg = tool_lower.split("__")[-1]
     if tool_lower in _CHANNEL_REPLY_TOOLS or last_seg in _CHANNEL_REPLY_TOOLS:
         return True
-    if last_seg.startswith(("list_", "get_")):
+    if last_seg.startswith(("list_", "get_", "read_")):
         return False
     return ("telegram" in tool_lower or "discord" in tool_lower) and any(
         kw in last_seg for kw in _CHANNEL_MUTATION_KEYWORDS
