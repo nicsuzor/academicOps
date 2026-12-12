@@ -27,3 +27,11 @@ description = "Ida's custom Telegram channel and Mini App plugin for Claude Code
 category = "productivity"
 # A Claude Code channel. agy has no channels, so there is nothing to build for it.
 clients = ["claude"]
+
+[[plugins]]
+directory = "telegram-group-channel"
+name = "telegram-group-channel"
+description = "Lightweight Telegram group channel plugin for pushing MCP server events into local Claude Code sessions."
+category = "productivity"
+# A Claude Code channel. agy has no channels, so there is nothing to build for it.
+clients = ["claude"]
