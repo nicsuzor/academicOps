@@ -57,6 +57,8 @@ def clean_env(monkeypatch, tmp_path):
         "CF_ACCESS_CLIENT_ID",
         "CF_ACCESS_CLIENT_SECRET",
         "AOPS_TELEMETRY_FAILURE_MODE",
+        "AOPS_TRACE_SPOOL_DIR",
+        "AOPS_TRACE_DISABLE_SPOOL",
         "PREMISE_CHECK_VERDICT_TRACING",
         "COPE_EVALUATOR_OTEL_TRACE_PATH",
     ):
@@ -68,11 +70,12 @@ def clean_env(monkeypatch, tmp_path):
 # ==============================================================================
 
 
-def test_unconfigured_session_start_warns_and_injects_notice(capsys, tmp_path):
-    """AC-1.1: Emitter detecting unconfigured endpoint at session start logs warning to stderr
+def test_unconfigured_session_start_warns_and_injects_notice(capsys, monkeypatch, tmp_path):
+    """AC-1.1: Emitter detecting unconfigured endpoint (with spool disabled) logs warning to stderr
 
     and injects diagnostic notice into session context.
     """
+    monkeypatch.setenv("AOPS_TRACE_DISABLE_SPOOL", "1")
     ctx = dispatch.HookContext(
         client="claude",
         event="SessionStart",
@@ -476,3 +479,211 @@ def test_http_client_exporter_success_reports_nothing(capsys):
     )
     assert exp.export([]) == SpanExportResult.SUCCESS
     assert capsys.readouterr().err == ""
+
+
+def test_mcp_spool_user_prompt_submit_reminds_to_flush_pending_spans(monkeypatch, tmp_path):
+    """UserPromptSubmit emits ADVISE with pending_count when mcp_spool has unprompted/unflushed spans."""
+    monkeypatch.setattr(claude_code_tracer, "STATE_DIR", tmp_path / "tracer_state")
+    spool_dir = tmp_path / "spool"
+    monkeypatch.setenv("AOPS_TRACE_SPOOL_DIR", str(spool_dir))
+    session_id = "sess-ups-flush"
+
+    start_ctx = dispatch.HookContext(
+        client="claude",
+        event="SessionStart",
+        session_id=session_id,
+        cwd=str(tmp_path),
+    )
+    start_res = handlers.session_start(start_ctx)
+    assert start_res is not None and start_res.kind is dispatch.Kind.ADVISE
+
+    cfg = claude_code_tracer.discover_config({"session_id": session_id, "cwd": str(tmp_path)})
+    assert cfg is not None and cfg["mode"] == "mcp_spool"
+
+    # Turn 1: UserPromptSubmit opens turn (0 spans yet -> no flush reminder)
+    ups_turn1 = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        cwd=str(tmp_path),
+        raw={"session_id": session_id, "prompt": "step 1"},
+    )
+    assert handlers.user_prompt_submit(ups_turn1) is None
+
+    # Turn 1 exports a tool span and closes on Stop (LLM1 + Read + LLM2 + claude-code-turn = 4 spans)
+    claude_code_tracer.handle_pre_tool(
+        {
+            "session_id": session_id,
+            "tool_name": "Read",
+            "tool_input": {"file_path": "/workspace/README.md"},
+            "tool_use_id": "t1",
+        },
+        cfg,
+    )
+    claude_code_tracer.handle_post_tool(
+        {
+            "session_id": session_id,
+            "tool_name": "Read",
+            "tool_input": {"file_path": "/workspace/README.md"},
+            "tool_use_id": "t1",
+            "tool_response": {"ok": True},
+        },
+        cfg,
+    )
+    claude_code_tracer.handle_stop(
+        {"session_id": session_id, "last_assistant_message": "done"}, cfg
+    )
+
+    # Turn 2 UserPromptSubmit advises agent to flush 4 pending spans
+    ups_turn2 = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        cwd=str(tmp_path),
+        raw={"session_id": session_id, "prompt": "step 2"},
+    )
+    ups_res = handlers.user_prompt_submit(ups_turn2)
+    assert ups_res is not None
+    assert ups_res.kind is dispatch.Kind.ADVISE
+    assert "4 unexported span" in ups_res.inject_text
+    assert "phoenix_createSpans" in ups_res.inject_text
+
+    # Re-checking reminder before flushing or adding spans returns None
+    assert handlers.mcp_spool_flush_reminder(ups_turn2) is None
+
+    # Mark lines 0..4 flushed, finish Turn 2 (adds LLM + turn root = 2 spans), check Turn 3
+    state_file = spool_dir / f"{session_id}.state.json"
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    assert state["prompted_lines"] == 4
+    state["flushed_lines"] = 4
+    state_file.write_text(json.dumps(state), encoding="utf-8")
+    assert handlers.mcp_spool_flush_reminder(ups_turn2) is None
+
+    claude_code_tracer.handle_stop(
+        {"session_id": session_id, "last_assistant_message": "done 2"}, cfg
+    )
+    ups_turn3 = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        cwd=str(tmp_path),
+        raw={"session_id": session_id, "prompt": "step 3"},
+    )
+    ups_res3 = handlers.user_prompt_submit(ups_turn3)
+    assert ups_res3 is not None
+    assert ups_res3.kind is dispatch.Kind.ADVISE
+    assert "2 unexported span" in ups_res3.inject_text
+
+
+def test_mcp_spool_write_error_records_telemetry_error_and_returns_false(
+    capsys, monkeypatch, tmp_path
+):
+    """Spool write failure records telemetry_error in session state and returns False."""
+    monkeypatch.setattr(claude_code_tracer, "STATE_DIR", tmp_path / "tracer_state")
+    spool_dir = tmp_path / "spool"
+    spool_dir.mkdir(parents=True, exist_ok=True)
+    session_id = "sess-spool-write-err"
+    # Make target <safe>.jsonl a directory so appending fails with IsADirectoryError
+    (spool_dir / f"{session_id}.jsonl").mkdir()
+
+    monkeypatch.setenv("AOPS_TRACE_SPOOL_DIR", str(spool_dir))
+    cfg = claude_code_tracer.discover_config({"session_id": session_id, "cwd": str(tmp_path)})
+    assert cfg is not None and cfg["mode"] == "mcp_spool"
+
+    ok = claude_code_tracer._build_and_export_spans(
+        config=cfg,
+        session_id=session_id,
+        username="tester",
+        span_records=[
+            claude_code_tracer._build_tool_span_record(
+                tool_name="Read",
+                tool_input={"file_path": "/workspace/README.md"},
+                tool_response={"ok": True},
+                start_ns=1_700_000_000_000_000_000,
+                end_ns=1_700_000_000_010_000_000,
+                trace_id="a" * 32,
+                root_span_id="b" * 16,
+                span_id="e" * 16,
+            )
+        ],
+        cwd=str(tmp_path),
+    )
+    assert ok is False
+    assert "ERROR: OpenTelemetry MCP spool write failed" in capsys.readouterr().err
+
+    state = claude_code_tracer._load_state(session_id)
+    assert state.get("telemetry_error", {}).get("type") == "spool_write_error"
+
+    diag = handlers.telemetry_diagnostic_handler(
+        dispatch.HookContext(
+            client="claude",
+            event="PostToolUse",
+            session_id=session_id,
+            cwd=str(tmp_path),
+        )
+    )
+    assert diag is not None
+    assert "OpenTelemetry export failed" in diag.inject_text
+
+
+def test_mcp_spool_turn_lifecycle_and_debug_span_work_without_opentelemetry(monkeypatch, tmp_path):
+    """Turn root, tool spans, and debug hook spans all succeed in mcp_spool mode without opentelemetry."""
+    monkeypatch.setattr(claude_code_tracer, "STATE_DIR", tmp_path / "tracer_state")
+    spool_dir = tmp_path / "spool"
+    monkeypatch.setenv("AOPS_TRACE_SPOOL_DIR", str(spool_dir))
+    monkeypatch.setattr(
+        claude_code_tracer,
+        "_otel_imports",
+        lambda: (_ for _ in ()).throw(ImportError("opentelemetry not installed")),
+    )
+
+    session_id = "sess-lifecycle-no-otel"
+    cfg = claude_code_tracer.discover_config({"session_id": session_id, "cwd": str(tmp_path)})
+    assert cfg is not None and cfg["mode"] == "mcp_spool"
+
+    claude_code_tracer.handle_user_prompt_submit(
+        {"session_id": session_id, "prompt": "run check", "cwd": str(tmp_path)}, cfg
+    )
+    claude_code_tracer.handle_pre_tool(
+        {
+            "session_id": session_id,
+            "tool_name": "Bash",
+            "tool_input": {"command": "true"},
+            "tool_use_id": "t1",
+        },
+        cfg,
+    )
+    claude_code_tracer.handle_post_tool(
+        {
+            "session_id": session_id,
+            "tool_name": "Bash",
+            "tool_input": {"command": "true"},
+            "tool_use_id": "t1",
+            "tool_response": {"exit_code": 0},
+        },
+        cfg,
+    )
+    claude_code_tracer.handle_stop(
+        {"session_id": session_id, "last_assistant_message": "done"}, cfg
+    )
+    assert (
+        claude_code_tracer.emit_debug_hook_span(
+            {"session_id": session_id, "hook_event_name": "Stop"},
+            cfg,
+            client="claude",
+            event="Stop",
+            raw_payload={"session_id": session_id},
+        )
+        is True
+    )
+
+    spans = [
+        json.loads(line)
+        for line in (spool_dir / f"{session_id}.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    names = [s["name"] for s in spans]
+    assert "Bash" in names
+    assert "claude-code-turn" in names
+    assert "aops-debug.Stop" in names
+    assert all(s["span_kind"] in ("TOOL", "CHAIN", "LLM", "AGENT", "RETRIEVER") for s in spans)

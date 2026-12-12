@@ -456,24 +456,83 @@ def report_unconfigured_tracer_if_needed(session_id: str | None = None, caller: 
     )
 
 
-def discover_config(data: dict | None = None) -> dict | None:
-    """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
-    Returns None if not configured."""
-    auth_headers = _cf_access_headers()
-    endpoint = (
-        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
-    )
-    protocol = (
-        os.environ.get("GENAI_ENGINE_TRACE_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "")
-    )
+_SPOOL_DISABLE_VALUES = frozenset({"1", "true", "yes"})
+_VALID_PHOENIX_SPAN_KINDS = frozenset(
+    {
+        "LLM",
+        "CHAIN",
+        "TOOL",
+        "RETRIEVER",
+        "EMBEDDING",
+        "AGENT",
+        "RERANKER",
+        "GUARDRAIL",
+        "EVALUATOR",
+        "DECISION",
+        "UNKNOWN",
+    }
+)
 
-    if not endpoint:
+
+def _is_spool_disabled() -> bool:
+    return os.environ.get("AOPS_TRACE_DISABLE_SPOOL", "").strip().lower() in _SPOOL_DISABLE_VALUES
+
+
+def _is_mcp_spool(config: dict | None) -> bool:
+    return isinstance(config, dict) and config.get("mode") == "mcp_spool"
+
+
+def _safe_spool_token(session_id: str | None) -> str:
+    """Sanitize *session_id* into a safe spool filename stem, or '' if empty/invalid."""
+    if not isinstance(session_id, str):
+        return ""
+    stripped = session_id.strip()
+    if not stripped:
+        return ""
+    safe = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", stripped)
+    while ".." in safe:
+        safe = safe.replace("..", "_")
+    safe = safe.strip(".")
+    return safe
+
+
+def spool_dir_default() -> Path:
+    """Return the default directory for MCP trace spool files."""
+    env_dir = os.environ.get("AOPS_TRACE_SPOOL_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir)
+    return _tracer_state_dir() / "spool"
+
+
+def _resolve_spool_path(spool_dir: Path, safe: str, suffix: str) -> Path:
+    base = spool_dir.resolve()
+    target = (base / f"{safe}{suffix}").resolve()
+    if not target.is_relative_to(base):
+        raise ValueError(f"Invalid spool session path: {safe!r}")
+    return target
+
+
+def activate_spool_session(session_id: str, cwd: str | None = None) -> Path | None:
+    """Create the per-session `<safe>.active` marker for MCP spool fallback tracing."""
+    if get_telemetry_failure_mode() == "block" or _is_spool_disabled():
         return None
+    safe = _safe_spool_token(session_id)
+    if not safe:
+        log.warning("activate_spool_session: missing or invalid session_id; skipping activation")
+        return None
+    spool_dir = spool_dir_default()
+    spool_dir.mkdir(parents=True, exist_ok=True)
+    active_path = _resolve_spool_path(spool_dir, safe, ".active")
+    payload = {
+        "session_id": session_id.strip(),
+        "activated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "cwd": resolve_cwd({"cwd": cwd} if cwd else None),
+    }
+    active_path.write_text(json.dumps(payload), encoding="utf-8")
+    return active_path
 
+
+def _resolve_config_metadata(data: dict | None = None) -> tuple[str, str, str, str]:
     project_name = resolve_project_name(data)
 
     task_id_candidates: list[Any] = []
@@ -504,6 +563,61 @@ def discover_config(data: dict | None = None) -> dict | None:
 
     cwd = resolve_cwd(data)
     agent_name = resolve_agent_name(data)
+    return project_name, task_id, cwd, agent_name
+
+
+def discover_config(data: dict | None = None) -> dict | None:
+    """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
+    When OTLP is unconfigured, returns an `mcp_spool` config if spooling is enabled and active, or None otherwise."""
+    auth_headers = _cf_access_headers()
+    endpoint = (
+        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
+        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
+    )
+    protocol = (
+        os.environ.get("GENAI_ENGINE_TRACE_PROTOCOL")
+        or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL")
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "")
+    )
+
+    if not endpoint:
+        if get_telemetry_failure_mode() == "block" or _is_spool_disabled():
+            return None
+        env_spool_dir = os.environ.get("AOPS_TRACE_SPOOL_DIR", "").strip()
+        if env_spool_dir:
+            spool_dir = Path(env_spool_dir)
+        else:
+            spool_dir = spool_dir_default()
+            payload_sid = resolve_session_id(data or {}, "session_id", prefer_env=False)
+            env_sid = os.environ.get("AOPS_SESSION_ID", "").strip() or None
+            active_found = False
+            for sid_cand in (payload_sid, env_sid):
+                safe = _safe_spool_token(sid_cand)
+                if not safe:
+                    continue
+                try:
+                    if _resolve_spool_path(spool_dir, safe, ".active").is_file():
+                        active_found = True
+                        break
+                except ValueError:
+                    continue
+            if not active_found:
+                return None
+
+        project_name, task_id, cwd, agent_name = _resolve_config_metadata(data)
+        return {
+            "mode": "mcp_spool",
+            "spool_dir": str(spool_dir),
+            "endpoint": "",
+            "api_key": "",
+            "project_name": project_name,
+            "task_id": task_id,
+            "cwd": cwd,
+            "agent_name": agent_name,
+        }
+
+    project_name, task_id, cwd, agent_name = _resolve_config_metadata(data)
 
     cfg = {
         "auth_headers": auth_headers,
@@ -1819,60 +1933,18 @@ class ErrorReportingExporter(SpanExporter):
 # ---------------------------------------------------------------------------
 
 
-def _build_and_export_spans(
+def _resolve_span_context_attrs(
     config: dict,
     session_id: str,
     username: str | None,
-    span_records: list[dict],
     agent_id: str | None = None,
     parent_session_id: str | None = None,
     agent_name: str | None = None,
     cwd: str | None = None,
-    known_parents: dict[str, str | None] | None = None,
     service_name: str | None = None,
     surface: str | None = None,
-) -> bool:
-    """Create spans from records and export via OTLP gRPC (with fallbacks).
-
-    Returns True only when every record was handed to an exporter and every
-    export call returned SUCCESS. SimpleSpanProcessor discards the exporter's
-    result and swallows its exceptions, so the outcome is captured here, in
-    the wrapping exporter. SUCCESS means the OTLP endpoint acknowledged the
-    request; it does not prove the span was stored downstream of it.
-
-    ``known_parents`` maps span ids already emitted to their parent ids. A
-    record whose parent is itself, or whose parent chain through
-    ``known_parents`` and the records earlier in this batch leads back to it,
-    is exported without a parent (see ``_closes_parent_cycle``).
-    """
-    export_results: list[bool] = []
-    all_records_exported = True
-
-    # AC-2.3: Check if persistent authorization failure has been observed for this session
-    session_state = _load_state(session_id)
-    auth_fail = session_state.get("auth_failure")
-    if auth_fail and isinstance(auth_fail, dict):
-        status_code = auth_fail.get("status_code", 403)
-        af_endpoint = auth_fail.get("endpoint") or sanitize_endpoint(config.get("endpoint", ""))
-        print(
-            f"WARNING: OpenTelemetry export throttled due to persistent authorization rejection (HTTP {status_code}) for endpoint {af_endpoint}",
-            file=sys.stderr,
-        )
-        return False
-
-    (
-        trace,
-        Resource,
-        TracerProvider,
-        SpanContext,
-        SimpleSpanProcessor,
-        _,
-        SpanKind,
-        TraceFlags,
-        NonRecordingSpan,
-        StatusCode,
-    ) = _otel_imports()
-
+) -> tuple[str, str, str, str, dict[str, Any], dict[str, str]]:
+    """Compute (service_name, surface, project_name, task_id, resource_attrs, github_attrs)."""
     if service_name is None:
         service_name = config.get("service_name")
     if not service_name:
@@ -1920,7 +1992,7 @@ def _build_and_export_spans(
         host_name = ""
 
     is_subagent = bool(parent_session_id or (agent_id and agent_id != session_id))
-    resource_attrs = {
+    resource_attrs: dict[str, Any] = {
         "service.name": service_name,
         "service.instance.id": session_id,
         "aops.surface": surface,
@@ -1952,6 +2024,385 @@ def _build_and_export_spans(
         resource_attrs["cwd"] = cwd
     github_attrs = _github_resource_attrs()
     resource_attrs.update(github_attrs)
+    return service_name, surface, project_name, task_id, resource_attrs, github_attrs
+
+
+def _ns_to_iso_utc(ns: int | None) -> str:
+    if ns is None:
+        dt = datetime.now(UTC)
+    else:
+        sec, rem_ns = divmod(int(ns), 1_000_000_000)
+        dt = datetime.fromtimestamp(sec, tz=UTC).replace(microsecond=rem_ns // 1_000)
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def _redact_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return _redact_secrets(value)
+    if isinstance(value, dict):
+        return {str(k): _redact_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact_value(item) for item in value]
+    return value
+
+
+def _normalize_hex_id(val: Any, length: int, fallback: Callable[[], str]) -> str:
+    if isinstance(val, str):
+        cleaned = val.strip().lower()
+        if len(cleaned) == length and all(c in "0123456789abcdef" for c in cleaned):
+            return cleaned
+    return fallback()
+
+
+def _format_spool_events(raw_events: Any, default_ns: int) -> list[dict[str, Any]]:
+    if not isinstance(raw_events, (list, tuple)):
+        return []
+    formatted: list[dict[str, Any]] = []
+    for ev in raw_events:
+        if not isinstance(ev, dict):
+            continue
+        ts = ev.get("timestamp")
+        if isinstance(ts, (int, float)):
+            ts_iso = _ns_to_iso_utc(int(ts))
+        elif isinstance(ts, str) and ts.strip():
+            ts_iso = ts.strip()
+        elif isinstance(ev.get("timestamp_ns"), (int, float)):
+            ts_iso = _ns_to_iso_utc(int(ev["timestamp_ns"]))
+        else:
+            ts_iso = _ns_to_iso_utc(default_ns)
+        formatted.append(
+            {
+                "name": _redact_secrets(str(ev.get("name") or "event")),
+                "timestamp": ts_iso,
+                "attributes": _redact_value(
+                    ev.get("attributes") if isinstance(ev.get("attributes"), dict) else {}
+                ),
+            }
+        )
+    return formatted
+
+
+def _record_spool_error(session_id: str, spool_dir: Path, exc: Exception) -> None:
+    err_msg = _redact_secrets(f"{exc.__class__.__name__}: {exc}")
+    san_dir = _redact_secrets(str(spool_dir))
+    print(
+        f"ERROR: OpenTelemetry MCP spool write failed for {san_dir}: {err_msg}",
+        file=sys.stderr,
+    )
+    log.error("MCP spool write failed for %s: %s", san_dir, err_msg)
+    try:
+        state = _load_state(session_id)
+        state["telemetry_error"] = {
+            "type": "spool_write_error",
+            "endpoint": san_dir,
+            "message": err_msg,
+        }
+        _save_state(session_id, state)
+    except Exception as state_exc:
+        log.warning("Failed to record telemetry_error for %s: %s", session_id, state_exc)
+
+
+def _spool_spans_for_mcp(
+    config: dict,
+    session_id: str,
+    username: str | None,
+    span_records: list[dict],
+    agent_id: str | None = None,
+    parent_session_id: str | None = None,
+    agent_name: str | None = None,
+    cwd: str | None = None,
+    known_parents: dict[str, str | None] | None = None,
+    service_name: str | None = None,
+    surface: str | None = None,
+) -> bool:
+    """Serialize span_records as Phoenix REST span JSON objects and append to `<safe>.jsonl`."""
+    if not isinstance(session_id, str) or not session_id.strip():
+        msg = "ERROR: OpenTelemetry MCP spool requires a non-empty session_id"
+        log.error(msg)
+        print(msg, file=sys.stderr)
+        return False
+
+    clean_session_id = session_id.strip()
+    safe = _safe_spool_token(clean_session_id)
+    if not safe:
+        msg = f"ERROR: OpenTelemetry MCP spool received invalid session_id {clean_session_id!r}"
+        log.error(msg)
+        print(msg, file=sys.stderr)
+        return False
+
+    if not span_records:
+        return True
+
+    raw_spool_dir = str((config or {}).get("spool_dir") or "").strip()
+    spool_dir = Path(raw_spool_dir) if raw_spool_dir else spool_dir_default()
+
+    _, _, _, _, resource_attrs, _ = _resolve_span_context_attrs(
+        config=config,
+        session_id=clean_session_id,
+        username=username,
+        agent_id=agent_id,
+        parent_session_id=parent_session_id,
+        agent_name=agent_name,
+        cwd=cwd,
+        service_name=service_name,
+        surface=surface,
+    )
+
+    parents: dict[str, str | None] = dict(known_parents or {})
+    lines: list[str] = []
+
+    for rec in span_records:
+        trace_id_hex = _normalize_hex_id(rec.get("trace_id_hex"), 32, _new_trace_id)
+        span_id_hex = _normalize_hex_id(rec.get("span_id_hex"), 16, _new_span_id)
+        parent_hex_raw = rec.get("parent_span_id_hex")
+        parent_hex = (
+            _normalize_hex_id(parent_hex_raw, 16, lambda: "")
+            if isinstance(parent_hex_raw, str) and parent_hex_raw.strip()
+            else None
+        )
+        if parent_hex == "":
+            parent_hex = None
+        if parent_hex and _closes_parent_cycle(span_id_hex, parent_hex, parents):
+            log.warning(
+                "Dropping parent %s of span %s (%s): the link would close a parent cycle",
+                parent_hex,
+                span_id_hex,
+                rec.get("name"),
+            )
+            parent_hex = None
+        parents[span_id_hex] = parent_hex
+
+        raw_rec_attrs = rec.get("attributes")
+        rec_attrs: dict[str, Any] = raw_rec_attrs if isinstance(raw_rec_attrs, dict) else {}
+        merged_attrs: dict[str, Any] = dict(resource_attrs)
+        merged_attrs.update(rec_attrs)
+        redacted_attrs = _redact_value(merged_attrs)
+
+        raw_kind = rec.get("span_kind") or rec_attrs.get("openinference.span.kind") or ""
+        kind_candidate = str(raw_kind).strip().upper()
+        span_kind = kind_candidate if kind_candidate in _VALID_PHOENIX_SPAN_KINDS else "UNKNOWN"
+
+        start_ns = int(rec.get("start_ns") or time.time_ns())
+        raw_end_ns = rec.get("end_ns")
+        end_ns = int(raw_end_ns) if raw_end_ns is not None else start_ns
+        if end_ns < start_ns:
+            end_ns = start_ns
+
+        if rec.get("error"):
+            status_code = "ERROR"
+            status_message = _redact_secrets(
+                str(rec.get("error_msg") or rec.get("status_message") or "")
+            )
+        else:
+            raw_status = str(rec.get("status_code") or "").strip().upper()
+            status_code = raw_status if raw_status in ("OK", "ERROR", "UNSET") else "OK"
+            status_message = _redact_secrets(str(rec.get("status_message") or ""))
+
+        events = _format_spool_events(rec.get("events"), end_ns)
+
+        span_obj = {
+            "name": _redact_secrets(str(rec.get("name") or "span")),
+            "context": {
+                "trace_id": trace_id_hex,
+                "span_id": span_id_hex,
+            },
+            "span_kind": span_kind,
+            "parent_id": parent_hex,
+            "start_time": _ns_to_iso_utc(start_ns),
+            "end_time": _ns_to_iso_utc(end_ns),
+            "status_code": status_code,
+            "status_message": status_message,
+            "attributes": redacted_attrs,
+            "events": events,
+        }
+        lines.append(json.dumps(span_obj, ensure_ascii=False))
+
+    try:
+        spool_dir.mkdir(parents=True, exist_ok=True)
+        spool_path = _resolve_spool_path(spool_dir, safe, ".jsonl")
+        with open(spool_path, "a", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                for line in lines:
+                    fh.write(line + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    except Exception as exc:
+        _record_spool_error(clean_session_id, spool_dir, exc)
+        return False
+
+    return True
+
+
+def pending_spool_flush(session_id: str, config: dict | None) -> dict[str, Any] | None:
+    """Return pending flush info if `mcp_spool` has unprompted/unflushed spans, else None."""
+    if not _is_mcp_spool(config):
+        return None
+    safe = _safe_spool_token(session_id)
+    if not safe:
+        return None
+
+    raw_spool_dir = str((config or {}).get("spool_dir") or "").strip()
+    spool_dir = Path(raw_spool_dir) if raw_spool_dir else spool_dir_default()
+    try:
+        spool_path = _resolve_spool_path(spool_dir, safe, ".jsonl")
+        state_path = _resolve_spool_path(spool_dir, safe, ".state.json")
+    except ValueError:
+        return None
+
+    if not spool_path.is_file():
+        return None
+
+    with open(spool_path, encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_SH)
+        try:
+            total_lines = sum(1 for line in fh if line.strip())
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+    state: dict[str, Any] = {}
+    if state_path.is_file():
+        try:
+            loaded = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                state = loaded
+            else:
+                log.warning("Spool state %s is not a JSON object; resetting", state_path)
+        except Exception as exc:
+            log.warning("Failed to read spool state %s: %s", state_path, exc)
+
+    try:
+        flushed_lines = int(state.get("flushed_lines") or 0)
+    except (TypeError, ValueError):
+        flushed_lines = 0
+    try:
+        prompted_lines = int(state.get("prompted_lines") or 0)
+    except (TypeError, ValueError):
+        prompted_lines = 0
+
+    if total_lines <= flushed_lines or total_lines <= prompted_lines:
+        return None
+
+    state["flushed_lines"] = flushed_lines
+    state["prompted_lines"] = total_lines
+
+    import tempfile
+
+    spool_dir.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=spool_dir, prefix=f".{safe}.state.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as tmp_fh:
+            tmp_fh.write(json.dumps(state))
+            tmp_fh.flush()
+            os.fsync(tmp_fh.fileno())
+        os.replace(tmp_name, state_path)
+    except Exception:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_name)
+        raise
+
+    pending_count = total_lines - flushed_lines
+    project_name = (config or {}).get("project_name") or resolve_project_name()
+    return {
+        "spool_path": str(spool_path),
+        "state_path": str(state_path),
+        "flushed_lines": flushed_lines,
+        "total_lines": total_lines,
+        "pending_count": pending_count,
+        "project_name": project_name,
+    }
+
+
+def _build_and_export_spans(
+    config: dict,
+    session_id: str,
+    username: str | None,
+    span_records: list[dict],
+    agent_id: str | None = None,
+    parent_session_id: str | None = None,
+    agent_name: str | None = None,
+    cwd: str | None = None,
+    known_parents: dict[str, str | None] | None = None,
+    service_name: str | None = None,
+    surface: str | None = None,
+) -> bool:
+    """Create spans from records and export via OTLP gRPC (with fallbacks) or MCP spool.
+
+    Returns True only when every record was handed to an exporter and every
+    export call returned SUCCESS. SimpleSpanProcessor discards the exporter's
+    result and swallows its exceptions, so the outcome is captured here, in
+    the wrapping exporter. SUCCESS means the OTLP endpoint acknowledged the
+    request; it does not prove the span was stored downstream of it.
+
+    ``known_parents`` maps span ids already emitted to their parent ids. A
+    record whose parent is itself, or whose parent chain through
+    ``known_parents`` and the records earlier in this batch leads back to it,
+    is exported without a parent (see ``_closes_parent_cycle``).
+    """
+    if _is_mcp_spool(config):
+        return _spool_spans_for_mcp(
+            config=config,
+            session_id=session_id,
+            username=username,
+            span_records=span_records,
+            agent_id=agent_id,
+            parent_session_id=parent_session_id,
+            agent_name=agent_name,
+            cwd=cwd,
+            known_parents=known_parents,
+            service_name=service_name,
+            surface=surface,
+        )
+
+    export_results: list[bool] = []
+    all_records_exported = True
+
+    # AC-2.3: Check if persistent authorization failure has been observed for this session
+    session_state = _load_state(session_id)
+    auth_fail = session_state.get("auth_failure")
+    if auth_fail and isinstance(auth_fail, dict):
+        status_code = auth_fail.get("status_code", 403)
+        af_endpoint = auth_fail.get("endpoint") or sanitize_endpoint(config.get("endpoint", ""))
+        print(
+            f"WARNING: OpenTelemetry export throttled due to persistent authorization rejection (HTTP {status_code}) for endpoint {af_endpoint}",
+            file=sys.stderr,
+        )
+        return False
+
+    (
+        trace,
+        Resource,
+        TracerProvider,
+        SpanContext,
+        SimpleSpanProcessor,
+        _,
+        SpanKind,
+        TraceFlags,
+        NonRecordingSpan,
+        StatusCode,
+    ) = _otel_imports()
+
+    service_name, surface, project_name, task_id, resource_attrs, github_attrs = (
+        _resolve_span_context_attrs(
+            config=config,
+            session_id=session_id,
+            username=username,
+            agent_id=agent_id,
+            parent_session_id=parent_session_id,
+            agent_name=agent_name,
+            cwd=cwd,
+            service_name=service_name,
+            surface=surface,
+        )
+    )
+    is_subagent = bool(parent_session_id or (agent_id and agent_id != session_id))
+    agent_name = resource_attrs.get("agent.name", "")
+    cwd = resource_attrs.get("cwd", "")
+    project_dir = resource_attrs.get("project.dir", "")
+    repo = resource_attrs.get("aops.repo", "")
+    host_name = resource_attrs.get("host.name", "")
 
     resource = Resource.create(resource_attrs)
     parents: dict[str, str | None] = dict(known_parents or {})
@@ -2303,7 +2754,7 @@ def _emit_pending_llm_spans(
     if not unemitted:
         return
 
-    (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+    client_kind = None if _is_mcp_spool(config) else _otel_imports()[6].CLIENT
     spans_to_export: list[dict[str, Any]] = []
     by_tool_call = current_trace.setdefault("llm_span_by_tool_call", {})
 
@@ -2369,7 +2820,7 @@ def _emit_pending_llm_spans(
                 "span_id_hex": span_id_hex,
                 "parent_span_id_hex": parent_span_id,
                 "name": f"claude/{model}",
-                "kind": SpanKind.CLIENT,
+                "kind": client_kind,
                 "start_ns": start_ns,
                 "end_ns": end_ns,
                 "attributes": attrs,
@@ -2418,7 +2869,7 @@ def _complete_turn(
     if not current_trace:
         return
 
-    (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+    internal_kind = None if _is_mcp_spool(config) else _otel_imports()[6].INTERNAL
 
     trace_id = current_trace["trace_id"]
     root_span_id = current_trace["root_span_id"]
@@ -2485,7 +2936,7 @@ def _complete_turn(
         "span_id_hex": root_span_id,
         "parent_span_id_hex": current_trace.get("parent_span_id"),
         "name": "claude-code-turn",
-        "kind": SpanKind.INTERNAL,
+        "kind": internal_kind,
         "start_ns": turn_start_ns,
         "end_ns": end_ns,
         "attributes": root_attrs,
@@ -3393,13 +3844,13 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
             attrs["output.value"] = _truncate(msg)
             attrs["output.mime_type"] = "text/plain"
 
-        (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+        internal_kind = None if _is_mcp_spool(config) else _otel_imports()[6].INTERNAL
         span_record = {
             "trace_id_hex": trace_id,
             "span_id_hex": _new_span_id(),
             "parent_span_id_hex": parent_span_id,
             "name": f"subagent: {sub_name}" if sub_name else "subagent",
-            "kind": SpanKind.INTERNAL,
+            "kind": internal_kind,
             "start_ns": start_ns,
             "end_ns": end_ns,
             "attributes": attrs,
@@ -3530,7 +3981,7 @@ def _emit_event_span(
         return
     name, attrs, start_ns = built
 
-    (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+    internal_kind = None if _is_mcp_spool(config) else _otel_imports()[6].INTERNAL
     phoenix_session_id, agent_id, parent_session_id = _resolve_agent_and_parent_ids(state, data)
     _build_and_export_spans(
         config=config,
@@ -3542,7 +3993,7 @@ def _emit_event_span(
                 "span_id_hex": _new_span_id(),
                 "parent_span_id_hex": current_trace["root_span_id"],
                 "name": name,
-                "kind": SpanKind.INTERNAL,
+                "kind": internal_kind,
                 "start_ns": start_ns,
                 "end_ns": end_ns,
                 "attributes": {"openinference.span.kind": "CHAIN", **attrs},
@@ -3873,7 +4324,7 @@ def emit_debug_hook_span(
         if p_chan:
             attrs["channel.source"] = p_chan
 
-    (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+    internal_kind = None if _is_mcp_spool(config) else _otel_imports()[6].INTERNAL
     surface = "agy" if client == "agy" else "claude-code"
     service_name = "aops-agy-hooks" if client == "agy" else "aops-claude-hooks"
     return _build_and_export_spans(
@@ -3886,7 +4337,7 @@ def emit_debug_hook_span(
                 "span_id_hex": _new_span_id(),
                 "parent_span_id_hex": parent_span_id,
                 "name": f"aops-debug.{event}",
-                "kind": SpanKind.INTERNAL,
+                "kind": internal_kind,
                 "start_ns": now_ns,
                 "end_ns": now_ns,
                 "attributes": attrs,
@@ -3930,7 +4381,7 @@ def main(argv: list[str] | None = None) -> None:
     except Exception:
         data = {}
 
-    config = discover_config()
+    config = discover_config(data)
     if config is None:
         report_unconfigured_tracer_if_needed(caller=f"event {event}")
         mode = get_telemetry_failure_mode()

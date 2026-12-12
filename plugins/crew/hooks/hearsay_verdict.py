@@ -130,6 +130,7 @@ def _export_tool_span(
         config = tracer_mod.discover_config()
     if config is None:
         raise TracingUnconfigured("hearsay_verdict: tracing is not configured (no OTel endpoint)")
+    is_spool = isinstance(config, dict) and config.get("mode") == "mcp_spool"
 
     now_ns = time.time_ns()
     trace_id = tracer_mod._new_trace_id()
@@ -209,6 +210,18 @@ def _export_tool_span(
         export_kwargs["agent_id"] = resolved_agent_id
     if parent_session_id:
         export_kwargs["parent_session_id"] = parent_session_id
+    if is_spool:
+        if phoenix_session_id and str(phoenix_session_id).strip():
+            try:
+                tracer_mod._build_and_export_spans(**export_kwargs)
+            except Exception as exc:
+                print(
+                    f"WARNING: Hearsay verdict MCP spool write failed ({exc!r}); recording untraced.",
+                    file=sys.stderr,
+                )
+        raise TracingUnconfigured(
+            "hearsay_verdict: tracing is in mcp_spool mode (local spool only, no remote OTel endpoint)"
+        )
     try:
         exported = tracer_mod._build_and_export_spans(**export_kwargs)
     except Exception as exc:

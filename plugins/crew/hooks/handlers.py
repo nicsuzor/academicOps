@@ -850,6 +850,7 @@ def session_start(ctx: HookContext) -> Result | None:
     else:
         is_telemetry_ok = bool(
             os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+            or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
             or os.environ.get("BETA_TRACING_ENDPOINT")
             or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
         )
@@ -861,16 +862,82 @@ def session_start(ctx: HookContext) -> Result | None:
         mode = "block"
 
     if not is_telemetry_ok:
-        unconfigured_err = (
-            "WARNING: OpenTelemetry tracing unconfigured (endpoint or credentials unset). "
-            "Telemetry will NOT be exported."
-        )
-        print(unconfigured_err, file=sys.stderr)
-        unconfigured_ctx = "WARNING: OpenTelemetry tracing is unconfigured. Spans and metrics for this session are dropped."
-        parts.append(unconfigured_ctx)
-        user_parts.append(unconfigured_ctx)
         if mode == "block":
+            unconfigured_err = (
+                "WARNING: OpenTelemetry tracing unconfigured (endpoint or credentials unset). "
+                "Telemetry will NOT be exported."
+            )
+            print(unconfigured_err, file=sys.stderr)
+            unconfigured_ctx = "WARNING: OpenTelemetry tracing is unconfigured. Spans and metrics for this session are dropped."
+            parts.append(unconfigured_ctx)
+            user_parts.append(unconfigured_ctx)
             return refuse("\n\n".join(parts), "\n\n".join(user_parts))
+
+        spool_disabled = os.environ.get("AOPS_TRACE_DISABLE_SPOOL", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+        )
+        spool_cfg: dict[str, Any] | None = None
+        if (
+            not spool_disabled
+            and claude_code_tracer is not None
+            and ctx.session_id
+            and ctx.session_id.strip()
+        ):
+            claude_code_tracer.activate_spool_session(ctx.session_id, cwd=ctx.cwd)
+            spool_cfg = claude_code_tracer.discover_config(_prepare_tracer_data(ctx))
+
+        if (
+            claude_code_tracer is not None
+            and spool_cfg is not None
+            and spool_cfg.get("mode") == "mcp_spool"
+        ):
+            spool_dir = Path(spool_cfg["spool_dir"])
+            safe_sess = claude_code_tracer._safe_spool_token(ctx.session_id) or re.sub(
+                r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id
+            )
+            spool_path = spool_dir / f"{safe_sess}.jsonl"
+            state_path = spool_dir / f"{safe_sess}.state.json"
+            project_name = spool_cfg.get("project_name") or "academicOps"
+            flushed_lines = 0
+            prompted_lines = 0
+            if state_path.is_file():
+                try:
+                    sdata = json.loads(state_path.read_text(encoding="utf-8"))
+                    if isinstance(sdata, dict):
+                        flushed_lines = int(sdata.get("flushed_lines") or 0)
+                        prompted_lines = int(sdata.get("prompted_lines") or 0)
+                except Exception:
+                    pass
+            print(
+                "WARNING: OpenTelemetry tracing unconfigured (OTLP endpoint unset). "
+                "Direct OTLP telemetry will NOT be exported; MCP spool fallback is active.",
+                file=sys.stderr,
+            )
+            user_parts.append(
+                "WARNING: OpenTelemetry tracing is unconfigured (OTLP endpoint unset); MCP spool fallback is active."
+            )
+            parts.append(
+                "WARNING: OpenTelemetry tracing is unconfigured (OTLP endpoint unset); "
+                "local MCP spool fallback is active.\n"
+                f"Session hook spans are appended as Phoenix REST JSONL lines to `{spool_path}`.\n"
+                f"When notified of pending spans, read lines from index `flushed_lines` onward in `{spool_path}`, "
+                "flush them via `services` MCP (`portal_codemode_execute`) calling "
+                "`codemode.phoenix_createSpans({ project_identifier, data })` with "
+                f'`project_identifier: "{project_name}"`, '
+                f'and update `{state_path}` with `{{"flushed_lines": <N>, "prompted_lines": <M>}}` '
+                f'(currently `{{"flushed_lines": {flushed_lines}, "prompted_lines": {prompted_lines}}}`).'
+            )
+        else:
+            unconfigured_err = (
+                "WARNING: OpenTelemetry tracing unconfigured (endpoint or credentials unset). "
+                "Telemetry will NOT be exported."
+            )
+            print(unconfigured_err, file=sys.stderr)
+            unconfigured_ctx = "WARNING: OpenTelemetry tracing is unconfigured. Spans and metrics for this session are dropped."
+            parts.append(unconfigured_ctx)
+            user_parts.append(unconfigured_ctx)
 
     stale_warning = os.environ.get("AOPS_IMAGE_STALENESS_WARNING") or ctx.raw.get(
         "image_staleness_warning"
@@ -1114,6 +1181,46 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
     return warn(diag, user_text=diag)
 
 
+def mcp_spool_flush_reminder(ctx: HookContext) -> Result | None:
+    """Remind the agent on UserPromptSubmit when local MCP spool spans await flush."""
+    if claude_code_tracer is None:
+        return None
+    data = _prepare_tracer_data(ctx)
+    config = claude_code_tracer.discover_config(data)
+    if not config or config.get("mode") != "mcp_spool":
+        return None
+    sess_id = (
+        ctx.session_id
+        or ctx.raw.get("session_id")
+        or ctx.raw.get("conversationId")
+        or os.environ.get("AOPS_SESSION_ID")
+        or ""
+    )
+    if not sess_id:
+        return None
+    state_file = _tracer_state_dir() / f"{sess_id}.json"
+    if state_file.is_file():
+        try:
+            tdata = json.loads(state_file.read_text(encoding="utf-8"))
+            phx_sid = tdata.get("phoenix_session_id")
+            if phx_sid:
+                sess_id = str(phx_sid).split("/", 1)[0]
+        except Exception:
+            pass
+    pending = claude_code_tracer.pending_spool_flush(sess_id, config)
+    if not pending:
+        return None
+    return warn(
+        f"Pending MCP trace flush: {pending['pending_count']} unexported span(s) in "
+        f"`{pending['spool_path']}` (lines {pending['flushed_lines']}..{pending['total_lines']}). "
+        "Flush via `services` MCP (`portal_codemode_execute`) calling "
+        "`codemode.phoenix_createSpans({ project_identifier, data })` with "
+        f'`project_identifier: "{pending["project_name"]}"`, '
+        f"and update `{pending['state_path']}` to "
+        f'`{{"flushed_lines": {pending["total_lines"]}, "prompted_lines": {pending["total_lines"]}}}`.'
+    )
+
+
 def user_prompt_submit(ctx: HookContext) -> Result | None:
     """Handle UserPromptSubmit / PreInvocation: tracing, pointer, hearsay arming, PKB grounding."""
     prompt_id = (
@@ -1148,6 +1255,7 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     else:
         results.append(_run_handler(rule_against_hearsay, ctx))
     results.append(_run_handler(hydrate, ctx))
+    results.append(_run_handler(mcp_spool_flush_reminder, ctx))
     return _merge(results)
 
 
