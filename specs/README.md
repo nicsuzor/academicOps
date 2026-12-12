@@ -6,6 +6,7 @@
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
 - [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR binding verdict proof to inter-agent messages without new hooks.
+- [decisions/0002-telegram-group-channel.md](decisions/0002-telegram-group-channel.md) -- MADR for adding a dedicated minimal Telegram-group channel plugin for MCP event push.
 
 ## Agents
 
@@ -28,3 +29,4 @@
 - [telegram/mini-app-dashboard-integration.md](telegram/mini-app-dashboard-integration.md) -- operator bridge contract over `/api/app/*`: auth perimeter, monotonic SSE stream, 300s fail-closed permission gate, and session steering.
 - [telegram/shared-telegram-channel.md](telegram/shared-telegram-channel.md) -- unified Telegram transport: single-consumer polling, Rich Messages, HTML Widgets, voice mirroring, confirmed async `ask_user` delivery, and timeout invariants.
 - [telegram/threaded-conversations.md](telegram/threaded-conversations.md) -- four-step forum-topic routing, restart persistence, General `#1` protection, and `threads.json`-backed `list_threads`.
+- [telegram/telegram-group-channel.md](telegram/telegram-group-channel.md) -- lightweight shared-group Telegram channel plugin for pushing MCP server events into local sessions.
