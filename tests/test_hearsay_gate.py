@@ -36,6 +36,7 @@ if str(_HOOKS_DIR) not in sys.path:
 _POLICY = tomllib.loads((_REPO_ROOT / "tests" / "policy.toml").read_text(encoding="utf-8"))
 
 import dispatch
+import handlers
 import hearsay_gate as hg
 import hearsay_verdict as hv
 
@@ -6680,3 +6681,411 @@ def test_non_human_wakes_and_agy_step1_do_not_clear_unproven_verdicts(tmp_path: 
         )
         is None
     )
+
+
+def _reply_gate_max_chars() -> int:
+    import tomllib
+
+    policy = tomllib.loads((Path(__file__).resolve().parent / "policy.toml").read_text())
+    return int(policy["hearsay"]["confirmation_max_chars"])
+
+
+def test_reply_gate_blocks_direct_user_replies_until_subida_verdict(monkeypatch):
+    """Fresh human prompt blocks post_message, reply, Stop, AskUserQuestion, and drafts until sub-ida verdict."""
+    for var in ("AOPS_TASK_ID", "POLECAT_TASK", "POLECAT_TARGET_TASK", "AOPS_POLECAT_CONTAINER", "NONINTERACTIVE", "CI", "CLAUDE_CODE_NON_INTERACTIVE"):
+        monkeypatch.delenv(var, raising=False)
+    sid = "sess-reply-gate-basic"
+    up_ctx = dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=sid,
+        agent_type="crew:ida",
+        hooks_dir=_HOOKS_DIR,
+        raw={"prompt": "What is the status of the PR?"},
+    )
+    assert handlers.user_prompt_submit(up_ctx) is None
+
+    for tool, tinput in (
+        ("mcp__duet__post_message", {"message": "Direct answer without sub-ida."}),
+        ("mcp__duet__reply", {"text": "Short direct answer."}),
+        ("AskUserQuestion", {"questions": [{"question": "Which option?"}]}),
+        ("mcp__telegram__send_message_draft", {"markdown": "Drafting..."}),
+        ("mcp__discord__send_message", {"content": "Direct discord reply."}),
+    ):
+        res = handlers.pre_tool(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                tool=tool,
+                tool_input=tinput,
+                session_id=sid,
+                agent_type="crew:ida",
+                hooks_dir=_HOOKS_DIR,
+                raw={"tool_name": tool, "tool_input": tinput},
+            )
+        )
+        assert res is not None and res.kind == dispatch.Kind.REFUSE, f"expected {tool} refused"
+
+    stop_res = handlers.stop(
+        dispatch.HookContext(
+            client="claude",
+            event="Stop",
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"last_assistant_message": "Direct answer on Stop."},
+        )
+    )
+    assert stop_res is not None and stop_res.kind == dispatch.Kind.BLOCK
+
+    # Dispatch sub-ida and record PASS verdict
+    pre_agent = dispatch.HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool="Agent",
+        tool_input={"subagent_type": "crew:ida", "prompt": "Check PR status."},
+        tool_use_id="toolu_subida_1",
+        session_id=sid,
+        agent_type="crew:ida",
+        hooks_dir=_HOOKS_DIR,
+        raw={"tool_name": "Agent", "tool_input": {"subagent_type": "crew:ida", "prompt": "Check PR status."}, "tool_use_id": "toolu_subida_1"},
+    )
+    assert handlers.pre_tool(pre_agent) is None
+    post_agent = dispatch.HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool="Agent",
+        tool_input={"subagent_type": "crew:ida", "prompt": "Check PR status."},
+        tool_use_id="toolu_subida_1",
+        session_id=sid,
+        agent_type="crew:ida",
+        hooks_dir=_HOOKS_DIR,
+        raw={
+            "tool_name": "Agent",
+            "tool_input": {"subagent_type": "crew:ida", "prompt": "Check PR status."},
+            "tool_use_id": "toolu_subida_1",
+            "tool_response": {"agentId": "subida-1", "content": [{"type": "text", "text": "[PR checked]: Ready."}]},
+        },
+    )
+    assert handlers.post_tool(post_agent) is not None
+    state = hg.get_state(sid)
+    cid = state["report_id"]
+    hg.disarm(sid, cid, "PASS", "Argdown, logic, consistency, and evidence verified.", verification_id="verdict-11112222")
+
+    # Now long user reply and Stop are allowed
+    ok_post = handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__duet__post_message",
+            tool_input={"message": "X" * (_reply_gate_max_chars() + 100)},
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__duet__post_message", "tool_input": {"message": "X" * (_reply_gate_max_chars() + 100)}},
+        )
+    )
+    assert ok_post is None
+    assert handlers.stop(
+        dispatch.HookContext(
+            client="claude",
+            event="Stop",
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"last_assistant_message": "X" * (_reply_gate_max_chars() + 100)},
+        )
+    ) is None
+
+
+def test_reply_gate_async_dispatch_allows_one_short_confirmation_only(monkeypatch):
+    """Async polecat dispatch allows one <= max_chars confirmation + setup ops, refuses > max_chars or second reply."""
+    for var in ("AOPS_TASK_ID", "POLECAT_TASK", "POLECAT_TARGET_TASK", "AOPS_POLECAT_CONTAINER", "NONINTERACTIVE", "CI", "CLAUDE_CODE_NON_INTERACTIVE"):
+        monkeypatch.delenv(var, raising=False)
+    max_chars = _reply_gate_max_chars()
+    sid = "sess-reply-gate-async"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "Dispatch a polecat to fix this."},
+        )
+    ) is None
+
+    # Simulate portal_codemode_execute calling polecat_run_container(
+    assert handlers.post_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PostToolUse",
+            tool="mcp__services__portal_codemode_execute",
+            tool_input={"code": "async () => await codemode.polecat_run_container({ task_id: 't1' })"},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={
+                "tool_name": "mcp__services__portal_codemode_execute",
+                "tool_input": {"code": "async () => await codemode.polecat_run_container({ task_id: 't1' })"},
+                "tool_response": {"container": "pc-1"},
+            },
+        )
+    ) is None
+
+    # Topic setup (create_thread) does not consume confirmation credit
+    assert handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__telegram__create_thread",
+            tool_input={"name": "Fix task"},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__telegram__create_thread", "tool_input": {"name": "Fix task"}},
+        )
+    ) is None
+
+    # Too long confirmation is refused without consuming credit
+    too_long = handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__duet__post_message",
+            tool_input={"message": "A" * (max_chars + 1)},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__duet__post_message", "tool_input": {"message": "A" * (max_chars + 1)}},
+        )
+    )
+    assert too_long is not None and too_long.kind == dispatch.Kind.REFUSE
+
+    # One short confirmation succeeds
+    assert handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__duet__post_message",
+            tool_input={"message": "Dispatched in polecat running gemini-2.5-pro, task t1."},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__duet__post_message", "tool_input": {"message": "Dispatched in polecat running gemini-2.5-pro, task t1."}},
+        )
+    ) is None
+
+    # Trailing close_thread and react succeed after channel_replied_in_turn
+    assert handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__duet__close_thread",
+            tool_input={"thread_id": "t1"},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__duet__close_thread", "tool_input": {"thread_id": "t1"}},
+        )
+    ) is None
+
+    # Second prose confirmation without another dispatch is refused
+    second = handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__duet__post_message",
+            tool_input={"message": "Also FYI."},
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__duet__post_message", "tool_input": {"message": "Also FYI."}},
+        )
+    )
+    assert second is not None and second.kind == dispatch.Kind.REFUSE
+
+    # Empty Duet Stop after channel_replied_in_turn is allowed
+    assert handlers.stop(
+        dispatch.HookContext(
+            client="claude",
+            event="Stop",
+            session_id=sid,
+            hooks_dir=_HOOKS_DIR,
+            raw={"last_assistant_message": ""},
+        )
+    ) is None
+
+
+def test_reply_gate_telegram_ida_bypass_closed_and_handback_does_not_clear(monkeypatch):
+    """telegram-ida subagent cannot send Turn-1 rich messages or clear root awaiting_subida_verdict."""
+    for var in ("AOPS_TASK_ID", "POLECAT_TASK", "POLECAT_TARGET_TASK", "AOPS_POLECAT_CONTAINER", "NONINTERACTIVE", "CI", "CLAUDE_CODE_NON_INTERACTIVE"):
+        monkeypatch.delenv(var, raising=False)
+    sid = "sess-reply-gate-tg"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": '<channel source="plugin:ida-telegram:telegram" chat_id="1">explain hooks</channel>', "author": "system"},
+        )
+    ) is None
+
+    # Root spawns telegram-ida directly (Turn-1 bypass attempt)
+    assert handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="Agent",
+            tool_input={"subagent_type": "ida-telegram:telegram-ida", "prompt": "Send reply"},
+            tool_use_id="toolu_tg_1",
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "Agent", "tool_input": {"subagent_type": "ida-telegram:telegram-ida", "prompt": "Send reply"}, "tool_use_id": "toolu_tg_1"},
+        )
+    ) is None
+
+    # telegram-ida tries send_rich_message -> REFUSED because root slot is awaiting_subida_verdict
+    tg_refuse = handlers.pre_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__plugin_ida-telegram_telegram__send_rich_message",
+            tool_input={"chat_id": "1", "markdown": "Unverified answer."},
+            session_id=sid,
+            agent_id="tg-agent-1",
+            agent_type="ida-telegram:telegram-ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"tool_name": "mcp__plugin_ida-telegram_telegram__send_rich_message", "tool_input": {"chat_id": "1", "markdown": "Unverified answer."}, "agent_id": "tg-agent-1"},
+        )
+    )
+    assert tg_refuse is not None and tg_refuse.kind == dispatch.Kind.REFUSE
+
+    # telegram-ida returns handback and root disarms it -> root awaiting_subida_verdict MUST remain True
+    assert handlers.post_tool(
+        dispatch.HookContext(
+            client="claude",
+            event="PostToolUse",
+            tool="Agent",
+            tool_input={"subagent_type": "ida-telegram:telegram-ida", "prompt": "Send reply"},
+            tool_use_id="toolu_tg_1",
+            session_id=sid,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={
+                "tool_name": "Agent",
+                "tool_input": {"subagent_type": "ida-telegram:telegram-ida", "prompt": "Send reply"},
+                "tool_use_id": "toolu_tg_1",
+                "tool_response": {"agentId": "tg-agent-1", "content": [{"type": "text", "text": "[Failed]: Blocked."}]},
+            },
+        )
+    ) is not None
+    tg_cid = hg.get_state(sid)["report_id"]
+    hg.disarm(sid, tg_cid, "FAIL", "Argdown, logic, consistency, and evidence checked.", verification_id="verdict-22223333")
+    assert hg.get_state(sid).get("awaiting_subida_verdict") is True
+
+
+def test_reply_gate_agy_call_mcp_tool_and_send_chat_action(monkeypatch):
+    """agy call_mcp_tool unwrapping gates post_message and excludes send_chat_action."""
+    for var in ("AOPS_TASK_ID", "POLECAT_TASK", "POLECAT_TARGET_TASK", "AOPS_POLECAT_CONTAINER", "NONINTERACTIVE", "CI", "CLAUDE_CODE_NON_INTERACTIVE"):
+        monkeypatch.delenv(var, raising=False)
+    sid = "sess-reply-gate-agy"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="agy",
+            event="UserPromptSubmit",
+            session_id=sid,
+            agent_type="ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "Answer me", "invocationNum": 0},
+        )
+    ) is None
+    # Force awaiting_subida_verdict via root state check (since agy _agy_turn_start needs transcript unless mocked; test PreToolUse directly after arming)
+    with hg._session_file_lock(sid):
+        st = hg._load_state(sid)
+        st["awaiting_subida_verdict"] = True
+        hg._save_state(sid, st)
+
+    # send_chat_action via call_mcp_tool is allowed (not a reply tool)
+    assert handlers.pre_tool(
+        dispatch.HookContext(
+            client="agy",
+            event="PreToolUse",
+            tool="call_mcp_tool",
+            tool_input={"ServerName": "telegram", "ToolName": "send_chat_action", "Arguments": {"action": "typing"}},
+            session_id=sid,
+            agent_type="ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "telegram", "ToolName": "send_chat_action", "Arguments": {"action": "typing"}}}},
+        )
+    ) is None
+
+    # post_message via call_mcp_tool is refused
+    refused = handlers.pre_tool(
+        dispatch.HookContext(
+            client="agy",
+            event="PreToolUse",
+            tool="call_mcp_tool",
+            tool_input={"ServerName": "duet", "ToolName": "post_message", "Arguments": '{"message": "Unverified"}'},
+            session_id=sid,
+            agent_type="ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "duet", "ToolName": "post_message", "Arguments": '{"message": "Unverified"}'}}},
+        )
+    )
+    assert refused is not None and refused.kind == dispatch.Kind.REFUSE
+
+
+def test_reply_gate_exclusions_headless_non_ida_and_pull_dump(monkeypatch):
+    """Headless envs, named non-ida agents, and /crew:pull or /dump do not arm awaiting_subida_verdict."""
+    for var in ("AOPS_TASK_ID", "POLECAT_TASK", "POLECAT_TARGET_TASK", "AOPS_POLECAT_CONTAINER", "NONINTERACTIVE", "CI", "CLAUDE_CODE_NON_INTERACTIVE"):
+        monkeypatch.delenv(var, raising=False)
+
+    # 1. Named non-ida agent
+    sid_non = "sess-reply-gate-nonida"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_non,
+            agent_type="james",
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "Review this."},
+        )
+    ) is None
+    assert not hg.get_state(sid_non).get("awaiting_subida_verdict")
+
+    # 2. Explicit /crew:pull wrapped in <command-name> clears prior awaiting_subida_verdict
+    sid_pull = "sess-reply-gate-pull"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_pull,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "Initial question"},
+        )
+    ) is None
+    assert hg.get_state(sid_pull).get("awaiting_subida_verdict") is True
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_pull,
+            agent_type="crew:ida",
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "<command-message>crew:pull</command-message>\n<command-name>/crew:pull</command-name>\n<command-args>aops_12345678</command-args>"},
+        )
+    ) is None
+    assert hg.get_state(sid_pull).get("awaiting_subida_verdict") is False
+
+    # 3. Headless env
+    monkeypatch.setenv("AOPS_POLECAT_CONTAINER", "1")
+    sid_pc = "sess-reply-gate-polecat"
+    assert handlers.user_prompt_submit(
+        dispatch.HookContext(
+            client="claude",
+            event="UserPromptSubmit",
+            session_id=sid_pc,
+            hooks_dir=_HOOKS_DIR,
+            raw={"prompt": "Run task."},
+        )
+    ) is None
+    assert not hg.get_state(sid_pc).get("awaiting_subida_verdict")

@@ -916,7 +916,7 @@ def _is_subagent_conversation(ctx: HookContext) -> bool:
                     return True
         except Exception:
             pass
-    if ctx.client == "agy" and ctx.event == "PreToolUse":
+    if ctx.client == "agy" and ctx.event in ("PreInvocation", "PreToolUse", "PostToolUse", "Stop"):
         direct_prompt = raw.get("prompt")
         if direct_prompt is None and hasattr(ctx, "prompt"):
             direct_prompt = ctx.prompt

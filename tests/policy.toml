@@ -66,6 +66,8 @@ override_vars = [
   "AOP_OVERRIDE",
 ]
 armed_indicator = "Hearsay gate armed by"
+# Maximum character length for a single short async dispatch confirmation before a sub-ida verdict.
+confirmation_max_chars = 280
 
 [plugins]
 # Architectural plugin policy inputs asserted against real built distributions.
