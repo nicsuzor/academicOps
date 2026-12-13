@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/config.js";
@@ -212,6 +212,12 @@ describe("US-2 AC-2.2 & AC-2.3: Offset persistence and fail-fast 409 polling", (
     expect(store2.getOffset()).toBe(101);
   });
 
+  test("AC-2.2: throws when offset.json is corrupt instead of silently resetting offset", () => {
+    const dir = makeTempDir();
+    writeFileSync(join(dir, "offset.json"), "{corrupt json", "utf-8");
+    expect(() => new OffsetStore(dir)).toThrow();
+  });
+
   test("AC-2.3: poller fails fast on 409 Conflict without retrying", async () => {
     let calls = 0;
     const server = Bun.serve({
@@ -297,7 +303,8 @@ describe("US-3: MCP channel initialization and send_group_message tool", () => {
         method: "tools/call",
         params: { name: "send_group_message", arguments: { chat_id: -100111, text: "nope" } },
       });
-      expect(callBad?.isError).toBe(true);
+      expect((callBad?.result as Record<string, unknown> | undefined)?.isError).toBe(true);
+      expect(callBad?.isError).toBeUndefined();
       expect(sentPayloads).toHaveLength(1);
 
       mcp.emitChannelNotification("event payload", { event: "message", chat_id: "-100999" });

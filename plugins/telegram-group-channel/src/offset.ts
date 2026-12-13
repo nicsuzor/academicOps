@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 interface OffsetPayload {
@@ -16,13 +16,21 @@ export class OffsetStore {
   }
 
   private load(): number | undefined {
-    if (!existsSync(this.filePath)) return undefined;
+    let contents: string;
     try {
-      const raw = JSON.parse(readFileSync(this.filePath, "utf-8")) as Partial<OffsetPayload>;
-      return typeof raw.offset === "number" && Number.isInteger(raw.offset) ? raw.offset : undefined;
-    } catch {
-      return undefined;
+      contents = readFileSync(this.filePath, "utf-8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return undefined;
+      }
+      throw err;
     }
+
+    const raw = JSON.parse(contents) as Partial<OffsetPayload>;
+    if (typeof raw.offset !== "number" || !Number.isInteger(raw.offset)) {
+      throw new Error(`Invalid offset in ${this.filePath}: expected integer`);
+    }
+    return raw.offset;
   }
 
   public getOffset(): number | undefined {
