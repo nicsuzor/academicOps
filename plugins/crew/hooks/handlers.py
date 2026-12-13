@@ -825,19 +825,50 @@ def rule_against_hearsay(ctx: HookContext) -> Result | None:
     return warn(*load_message_pair(ctx.hooks_dir, "hearsay"))
 
 
+def _should_inject_ida_core(ctx: HookContext) -> bool:
+    """Return True only when this session should receive crew's Ida Core rules."""
+    polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
+    if polecat_role and polecat_role != "crew":
+        return False
+
+    agent_type = (ctx.agent_type or "").strip()
+    if agent_type and not is_ida(ctx):
+        return False
+
+    if is_ida(ctx):
+        return True
+
+    if polecat_role == "crew":
+        return True
+
+    container = os.environ.get("AOPS_POLECAT_CONTAINER", "").strip().lower()
+    if container in {"1", "true", "yes"}:
+        return False
+
+    if any(
+        os.environ.get(var, "").strip()
+        for var in ("POLECAT_TARGET_TASK", "POLECAT_TASK", "AOPS_TASK_ID")
+    ):
+        return False
+
+    return True
+
+
 def session_start(ctx: HookContext) -> Result | None:
-    """Inject metadata, crew CORE.md, and workspace CORE.md on SessionStart."""
+    """Inject metadata, crew CORE.md (when appropriate), and workspace CORE.md on SessionStart."""
+    inject_ida_core = _should_inject_ida_core(ctx)
     metadata = _format_session_metadata(ctx)
     parts = [metadata]
-    core_path = (
-        ctx.hooks_dir.parent
-        if ctx.hooks_dir and str(ctx.hooks_dir) != "."
-        else Path(__file__).resolve().parent.parent
-    ) / "CORE.md"
-    if core_path.is_file():
-        core_text = core_path.read_text(encoding="utf-8").strip()
-        if core_text:
-            parts.append(core_text)
+    if inject_ida_core:
+        core_path = (
+            ctx.hooks_dir.parent
+            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
+            else Path(__file__).resolve().parent.parent
+        ) / "CORE.md"
+        if core_path.is_file():
+            core_text = core_path.read_text(encoding="utf-8").strip()
+            if core_text:
+                parts.append(core_text)
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
@@ -898,7 +929,7 @@ def session_start(ctx: HookContext) -> Result | None:
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
 
-    if ctx.session_id:
+    if inject_ida_core and ctx.session_id:
         safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
         marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
         try:

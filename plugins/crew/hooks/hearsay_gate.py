@@ -2422,7 +2422,7 @@ def _format_notice_pair(
             agent_tmpl = (
                 "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
                 "Claims/handbacks: formal check on the message alone (never check substance "
-                "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+                "outside it; evaluate epistemic basis and source attribution, logical integrity, internal consistency, "
                 'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
                 "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
                 "defects). Briefs/requests: check one thing only -- was the sender instructed to "
@@ -2441,7 +2441,7 @@ def _format_notice_pair(
         else (
             "Hearsay gate armed by {report_id}: load `crew:premise-check`. "
             "Claims/handbacks: formal check on the message alone (never check substance "
-            "outside it; evaluate Argdown structure, logical integrity, internal consistency, "
+            "outside it; evaluate epistemic basis and source attribution, logical integrity, internal consistency, "
             'and proportionate evidence sufficiency; no self-certified "done" or abdicated '
             "questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
             "defects). Briefs/requests: check one thing only -- was the sender instructed to "
@@ -3044,7 +3044,7 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
                         return refuse(
                             f"Outgoing inter-agent message omits verdict proof ({missing_labels}). "
                             "Include the minted `verdict-<8hex>` ID(s) and a concise summary of "
-                            "your Argdown structure, logical integrity, internal consistency, and "
+                            "your epistemic basis and source attribution, logical integrity, internal consistency, and "
                             "proportionate evidence sufficiency check."
                         )
                     locked_state["unproven_verdicts"] = [
@@ -3066,7 +3066,7 @@ def hearsay_handler(ctx: HookContext) -> Result | None:
         agent_tmpl = (
             "Hearsay gate armed by {report_id} blocks {action_desc}; load `crew:premise-check` "
             "and never bypass. Claims/handbacks: formal check on the message alone (never check "
-            "substance outside it; evaluate Argdown structure, logical integrity, internal "
+            "substance outside it; evaluate epistemic basis and source attribution, logical integrity, internal "
             'consistency, and proportionate evidence sufficiency; no self-certified "done" or '
             "abdicated questions; `AMENDED` for unambiguous fixes, `REVISE`/`FAIL` for material "
             "defects). Briefs/requests: check one thing only -- was the sender instructed to ask "
