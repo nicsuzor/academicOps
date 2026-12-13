@@ -100,8 +100,8 @@ export class GroupMcpServer {
         return {
           jsonrpc: "2.0",
           id,
-          isError: true,
           result: {
+            isError: true,
             content: [{ type: "text", text: `Error executing ${toolName}: ${String(err)}` }],
           },
         };
