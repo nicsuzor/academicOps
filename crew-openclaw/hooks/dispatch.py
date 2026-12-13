@@ -43,6 +43,9 @@ class HookContext:
     tool_calls: tuple[dict[str, Any], ...] = ()
     raw: dict[str, Any] = field(default_factory=dict)
     hooks_dir: Path = field(default_factory=Path)
+    tool_use_id: str = ""
+    mcp_server: dict[str, Any] = field(default_factory=dict)
+    duration_ms: float | int | None = None
     _aops_date: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -50,7 +53,7 @@ class Kind(Enum):
     """One of three dispositions, in descending order of force.
 
     ``REFUSE`` denies a tool call outright and is reserved for structural
-    impossibility — the session as configured cannot carry the call out, so
+    impossibility -- the session as configured cannot carry the call out, so
     letting it through produces a hang rather than an outcome. It is never a
     rule verdict.
 
@@ -67,8 +70,8 @@ class Kind(Enum):
     whichever each renderer happened to test first.
 
     Members are compared with ``is``, which holds because the entry point at
-    the bottom of this file guarantees one module object — and so one ``Kind``
-    class — for the whole run. That guarantee is what makes this an ordinary
+    the bottom of this file guarantees one module object -- and so one ``Kind``
+    class -- for the whole run. That guarantee is what makes this an ordinary
     enum rather than something defensive; see the ``__main__`` block.
     """
 
@@ -114,7 +117,7 @@ CANONICAL_EVENTS = (
     "PostToolUse",
     "PostToolUseFailure",
     # Fires once after every call in a resolved batch, carrying all of them in
-    # ``tool_calls`` — the one event that sees a whole batch rather than a
+    # ``tool_calls`` -- the one event that sees a whole batch rather than a
     # single call. Claude Code only; agy has no wire equivalent.
     "PostToolBatch",
     "SubagentStart",
@@ -148,12 +151,12 @@ def is_continuation(event: str, raw: dict[str, Any]) -> bool:
     once-per-chain semantics with no state of its own.
 
     Claude Code (and Antigravity) can re-fire Stop/SubagentStop for the same
-    stop after a hook already ran once for it — the client re-invokes the same
+    stop after a hook already ran once for it -- the client re-invokes the same
     hook to let it reconsider, and the re-invocation payload carries
     ``stop_hook_active=true``. Treating that re-entry as a fresh stop is the
     loop that hit ``router.py`` on 2026-07-13. Callers must check this before
     ``normalize()``, before logging the fire, and before loading or running any
-    handler — structurally, in the dispatcher itself rather than in each
+    handler -- structurally, in the dispatcher itself rather than in each
     handler, so every current and future Stop/SubagentStop handler is covered
     without having to remember it.
     """
@@ -206,15 +209,15 @@ TO_CANONICAL = {
         # Deliberately unmapped, not merely omitted: live instrumentation
         # (headless agy 1.1.13, AOPS_HOOK_LOG_PATH plus a wire-level probe on
         # the hook command itself) showed PostInvocation fires once per
-        # internal model invocation/tool-call round-trip — three times for a
-        # three-tool-call turn — not once per turn. It previously aliased
+        # internal model invocation/tool-call round-trip -- three times for a
+        # three-tool-call turn -- not once per turn. It previously aliased
         # onto "Stop", so every Stop-registered handler on every plugin saw
         # N+1 fires per turn; orchestrate's own agy OTel tracer built and
         # exported a CHAIN span, then deleted its trace state, after each
         # premature fire, fragmenting one turn into several incomplete
         # traces. None of PreToolUse/PostToolUse/Stop/
         # SubagentStop covers "one invocation step finished, possibly not
-        # the last" — agy has no wire event at that granularity mapped here,
+        # the last" -- agy has no wire event at that granularity mapped here,
         # and no currently-live handler (across aops-debug, orchestrate,
         # crew, ida) depends on receiving it, so it is a no-op rather than a
         # guess at some other canonical event.
@@ -281,7 +284,7 @@ def _merge(results: list[Result | None]) -> Result | None:
 
     Within one plugin's handlers only. Two plugins registered on the same event
     are two processes and never meet here, so this settles registration order,
-    not precedence between plugins — the client decides that.
+    not precedence between plugins -- the client decides that.
     """
     present = [r for r in results if r is not None]
     refuses = [r for r in present if r.kind is Kind.REFUSE]
@@ -326,7 +329,7 @@ def _render_claude(result: Result, event: str) -> dict:
             # must not read silence here as enforcement that happened.
             print(
                 f"dispatch: block() is illegal on event {event!r}; "
-                "degraded to advisory — the text was delivered, the block was not",
+                "degraded to advisory -- the text was delivered, the block was not",
                 file=sys.stderr,
             )
 
@@ -528,6 +531,40 @@ def normalize(client: str, event: str, raw: dict[str, Any], hooks_dir: Path) -> 
         elif isinstance(wp, str) and wp.strip():
             cwd = wp.strip()
 
+    raw_prompt_id = raw.get("prompt_id") or raw.get("promptId") or kwargs.get("prompt_id") or ""
+    prompt_id = str(raw_prompt_id).strip() if raw_prompt_id else ""
+
+    raw_tool_use_id = (
+        raw.get("tool_use_id")
+        or raw.get("toolUseId")
+        or tool_call.get("id")
+        or kwargs.get("tool_use_id")
+        or ""
+    )
+    tool_use_id = str(raw_tool_use_id).strip() if raw_tool_use_id else ""
+
+    raw_mcp = raw.get("mcp_server")
+    if raw_mcp is None:
+        raw_mcp = raw.get("mcpServer")
+    if isinstance(raw_mcp, dict):
+        mcp_server: dict[str, Any] = dict(raw_mcp)
+    elif isinstance(raw_mcp, str) and raw_mcp.strip():
+        mcp_server = {"name": raw_mcp.strip()}
+    else:
+        mcp_server = {}
+
+    raw_dur = raw.get("duration_ms")
+    if raw_dur is None:
+        raw_dur = raw.get("durationMs")
+    duration_ms: float | int | None = None
+    if isinstance(raw_dur, (int, float)) and not isinstance(raw_dur, bool):
+        duration_ms = raw_dur
+    elif isinstance(raw_dur, str) and raw_dur.strip():
+        try:
+            duration_ms = int(raw_dur) if raw_dur.strip().isdigit() else float(raw_dur)
+        except ValueError:
+            duration_ms = None
+
     kwargs.update(
         client=client,
         event=event,
@@ -545,6 +582,10 @@ def normalize(client: str, event: str, raw: dict[str, Any], hooks_dir: Path) -> 
         or kwargs.get("transcript_path", ""),
         agent_type=agent_type,
         agent_id=raw.get("agent_id") or raw.get("agentId") or kwargs.get("agent_id", ""),
+        prompt_id=prompt_id,
+        tool_use_id=tool_use_id,
+        mcp_server=mcp_server,
+        duration_ms=duration_ms,
         tool_calls=tool_calls,
         raw=raw,
         hooks_dir=hooks_dir,
@@ -564,7 +605,7 @@ def _get_evaluator_otel_trace():
     `evaluator_otel_trace` ships in crew. This file is shared into every
     plugin's `hooks/` directory, and the entry point puts this module's own
     directory on `sys.path`, so the import below resolves against whichever
-    plugin this copy is shipping inside — crew's, in the builds checked. That
+    plugin this copy is shipping inside -- crew's, in the builds checked. That
     is a file reading its own plugin's directory, not another plugin's. The
     traversal to another plugin's `hooks/` that used to sit here named another
     plugin by path, and in the `dist/<name>-<client>/` layout resolved to
@@ -584,7 +625,7 @@ def _get_evaluator_otel_trace():
         if os.environ.get(_OTEL_TRACE_ENV):
             print(
                 f"aops hooks: {_OTEL_TRACE_ENV} is set but evaluator_otel_trace is not "
-                "importable here — OTel instrumentation ships with crew, and this "
+                "importable here -- OTel instrumentation ships with crew, and this "
                 "dispatch is running inside a plugin that does not carry it.",
                 file=sys.stderr,
             )
@@ -896,7 +937,7 @@ if __name__ == "__main__":
     # ``handlers.py`` then does ``from dispatch import ...``, which loads the
     # file a second time as ``dispatch``. Calling ``main`` on this side would
     # leave the handlers building results from one set of classes while the
-    # renderers tested another — ``Result`` and ``Kind`` would be two unrelated
+    # renderers tested another -- ``Result`` and ``Kind`` would be two unrelated
     # types with the same names, so every ``is`` comparison would be false and
     # every disposition would degrade to an advisory while reporting success.
     #

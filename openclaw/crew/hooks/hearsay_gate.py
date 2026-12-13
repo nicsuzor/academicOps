@@ -1083,7 +1083,7 @@ def format_verdict_command(
     if reason is not None:
         cmd += f" --reason {shlex.quote(reason)}"
     else:
-        cmd += " --reason-file <path>"
+        cmd += " --reason-file -"
     eff_session = session_id or os.environ.get("AOPS_SESSION_ID") or ""
     if eff_session:
         cmd += f" --session {shlex.quote(eff_session)}"

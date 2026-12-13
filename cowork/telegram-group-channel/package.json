@@ -1,0 +1,13 @@
+{
+  "name": "@academicops/telegram-group-channel",
+  "version": "0.1.0",
+  "description": "Lightweight Telegram group channel plugin for pushing MCP server events into Claude Code sessions",
+  "type": "module",
+  "main": "server.ts",
+  "scripts": {
+    "test": "bun test",
+    "start": "bun run server.ts"
+  },
+  "author": "Nicolas Suzor <nic@suzor.net>",
+  "license": "MIT"
+}
