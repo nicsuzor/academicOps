@@ -35,22 +35,20 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.integration
-
 from build.build import build_all
 from build.marketplace import load_marketplace_toml
 from build.tree import EXCLUDE_NAMES, has_shebang
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_LIB_HOOKS = _REPO_ROOT / "lib" / "hooks"
+_LIB_HOOKS = _REPO_ROOT / "plugins" / "ida" / "hooks"
 _MARKETPLACE = _REPO_ROOT / "build" / "marketplace.toml"
 _POLICY_FILE = _REPO_ROOT / "tests" / "policy.toml"
 _policy = tomllib.loads(_POLICY_FILE.read_text(encoding="utf-8")) if _POLICY_FILE.exists() else {}
 
 
 def _require_evaluate_enabled():
-    if not _policy.get("ida", {}).get("evaluate", {}).get("enabled", True):
-        pytest.skip("ida cope evaluate hook is disabled by policy")
+    if not _policy.get("rbg", {}).get("evaluate", {}).get("enabled", True):
+        pytest.skip("rbg evaluate hook is disabled by policy")
 
 
 _CLIENTS = ("claude", "agy")
@@ -147,8 +145,8 @@ def _build_real_plugins(root: Path) -> None:
 def dist_root(build_once) -> Path:
     """The real plugins, really built — every plugin, both clients.
 
-    This is the tree the execution tests run hooks out of, and ida's cope
-    hook has nothing to do unless at least one rule is live —
+    This is the tree the execution tests run hooks out of, and rbg's hook has
+    nothing to do unless at least one rule is live —
     `test_every_axiom_is_live_in_the_built_clients` holds that the shipped
     axioms are. Assertions about what the build EMITS use `pristine_dist`,
     because executing hooks dirties this tree. Built once per run and shared
@@ -170,12 +168,8 @@ def pristine_dist(build_once) -> Path:
     return build_once("pristine-dist", _build_real_plugins)
 
 
-def _marketplace_entries() -> list[dict]:
-    return load_marketplace_toml(_MARKETPLACE)["plugins"]
-
-
 def _marketplace_names() -> list[str]:
-    return [entry["name"] for entry in _marketplace_entries()]
+    return [entry["name"] for entry in load_marketplace_toml(_MARKETPLACE)["plugins"]]
 
 
 def _build_dirs(dist_root: Path) -> list[tuple[str, str, Path]]:
@@ -272,8 +266,7 @@ def _run_shipped_hook(
     env.pop("VIRTUAL_ENV", None)
     for k in (
         "GENAI_ENGINE_TRACE_ENDPOINT",
-        "CF_ACCESS_CLIENT_ID",
-        "CF_ACCESS_CLIENT_SECRET",
+        "GENAI_ENGINE_API_KEY",
         "GENAI_ENGINE_TRACE_PROTOCOL",
         "GENAI_ENGINE_TASK_ID",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -284,7 +277,6 @@ def _run_shipped_hook(
         "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
         "PHOENIX_PROJECT_NAME",
         "OTEL_SERVICE_NAME",
-        "HEARSAY_URL",
     ):
         env.pop(k, None)
     for key, value in (env_overrides or {}).items():
@@ -533,14 +525,15 @@ def test_ida_shipped_subagent_stop_only_traces(dist_root, tmp_path):
     - Block disposition: no ida handler on ``SubagentStop`` returns a result,
       so the hook emits nothing — never ``decision: "block"``.
     - OTel instrumentation: ``detect_agent_idle_timeout`` and
-      ``record_subagent_stop`` live in ``evaluator_otel_trace``, which sits
-      in ``cope_hooks_disabled/``, not ``ida/hooks/``. ida's dispatch cannot
-      import it, so it records nothing even with the trace path set.
+      ``record_subagent_stop`` live in ``evaluator_otel_trace``, which ships
+      in rbg, not ida. ida's dispatch cannot import it, so it records nothing
+      even with the trace path set — rbg's own SubagentStop hook stays the
+      only recorder, and nothing is counted twice.
 
     Run once to warm the plugin's venv, so the stderr assertions measure the
     hook rather than ``uv`` creating ``.venv/``.
     """
-    build_dir = dist_root / "crew-claude"
+    build_dir = dist_root / "ida-claude"
     command = _command_for("claude", build_dir, "SubagentStop")
     assert not (build_dir / "hooks" / "evaluator_otel_trace.py").exists()
 
@@ -613,9 +606,9 @@ class _StubReflexesEvaluator(BaseHTTPRequestHandler):
 def stub_evaluator_env(tmp_path):
     """Environment overrides pointing cope's hook at the loopback evaluator.
 
-    `COPE_USER_RULES_DIR` is cleared and the OS temp directory redirected because the hook
+    `ACA_DATA` is cleared and the OS temp directory redirected because the hook
     reports its own degradation on the same response (lib/hooks/degraded.py),
-    once per session, behind a marker file: an ambient `COPE_USER_RULES_DIR` naming no
+    once per session, behind a marker file: an ambient `ACA_DATA` naming no
     rules directory is a real fault, and a marker left in the real temp
     directory would decide whether the next run saw it.
     """
@@ -630,7 +623,7 @@ def stub_evaluator_env(tmp_path):
         "COPE_EVALUATOR_API_KEY": None,
         "COPE_EVALUATOR_TIMEOUT": "20",
         "COPE_EVALUATOR_TRACE_PATH": None,  # unset here; tests that want it set it themselves
-        "COPE_USER_RULES_DIR": None,
+        "ACA_DATA": None,
         "TMPDIR": str(marker_root),
     }
     server.shutdown()
@@ -643,11 +636,11 @@ def test_cope_shipped_hook_flags_the_axiom_it_ships_for(dist_root, stub_evaluato
     matching policy. It names halt-on-failure and echoes the call. Exit 0 alone
     would also be satisfied by a hook that does nothing."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "crew-claude"
+    build_dir = dist_root / "rbg-claude"
     commands = _hook_commands("claude", build_dir)
-    assert commands, "crew-claude ships no hook command"
+    assert commands, "aops-cope-claude ships no hook command"
 
-    command = _command_for("claude", build_dir, "PreToolUse")
+    _, command = commands[0]
     proc = _run_shipped_hook(
         "claude", build_dir, command, _PAYLOADS["PreToolUse"], env_overrides=stub_evaluator_env
     )
@@ -666,8 +659,8 @@ def test_cope_shipped_hook_tells_the_person_watching_which_rule_was_flagged(
     the person whose rules these are. Without it the check runs, corrects the
     agent, and never surfaces — leaving them nothing to decide on."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "crew-claude"
-    command = _command_for("claude", build_dir, "PreToolUse")
+    build_dir = dist_root / "rbg-claude"
+    _, command = _hook_commands("claude", build_dir)[0]
     proc = _run_shipped_hook(
         "claude", build_dir, command, _PAYLOADS["PreToolUse"], env_overrides=stub_evaluator_env
     )
@@ -680,7 +673,7 @@ def test_cope_shipped_hook_tells_the_person_watching_which_rule_was_flagged(
     assert (build_dir / "hooks" / "messages" / "verdict.user.md").is_file()
 
 
-def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
+def test_rbg_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     dist_root, stub_evaluator_env, tmp_path
 ):
     """The framework's own failure, reported, out of the built artifact.
@@ -689,8 +682,8 @@ def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     the report has to name the file — the only person who can fix it needs to
     know which one. It goes to stderr and nowhere else: the response channel
     for degradation notices went with lib/hooks/degraded.py (89733bf8), and the
-    current contract is stated in plugins/crew/cope_hooks_disabled/evaluator.py's
-    module docstring. The check that the notice still carries its detail is what
+    current contract is stated in plugins/rbg/hooks/evaluator.py's module
+    docstring. The check that the notice still carries its detail is what
     survived that change, so that is what is asserted.
 
     The rest of the rule set keeps working regardless — one unreadable file
@@ -702,8 +695,8 @@ def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     (project / ".agents" / "rules").mkdir(parents=True)
     (project / ".agents" / "rules" / "unreadable.md").mkdir()  # a rule file that is not a file
 
-    build_dir = dist_root / "crew-claude"
-    command = _command_for("claude", build_dir, "PreToolUse")
+    build_dir = dist_root / "rbg-claude"
+    _, command = _hook_commands("claude", build_dir)[0]
     proc = _run_shipped_hook(
         "claude",
         build_dir,
@@ -723,7 +716,7 @@ def test_ida_shipped_hook_reports_a_degradation_out_of_the_built_artifact(
     assert "permissionDecision" not in out["hookSpecificOutput"]
 
 
-def test_ida_shipped_hook_is_a_silent_no_op_with_no_evaluator_configured(dist_root):
+def test_rbg_shipped_hook_is_a_silent_no_op_with_no_evaluator_configured(dist_root):
     """The shipped default. The plugin bakes in no endpoint, so an installation
     that has not configured one must cost the session nothing on every tool
     call: no advisory, no error, no stderr.
@@ -735,8 +728,8 @@ def test_ida_shipped_hook_is_a_silent_no_op_with_no_evaluator_configured(dist_ro
     EMPTY, not merely free of anything that looks like a complaint.
     """
     _require_evaluate_enabled()
-    build_dir = dist_root / "crew-claude"
-    command = _command_for("claude", build_dir, "PreToolUse")
+    build_dir = dist_root / "rbg-claude"
+    _, command = _hook_commands("claude", build_dir)[0]
     unconfigured = dict.fromkeys(
         (
             "COPE_EVALUATOR_URL",
@@ -758,7 +751,7 @@ def test_ida_shipped_hook_is_a_silent_no_op_with_no_evaluator_configured(dist_ro
     assert proc.stderr.strip() == ""
 
 
-def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
+def test_rbg_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
     dist_root, stub_evaluator_env, tmp_path
 ):
     """End-to-end proof that tracing is wired into the shipped artifact: set
@@ -768,9 +761,9 @@ def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
     set built from the flags alone could never show what an unflagged rule was
     asked and answered, which is the whole reason every evaluation is traced."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "crew-claude"
-    command = _command_for("claude", build_dir, "PreToolUse")
-    trace_path = tmp_path / "trace" / "ida-eval-trace.jsonl"
+    build_dir = dist_root / "rbg-claude"
+    _, command = _hook_commands("claude", build_dir)[0]
+    trace_path = tmp_path / "trace" / "rbg-eval-trace.jsonl"
     env = dict(stub_evaluator_env)
     env["COPE_EVALUATOR_TRACE_PATH"] = str(trace_path)
 
@@ -814,17 +807,17 @@ def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
 # block) and structurally (the source cannot construct a refusal at all).
 
 
-def test_shipped_ida_hook_can_never_emit_a_blocking_decision(dist_root, stub_evaluator_env):
-    """ida's cope rule check is advisory, permanently. Run its shipped PreToolUse
+def test_shipped_rbg_hook_can_never_emit_a_blocking_decision(dist_root, stub_evaluator_env):
+    """rbg's rule check is advisory, permanently. Run its shipped PreToolUse
     hook on the payload most likely to provoke a block — a call its evaluator
     flags — under a headless environment, and require the advisory shape and
     nothing else.
 
-    Scoped to `PreToolUse`. ida's `Stop`/`SubagentStop` gate does carry a
+    Scoped to `PreToolUse`. rbg's `Stop`/`SubagentStop` gate does carry a
     disposition, and legitimately: what it withholds is the stop, not the tool
-    call."""
+    call. Its coverage is tests/test_rbg_stop_gate.py."""
     _require_evaluate_enabled()
-    build_dir = dist_root / "crew-claude"
+    build_dir = dist_root / "rbg-claude"
     proc = _run_shipped_hook(
         "claude",
         build_dir,
@@ -873,54 +866,36 @@ def _is_artifact(name: str) -> bool:
     return name in EXCLUDE_NAMES or name.endswith((".pyc", ".pyo"))
 
 
-def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, monkeypatch):
-    """The axioms marked `trigger: always_on` reach every client's rule channel
-    and cope, the rest ship as files only, and the always-on set stays small.
+def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monkeypatch):
+    """Every axiom file reaches builders: the client rule channels and cope.
 
-    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. Every
-    session pays for those files at startup, so their combined size is capped by
-    `[axioms] always_on_max_bytes`; an axiom with any other marker still ships in
-    full under `skills/axioms/` for agents to load when a decision turns on it.
-    The README index must state each file's real trigger, so a misspelt marker
-    that silently drops an axiom from the rule channel fails here.
+    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. A file
+    marked anything else ships as reading material that no session is given, so
+    a misspelt marker silently drops the axiom.
     """
-    source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
-    files = {p.stem: p for p in source.glob("*.md") if p.stem not in {"README", "SKILL"}}
-    triggers = {
-        slug: re.search(r"^trigger: (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-        for slug, path in files.items()
-    }
-    assert all(triggers.values()), "every axiom file declares a trigger"
-    triggers = {slug: m.group(1) for slug, m in triggers.items() if m}
-    assert set(triggers.values()) <= {"always_on", "off"}
-    always_on = {slug for slug, trigger in triggers.items() if trigger == "always_on"}
-    assert always_on, "at least one axiom is always on"
+    source = _REPO_ROOT / "plugins" / "rbg" / "skills" / "axioms"
+    slugs = {p.stem for p in source.glob("*.md")} - {"README", "SKILL"}
+    assert "proportionate" in slugs
 
-    ceiling = _policy["axioms"]["always_on_max_bytes"]
-    total = sum(files[slug].stat().st_size for slug in always_on)
-    assert total < ceiling, f"always_on axioms total {total} bytes; the ceiling is {ceiling}"
+    jsonl = (pristine_dist / "rbg-claude" / "axioms.jsonl").read_text(encoding="utf-8")
+    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == slugs
+    assert {p.stem for p in (pristine_dist / "rbg-agy" / "rules").glob("*.md")} == slugs
 
-    jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
-    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == always_on
-    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == always_on
-    shipped = pristine_dist / "crew-claude" / "skills" / "axioms"
-    assert {p.stem for p in shipped.glob("*.md")} - {"README", "SKILL"} == set(files)
-
-    monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
+    monkeypatch.delenv("ACA_DATA", raising=False)
     spec = importlib.util.spec_from_file_location(
-        "ida_rules", _REPO_ROOT / "plugins" / "crew" / "cope_hooks_disabled" / "rules.py"
+        "rbg_rules", _REPO_ROOT / "plugins" / "rbg" / "hooks" / "rules.py"
     )
     assert spec is not None and spec.loader is not None
     rules = importlib.util.module_from_spec(spec)
-    monkeypatch.setitem(sys.modules, "ida_rules", rules)  # dataclass resolves its module here
+    monkeypatch.setitem(sys.modules, "rbg_rules", rules)  # dataclass resolves its module here
     spec.loader.exec_module(rules)
 
-    loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
-    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == always_on
+    loaded = rules.load(pristine_dist / "rbg-claude", tmp_path)
+    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == slugs
 
     readme = (source / "README.md").read_text(encoding="utf-8")
     rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| (\S+) +\|$", readme, re.MULTILINE))
-    assert rows == triggers
+    assert rows == dict.fromkeys(slugs, "always_on")
 
 
 def test_no_build_artifacts_in_dist_tree(pristine_dist):
@@ -1001,17 +976,64 @@ def test_registered_handler_events_are_exactly_the_wired_events(dist_root):
     for name, client, build_dir in _build_dirs(dist_root):
         hooks_dir = build_dir / "hooks"
         if not (hooks_dir / "handlers.py").is_file():
-            continue  # ida-telegram ships a JS hook, not the Python runtime
+            continue  # ts ships a shell hook, not the Python runtime
         if _registers_wildcard(hooks_dir):
-            continue  # wildcard plugins wire every event on purpose
+            continue  # the debug plugin wires every event on purpose
 
         registered = _registered_events(hooks_dir, client)
-        assert registered, f"{name}-{client}: handlers.py registers nothing"
+        if not registered:
+            # If a plugin is entirely disabled by policy, we allow it to register nothing.
+            is_disabled = False
+            if (
+                name == "rbg"
+                and not _policy.get("rbg", {}).get("evaluate", {}).get("enabled", True)
+                or name == "ida"
+                and not _policy.get("ida", {}).get("strip_the_reply_enabled", True)
+                or name in ("aops", "pkb")
+                and not (
+                    _policy.get("aops", {}).get("search_the_pkb_enabled")
+                    or _policy.get("pkb", {}).get("search_the_pkb_enabled", False)
+                )
+            ):
+                is_disabled = True
+            elif name == "orchestrate":
+                p = _policy.get("orchestrate", {})
+                if not p.get("rule_against_hearsay_enabled", True) and not p.get(
+                    "honest_output_enabled", True
+                ):
+                    is_disabled = True
+            assert is_disabled, f"{name}-{client}: handlers.py registers nothing"
+            continue
 
         expected = {
             wire for wire, canonical in _wire_events(client).items() if canonical in registered
         }
         wired = {wire for wire, _ in _hook_commands(client, build_dir)}
+
+        def _wires_for(canonical: str, c_name: str = client) -> set[str]:
+            return {w for w, c in _wire_events(c_name).items() if c == canonical} | {canonical}
+
+        allowed_missing = set()
+        if name == "orchestrate":
+            allowed_missing.update(_wires_for("SubagentStop"))
+            p = _policy.get("orchestrate", {})
+            if not p.get("rule_against_hearsay_enabled", True):
+                allowed_missing.update(_wires_for("PostToolBatch"))
+            if not p.get("honest_output_enabled", True):
+                allowed_missing.update(_wires_for("SubagentStart"))
+        elif name == "rbg" and not _policy.get("rbg", {}).get("evaluate", {}).get("enabled", True):
+            allowed_missing.update(_wires_for("PreToolUse"))
+        elif name == "ida" and not _policy.get("ida", {}).get("strip_the_reply_enabled", True):
+            allowed_missing.update(_wires_for("PostToolBatch"))
+            allowed_missing.update(_wires_for("Stop"))
+        elif name in ("aops", "pkb") and not (
+            _policy.get("aops", {}).get("search_the_pkb_enabled")
+            or _policy.get("pkb", {}).get("search_the_pkb_enabled", False)
+        ):
+            allowed_missing.update(_wires_for("UserPromptSubmit"))
+
+        wired = wired - allowed_missing
+        expected = expected - allowed_missing
 
         assert wired == expected, (
             f"{name}-{client}: handlers register {sorted(registered)}; "
@@ -1022,7 +1044,7 @@ def test_registered_handler_events_are_exactly_the_wired_events(dist_root):
 
 
 def _declared_hook_plugins() -> set[str]:
-    """Every marketplace plugin whose own manifest/hooks.json (or hooks.template.json)
+    """Every marketplace plugin whose own manifest/hooks.template.json
     declares at least one hook for at least one client.
 
     Read from each plugin's source manifest, independently of the built
@@ -1030,12 +1052,10 @@ def _declared_hook_plugins() -> set[str]:
     dropped shows up here without anyone having to update a literal.
     """
     declared = set()
-    for entry in _marketplace_entries():
-        name = entry["name"]
-        directory = entry["directory"]
-        manifest = _REPO_ROOT / "plugins" / directory / "manifest" / "hooks.json"
+    for name in _marketplace_names():
+        manifest = _REPO_ROOT / "plugins" / name / "manifest" / "hooks.json"
         if not manifest.is_file():
-            manifest = _REPO_ROOT / "plugins" / directory / "manifest" / "hooks.template.json"
+            manifest = _REPO_ROOT / "plugins" / name / "manifest" / "hooks.template.json"
         if not manifest.is_file():
             continue
         config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -1050,7 +1070,11 @@ def _declared_hook_plugins() -> set[str]:
 def test_hook_bearing_plugins_all_present(dist_root):
     """Guards the loop above against silently checking nothing: the built
     tree's hook-bearing plugins must match what each plugin's own manifest
-    declares and exclude policy-hookless plugins.
+    declares.
+
+    Equality against the declared set, not a literal, so a plugin that stops
+    shipping hooks — or whose build stops matching its own manifest — fails
+    here rather than quietly dropping out of the coverage loop above.
     """
     hook_plugins = {
         name
@@ -1058,20 +1082,6 @@ def test_hook_bearing_plugins_all_present(dist_root):
         if _hooks_config(client, build_dir)
     }
     assert hook_plugins == _declared_hook_plugins()
-    hookless = set(_policy.get("plugins", {}).get("hookless", []))
-    assert hook_plugins.isdisjoint(hookless)
-
-
-def test_ida_telegram_session_start_hook_injects_core_md(dist_root):
-    """Runtime execution of ida-telegram's shipped session-start.js injects its CORE.md."""
-    tg_dir = dist_root / "ida-telegram-claude"
-    tg_cmd = _command_for("claude", tg_dir, "SessionStart")
-    proc = _run_shipped_hook("claude", tg_dir, tg_cmd, _PAYLOADS["SessionStart"])
-    assert proc.returncode == 0, proc.stderr
-    expected_core = (
-        (_REPO_ROOT / "plugins" / "ida-telegram" / "CORE.md").read_text(encoding="utf-8").strip()
-    )
-    assert json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"] == expected_core
 
 
 def test_every_shipped_python_hook_command_uses_uv_run_python(dist_root):

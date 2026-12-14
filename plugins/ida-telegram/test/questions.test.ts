@@ -7,7 +7,7 @@ import { rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-describe("Questions are never assumed: Asynchronous Broker", () => {
+describe("Questions are never assumed: Asynchronous Broker and Hook", () => {
   const testStateDir = join(tmpdir(), "ida-telegram-q-test-" + Math.random().toString(36).substring(7));
 
   afterEach(() => {
@@ -63,7 +63,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     const pending = broker2.getPendingQuestions();
     expect(pending.some((q) => q.id === qid)).toBe(true);
 
-    // The user taps option 2: Canary
+    // Nic taps option 2: Canary
     const resolution = await broker2.resolveAnswer(qid, 1); // index 1 is Canary
     expect(resolution).not.toBeNull();
     expect(resolution?.cardText).toContain("Selected: Canary ✅");
@@ -99,6 +99,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 0,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -124,7 +125,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     // Stub callApi to capture outbound Telegram payloads
     (bot as any).callApi = async (method: string, payload: Record<string, unknown>) => {
       apiCalls.push({ method, payload });
-      if (method === "sendWidget" || method === "sendRichMessage" || method === "sendMessage") {
+      if (method === "sendMessage") {
         return { ok: true, result: { message_id: ++nextMessageId } };
       }
       return { ok: true, result: true };
@@ -143,7 +144,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
           questions: [
             {
               header: "Value model weight",
-              question: "Raise `urgency` weight on cliff tasks?\n>! Facts: `demo_00000002` showed 3 cliff tasks ranked below routine cleanup.",
+              question: "Raise `urgency` weight on cliff tasks?\n>! Facts: `aops_5ff43ec0` showed 3 cliff tasks ranked below routine cleanup.",
               options: [
                 { label: "Raise to 2.5x (Recommended)", description: "Prioritizes due-within-48h tasks immediately" },
                 { label: "Keep at 1.5x", description: "Preserve current focus balance" },
@@ -161,9 +162,9 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
             },
             {
               header: "Design proposal",
-              question: "Adopt single-screen Question Canvas layout for Telegram mini-app?",
+              question: "Adopt single-screen Question Canvas layout for `spec_7a9caca5`?",
               options: [
-                { label: "Approve v3 layout (Recommended)", description: "Matches native UI map" },
+                { label: "Approve v3 layout (Recommended)", description: "Matches `kb_ee859e3f` native UI map" },
                 { label: "Revise layout", description: "Keep multi-tab drawer" },
               ],
             },
@@ -172,25 +173,29 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       },
     });
 
-    const sentRichCards = apiCalls.filter((c) => c.method === "sendRichMessage");
-    // Must render 3 separate Telegram Rich Message cards (one per decision in batch), not widgets
-    expect(sentRichCards.length).toBe(3);
-    expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(0);
+    const sentCards = apiCalls.filter((c) => c.method === "sendMessage");
+    // Must render 3 separate Telegram cards (one per decision in batch)
+    expect(sentCards.length).toBe(3);
 
-    // Card 1 Rich Message must contain header, question, and option descriptions
-    const card1Payload = sentRichCards[0].payload as { rich_message?: { markdown?: string } };
-    expect(card1Payload.rich_message?.markdown).toContain("Value model weight");
-    expect(card1Payload.rich_message?.markdown).toContain("Prioritizes due-within-48h tasks immediately");
+    // Card 1 must have formatted UTF-16 entities (bold header, inline code, expandable_blockquote) and option descriptions
+    const card1Payload = sentCards[0].payload;
+    expect(card1Payload.text as string).toContain("Value model weight");
+    expect(card1Payload.text as string).toContain("Prioritizes due-within-48h tasks immediately");
+    expect(Array.isArray(card1Payload.entities)).toBe(true);
+    expect((card1Payload.entities as any[]).some((e) => e.type === "bold")).toBe(true);
+    expect((card1Payload.entities as any[]).some((e) => e.type === "expandable_blockquote")).toBe(true);
 
-    // 2. Send a result card with custom action buttons via `send_rich_message`
+    // 2. Send a result card with custom action buttons and PR review via `reply`
     await mcp.handleMessage({
       jsonrpc: "2.0",
       id: 2,
       method: "tools/call",
       params: {
-        name: "send_rich_message",
+        name: "reply",
         arguments: {
-          markdown: "**PR #418 ready to merge** — `polecat/demo_00000003` passes all 40 tests.\n<details><summary>Files</summary>Changed `questions.ts`, `bot.ts`, `server.ts`.</details>",
+          text: "**PR #418 ready to merge** — `polecat/aops_a54ef4e6` passes all 40 tests.\n>! Changed `questions.ts`, `bot.ts`, `server.ts`.",
+          detail: "## Full Diff Summary\n- Fixed batch truncation\n- Added entity formatting",
+          review: { repo: "nicsuzor/academicOps", pr: 418 },
           buttons: [
             { label: "Merge PR #418 (Recommended)", callback_data: "decide:pr418:merge" },
             { label: "Hold for manual check", callback_data: "decide:pr418:hold" },
@@ -200,9 +205,12 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     });
 
     const resultCardCall = apiCalls[apiCalls.length - 1];
-    expect(resultCardCall.method).toBe("sendRichMessage");
+    expect(resultCardCall.method).toBe("sendMessage");
     const resultKb = (resultCardCall.payload.reply_markup as any).inline_keyboard as Array<Array<any>>;
+    // Custom decision buttons appear on the result card alongside Details and Review diff buttons
     expect(resultKb.flat().some((b) => b.text === "Merge PR #418 (Recommended)" && b.callback_data === "decide:pr418:merge")).toBe(true);
+    expect(resultKb.flat().some((b) => b.text === "🔍 Details")).toBe(true);
+    expect(resultKb.flat().some((b) => b.text.includes("🔍 Review diff"))).toBe(true);
 
     // 3. Resolve Card 1 (single-select tap on option 0)
     const pendingBefore = broker.getPendingQuestions();
@@ -213,12 +221,11 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
 
     await (bot as any).handleUpdate({
       update_id: 501,
-      widget_query: {
-        id: "wq_1",
-        from: { id: 999, is_bot: false, first_name: "Alex" },
-        chat_instance: "batch_chat",
-        message: { message_id: 101, date: 1700000000, chat: { id: 999, type: "private" } },
-        data: `q:${q1.id}:opt:0`,
+      callback_query: {
+        id: "cb_1",
+        from: { id: 999, first_name: "Nic" },
+        message: { message_id: 101, chat: { id: 999, type: "private" }, text: card1Payload.text as string },
+        data: `q:${q1.id}:0:0`,
       },
     });
 
@@ -227,37 +234,57 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(channelEvents[0].meta.question_id).toBe(q1.id);
     expect(channelEvents[0].meta.choice).toBe("Raise to 2.5x (Recommended)");
 
-    const edit1 = apiCalls.find((c) => c.method === "editMessageWidgetData" && c.payload.message_id === 101);
+    const edit1 = apiCalls.find((c) => c.method === "editMessageText" && c.payload.message_id === 101);
     expect(edit1).toBeDefined();
-    expect(JSON.parse(edit1?.payload.chat_data as string)).toMatchObject({
-      s: "answered",
-      lbl: "Raise to 2.5x (Recommended)",
-    });
+    expect(edit1?.payload.text as string).toContain("Selected: Raise to 2.5x (Recommended) ✅");
+    expect((edit1?.payload.reply_markup as any)?.inline_keyboard).toEqual([]);
 
-    // 4. Resolve Card 2 (multi-select: submit bitmask for options 0 and 2 -> 1 + 4 = 5)
+    // 4. Resolve Card 2 (multi-select: toggle option 0 and option 2, then tap Done)
     await (bot as any).handleUpdate({
       update_id: 502,
-      widget_query: {
-        id: "wq_2",
-        from: { id: 999, is_bot: false, first_name: "Alex" },
-        chat_instance: "batch_chat",
-        message: { message_id: 102, date: 1700000000, chat: { id: 999, type: "private" } },
-        data: `q:${q2.id}:m:5`,
+      callback_query: {
+        id: "cb_2a",
+        from: { id: 999, first_name: "Nic" },
+        message: { message_id: 102, chat: { id: 999, type: "private" }, text: sentCards[1].payload.text as string },
+        data: `q:${q2.id}:0:0`,
+      },
+    });
+    // Must NOT have emitted channel event yet on multi-select toggle!
+    expect(channelEvents.length).toBe(1);
+
+    await (bot as any).handleUpdate({
+      update_id: 503,
+      callback_query: {
+        id: "cb_2b",
+        from: { id: 999, first_name: "Nic" },
+        message: { message_id: 102, chat: { id: 999, type: "private" }, text: sentCards[1].payload.text as string },
+        data: `q:${q2.id}:0:2`,
+      },
+    });
+    expect(channelEvents.length).toBe(1);
+
+    // Now tap Done on Card 2
+    await (bot as any).handleUpdate({
+      update_id: 504,
+      callback_query: {
+        id: "cb_2c",
+        from: { id: 999, first_name: "Nic" },
+        message: { message_id: 102, chat: { id: 999, type: "private" }, text: sentCards[1].payload.text as string },
+        data: `q:${q2.id}:0:done`,
       },
     });
     expect(channelEvents.length).toBe(2);
     expect(channelEvents[1].meta.question_id).toBe(q2.id);
     expect(channelEvents[1].meta.choice).toBe("Allow GitHub API, Block raw socket egress");
 
-    // 5. Resolve Card 3 via Other force_reply prompt and custom text reply
+    // 5. Resolve Card 3 via "✏️ Other" force_reply prompt and custom text reply
     await (bot as any).handleUpdate({
       update_id: 505,
-      widget_query: {
-        id: "wq_3_other",
-        from: { id: 999, is_bot: false, first_name: "Alex" },
-        chat_instance: "batch_chat",
-        message: { message_id: 103, date: 1700000000, chat: { id: 999, type: "private" } },
-        data: `q:${q3.id}:other`,
+      callback_query: {
+        id: "cb_3_other",
+        from: { id: 999, first_name: "Nic" },
+        message: { message_id: 103, chat: { id: 999, type: "private" }, text: sentCards[2].payload.text as string },
+        data: `q:${q3.id}:0:other`,
       },
     });
     // Tapping Other should send a force_reply prompt and NOT resolve with empty string
@@ -268,12 +295,12 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(forceReplyCall).toBeDefined();
     const promptMsgId = nextMessageId;
 
-    // The user replies to the force_reply prompt with custom text
+    // Nic replies to the force_reply prompt with custom text
     await (bot as any).handleUpdate({
       update_id: 506,
       message: {
         message_id: 900,
-        from: { id: 999, first_name: "Alex" },
+        from: { id: 999, first_name: "Nic" },
         chat: { id: 999, type: "private" },
         date: 1700000000,
         text: "Approve v3 layout, but keep font size at 15px",
@@ -295,7 +322,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       update_id: 507,
       callback_query: {
         id: "cb_4_merge",
-        from: { id: 999, first_name: "Alex" },
+        from: { id: 999, first_name: "Nic" },
         message: {
           message_id: 104,
           chat: { id: 999, type: "private" },
@@ -355,6 +382,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
         botToken: "test-token",
         allowFrom: [999],
         stateDir: testStateDir,
+        socketPath: join(testStateDir, "hook.sock"),
         port: 8093,
         miniAppUrl: "https://ida.example.ts.net",
         isPrimary: true,
@@ -382,6 +410,76 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(editedCards[0].text).toContain("Selected: Ship now (Recommended) ✅");
   });
 
+  test("PreToolUse hook on AskUserQuestion posts question to socket and returns a decision Claude Code accepts (block / permissionDecision deny)", async () => {
+    const { createServer } = await import("node:net");
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync } = await import("node:fs");
+
+    mkdirSync(testStateDir, { recursive: true });
+    const socketPath = join(testStateDir, "bridge.sock");
+    let receivedSocketReq: any = null;
+
+    const server = createServer((client) => {
+      let buf = "";
+      client.on("data", (chunk) => {
+        buf += chunk.toString();
+        if (buf.includes("\n")) {
+          receivedSocketReq = JSON.parse(buf.trim());
+          client.write(JSON.stringify({ status: "ok", questionId: "q_hook123", questionIds: ["q_hook123"] }) + "\n");
+        }
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(socketPath, () => resolve()));
+
+    try {
+      const hookScript = join(import.meta.dir, "..", "hooks", "ask-user-question.js");
+      const stdout = await new Promise<string>((resolve, reject) => {
+        const proc = spawn("node", [hookScript], {
+          env: {
+            ...process.env,
+            IDA_TELEGRAM_ROLE: "primary",
+            STATE_DIR: testStateDir,
+            SOCKET_PATH: socketPath,
+          },
+        });
+        let out = "";
+        proc.stdout.on("data", (d) => (out += d.toString()));
+        proc.on("error", reject);
+        proc.on("close", () => resolve(out));
+        proc.stdin.write(
+          JSON.stringify({
+            tool_name: "AskUserQuestion",
+            turn_id: "turn_hook_42",
+            tool_input: {
+              questions: [
+                {
+                  question: "Proceed with deployment?",
+                  options: [{ label: "Yes (Recommended)" }, { label: "No" }],
+                },
+              ],
+            },
+          }) + "\n"
+        );
+        proc.stdin.end();
+      });
+
+      expect(receivedSocketReq).not.toBeNull();
+      expect(receivedSocketReq.type).toBe("ask_user");
+
+      const parsed = JSON.parse(stdout.trim());
+      // Claude Code PreToolUse rejects decision: "deny"; valid top-level decisions are "approve" | "block"
+      expect(["approve", "block"]).toContain(parsed.decision);
+      expect(parsed.decision).toBe("block");
+      expect(parsed.reason).toContain("q_hook123");
+      expect(parsed.reason).toContain("posted to the user over Telegram");
+      expect(parsed.reason).not.toContain("Nic");
+      expect(parsed.hookSpecificOutput?.permissionDecision).toBe("deny");
+    } finally {
+      server.close();
+    }
+  });
+
   test("emits answered questions as question_answered carrying turn_id", async () => {
     const { StdioMcpServer } = await import("../src/mcp/server.js");
     const { TelegramBotClient } = await import("../src/telegram/bot.js");
@@ -394,6 +492,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       role: "primary",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 0,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -442,7 +541,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       update_id: 800,
       callback_query: {
         id: "cb_800",
-        from: { id: 999, is_bot: false, first_name: "Alex" },
+        from: { id: 999, is_bot: false, first_name: "Nic" },
         message: { message_id: 301, date: 1700000000, chat: { id: 999, type: "private" }, text: "Deploy hotfix now?" },
         data: `q:${q.id}:0:0`,
       },
@@ -470,6 +569,20 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(resolved!.channelEvent.turn_id).toBeUndefined();
   });
 
+  test("MCP tools descriptions use 'the user' and omit personal names, and anchor schema has no context_tokens", async () => {
+    const { MCP_TOOLS } = await import("../src/mcp/tools.js");
+    for (const tool of MCP_TOOLS) {
+      expect(tool.description).not.toContain("Nic");
+    }
+    const replyTool = MCP_TOOLS.find((t) => t.name === "reply");
+    expect(replyTool?.description).toContain("the user");
+    const askUserTool = MCP_TOOLS.find((t) => t.name === "ask_user");
+    expect(askUserTool?.description).toContain("the user");
+
+    const anchorTool = MCP_TOOLS.find((t) => t.name === "anchor");
+    expect((anchorTool?.inputSchema.properties as any).context_tokens).toBeUndefined();
+  });
+
   test("permission_request notification fails fast if request_id or tool_name is missing", async () => {
     const config = {
       botToken: "test-token",
@@ -480,6 +593,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       maxChatChars: 1200,
       port: 8093,
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "sock.sock"),
       voiceReplies: "off" as const,
       botCommands: [],
     };
@@ -551,6 +665,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
         botToken: "test-token",
         allowFrom: [999],
         stateDir: testStateDir,
+        socketPath: join(testStateDir, "hook.sock"),
         port: 8093,
         miniAppUrl: "https://ida.example.ts.net",
         isPrimary: true,
@@ -618,6 +733,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
         botToken: "test-token",
         allowFrom: [999],
         stateDir: testStateDir,
+        socketPath: join(testStateDir, "hook.sock"),
         port: 8093,
         miniAppUrl: "https://ida.example.ts.net",
         isPrimary: true,
@@ -695,6 +811,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
         botToken: "test-token",
         allowFrom: [999],
         stateDir: testStateDir,
+        socketPath: join(testStateDir, "hook.sock"),
         port: 8093,
         miniAppUrl: "https://ida.example.ts.net",
         isPrimary: true,
@@ -726,6 +843,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 0,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -772,11 +890,6 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       },
     });
 
-    // Verify transparent return message indicating queued in Mini App without chat cards (Fix #3528, #3529)
-    const returnText = (res?.result as any)?.content?.[0]?.text || "";
-    expect(returnText).toContain("queued in Mini App");
-    expect(returnText).toContain("no chat cards sent");
-
     // 1. Posts NOTHING to chat (no sendMessage calls)
     const chatCards = apiCalls.filter((c) => c.method === "sendMessage");
     expect(chatCards.length).toBe(0);
@@ -812,6 +925,82 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     expect(broker.getPendingQuestions().length).toBe(2);
   });
 
+  test("socket server handles ask_user with mini_app_only: true and detail, routing to Mini App without chat cards", async () => {
+    const { createConnection } = await import("node:net");
+    const { createBridgeServer } = await import("../server.js");
+    const { QuestionBroker } = await import("../src/telegram/questions.js");
+    const { TelegramBotClient } = await import("../src/telegram/bot.js");
+    const { PluginStore } = await import("../src/store.js");
+    const { PermissionRelay } = await import("../src/mcp/permissions.js");
+
+    const socketPath = join(testStateDir, "test_server.sock");
+    const config = {
+      botToken: "test-token",
+      apiBaseUrl: "https://api.telegram.org",
+      role: "primary",
+      isPrimary: true,
+      allowFrom: [999],
+      maxChatChars: 1200,
+      port: 8094,
+      stateDir: testStateDir,
+      socketPath,
+      voiceReplies: "off" as const,
+      botCommands: [],
+      miniAppUrl: "https://ida.example.ts.net",
+    };
+
+    const store = new PluginStore(testStateDir);
+    const broker = new QuestionBroker(testStateDir);
+    const permRelay = new PermissionRelay();
+    const sentCards: any[] = [];
+    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {});
+    (bot as any).sendQuestionCard = async (chatId: number, qid: string, card: any) => {
+      sentCards.push({ chatId, qid, card });
+    };
+
+    const server = createBridgeServer(config as any, broker, bot);
+    await new Promise<void>((resolve) => server.listen(socketPath, () => resolve()));
+
+    try {
+      const client = createConnection(socketPath);
+      const resPromise = new Promise<string>((resolve) => {
+        client.on("data", (d) => resolve(d.toString()));
+      });
+
+      client.write(
+        JSON.stringify({
+          type: "ask_user",
+          mini_app_only: true,
+          questions: [
+            {
+              question: "Socket question for Mini App only?",
+              header: "Socket Header",
+              detail: "Deep socket background detail",
+              options: [{ label: "Yes" }, { label: "No" }],
+            },
+          ],
+        }) + "\n"
+      );
+
+      const rawRes = await resPromise;
+      const res = JSON.parse(rawRes.trim());
+      expect(res.status).toBe("ok");
+
+      // Verify no question cards sent to chat
+      expect(sentCards.length).toBe(0);
+
+      // Verify question is pending in broker with detail and mini_app_only
+      const pending = broker.getPendingQuestions();
+      const socketQ = pending.find((q) => q.question === "Socket question for Mini App only?");
+      expect(socketQ).toBeDefined();
+      expect(socketQ!.detail).toBe("Deep socket background detail");
+      expect((socketQ as any).mini_app_only).toBe(true);
+      expect(socketQ!.detailsId).toBeDefined();
+    } finally {
+      server.close();
+    }
+  });
+
   test("AC2: a question answered in the asking session leaves the outstanding list", async () => {
     const { StdioMcpServer } = await import("../src/mcp/server.js");
     const { handleApiRequest } = await import("../src/web/routes.js");
@@ -825,6 +1014,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 8093,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -900,6 +1090,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 8093,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -911,16 +1102,15 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     };
 
     const emittedEvents: Array<{ content: string; meta: Record<string, unknown> }> = [];
-    const editedCards: Array<{ chatId?: number; messageId?: number; chatData?: string }> = [];
+    const editedCards: Array<{ chatId: number; messageId: number; text: string }> = [];
 
     const bot = new TelegramBotClient(config, broker, permRelay, (content, meta) => {
       emittedEvents.push({ content, meta });
     }, store);
 
-    (bot as any).callApi = async () => ({ ok: true, result: true });
-    (bot as any).editMessageWidgetData = async (opts: { chatId?: number; messageId?: number; chatData?: string }) => {
-      editedCards.push(opts);
-      return { ok: true, updated: true };
+    (bot as any).editMessage = async (chatId: number, messageId: number, text: string) => {
+      editedCards.push({ chatId, messageId, text });
+      return true;
     };
 
     // 1. Post a question that sends a card to Telegram with messageId 601
@@ -928,7 +1118,6 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       question: "Which items should go to Sara and Pauli?",
       options: [{ label: "Both items" }, { label: "Sara only" }],
       chatId: 999,
-      presentation: "widget",
     });
     const qid = postRes.questionId;
     broker.setMessageId(qid, 601);
@@ -973,8 +1162,8 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       },
     });
 
-    // 3. The question card in Telegram was settled to show resolved answer
-    expect(editedCards.some((c) => c.messageId === 601 && (c.chatData || "").includes("Both items"))).toBe(true);
+    // 3. The question card in Telegram was edited to show resolved answer
+    expect(editedCards.some((c) => c.messageId === 601 && c.text.includes("Selected: Both items ✅"))).toBe(true);
 
     // 4. Question must leave the outstanding list in broker and Mini App
     expect(broker.getPendingQuestions().some((q) => q.id === qid)).toBe(false);
@@ -1001,6 +1190,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       botToken: "test-token",
       allowFrom: [999],
       stateDir: testStateDir,
+      socketPath: join(testStateDir, "hook.sock"),
       port: 8093,
       miniAppUrl: "https://ida.example.ts.net",
       isPrimary: true,
@@ -1045,492 +1235,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     const found = data.questions.find((q: any) => q.id === q2.questionId);
     expect(found.status).toBe("pending");
   });
-
-  test("AC1 & AC2: channel core created before the bot delivers the card with buttons and messageId once the bot is attached", async () => {
-    const { SharedTelegramChannelCore } = await import("../src/core/channel-core.js");
-    const { TelegramBotClient } = await import("../src/telegram/bot.js");
-
-    const config = {
-      botToken: "test-token",
-      apiBaseUrl: "https://api.telegram.org",
-      role: "primary",
-      isPrimary: true,
-      allowFrom: [999],
-      maxChatChars: 1200,
-      port: 8095,
-      stateDir: testStateDir,
-      voiceReplies: "off" as const,
-      botCommands: [],
-      miniAppUrl: "https://ida.example.ts.net",
-    };
-
-    const store = new PluginStore(testStateDir);
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay();
-    const sentCards: any[] = [];
-
-    // server.ts creates the channel core with no bot, then attaches the bot once it exists
-    const channelCore = new SharedTelegramChannelCore({ config: config as any, store, broker, bot: null, permRelay });
-
-    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {});
-    (bot as any).sendQuestionCard = async (chatId: number, qid: string, card: any) => {
-      sentCards.push({ chatId, qid, card });
-      broker.setMessageId(qid, 42001);
-      return { ok: true, result: { message_id: 42001 } };
-    };
-
-    channelCore.bot = bot;
-
-    const res: any = await channelCore.handleIpcMessage({
-      type: "ask_user",
-      questions: [
-        {
-          question: "Confirm deployment of fix for vanished buttons?",
-          header: "Deployment Question",
-          options: [{ label: "Approve (Recommended)" }, { label: "Reject" }],
-        },
-      ],
-    });
-    expect(res.status).toBe("posted");
-
-    // Verify chat card WAS sent and buttons are present
-    expect(sentCards.length).toBe(1);
-    expect(sentCards[0].chatId).toBe(999);
-    expect(sentCards[0].card.buttons.length).toBeGreaterThanOrEqual(2);
-    expect(sentCards[0].card.buttons[0].text).toContain("Approve (Recommended)");
-
-    // Verify messageId was recorded on the stored question
-    const storedQ = broker.getQuestion(res.questionId);
-    expect(storedQ).toBeDefined();
-    expect(storedQ!.messageId).toBe(42001);
-  });
-
-  test("AC2: ask_user returns error and does not report question posted when Telegram API fails", async () => {
-    const { TelegramBotClient } = await import("../src/telegram/bot.js");
-
-    const config = {
-      botToken: "test-token",
-      allowFrom: [999],
-      stateDir: testStateDir,
-      port: 0,
-      miniAppUrl: "https://ida.example.ts.net",
-      isPrimary: true,
-      maxChatChars: 1200,
-      voiceReplies: "off" as const,
-      botCommands: [],
-    };
-
-    const store = new PluginStore(testStateDir);
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay();
-
-    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {});
-    // Simulate Telegram sendWidget/sendRichMessage/sendMessage failing
-    (bot as any).callApi = async (method: string) => {
-      if (method === "sendWidget" || method === "sendRichMessage" || method === "sendMessage") {
-        return { ok: false, description: "Bad Request: chat not found" };
-      }
-      return { ok: true };
-    };
-
-    const mcp = new StdioMcpServer(config as any, store, broker, bot, permRelay);
-
-    const askResp = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 88,
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          questions: [
-            {
-              question: "Will this fail?",
-              options: [{ label: "Yes" }, { label: "No" }],
-            },
-          ],
-        },
-      },
-    });
-
-    const parsed = typeof (askResp as any)?.result?.content?.[0]?.text === "string"
-      ? JSON.parse((askResp as any).result.content[0].text)
-      : (askResp as any)?.result;
-
-    // Must NOT report "Question ... posted to the user" when send failed
-    expect(parsed.success).toBe(false);
-    expect(parsed.error).toContain("chat not found");
-    expect("isError" in (askResp || {})).toBe(false);
-    expect((askResp as any)?.result?.isError).toBe(true);
-  });
-
-  test("ask_user MCP tool surfaces failure when delivery fails and succeeds without failure signal when delivered", async () => {
-    const { StdioMcpServer } = await import("../src/mcp/server.js");
-    const { PluginStore } = await import("../src/store.js");
-    const { PermissionRelay } = await import("../src/mcp/permissions.js");
-
-    const store = new PluginStore(testStateDir);
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay(testStateDir);
-    const channelEvents: Array<{ content: string; meta: Record<string, unknown> }> = [];
-
-    const config = {
-      botToken: "test-token",
-      allowFrom: [999],
-      stateDir: testStateDir,
-      port: 8093,
-      miniAppUrl: "https://ida.example.test",
-      isPrimary: true,
-      maxChatChars: 1200,
-      voiceTranscribeCmd: "",
-      voiceSpeakCmd: "",
-      voiceReplies: "off" as const,
-      botCommands: [],
-      instance: "prime",
-    };
-
-    // When bot fails delivery
-    const failingBot = {
-      getLastThreadId: () => undefined,
-      sendQuestionCard: async (chatId: number, qid: string) => {
-        broker.markDeliveryFailed(qid, "Telegram network error");
-        return { ok: false, error: "Telegram network error" };
-      },
-    } as any;
-
-    const failingServer = new StdioMcpServer(config as any, store, broker, failingBot, permRelay);
-    failingServer.emitChannelNotification = (content, meta) => {
-      channelEvents.push({ content, meta });
-    };
-
-    const failCall = await failingServer.handleMessage({
-      jsonrpc: "2.0",
-      id: "req_fail_1",
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          questions: [
-            {
-              question: "Will this fail?",
-              options: [{ label: "Yes" }, { label: "No" }],
-            },
-          ],
-        },
-      },
-    });
-
-    expect("isError" in (failCall || {})).toBe(false);
-    expect((failCall?.result as any)?.isError).toBe(true);
-    expect(failCall?.result?.content?.[0]?.text).toContain("Telegram network error");
-    expect(channelEvents.some((e) => e.meta.event === "question_delivery_failed")).toBe(true);
-
-    // When bot succeeds delivery
-    channelEvents.length = 0;
-    const succeedingBot = {
-      getLastThreadId: () => undefined,
-      sendQuestionCard: async (chatId: number, qid: string) => {
-        broker.setMessageId(qid, 991122);
-        return { ok: true, messageId: 991122, result: { message_id: 991122 } };
-      },
-    } as any;
-
-    const succeedingServer = new StdioMcpServer(config as any, store, broker, succeedingBot, permRelay);
-    succeedingServer.emitChannelNotification = (content, meta) => {
-      channelEvents.push({ content, meta });
-    };
-
-    const okCall = await succeedingServer.handleMessage({
-      jsonrpc: "2.0",
-      id: "req_ok_1",
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          questions: [
-            {
-              question: "Will this succeed?",
-              options: [{ label: "Yes" }, { label: "No" }],
-            },
-          ],
-        },
-      },
-    });
-
-    expect(okCall?.isError).toBeUndefined();
-    expect(okCall?.result?.content?.[0]?.text).toContain("posted to the user");
-    expect(okCall?.result?.content?.[0]?.text).not.toContain("Failed to deliver");
-    expect(channelEvents.some((e) => e.meta.event === "question_delivery_failed")).toBe(false);
-  });
-
-  test("sweepUndeliveredQuestions detects legacy questions left pending with no messageId and marks them failed", async () => {
-    const broker = new QuestionBroker(testStateDir);
-
-    // Create a question stuck in pending with no messageId (legacy failure shape per issue 3415)
-    const qStuck = await broker.askUser({
-      question: "Legacy stuck question with no messageId?",
-      options: [{ label: "Yes" }, { label: "No" }],
-      turnId: "turn_legacy_stuck",
-      chatId: 999,
-      chat: true,
-      mini_app_only: false,
-    });
-
-    // Create a delivered question with messageId
-    const qDelivered = await broker.askUser({
-      question: "Delivered question with messageId?",
-      options: [{ label: "Yes" }, { label: "No" }],
-      chatId: 999,
-    });
-    broker.setMessageId(qDelivered.questionId, 882244);
-
-    // Create a mini_app_only question with no messageId (valid, should stay pending)
-    const qMiniApp = await broker.askUser({
-      question: "Mini app only question?",
-      options: [{ label: "Yes" }, { label: "No" }],
-      mini_app_only: true,
-    });
-
-    const swept = broker.sweepUndeliveredQuestions();
-    expect(swept.some((q) => q.id === qStuck.questionId)).toBe(true);
-    expect(swept.some((q) => q.id === qDelivered.questionId)).toBe(false);
-    expect(swept.some((q) => q.id === qMiniApp.questionId)).toBe(false);
-
-    const pending = broker.getPendingQuestions();
-    expect(pending.some((q) => q.id === qStuck.questionId)).toBe(false);
-    expect(pending.some((q) => q.id === qDelivered.questionId)).toBe(true);
-    expect(pending.some((q) => q.id === qMiniApp.questionId)).toBe(true);
-
-    const stuckDoc = broker.getQuestion(qStuck.questionId);
-    expect(stuckDoc?.status).toBe("failed");
-    expect(stuckDoc?.deliveryError).toContain("no Telegram messageId");
-  });
-
-  test("AC1.3: sendQuestionCard never downgrades failed sendWidget silently", async () => {
-    const { TelegramBotClient } = await import("../src/telegram/bot.js");
-
-    const config = {
-      botToken: "test-token",
-      allowFrom: [999],
-      stateDir: testStateDir,
-      port: 0,
-      miniAppUrl: "https://ida.example.ts.net",
-      isPrimary: true,
-      maxChatChars: 1200,
-      voiceReplies: "off" as const,
-      botCommands: [],
-    };
-
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay();
-    const calls: Array<{ method: string; payload: any }> = [];
-
-    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {});
-    (bot as any).callApi = async (method: string, payload: any) => {
-      calls.push({ method, payload });
-      if (method === "sendWidget") {
-        return { ok: false, error_code: 400, description: "Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED" };
-      }
-      return { ok: true, result: { message_id: 777 } };
-    };
-
-    const q = await broker.askUser({
-      question: "No silent fallback question?",
-      options: [{ label: "OK" }],
-      presentation: "widget",
-      chatId: 999,
-    });
-    const card = broker.renderQuestionCard(q.questionId)!;
-    const widgetFailRes = await bot.sendQuestionCard(999, q.questionId, card);
-    expect(widgetFailRes.ok).toBe(false);
-    expect(widgetFailRes.error).toContain("INPUT_MEDIA_WIDGET_NOT_ALLOWED");
-    expect(calls.some((c) => c.method === "sendRichMessage" || c.method === "sendMessage")).toBe(false);
-  });
-
-  test("ask_user with no presentation defaults to Rich Message and explicit widget rejection has no fallback", async () => {
-    const { StdioMcpServer } = await import("../src/mcp/server.js");
-    const { TelegramBotClient } = await import("../src/telegram/bot.js");
-    const { PluginStore } = await import("../src/store.js");
-    const { PermissionRelay } = await import("../src/mcp/permissions.js");
-
-    const config = {
-      botToken: "test-token",
-      allowFrom: [999],
-      stateDir: testStateDir,
-      port: 0,
-      miniAppUrl: "https://ida.example.ts.net",
-      isPrimary: true,
-      maxChatChars: 1200,
-      voiceReplies: "off" as const,
-      botCommands: [],
-    };
-
-    const store = new PluginStore(testStateDir);
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay(testStateDir);
-    const apiCalls: Array<{ method: string; payload: any }> = [];
-    let msgId = 1000;
-
-    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {}, store);
-    (bot as any).callApi = async (method: string, payload: any) => {
-      apiCalls.push({ method, payload });
-      if (method === "sendWidget") {
-        return { ok: false, error_code: 400, description: "Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED" };
-      }
-      if (method === "sendRichMessage" || method === "sendMessage") {
-        return { ok: true, result: { message_id: ++msgId } };
-      }
-      return { ok: true, result: true };
-    };
-
-    const mcp = new StdioMcpServer(config as any, store, broker, bot, permRelay);
-
-    // 1. Direct ask_user with no presentation sends Rich Message, not widget
-    const directRes = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 201,
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          questions: [{ question: "Default card surface?", options: [{ label: "Rich" }, { label: "Widget" }] }],
-        },
-      },
-    });
-    const directParsed = JSON.parse((directRes?.result as any).content[0].text);
-    expect(directParsed.status).toBe("posted");
-    expect(directParsed.presentation).toBe("rich");
-    expect(apiCalls.filter((c) => c.method === "sendRichMessage").length).toBe(1);
-    expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(0);
-
-    // 2. Explicit widget request rejected by Telegram fails with Telegram's error and zero fallback
-    apiCalls.length = 0;
-    const widgetRes = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 202,
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          presentation: "widget",
-          questions: [{ question: "Force widget?", options: [{ label: "Try" }] }],
-        },
-      },
-    });
-    const widgetParsed = JSON.parse((widgetRes?.result as any).content[0].text);
-    expect((widgetRes?.result as any)?.isError).toBe(true);
-    expect(widgetParsed.success).toBe(false);
-    expect(widgetParsed.error).toContain("INPUT_MEDIA_WIDGET_NOT_ALLOWED");
-    expect(apiCalls.filter((c) => c.method === "sendWidget").length).toBe(1);
-    expect(apiCalls.filter((c) => c.method === "sendRichMessage" || c.method === "sendMessage").length).toBe(0);
-  });
-
-  test("list_questions and close_question are advertised in tools/list and work end-to-end via MCP tools/call", async () => {
-    const { StdioMcpServer } = await import("../src/mcp/server.js");
-    const { TelegramBotClient } = await import("../src/telegram/bot.js");
-    const { PluginStore } = await import("../src/store.js");
-    const { PermissionRelay } = await import("../src/mcp/permissions.js");
-
-    const config = {
-      botToken: "test-token",
-      allowFrom: [999],
-      stateDir: testStateDir,
-      port: 0,
-      miniAppUrl: "https://ida.example.ts.net",
-      isPrimary: true,
-      maxChatChars: 1200,
-      voiceReplies: "off" as const,
-      botCommands: [],
-    };
-
-    const store = new PluginStore(testStateDir);
-    const broker = new QuestionBroker(testStateDir);
-    const permRelay = new PermissionRelay(testStateDir);
-    const apiCalls: Array<{ method: string; payload: any }> = [];
-    let msgId = 2000;
-
-    const bot = new TelegramBotClient(config as any, broker, permRelay, () => {}, store);
-    (bot as any).callApi = async (method: string, payload: any) => {
-      apiCalls.push({ method, payload });
-      if (method === "sendRichMessage" || method === "sendMessage") {
-        return { ok: true, result: { message_id: ++msgId } };
-      }
-      return { ok: true, result: true };
-    };
-
-    const mcp = new StdioMcpServer(config as any, store, broker, bot, permRelay);
-
-    const listToolsRes = await mcp.handleMessage({ jsonrpc: "2.0", id: 300, method: "tools/list" });
-    const tools = (listToolsRes?.result as any).tools as Array<{ name: string; inputSchema: { required?: string[] } }>;
-    const listQTool = tools.find((t) => t.name === "list_questions");
-    const closeQTool = tools.find((t) => t.name === "close_question");
-    expect(listQTool).toBeDefined();
-    expect(closeQTool).toBeDefined();
-    expect(closeQTool?.inputSchema.required).toEqual(["question_id", "reason"]);
-
-    // Post a question via ask_user
-    const askRes = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 301,
-      method: "tools/call",
-      params: {
-        name: "ask_user",
-        arguments: {
-          questions: [{ question: "Proceed with deploy?", options: [{ label: "Yes" }, { label: "No" }] }],
-        },
-      },
-    });
-    const askParsed = JSON.parse((askRes?.result as any).content[0].text);
-    const qid = askParsed.question_ids[0];
-    expect(qid).toBeDefined();
-
-    // list_questions returns the pending question
-    const listRes1 = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 302,
-      method: "tools/call",
-      params: { name: "list_questions", arguments: {} },
-    });
-    const listParsed1 = JSON.parse((listRes1?.result as any).content[0].text);
-    expect(listParsed1.success).toBe(true);
-    expect(listParsed1.count).toBe(1);
-    expect(listParsed1.questions[0].id).toBe(qid);
-
-    // close_question without reason fails fast
-    const badCloseRes = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 303,
-      method: "tools/call",
-      params: { name: "close_question", arguments: { question_id: qid } },
-    });
-    expect((badCloseRes?.result as any).isError).toBe(true);
-    expect(JSON.parse((badCloseRes?.result as any).content[0].text).error).toContain("Missing reason");
-
-    // close_question with reason succeeds and settles the Telegram card
-    const closeRes = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 304,
-      method: "tools/call",
-      params: {
-        name: "close_question",
-        arguments: { question_id: qid, reason: "Superseded by PR merge" },
-      },
-    });
-    const closeParsed = JSON.parse((closeRes?.result as any).content[0].text);
-    expect(closeParsed.success).toBe(true);
-    expect(closeParsed.question_id).toBe(qid);
-    expect(closeParsed.reason).toBe("Superseded by PR merge");
-    expect(apiCalls.some((c) => c.method === "editMessageReplyMarkup")).toBe(true);
-
-    // list_questions now returns empty
-    const listRes2 = await mcp.handleMessage({
-      jsonrpc: "2.0",
-      id: 305,
-      method: "tools/call",
-      params: { name: "list_questions", arguments: {} },
-    });
-    const listParsed2 = JSON.parse((listRes2?.result as any).content[0].text);
-    expect(listParsed2.success).toBe(true);
-    expect(listParsed2.count).toBe(0);
-    expect(listParsed2.questions).toEqual([]);
-  });
 });
+
+
+

@@ -1,5 +1,6 @@
 name: Task / Epic / Goal
 description: Create a structured task for the framework
+labels: ["task", "triage"]
 body:
   - type: markdown
     attributes:

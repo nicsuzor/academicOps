@@ -2,7 +2,7 @@
 """Measurement harness for the pkb `UserPromptSubmit` injection hook.
 
 Answers two questions with numbers, not impression, before anyone touches
-`plugins/crew/hooks/handlers.py`:
+`plugins/ida/hooks/handlers.py`:
 
 1. **Backend search latency and payload size** — timed directly against the
    live PKB MCP server at `$PKB_MCP_URL`, the endpoint the hook searches.
@@ -14,7 +14,7 @@ Answers two questions with numbers, not impression, before anyone touches
 
 Usage:
 
-    uv run python scripts/measure_pkb_injection.py --repeats 3 \\
+    uv run --with fastmcp scripts/measure_pkb_injection.py --repeats 3 \\
         --out /tmp/pkb_measure.json
 
 Requires `$PKB_MCP_URL` in the environment (no default, per project rule).
@@ -31,11 +31,8 @@ import os
 import statistics
 import sys
 import time
-import urllib.request
-import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from types import ModuleType
 
 # --------------------------------------------------------------------------
 # Fixed, versioned prompt set. Both families are turns the user plausibly types;
@@ -129,120 +126,11 @@ def _dist(values: list[float]) -> dict[str, float]:
 # --------------------------------------------------------------------------
 
 
-def _resolve_session_id() -> str:
-    return (
-        os.environ.get("CLAUDE_CODE_SESSION_ID")
-        or os.environ.get("CLAUDE_SESSION_ID")
-        or os.environ.get("ANTIGRAVITY_CONVERSATION_ID")
-        or os.environ.get("AOPS_SESSION_ID")
-        or str(uuid.uuid4())
-    )
-
-
-_IDA_HANDLERS_MOD: ModuleType | None = None
-
-
-def _load_ida_handlers() -> ModuleType | None:
-    """Load `plugins/crew/hooks/handlers.py` once to reuse canonical MCP helpers."""
-    global _IDA_HANDLERS_MOD
-    if _IDA_HANDLERS_MOD is not None:
-        return _IDA_HANDLERS_MOD
-    repo_root = Path(__file__).resolve().parent.parent
-    hooks_dir = repo_root / "plugins" / "crew" / "hooks"
-    lib_hooks_dir = repo_root / "lib" / "hooks"
-    for p in (hooks_dir, lib_hooks_dir):
-        if str(p) not in sys.path:
-            sys.path.insert(0, str(p))
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("ida_pkb_handlers", hooks_dir / "handlers.py")
-    if spec and spec.loader:
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        _IDA_HANDLERS_MOD = mod
-        return mod
-    return None
-
-
-def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, arguments: dict) -> str:
-    ida_mod = _load_ida_handlers()
-    if ida_mod is None:
-        raise RuntimeError("Could not load plugins/crew/hooks/handlers.py")
-    target_url = ida_mod._with_codemode_off(url)
-    tp = ida_mod._resolve_tracer_traceparent(session_id)
-    baggage_val = ida_mod._format_w3c_baggage({"session.id": session_id})
-    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX", "pkb_")
-    tool_name = f"{prefix}search"
-    req_headers = {
-        "User-Agent": "academicOps/0.10 (measure-pkb-injection)",
-        "Content-Type": "application/json",
-        "Accept": "application/json, text/event-stream",
-        "MCP-Protocol-Version": "2026-07-28",
-        "Mcp-Method": "tools/call",
-        "Mcp-Name": tool_name,
-        "traceparent": tp,
-        "baggage": baggage_val,
-        **headers,
-    }
-    payload = {
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "tools/call",
-        "params": {
-            "name": tool_name,
-            "arguments": dict(arguments),
-            "_meta": {
-                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                "io.modelcontextprotocol/clientCapabilities": {},
-                "io.modelcontextprotocol/clientInfo": {
-                    "name": "academicOps",
-                    "version": "0.10",
-                },
-                "traceparent": tp,
-                "baggage": baggage_val,
-            },
-        },
-    }
-    req = urllib.request.Request(
-        target_url, data=json.dumps(payload).encode("utf-8"), headers=req_headers, method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw_body = resp.read().decode("utf-8", errors="replace")
-    parsed = None
-    try:
-        parsed = json.loads(raw_body)
-    except json.JSONDecodeError:
-        for line in raw_body.splitlines():
-            line = line.strip()
-            if line.startswith("data:"):
-                try:
-                    candidate = json.loads(line[5:].strip())
-                    if isinstance(candidate, dict) and "result" in candidate:
-                        parsed = candidate
-                        break
-                except json.JSONDecodeError:
-                    continue
-    if not isinstance(parsed, dict):
-        return ""
-    content = parsed.get("result", {}).get("content", [])
-    return next(
-        (item.get("text", "") for item in content if isinstance(item, dict) and item.get("text")),
-        "",
-    )
-
-
-async def _one_search(
-    url: str, headers: dict[str, str], session_id: str, prompt: str, family: str
-) -> SearchSample:
+async def _one_search(client, prompt: str, family: str) -> SearchSample:
     t0 = time.perf_counter()
-    text = await asyncio.to_thread(
-        _call_pkb_search,
-        url,
-        headers,
-        session_id,
-        {"query": prompt, "limit": 5, "format": "json"},
-    )
+    res = await client.call_tool("pkb_search", {"query": prompt, "limit": 5, "format": "json"})
     t1 = time.perf_counter()
+    text = next((getattr(b, "text", "") for b in res.content if getattr(b, "text", "")), "")
     payload_bytes = len(text.encode())
     try:
         data = json.loads(text)
@@ -269,26 +157,37 @@ async def _one_search(
 
 def _resolve_mcp_headers() -> dict[str, str]:
     """Resolve MCP headers using the hook's own header resolution logic."""
-    mod = _load_ida_handlers()
-    if mod is not None and hasattr(mod, "_resolve_mcp_headers"):
-        return mod._resolve_mcp_headers()
+    repo_root = Path(__file__).resolve().parent.parent
+    hooks_dir = repo_root / "plugins" / "ida" / "hooks"
+    if str(hooks_dir) not in sys.path:
+        sys.path.insert(0, str(hooks_dir))
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("ida_pkb_handlers", hooks_dir / "handlers.py")
+    if spec and spec.loader:
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        if hasattr(mod, "_resolve_mcp_headers"):
+            return mod._resolve_mcp_headers()
     return {}
 
 
 async def measure_backend(repeats: int) -> list[SearchSample]:
+    from fastmcp import Client  # local import: optional dependency, only needed here
+    from fastmcp.client.transports import StreamableHttpTransport
+
     url = os.environ["PKB_MCP_URL"]
     headers = _resolve_mcp_headers()
-    session_id = _resolve_session_id()
+    transport = StreamableHttpTransport(url, headers=headers)
     samples: list[SearchSample] = []
-    # Warm-up call, excluded from the distribution -- first call pays
-    # model/index cold-start, which every subsequent real fire does not.
-    await asyncio.to_thread(
-        _call_pkb_search, url, headers, session_id, {"query": "warmup", "limit": 1}
-    )
-    for family, prompts in PROMPT_FAMILIES.items():
-        for prompt in prompts:
-            for _ in range(repeats):
-                samples.append(await _one_search(url, headers, session_id, prompt, family))
+    async with Client(transport=transport) as client:
+        # Warm-up call, excluded from the distribution -- first call pays
+        # model/index cold-start, which every subsequent real fire does not.
+        await client.call_tool("pkb_search", {"query": "warmup", "limit": 1})
+        for family, prompts in PROMPT_FAMILIES.items():
+            for prompt in prompts:
+                for _ in range(repeats):
+                    samples.append(await _one_search(client, prompt, family))
     return samples
 
 

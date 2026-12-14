@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Assembles dist/<marketplace-name>-<client>/ for every plugin and client.
 
-Assembles dist/<marketplace-name>-<client>/ for each plugin and client. Stages, in order: inject, render
+specs/ARCHITECTURE.md: "build/build.py assembles dist/<plugin>-<client> for
+each plugin and client." Stages, in order: inject, render
 manifests, adapt to client, package. Then generate the marketplace manifests.
 
-Usage (always as a module -- `python build/build.py` breaks the `build.*`
+Usage (always as a module — `python build/build.py` breaks the `build.*`
 package imports):
     uv run python -m build.build                       # build everything, both clients
     uv run python -m build.build --plugins aops pkb     # build a subset
@@ -52,33 +53,6 @@ CLIENT_ADAPTERS = {
 
 _STAGE_EXCLUDE_TOP = frozenset({"manifest"})  # manifest/ is rendered per client, never shipped raw
 
-_DEFAULT_PLUGIN_DEPENDENCIES = (
-    "pydantic>=2.0",
-    "fastmcp>=2.13.1",
-    "click>=8.2.0",
-    "pyyaml>=6.0",
-    "opentelemetry-sdk>=1.40.0",
-    "opentelemetry-api>=1.20.0",
-    "opentelemetry-exporter-otlp-proto-grpc>=1.40.0",
-    "opentelemetry-exporter-otlp-proto-http>=1.40.0",
-    "opentelemetry-exporter-otlp-json-file>=0.65b0",
-    "requests>=2.32.0",
-)
-
-
-def _render_default_pyproject(plugin: Plugin, version: str) -> str:
-    deps = "\n".join(f"  {json.dumps(dep)}," for dep in _DEFAULT_PLUGIN_DEPENDENCIES)
-    return (
-        "[project]\n"
-        f"name = {json.dumps(plugin.marketplace_name)}\n"
-        f"version = {json.dumps(version)}\n"
-        f"description = {json.dumps(plugin.description)}\n"
-        'requires-python = ">=3.11"\n'
-        "dependencies = [\n"
-        f"{deps}\n"
-        "]\n"
-    )
-
 
 def discover_plugins(
     project_root: Path, decl: dict[str, Any], requested: list[str] | None
@@ -118,25 +92,24 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
 
-    # The OTel span pipeline and header helper are shared code (crew's lifecycle
-    # tracing, native OTel header emission, and premise-check verdict spans), so
-    # they live in lib/hooks/ and are injected like dispatch.py.
+    shared_tracer = repo_root / "plugins" / "ida" / "hooks" / "claude_code_tracer.py"
     staged_hooks_dir = stage_dir / "hooks"
-    for hook_name in ("claude_code_tracer.py", "dispatch.py", "otel_headers_helper.py"):
-        shared_hook = repo_root / "lib" / "hooks" / hook_name
-        staged_hook = staged_hooks_dir / hook_name
-        if staged_hooks_dir.is_dir() and shared_hook.is_file() and not staged_hook.exists():
-            shutil.copy2(shared_hook, staged_hook)
+    staged_tracer = staged_hooks_dir / "claude_code_tracer.py"
+    if staged_hooks_dir.is_dir() and shared_tracer.is_file() and not staged_tracer.exists():
+        shutil.copy2(shared_tracer, staged_tracer)
 
     if plugin_pyproject.exists():
         shutil.copy2(plugin_pyproject, stage_dir / "pyproject.toml")
         if plugin_uvlock.exists():
             shutil.copy2(plugin_uvlock, stage_dir / "uv.lock")
     else:
-        (stage_dir / "pyproject.toml").write_text(
-            _render_default_pyproject(plugin, version),
-            encoding="utf-8",
-        )
+        template_path = repo_root / "templates" / "plugin" / "pyproject.template.toml"
+        if template_path.exists():
+            content = template_path.read_text(encoding="utf-8")
+            content = content.replace("${PLUGIN_NAME}", plugin.marketplace_name)
+            content = content.replace("${VERSION}", version)
+            content = content.replace("${PLUGIN_DESCRIPTION}", plugin.description)
+            (stage_dir / "pyproject.toml").write_text(content, encoding="utf-8")
 
 
 def _render_manifests(
@@ -273,7 +246,7 @@ def build_all(
     for client in clients:
         if client not in CLIENT_ADAPTERS:
             raise BuildError(
-                f"unknown client {client!r} -- expected one of {sorted(CLIENT_ADAPTERS)}"
+                f"unknown client {client!r} — expected one of {sorted(CLIENT_ADAPTERS)}"
             )
     marketplace_path = marketplace_path or (project_root / "build" / "marketplace.toml")
     decl = load_marketplace_toml(marketplace_path)

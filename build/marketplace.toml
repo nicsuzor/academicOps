@@ -1,5 +1,6 @@
-# Declares the academicOps marketplace: name, owner, and the plugin set.
-# build.py reads this as the single source of truth for plugin directory -> marketplace name.
+# Declares the academicOps marketplace: name, owner, and the plugin set. See
+# specs/ARCHITECTURE.md for the plugin table this mirrors. build.py reads
+# this as the single source of truth for plugin directory -> marketplace name.
 
 name = "academicOps"
 description = "academicOps - Research workflow automation framework"
@@ -7,11 +8,17 @@ description = "academicOps - Research workflow automation framework"
 [owner]
 name = "Nicolas Suzor"
 email = "nic@suzor.net"
+#
+[[plugins]]
+directory = "ida"
+name = "ida"
+description = "The strategic face, and the only agent that speaks to the user."
+category = "productivity"
 
 [[plugins]]
-directory = "crew"
-name = "crew"
-description = "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, claim checking before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing."
+directory = "rbg"
+name = "rbg"
+description = "Automatic in-session rule enforcement."
 category = "productivity"
 
 [[plugins]]
@@ -21,17 +28,15 @@ description = "Domain research skills."
 category = "productivity"
 
 [[plugins]]
+directory = "aops-debug"
+name = "aops-debug"
+description = "Debug plugin that dumps raw hook payloads."
+category = "productivity"
+
+[[plugins]]
 directory = "ida-telegram"
 name = "ida-telegram"
 description = "Ida's custom Telegram channel and Mini App plugin for Claude Code."
 category = "productivity"
 # A Claude Code channel. agy has no channels, so there is nothing to build for it.
-clients = ["claude"]
-
-[[plugins]]
-directory = "telegram-group-channel"
-name = "telegram-group-channel"
-description = "Lightweight Telegram group channel plugin for pushing MCP server events into local Claude Code sessions."
-category = "productivity"
-# A Claude Code channel. agy has no channels, so there is nothing to build for it.
-clients = ["claude"]
+clients = ["claude", "openclaw"]

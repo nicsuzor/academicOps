@@ -1,13 +1,14 @@
-# academicOps — build & install.
+# academicOps — build & install. Design: specs/ARCHITECTURE.md.
 
 .PHONY: help build build-test install-dev uninstall-dev install clean clean-plugins test lint format
 
 ROOT := $(shell pwd)
 DIST := $(ROOT)/dist
 LOCAL_MARKETPLACE := aops
+DIST_REPO := nicsuzor/academicOps@main
 
 # Plugin marketplace names declared in build/marketplace.toml — the single
-# source of truth for what ships.
+# source of truth for what ships (specs/ARCHITECTURE.md's plugin table).
 PLUGIN_NAMES = $(shell uv run python -c "import tomllib, pathlib; d = tomllib.loads(pathlib.Path('build/marketplace.toml').read_text()); print(' '.join(p['name'] for p in d['plugins']))" 2>/dev/null)
 STALE_PLUGIN_NAMES = aops aops-cope aops-extras aops-ida aops-jr aops-pkb aops-tools aops-ts pkb
 
@@ -18,9 +19,7 @@ help:
 	@echo "make install-dev    - build, then install dist/ as the local '$(LOCAL_MARKETPLACE)' marketplace"
 	@echo "make uninstall-dev  - alias for make install"
 	@echo "make install        - clean and switch to the claude.ai catalog release channel"
-	@echo "make test           - run unit tests (excludes slow and integration)"
-	@echo "make test-integration - run integration tests"
-	@echo "make test-all       - run the entire test suite"
+	@echo "make test           - run the pytest suite"
 	@echo "make lint           - ruff check + documented-reference check + basedpyright"
 	@echo "make format         - ruff format + dprint fmt"
 	@echo "make clean          - remove dist/"
@@ -69,12 +68,12 @@ build-test: build
 				&& echo "✓ cowork $$p validated" \
 				|| { echo "x cowork $$p validate failed" >&2; exit 1; }; \
 		fi; \
-		if command -v agy >/dev/null 2>&1 && [ -d "$(DIST)/$$p-agy" ]; then \
+		if command -v agy >/dev/null 2>&1; then \
 			agy plugin validate "$(DIST)/$$p-agy" \
 				&& echo "✓ agy $$p validated" \
 				|| { echo "x agy $$p validate failed" >&2; exit 1; }; \
 		fi; \
-		if command -v claude >/dev/null 2>&1 && [ -d "$(DIST)/$$p-openclaw" ]; then \
+		if command -v claude >/dev/null 2>&1; then \
 			claude plugin validate "$(DIST)/$$p-openclaw" \
 				&& echo "✓ openclaw $$p validated" \
 				|| { echo "x openclaw $$p validate failed" >&2; exit 1; }; \
@@ -138,12 +137,6 @@ clean:
 
 test:
 	@uv run pytest tests/
-
-test-integration:
-	@uv run pytest -m integration tests/
-
-test-all:
-	@uv run pytest -m "" tests/
 
 # Mirrors the Lint and Type Check workflows. basedpyright is invoked exactly as
 # .github/workflows/typecheck.yml invokes it, and is the only local entry point

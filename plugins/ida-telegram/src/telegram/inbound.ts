@@ -1,5 +1,4 @@
-import { normalizeCommandName } from "./commands.js";
-import { extractRichMessageText } from "./rich-message.js";
+import { getBareCommandBehavior, normalizeCommandName } from "./commands.js";
 
 export interface TelegramUser {
   id: number;
@@ -16,19 +15,11 @@ export interface TelegramChat {
 
 export interface TelegramMessage {
   message_id: number;
-  message_thread_id?: number;
   date: number;
   chat: TelegramChat;
   from?: TelegramUser;
   text?: string;
   caption?: string;
-  rich_message?: { blocks?: unknown[]; html?: string; markdown?: string };
-  widget?: Record<string, unknown>;
-  is_topic_message?: boolean;
-  forum_topic_created?: { name: string };
-  forum_topic_edited?: { name?: string };
-  forum_topic_closed?: Record<string, never>;
-  forum_topic_reopened?: Record<string, never>;
   reply_to_message?: TelegramMessage;
   quote?: { text: string };
   photo?: Array<{ file_id: string; file_size?: number }>;
@@ -56,54 +47,21 @@ export interface TelegramCallbackQuery {
   data?: string;
 }
 
-export interface TelegramWidgetQuery {
-  id: string;
-  from: TelegramUser;
-  message?: TelegramMessage;
-  inline_message_id?: string;
-  chat_instance: string;
-  data?: string;
-}
-
-export interface TelegramMessageGenerationStopped {
-  chat: TelegramChat;
-  message_thread_id?: number;
-  draft_id: number;
-}
-
 export interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   edited_message?: TelegramMessage;
   message_reaction?: TelegramReactionUpdate;
   callback_query?: TelegramCallbackQuery;
-  widget_query?: TelegramWidgetQuery;
-  stopped_message_generation?: TelegramMessageGenerationStopped;
 }
 
 export interface InboundChannelEvent {
-  event:
-    | "message"
-    | "reaction"
-    | "button_tap"
-    | "widget_query"
-    | "stopped_message_generation"
-    | "bot_command"
-    | "voice"
-    | "attachment"
-    | "miniapp"
-    | "logic_check"
-    | "explain"
-    | "reasons"
-    | "thanks"
-    | "accept_recommendation"
-    | "decline_recommendation";
+  event: "message" | "reaction" | "button_tap" | "bot_command" | "voice" | "attachment" | "miniapp" | "logic_check" | "explain";
   content: string;
   meta: Record<string, string>;
 }
 
 export type TargetExcerptFetcher = (messageId: number) => string | undefined;
-export type MessageThreadFetcher = (messageId: number) => number | undefined;
 
 export function sanitizeChannelMeta(raw: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -121,7 +79,7 @@ export function parseInboundUpdate(
   update: TelegramUpdate,
   allowFrom: number[],
   getExcerpt?: TargetExcerptFetcher,
-  getThread?: MessageThreadFetcher
+  persona?: string
 ): InboundChannelEvent | null {
   // 1. Text / Media Message
   if (update.message) {
@@ -141,6 +99,7 @@ export function parseInboundUpdate(
       const cmdName = normalizeCommandName(rawCmdToken);
       const cmd = `/${cmdName}`;
       const args = parts.slice(1).join(" ").trim();
+      const cmdSpec = getBareCommandBehavior(cmdName, persona);
 
       const meta: Record<string, string> = {
         event: "bot_command",
@@ -151,13 +110,12 @@ export function parseInboundUpdate(
         user_id: String(userId),
       };
 
-      if (msg.message_thread_id !== undefined) {
-        meta.message_thread_id = String(msg.message_thread_id);
-        meta.thread_id = String(msg.message_thread_id);
-      }
-
       if (msg.from?.first_name) {
         meta.user = msg.from.first_name;
+      }
+
+      if (cmdSpec) {
+        meta.skill = cmdSpec.skill;
       }
 
       if (msg.reply_to_message) {
@@ -167,6 +125,15 @@ export function parseInboundUpdate(
         } else if (msg.reply_to_message.text) {
           meta.quoted_text = msg.reply_to_message.text.substring(0, 300);
         }
+      }
+
+      if (!args && cmdSpec) {
+        meta.default_action = cmdSpec.bareAction;
+        return {
+          event: "bot_command",
+          content: `${cmd} — ${cmdSpec.bareAction}`,
+          meta,
+        };
       }
 
       return {
@@ -184,11 +151,6 @@ export function parseInboundUpdate(
         chat_id: String(msg.chat.id),
         user_id: String(userId),
       };
-
-      if (msg.message_thread_id !== undefined) {
-        meta.message_thread_id = String(msg.message_thread_id);
-        meta.thread_id = String(msg.message_thread_id);
-      }
 
       if (msg.from?.first_name) {
         meta.user = msg.from.first_name;
@@ -237,11 +199,6 @@ export function parseInboundUpdate(
         user_id: String(userId),
       };
 
-      if (msg.message_thread_id !== undefined) {
-        meta.message_thread_id = String(msg.message_thread_id);
-        meta.thread_id = String(msg.message_thread_id);
-      }
-
       if (msg.from?.first_name) {
         meta.user = msg.from.first_name;
       }
@@ -274,7 +231,6 @@ export function parseInboundUpdate(
     const added = rx.new_reaction.map((r) => r.emoji).filter(Boolean).join(" ");
     const removed = rx.old_reaction.map((r) => r.emoji).filter(Boolean).join(" ");
     const targetExcerpt = getExcerpt ? getExcerpt(rx.message_id) : undefined;
-    const threadId = getThread ? getThread(rx.message_id) : undefined;
 
     const meta: Record<string, string> = {
       event: "reaction",
@@ -284,11 +240,6 @@ export function parseInboundUpdate(
       added,
       removed,
     };
-
-    if (threadId !== undefined) {
-      meta.message_thread_id = String(threadId);
-      meta.thread_id = String(threadId);
-    }
 
     if (targetExcerpt !== undefined) {
       meta.target_excerpt = targetExcerpt;
@@ -322,11 +273,6 @@ export function parseInboundUpdate(
       user_id: String(userId),
     };
 
-    if (cb.message?.message_thread_id !== undefined) {
-      meta.message_thread_id = String(cb.message.message_thread_id);
-      meta.thread_id = String(cb.message.message_thread_id);
-    }
-
     if (cb.message?.message_id !== undefined) {
       meta.target_message_id = String(cb.message.message_id);
     }
@@ -334,13 +280,8 @@ export function parseInboundUpdate(
       meta.chat_id = String(cb.message.chat.id);
     }
 
-    const extractCbExcerpt = () =>
-      cb.message?.text ||
-      extractRichMessageText(cb.message?.rich_message) ||
-      (getExcerpt && cb.message?.message_id ? getExcerpt(cb.message.message_id) : undefined);
-
     if (callbackPrefix === "logic_check" || rawData === "logic_check") {
-      const targetExcerpt = extractCbExcerpt();
+      const targetExcerpt = cb.message?.text || (getExcerpt && cb.message?.message_id ? getExcerpt(cb.message.message_id) : undefined);
       meta.event = "logic_check";
       meta.action = "logic_check";
       if (targetExcerpt) {
@@ -354,7 +295,7 @@ export function parseInboundUpdate(
     }
 
     if (callbackPrefix === "explain" || rawData === "explain") {
-      const targetExcerpt = extractCbExcerpt();
+      const targetExcerpt = cb.message?.text || (getExcerpt && cb.message?.message_id ? getExcerpt(cb.message.message_id) : undefined);
       meta.event = "explain";
       meta.action = "explain";
       if (targetExcerpt) {
@@ -367,133 +308,9 @@ export function parseInboundUpdate(
       };
     }
 
-    if (callbackPrefix === "thanks" || rawData === "thanks") {
-      meta.event = "thanks";
-      meta.action = "thanks";
-      return {
-        event: "thanks",
-        content: `The user has read message ${cb.message?.message_id ?? ""} and is done with its thread: close the thread unless more on its topic is due soon.`,
-        meta,
-      };
-    }
-
-    if (callbackPrefix === "reasons" || rawData === "reasons") {
-      const targetExcerpt = extractCbExcerpt();
-      meta.event = "reasons";
-      meta.action = "reasons";
-      if (targetExcerpt) {
-        meta.target_excerpt = targetExcerpt;
-      }
-      return {
-        event: "reasons",
-        content: `How do you know that? Show the reasons and argument chain behind message ${cb.message?.message_id ?? ""}${targetExcerpt ? `: "${targetExcerpt}"` : ""}.`,
-        meta,
-      };
-    }
-
-    if (
-      callbackPrefix === "accept_recommendation" ||
-      rawData === "accept_recommendation" ||
-      callbackPrefix === "accept_rec" ||
-      rawData === "accept_rec"
-    ) {
-      const targetExcerpt = extractCbExcerpt();
-      meta.event = "accept_recommendation";
-      meta.action = "accept_recommendation";
-      meta.recommendation = "accepted";
-      meta.choice = "accept";
-      if (targetExcerpt) {
-        meta.target_excerpt = targetExcerpt;
-      }
-      return {
-        event: "accept_recommendation",
-        content: `The user accepted the recommendation for message ${cb.message?.message_id ?? ""}${targetExcerpt ? `: "${targetExcerpt}"` : ""}.`,
-        meta,
-      };
-    }
-
-    if (
-      callbackPrefix === "decline_recommendation" ||
-      rawData === "decline_recommendation" ||
-      callbackPrefix === "decline_rec" ||
-      rawData === "decline_rec"
-    ) {
-      const targetExcerpt = extractCbExcerpt();
-      meta.event = "decline_recommendation";
-      meta.action = "decline_recommendation";
-      meta.recommendation = "declined";
-      meta.choice = "decline";
-      if (targetExcerpt) {
-        meta.target_excerpt = targetExcerpt;
-      }
-      return {
-        event: "decline_recommendation",
-        content: `The user declined the recommendation for message ${cb.message?.message_id ?? ""}${targetExcerpt ? `: "${targetExcerpt}"` : ""}.`,
-        meta,
-      };
-    }
-
     return {
       event: "button_tap",
       content: `tapped ${payload || callbackPrefix}`,
-      meta,
-    };
-  }
-
-  // 4. Widget Query
-  if (update.widget_query) {
-    const wq = update.widget_query;
-    const userId = wq.from.id;
-    if (!allowFrom.includes(userId)) {
-      return null;
-    }
-    const meta: Record<string, string> = {
-      event: "widget_query",
-      widget_query_id: wq.id,
-      user_id: String(userId),
-      chat_instance: wq.chat_instance,
-      data: wq.data || "",
-    };
-    if (wq.message?.chat.id !== undefined) {
-      meta.chat_id = String(wq.message.chat.id);
-    }
-    if (wq.message?.message_id !== undefined) {
-      meta.target_message_id = String(wq.message.message_id);
-      meta.message_id = String(wq.message.message_id);
-    }
-    if (wq.message?.message_thread_id !== undefined) {
-      meta.message_thread_id = String(wq.message.message_thread_id);
-      meta.thread_id = String(wq.message.message_thread_id);
-    }
-    if (wq.inline_message_id) {
-      meta.inline_message_id = wq.inline_message_id;
-    }
-    return {
-      event: "widget_query",
-      content: `widget_query: ${wq.data || ""}`,
-      meta,
-    };
-  }
-
-  // 5. Stopped Message Generation (streaming draft interrupted by user)
-  if (update.stopped_message_generation) {
-    const st = update.stopped_message_generation;
-    const chatId = st.chat.id;
-    if (!allowFrom.includes(chatId)) {
-      return null;
-    }
-    const meta: Record<string, string> = {
-      event: "stopped_message_generation",
-      chat_id: String(chatId),
-      draft_id: String(st.draft_id),
-    };
-    if (st.message_thread_id !== undefined) {
-      meta.message_thread_id = String(st.message_thread_id);
-      meta.thread_id = String(st.message_thread_id);
-    }
-    return {
-      event: "stopped_message_generation",
-      content: `User stopped streaming draft ${st.draft_id}`,
       meta,
     };
   }

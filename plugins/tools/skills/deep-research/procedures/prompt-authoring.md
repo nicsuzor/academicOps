@@ -27,15 +27,9 @@ Use when cataloguing tools, datasets, or literature:
 2. **Item schema**: Specify required table columns (e.g. name, URL, mechanism, provenance).
 3. **Verifiable grounding**: Require active source links consulted by the tool, label claims vs benchmarks, and include an anti-padding instruction ("return only genuine matches").
 
-## Source Bundles
-
-- **Gemini Deep Research**: Accepts at most **10 file attachments** per run.
-- When assembling a source bundle for a Gemini run, keep the total number of attached files to **10 or fewer** (including files inside any archive/zip bundle intended for upload).
-- If the source material exceeds 10 files, consolidate related documents into combined files with clear section separators (or omit low-signal files) until the bundle contains at most 10 files.
-
 ## Task Template
 
-When the composed workflow uses PKB probe tasks, store authored prompts in the sourcing probe task (otherwise deliver to the destination specified by the composed workflow and task):
+Store authored prompts in the sourcing PKB probe task:
 
 ````markdown
 # Probe: <goal>
@@ -56,7 +50,7 @@ When the composed workflow uses PKB probe tasks, store authored prompts in the s
 
 - [ ] Run prompt in <tool>
 - [ ] Verify `Works Cited` and `Weakest links` sections exist prior to capture
-- [ ] Ingest via `deep-research` skill to the workflow-specified destination (e.g., `knowledge/<topic>/<slug>.md` when PKB capture is selected)
+- [ ] Ingest via `deep-research` skill to `knowledge/<topic>/<slug>.md`
 ````
 
 ## Iteration

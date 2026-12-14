@@ -1,70 +1,53 @@
 # ida-telegram
 
-Connects Telegram chats, forum topics, voice notes, Bot API 10.1-10.4 Rich Messages and HTML Widgets, and the Mini App dashboard to the primary conversational agent.
+Ida's custom Telegram channel and Mini App plugin for Claude Code.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    User["User on Telegram / Mini App"] -->|"Message, Voice, Reaction, Widget Query, Stop"| Poller["Primary Poller & Auth Guard"]
-    Poller -->|"Normalized Channel Event"| Agent["Primary Agent Session"]
-    Agent -->|"ask_user"| Broker["Question Broker & Store"]
-    Agent -->|"send_rich_message, send_message_draft, edit_message"| Out["Telegram Bot API 10.1-10.4"]
-    Agent -->|"ask_user, send_widget, edit_message_widget_data, answer_widget_query"| Out
-    Agent -->|"Media, Polls, Threads, Reactions"| Out
-    Out -->|"Rich Message, HTML Widget, Voice, Thread Action"| User
-    User -->|"Widget Tap / Mini App Submit / Reply"| Broker
-    Broker -->|"In-Place Lock & Event"| Agent
-    MiniApp["Loopback Mini App Server (/api/app/*)"] -->|"SSE Updates & Actions"| User
-```
-
-- **Role gating:** Only the primary instance (`IDA_TELEGRAM_ROLE=primary`) registers tools, acquires the host polling lock, and exposes the loopback Mini App API; non-primary instances remain inert.
-- **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions default to Profile-1 HTML Widgets (`ask_user`) synchronized with the Mini App API.
-- **Claim check before sending:** With `HEARSAY_URL` set, `send_rich_message` asks the claim-checking service to judge the draft against the latest inbound prompt (in full, not the 240-character turn log) before anything reaches Telegram. The check gives up 5 seconds before the tool deadline so a slow service produces an error rather than a late send.
-- **Tool deadlines:** Every MCP tool enforces a 30-second execution deadline and 25-second Bot API request timeout except file-upload tools (`send_photo`, `send_document`, `send_video`, `send_animation`, `send_media_group`, `send_audio`, `send_video_note`, and `send_rich_message` when uploading existing local files via multipart form data).
-
-## What it provides
-
-| Kind | Name | Purpose |
-| :- | :- | :- |
-| Skill | `telegram` | Guides message-kind selection across Rich Messages, streaming Rich drafts, HTML Widgets, interactive buttons, reactions, threads, voice, and bot commands. |
-| Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
-| Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |
-| Hook | `SessionStart` | Runs startup readiness notice for the Telegram channel environment. |
-| MCP Server | `ida-telegram` | Exposes outbound messaging, Rich Message, HTML Widget, media, poll, thread, reaction, and question (`ask_user`, `list_questions`, `close_question`) tools alongside `notifications/claude/channel` inbound events and permission relays. |
-| HTTP API | Mini App backend (`/api/app/*`) | Loopback server backing Details pages, tool permission approvals, PR diff review actions, interactive Question settlements, Anchor status, and session stop signals via SSE. |
-
-## Configuration
-
-Variables load from the environment and `$STATE_DIR/.env` (environment variables override `$STATE_DIR/.env`):
-
-| Variable | Purpose | Default / Requirement |
-| :- | :- | :- |
-| `MINI_APP_URL` (`IDA_WEB_URL`) | Public HTTPS URL reaching the plugin Mini App server. | Required; fails to start if unset (no default). |
-| `TELEGRAM_BOT_TOKEN` | Telegram Bot API token for polling and outbound calls. | Required for live Telegram connectivity; empty disables polling. |
-| `IDA_TELEGRAM_ROLE` | Enables primary poller, MCP tools, and HTTP server when set to `primary`. | Unset (inert non-primary mode). |
-| `ALLOWED_USER_IDS` (`TELEGRAM_ALLOW_FROM`) | Space- or comma-separated authorized Telegram numeric user IDs. | Empty list (drops all updates). |
-| `TELEGRAM_API_BASE_URL` | Custom Bot API endpoint base URL. | `https://api.telegram.org` |
-| `STATE_DIR` | Persistent directory for chat state, questions, details, inbox audio, and `.env`. | `~/.claude/channels/telegram` |
-| `PORT` | Loopback HTTP port (`127.0.0.1`) for the Mini App API server. | `8093` |
-| `VOICE_REPLIES` | Outbound voice synthesis policy (`off`, `mirror`, or `always`). | `mirror` |
-| `HEARSAY_URL` | Base URL of the claim-checking service. When set, `send_rich_message` first posts the draft and the full inbound prompt to `${HEARSAY_URL}/adjudicate` and sends only on a `PASS` or `AMENDED` verdict; a failed check is returned as a tool error and nothing is sent. | Unset (no check) |
-| `VOICE_TRANSCRIBE_CMD` | Executable used to transcribe inbound voice notes. | Resolves `transcribe.sh` from `$STATE_DIR` or standard bin paths. |
-| `VOICE_SPEAK_CMD` | Executable used to synthesize outbound OGG/Opus voice replies. | Resolves bundled `scripts/speak.sh` or `$STATE_DIR/speak.sh`. |
-| `ASSEMBLY_AI_API_KEY` | API key passed to the default AssemblyAI voice transcription script. | No default. |
-| `GEMINI_API_KEY` | API key passed to the default Gemini speech synthesis script. | No default. |
-| `GEMINI_TTS_MODEL` | Gemini TTS model ID used by `scripts/speak.sh`. | Required when using Gemini TTS; fails fast if unset. |
-| `GEMINI_TTS_VOICE` | Prebuilt Gemini TTS voice name used by `scripts/speak.sh`. | `Aoede` |
-| `TELEGRAM_BOT_COMMANDS` | Explicit JSON array overriding the auto-discovered skill command menu. | Auto-discovered from installed skills. |
-| `TELEGRAM_AUTO_INTERRUPT` | Cancels active turns on new free-text messages unless set to `"false"`. | Enabled (`!== "false"`). |
-| `IDA_NAME` (`INSTANCE_NAME`, `INSTANCE_ID`) | Instance identifier appended to Mini App URLs. | Unset. |
-| `GITHUB_TOKEN` | GitHub token used to fetch PR diffs in the Mini App Review tab. | Unset. |
-| `IDA_BRIDGE_TOKEN` (`BRIDGE_TOKEN`) | Shared bearer/header secret for authenticated Mini App bridge requests. | Unset. |
-| `CF_ACCESS_TEAM_DOMAIN` (`CF_ACCESS_TEAM_NAME`), `CF_ACCESS_AUD`, `CF_ACCESS_ALLOWED_EMAILS`, `CF_ACCESS_CERTS_URL`, `CF_ACCESS_KEYS` (`CF_ACCESS_PUBKEY`) | Cloudflare Access JWT verification settings for perimeter authentication on `/api/app/*`. | Unset. |
-
-## Dependencies
-
-- **Bun runtime:** Executes the stdio MCP server, Telegram bot poller, and HTTP server.
-- **Telegram Bot API 10.1-10.4:** Required for Rich Messages, private-chat Rich drafts, and Profile-1 HTML Widgets.
-- **Public HTTPS reverse proxy or tunnel:** Routes external Telegram Mini App traffic to `127.0.0.1:$PORT` at `MINI_APP_URL`.
-- **Voice tooling (`ffmpeg` with `libopus`, `python3 >= 3.10`, `uv` / `assemblyai`):** Required when voice transcription or spoken replies are enabled.
+- **Channel Protocol:** Stdio MCP server with `experimental["claude/channel"]` support.
+- **Progressive Disclosure:**
+  - Tier 1: Bold headline and bullets in chat.
+  - Tier 2: Expandable blockquotes (`>!`) collapsed by default.
+  - Tier 3: Immutable Details pages viewed via the Telegram Mini App (`🔍 Details` button).
+  - Overflow handling: Text exceeding `max_chat_chars` (default 1200) splits at whole paragraphs and relocates cleanly to the Details page without loss.
+- **Asynchronous Questions:**
+  - `ask_user` tool and `PreToolUse` hook for `AskUserQuestion`.
+  - Vertical numbered keyboard options with recommendation first.
+  - Never blocks or assumes answers; delivers answers as channel notification events upon reply.
+- **Option Buttons & Message Actions:**
+  - `reply` takes `buttons` (one per row) for the answers to a question asked in the reply; a tap edits the card to `Selected: <label> ✅` and emits a `button_tap` channel event.
+  - Every reply automatically attaches `[🧐 Check logic]` and `[💡 Explain]` action buttons (unless `actions: false` is passed). Tapping `🧐 Check logic` delivers an inbound request naming the message for Ida to run a peer `premise-check`. Tapping `💡 Explain` delivers an inbound request for Ida to expand that message in more detail.
+- **Mini App Security, Details, Review, Questions & Anchor:**
+  - Loopback-only Bun HTTP server (`127.0.0.1:<port>`) serving `/app/*` and `/api/app/*`.
+  - Telegram `initData` HMAC-SHA256 validation with 1-hour expiration and `allowFrom` whitelist check.
+  - **Details tab (`FR-4.3`, `FR-1.6`):** Renders stored Details Markdown as formatted HTML (headings, inline formatting, collapsible `>!` quotes, syntax-highlighted code blocks, and HTML `<table>` elements).
+  - **Review tab (`FR-4.4`, `FR-4.5`):** Displays live pending tool permission requests (`Bash` copyable scripts, `Edit`/`MultiEdit`/`Write` unified diffs, JSON inputs) with `Allow` / `Deny` actions that resolve the relay and edit the Telegram chat card (`Allowed via Mini App ✅`), alongside PR/branch diffs fetched via `GITHUB_TOKEN` with a file tree, syntax-highlighted hunks, and `Approve` / `Request changes` actions that emit channel events to Ida without mutating GitHub directly.
+  - **Questions tab (`FR-4.6`):** Renders pending questions with `header`, option `description` lines, Recommended badges, radio options for single-select, checkboxes with a Submit button for `multiSelect`, a free-text input box for custom answers, and the `"To answer by voice, send a voice note in chat"` hint.
+  - **Anchor tab (`FR-4.7`):** Displays live `focus`, `taskId`, `uptime`, `waitingOn`, `delegations`, `pendingQuestions`, `recentTurns` (inbound and outbound), context window gauge (`contextTokens`), `🛑 Stop Session`, and the overwhelm dashboard link.
+- **Voice In & Out:**
+  - **Voice In (Inbound transcription):** Inbound Telegram voice notes (`voice` and `audio` updates) are downloaded to `inbox/` under `stateDir`. The plugin executes `VOICE_TRANSCRIBE_CMD <audio-path>` with `cwd` set to `stateDir` and merged environment variables from `stateDir/.env` and `process.env`. The transcribed text is delivered directly as a `notifications/claude/channel` event without agent tool calls.
+  - **Voice Out (Outbound speech synthesis):** When `voice: true` is specified on `reply` (or by default when `voice_replies` is `mirror` and the last inbound message was a voice note), the plugin synthesises Tier 1 text (headline and bullets, stripping Markdown syntax, quotes, and links) using Gemini 3.8 Flash TTS via `VOICE_SPEAK_CMD <text-file> <out.ogg>` and sends it as a Telegram voice note (`sendVoice`) with inline keyboards and captions. Tier 2 quotes are relocated to the Details page.
+  - **Required Dependencies:**
+    - `ffmpeg` with `libopus` encoder: Required in `PATH` by voice-out to transcode Gemini synthesized audio into Telegram voice note OGG/Opus format.
+    - `python3` (≥ 3.10): Required to run speech synthesis (`scripts/speak-gemini.py` via `scripts/speak.sh`) and transcription scripts.
+    - `uv` (or `assemblyai` Python package): Required by `transcribe-voice` script.
+    - Stable working directory & environment inheritance: Child processes run with `cwd` explicitly set to `stateDir` (guaranteed to exist), preventing `getcwd` and `(os error 2)` failures in ephemeral containers, and inherit merged variables from `stateDir/.env` and `process.env`.
+  - **Required Environment Variables:**
+    - `ASSEMBLY_AI_API_KEY`: API key for AssemblyAI transcription service (used by `transcribe-voice` / `transcribe.sh` for voice-in).
+    - `GEMINI_API_KEY`: API key for Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) speech synthesis (used by `scripts/speak.sh` for voice-out).
+    - `VOICE_TRANSCRIBE_CMD`: Optional path override for transcription command. Defaults to `~/.claude/channels/telegram/transcribe.sh`.
+    - `VOICE_SPEAK_CMD`: Optional path override for speech synthesis command. Defaults to the bundled `${CLAUDE_PLUGIN_ROOT}/scripts/speak.sh`.
+    - `GEMINI_TTS_VOICE`: Optional prebuilt voice name for Gemini TTS (default: `Aoede`).
+    - `VOICE_REPLIES`: Speech synthesis reply policy: `off`, `mirror`, or `always` (default: `mirror`).
+- **Native Bot Commands:**
+  - Registers persona-tailored command menus via `setMyCommands` at `botCommandScopeChat` for each `allowFrom` chat on startup, surviving channel restarts and overriding `all_private_chats` defaults.
+  - Ida Prime registers `/decide`, `/q`, `/mine`, `/reconcile`, `/hydrate`, and `/up`.
+  - Strategic Ida registers `/strategize`, `/remember`, `/decompose`, `/q`, `/hydrate`, and `/up`.
+  - Persona is configured via `IDA_TELEGRAM_PERSONA` / `TELEGRAM_PERSONA` or inferred from `STATE_DIR` (`telegram-pauli` / `telegram-prime` -> `prime`, `telegram-ida` / `telegram-strategic` -> `strategic`).
+  - Custom JSON override via `TELEGRAM_BOT_COMMANDS` overrides persona defaults.
+  - Excludes reserved official-plugin commands (`/start`, `/help`, `/status`).
+  - Enriches bare menu taps (commands with no arguments) with each command's defined no-argument behavior (`meta.default_action` and `meta.skill`).
+- **Concurrency & Host Locks:**
+  - Gated to `IDA_TELEGRAM_ROLE=primary`.
+  - Non-primary instances register zero tools, run no poller, and leave hooks inert.
+  - Same-host PID locking and exponential 409 Conflict backoff policy.

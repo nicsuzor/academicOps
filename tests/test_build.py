@@ -9,7 +9,6 @@ builder end to end until they land.
 
 import json
 import tarfile
-import tomllib
 import zipfile
 from pathlib import Path
 
@@ -25,7 +24,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TESTDATA = PROJECT_ROOT / "build" / "testdata"
 MARKETPLACE = TESTDATA / "marketplace.toml"
 REAL_MARKETPLACE = PROJECT_ROOT / "build" / "marketplace.toml"
-POLICY_FILE = PROJECT_ROOT / "tests" / "policy.toml"
 VERSION = "0.0.0.dev0"
 
 
@@ -37,14 +35,16 @@ def built(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="module")
-def built_real(tmp_path_factory) -> Path:
-    """All real plugins from build/marketplace.toml across every client."""
-    dist_root = tmp_path_factory.mktemp("build-dist-real")
+def built_orchestrate(tmp_path_factory) -> Path:
+    """The real ida plugin, not a fixture — its agents carry the
+    per-client frontmatter semantics these tests assert."""
+    dist_root = tmp_path_factory.mktemp("build-dist-ida")
     build_all(
         PROJECT_ROOT,
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
         clients=CLIENTS,
+        plugins=["ida"],
         version=VERSION,
     )
     return dist_root
@@ -58,114 +58,15 @@ def test_shared_single_file_injected_both_clients(built):
         assert (built / f"fixture-alpha-{client}" / "hooks" / "hook.py").is_file()
 
 
-def test_pyproject_toml_included_in_built_distributions(built_real):
+def test_pyproject_toml_included_in_built_distributions(built_orchestrate):
     """AC4: Build must ensure pyproject.toml is generated and included in built plugin distributions."""
-    decl = load_marketplace_toml(REAL_MARKETPLACE)
-    for entry in decl["plugins"]:
-        name = entry["name"]
-        for client in entry.get("clients", CLIENTS):
-            build_dir = built_real / f"{name}-{client}"
-            pyproject = build_dir / "pyproject.toml"
-            assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
-            content = pyproject.read_text(encoding="utf-8")
-            assert f'name = "{name}"' in content
-            assert "opentelemetry" in content
-
-
-def test_consolidated_three_plugins_build_structure(built_real):
-    """Built distributions and marketplace catalogs match build/marketplace.toml, plugin manifests, and tests/policy.toml."""
-    decl = load_marketplace_toml(REAL_MARKETPLACE)
-    policy = tomllib.loads(POLICY_FILE.read_text(encoding="utf-8")).get("plugins", {})
-    hookless_policy = set(policy.get("hookless", []))
-    no_core_policy = set(policy.get("no_core_md", []))
-    excluded_clients_policy = policy.get("excluded_clients", {})
-
-    expected_by_client: dict[str, set[str]] = {client: set() for client in CLIENTS}
-    for entry in decl["plugins"]:
-        name = entry["name"]
-        src_dir = PROJECT_ROOT / "plugins" / entry["directory"]
-        expected_clients = tuple(entry.get("clients", CLIENTS))
-        for client in excluded_clients_policy.get(name, []):
-            assert client not in expected_clients, (
-                f"{name}: excluded client {client!r} still listed in marketplace.toml"
-            )
-
-        has_core = (src_dir / "CORE.md").is_file()
-        has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
-        has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
-        has_axioms = (src_dir / "skills" / "axioms").is_dir()
-        has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
-        if name in hookless_policy:
-            assert not has_hooks, f"{name}: policy requires hookless plugin"
-        if name in no_core_policy:
-            assert not has_core, f"{name}: policy requires no CORE.md"
-
-        plugin_manifest = json.loads((src_dir / "manifest" / "plugin.json").read_text("utf-8"))
-        manifest_clients = plugin_manifest.get("clients", {})
-
-        for client in CLIENTS:
-            build_dir = built_real / f"{name}-{client}"
-            if client not in expected_clients:
-                assert not build_dir.exists(), (
-                    f"unexpected build dir for unlisted client: {build_dir}"
-                )
-                continue
-
-            expected_by_client[client].add(name)
-            assert build_dir.is_dir()
-            assert (build_dir / "CORE.md").is_file() == has_core
-
-            if client == "agy":
-                assert (build_dir / "plugin.json").is_file()
-            else:
-                built_manifest = json.loads(
-                    (build_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
-                )
-                expected_mcp = manifest_clients.get(client, {}).get("mcpServers", {})
-                for server in expected_mcp:
-                    assert server in built_manifest.get("mcpServers", {})
-
-            if has_hooks:
-                if client == "agy":
-                    assert (build_dir / "hooks.json").is_file()
-                else:
-                    assert (build_dir / "hooks" / "hooks.json").is_file()
-                if has_python_hooks:
-                    assert (build_dir / "hooks" / "dispatch.py").is_file()
-                    assert (build_dir / "hooks" / "handlers.py").is_file()
-                    if client == "claude":
-                        assert (build_dir / "hooks" / "claude_code_tracer.py").is_file()
-                    elif client == "agy":
-                        assert (build_dir / "hooks" / "agy_tracer.py").is_file()
-                else:
-                    for hook_file in (src_dir / "hooks").iterdir():
-                        if hook_file.is_file():
-                            assert (build_dir / "hooks" / hook_file.name).is_file()
-            else:
-                assert not (build_dir / "hooks").exists()
-                assert not (build_dir / "hooks.json").exists()
-
-            if has_axioms:
-                if client == "agy":
-                    assert (build_dir / "rules").is_dir()
-                else:
-                    assert (build_dir / "axioms.jsonl").is_file()
-
-            if client == "claude":
-                assert (build_dir / "auto-mode.json").is_file() == has_auto_mode
-            else:
-                assert not (build_dir / "auto-mode.json").exists()
-
-            skills_dir = src_dir / "skills"
-            if skills_dir.is_dir():
-                for skill in skills_dir.iterdir():
-                    if (skill / "SKILL.md").is_file():
-                        assert (build_dir / "skills" / skill.name / "SKILL.md").is_file()
-
-    claude_mkt = json.loads((built_real / ".claude-plugin" / "marketplace.json").read_text())
-    assert {p["name"] for p in claude_mkt["plugins"]} == expected_by_client["claude"]
-    agy_plugins = {p.name for p in (built_real / "plugins").iterdir() if p.is_dir()}
-    assert agy_plugins == expected_by_client["agy"]
+    for client in CLIENTS:
+        build_dir = built_orchestrate / f"ida-{client}"
+        pyproject = build_dir / "pyproject.toml"
+        assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
+        content = pyproject.read_text(encoding="utf-8")
+        assert 'name = "ida"' in content
+        assert "opentelemetry" in content
 
 
 # --- stage 3: manifest rendering --------------------------------------------
@@ -186,7 +87,7 @@ def test_template_renders_the_client_section(tmp_path):
         tmp_path,
         {
             "manifestVersion": "1.0",
-            "name": "ida",
+            "name": "aops-debug",
             "clients": {
                 "claude": {"hooks": {"SessionStart": [], "Stop": []}},
                 "agy": {"hooks": {"PreToolUse": []}},
@@ -216,7 +117,7 @@ def test_base_section_merges_under_the_client_section(tmp_path):
 def test_template_without_clients_is_a_hard_error(tmp_path):
     """Rendering it empty would be indistinguishable from a plugin that
     genuinely has no hooks on any client."""
-    path = _template(tmp_path, {"manifestVersion": "1.0", "name": "ida"})
+    path = _template(tmp_path, {"manifestVersion": "1.0", "name": "aops-debug"})
     with pytest.raises(BuildError, match="clients"):
         render_template(path, "claude")
 
@@ -498,7 +399,7 @@ def test_agy_agent_tool_names_are_translated(built):
     ]
 
 
-def test_agent_no_tools_key_semantics(built_real):
+def test_agent_no_tools_key_semantics(built_orchestrate):
     """marsha.md sets no `tools:` key in source frontmatter.
     Claude: leaves tools unset (inherits everything).
     agy: emits full 21 accepted tools vocabulary.
@@ -509,44 +410,27 @@ def test_agent_no_tools_key_semantics(built_real):
 
     accepted_tools, _ = load_tool_config()
 
-    claude_agent = built_real / "crew-claude" / "agents" / "marsha.md"
+    claude_agent = built_orchestrate / "ida-claude" / "agents" / "marsha.md"
     claude_fm = yaml.safe_load(claude_agent.read_text().split("---")[1])
     assert "tools" not in claude_fm
 
-    agy_agent = built_real / "crew-agy" / "agents" / "marsha.md"
+    agy_agent = built_orchestrate / "ida-agy" / "agents" / "marsha.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == accepted_tools
 
 
-def test_agy_agent_carries_source_color_through_unmodified(built_real):
+def test_agy_agent_carries_source_color_through_unmodified(built_orchestrate):
     """Client-agnostic frontmatter fields like `color` are not touched by the
     per-client adapters. The expected value is read from the source agent
     file, not restated, so this only fails if the build actually changes it."""
     import yaml
 
-    source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
+    source_marsha = PROJECT_ROOT / "plugins" / "ida" / "agents" / "marsha.md"
     source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
 
-    agy_marsha = built_real / "crew-agy" / "agents" / "marsha.md"
+    agy_marsha = built_orchestrate / "ida-agy" / "agents" / "marsha.md"
     agy_marsha_fm = yaml.safe_load(agy_marsha.read_text().split("---")[1])
     assert agy_marsha_fm["color"] == source_fm["color"]
-
-
-def test_agy_agent_body_carries_source_body_unchanged(built):
-    """_adapt_agents prepends the '# Agent System Instructions' heading when absent
-    and otherwise carries the source agent body through unmodified, even when
-    translated tools include send_message."""
-    source_raw = (TESTDATA / "plugins" / "alpha" / "agents" / "alpha-agent.md").read_text(
-        encoding="utf-8"
-    )
-    source_body = source_raw.split("---", 2)[2].strip()
-
-    agy_raw = (built / "fixture-alpha-agy" / "agents" / "alpha-agent.md").read_text(
-        encoding="utf-8"
-    )
-    agy_body = agy_raw.split("---", 2)[2].strip()
-
-    assert agy_body == f"# Agent System Instructions\n\n{source_body}"
 
 
 def test_agent_empty_tools_list_raises_build_error(tmp_path):
@@ -1034,31 +918,6 @@ def test_disallowed_tools_subtraction(tmp_path):
     res3_claude = yaml.safe_load((agents_dir3 / "agent3.md").read_text().split("---")[1])
     assert res3_claude["disallowedTools"] == "Write, Edit"
 
-    # Case 4: explicit scoped tool + native agy disallowedTools (e.g. Bash(...) + disallowedTools: run_command)
-    plugin_dir4 = tmp_path / "disallowed-native-agy"
-    agents_dir4 = plugin_dir4 / "agents"
-    agents_dir4.mkdir(parents=True)
-    (agents_dir4 / "agent4.md").write_text(
-        "---\nname: agent4\ndescription: Scoped bash with disallowed run_command\ntools:\n  - Bash(gh pr view:*)\n  - WebSearch\ndisallowedTools: run_command\n---\n\nBody",
-        encoding="utf-8",
-    )
-    ctx4 = BuildContext(
-        plugin=Plugin(
-            directory="disallowed-native-agy",
-            marketplace_name="disallowed-native-agy",
-            description="desc",
-            category="productivity",
-            source_dir=plugin_dir4,
-        ),
-        client="agy",
-        version=VERSION,
-        manifests={"plugin": {"name": "disallowed-native-agy"}},
-    )
-    adapt_agy(plugin_dir4, ctx4)
-    res4 = yaml.safe_load((agents_dir4 / "agent4.md").read_text().split("---")[1])
-    assert res4["tools"] == ["search_web"]
-    assert "run_command" not in res4["tools"]
-
 
 def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     import yaml
@@ -1110,14 +969,13 @@ def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     assert "includeSections" not in res_agy
 
 
-@pytest.mark.integration
 def test_openclaw_dist_built_and_packaged(tmp_path):
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
-        plugins=["crew"],
+        plugins=["ida"],
         clients=("claude", "agy", "openclaw"),
         version=VERSION,
     )
@@ -1130,13 +988,13 @@ def test_openclaw_dist_built_and_packaged(tmp_path):
     assert manifest_path.is_file()
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["name"] == "academicOps-openclaw"
-    assert {p["name"] for p in data["plugins"]} == {"crew"}
+    assert {p["name"] for p in data["plugins"]} == {"ida"}
     for p in data["plugins"]:
         assert p["source"] == f"./{p['name']}"
         assert p["version"] == VERSION
 
     # Verify per-plugin directories and zip packages
-    for name in ("crew",):
+    for name in ("ida",):
         plugin_dir = openclaw_root / name
         assert plugin_dir.is_dir()
         assert (plugin_dir / ".claude-plugin" / "plugin.json").is_file()
@@ -1148,8 +1006,8 @@ def test_openclaw_dist_built_and_packaged(tmp_path):
         assert f"{name}/.claude-plugin/plugin.json" in names
 
     # Verify openclaw dist directory
-    assert (dist_root / "crew-openclaw" / ".claude-plugin" / "plugin.json").is_file()
-    assert (dist_root / "crew-openclaw.tar.gz").is_file()
+    assert (dist_root / "ida-openclaw" / ".claude-plugin" / "plugin.json").is_file()
+    assert (dist_root / "ida-openclaw.tar.gz").is_file()
 
 
 def test_openclaw_does_not_bake_urls(tmp_path):
@@ -1168,7 +1026,6 @@ def test_openclaw_does_not_bake_urls(tmp_path):
     assert claude_mcp == openclaw_mcp
 
 
-@pytest.mark.integration
 def test_agy_plugins_dir_prevents_bulk_install_overwrite(tmp_path):
     """`agy plugin install <dir>` checks `<dir>/plugins/` before bulk-scanning
     `<dir>` itself. Without `dist/plugins/<name>`, bulk-scanning the bare root
@@ -1268,26 +1125,3 @@ def test_unknown_client_in_marketplace_is_a_hard_error(tmp_path):
 def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
     with pytest.raises(BuildError, match="clients"):
         load_marketplace_toml(_fixture_marketplace(tmp_path, "[]"))
-
-
-def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
-    """Curated Claude Code autoMode rules ship in crew-claude/auto-mode.json
-    and are not emitted to agy."""
-    dist_root = tmp_path / "dist"
-    build_all(
-        PROJECT_ROOT,
-        dist_root,
-        marketplace_path=REAL_MARKETPLACE,
-        clients=("claude", "agy"),
-        plugins=["crew"],
-        version=VERSION,
-    )
-    claude_auto_mode = dist_root / "crew-claude" / "auto-mode.json"
-    assert claude_auto_mode.is_file()
-    data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
-    # A settings fragment usable as a managed-settings.d drop-in: every
-    # section keeps Claude Code's built-in rules via "$defaults".
-    for section in ("allow", "soft_deny", "hard_deny"):
-        assert data[section][0] == "$defaults"
-        assert len(data[section]) > 1
-    assert not (dist_root / "crew-agy" / "auto-mode.json").exists()

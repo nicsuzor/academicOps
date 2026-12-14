@@ -1,0 +1,2105 @@
+"""Tests for the premise-check verdict script and its gate.
+
+Covers:
+1. A verdict is one token (PASS, REVISE, FAIL) plus a free-text reason; the
+   reason may come inline, from a file, or from stdin. A malformed verdict
+   never disarms the gate.
+2. record_verdict() emits a TOOL span (via a stubbed claude_code_tracer)
+   carrying the token and the reason, and disarms the gate.
+3. A failed span emission (unconfigured tracer or unacknowledged export)
+   fails the verdict call and leaves the gate armed.
+4. premise_check_handler refuses the next dispatch, message or stop while
+   armed, allows it once disarmed, and respects mode=warn/off and overrides.
+5. premise_check_arm arms only for the gated agents (ida, sara), and only on
+   an incoming peer or worker report -- never on the agent's own outgoing tool
+   calls, subagent dispatches included, and never on the user's own messages.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import shlex
+import sys
+import tomllib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_PLUGIN_ROOT = _REPO_ROOT / "plugins" / "ida"
+_HOOKS_DIR = _PLUGIN_ROOT / "hooks"
+if str(_HOOKS_DIR) not in sys.path:
+    sys.path.insert(0, str(_HOOKS_DIR))
+
+_POLICY = tomllib.loads((_REPO_ROOT / "tests" / "policy.toml").read_text(encoding="utf-8"))
+
+import dispatch
+import premise_check_gate as pcg
+import premise_check_verdict as pcv
+import report_argument as ra
+
+_ANY_BASIS = ra.load_vocabulary().basis[0].phrase
+
+
+def _pass_reason(claim_id: str) -> str:
+    """A PASS reason with all seven keyed lines, for judged text with no argdown block."""
+    return "\n".join(
+        [
+            f"Judged: {claim_id}; asks tg-1",
+            "Valid: (2) holds -- the cited rule yields (2) from (1)",
+            f"Supported: weakest {_ANY_BASIS} -- (1)",
+            "Answered: tg-1 ← (2)",
+            "Sufficient: (2) material; sufficiency obvious",
+            "Waived: block -- a prose report; its one step could still be judged",
+            "Relay: none",
+        ]
+    )
+
+
+_SAMPLE_VALID_BLOCK = (
+    "\n```argdown\n"
+    "===\n"
+    "asks:\n"
+    "  tg-1: is it done?\n"
+    "answers:\n"
+    "  tg-1: 2\n"
+    "===\n\n"
+    "(1) p -- rule\n"
+    "-- warrant --\n"
+    "(2) c\n"
+    "```\n"
+)
+
+
+def _load_plugin_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader, f"cannot load {path}"
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(autouse=True)
+def _isolate_state(tmp_path, monkeypatch):
+    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(tmp_path / "gate_state"))
+    monkeypatch.delenv("PREMISE_CHECK_GATE_MODE", raising=False)
+    monkeypatch.delenv("PREMISE_CHECK_GATE_OVERRIDE", raising=False)
+    monkeypatch.delenv("AOP_FORCE", raising=False)
+    monkeypatch.delenv("AOP_OVERRIDE", raising=False)
+    monkeypatch.delenv("AOPS_SESSION_ID", raising=False)
+    yield
+
+
+class _StubTracer:
+    """A minimal stand-in for claude_code_tracer, recording what it was asked to export."""
+
+    def __init__(self, config: dict[str, Any] | None, export_ok: bool = True):
+        self._config = config
+        self._export_ok = export_ok
+        self.exported: list[dict[str, Any]] = []
+
+    def discover_config(self):
+        return self._config
+
+    def _new_trace_id(self):
+        return "1" * 32
+
+    def _new_span_id(self):
+        return "2" * 16
+
+    def _load_state(self, session_id):
+        return {}
+
+    def _truncate(self, value):
+        return value if isinstance(value, str) else str(value)
+
+    def _build_tool_span_record(self, **kwargs):
+        return {
+            "trace_id_hex": kwargs["trace_id"],
+            "span_id_hex": self._new_span_id(),
+            "parent_span_id_hex": kwargs["root_span_id"],
+            "name": kwargs["tool_name"],
+            "kind": None,
+            "start_ns": kwargs["start_ns"],
+            "end_ns": kwargs["end_ns"],
+            "attributes": {
+                "openinference.span.kind": "TOOL",
+                "tool.name": kwargs["tool_name"],
+            },
+            "force_span_id": False,
+        }
+
+    def _build_and_export_spans(self, *, config, session_id, username, span_records, **_kw):
+        self.exported.append(
+            {
+                "config": config,
+                "session_id": session_id,
+                "username": username,
+                "spans": span_records,
+            }
+        )
+        return self._export_ok
+
+
+# ---------------------------------------------------------------------------
+# 2. Verdict format: an enum token plus free text
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("token", ["PASS", "REVISE", "FAIL"])
+def test_record_verdict_accepts_each_token_with_reason_and_disarms(token):
+    session_id = f"sess-{token}"
+    pcg.arm(session_id, claim_id="claim-1")
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+
+    reason = (
+        _pass_reason("claim-1")
+        if token == "PASS"
+        else "The cited diff supports each claim; the conclusion answers the ask."
+    )
+    result = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="claim-1",
+        verdict=token,
+        reason=reason,
+        tracer_mod=tracer,
+    )
+
+    assert result["ok"] is True
+    assert result["verdict"] == token
+    assert result["disarmed"] is True
+    attrs = tracer.exported[0]["spans"][0]["attributes"]
+    assert attrs["premise_check.verdict"] == token
+    assert attrs["premise_check.reason_text"] == reason
+    assert attrs["premise_check.claim_id"] == "claim-1"
+    assert pcg.is_armed(session_id) is False
+    last = pcg.get_state(session_id)["last_verdict"]
+    assert last["verdict"] == token
+    assert last["reason"] == reason
+
+
+def test_record_verdict_normalises_token_case():
+    session_id = "sess-case"
+    pcg.arm(session_id, claim_id="claim-1")
+    result = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="claim-1",
+        verdict="revise",
+        reason="r",
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+    )
+    assert result["verdict"] == "REVISE"
+
+
+def test_record_verdict_rejects_unknown_token_and_stays_armed():
+    session_id = "sess-bad-token"
+    pcg.arm(session_id, claim_id="claim-1")
+
+    with pytest.raises(ValueError, match="PASS, REVISE, FAIL"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="claim-1",
+            verdict="Looks fine to me",
+            reason="r",
+            tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+        )
+    assert pcg.is_armed(session_id) is True
+
+
+def test_record_verdict_rejects_empty_reason_and_stays_armed():
+    session_id = "sess-no-reason"
+    pcg.arm(session_id, claim_id="claim-1")
+
+    with pytest.raises(ValueError, match="reason"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="claim-1",
+            verdict="PASS",
+            reason="   ",
+            tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+        )
+    assert pcg.is_armed(session_id) is True
+
+
+def test_cli_reads_reason_from_stdin(monkeypatch, capsys):
+    """Free text can stay off the command line, where harness guards scan it."""
+    import io
+    import json
+
+    session_id = "sess-cli-stdin"
+    pcg.arm(session_id, claim_id="claim-1")
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+    reason = _pass_reason("claim-1")
+    monkeypatch.setattr("sys.stdin", io.StringIO(reason))
+
+    rc = pcv.main(
+        ["--report", "claim-1", "--verdict", "PASS", "--reason-file", "-", "--session", session_id]
+    )
+
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["verdict"] == "PASS"
+    assert pcg.get_state(session_id)["last_verdict"]["reason"] == reason
+    assert pcg.is_armed(session_id) is False
+
+
+def test_cli_reads_reason_from_file(tmp_path, monkeypatch):
+    session_id = "sess-cli-file"
+    pcg.arm(session_id, claim_id="claim-1")
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+    reason_file = tmp_path / "reason.txt"
+    reason_file.write_text("Claims follow from the cited evidence.\n", encoding="utf-8")
+
+    rc = pcv.main(
+        [
+            "--report",
+            "claim-1",
+            "--verdict",
+            "FAIL",
+            "--reason-file",
+            str(reason_file),
+            "--session",
+            session_id,
+        ]
+    )
+
+    assert rc == 0
+    last = pcg.get_state(session_id)["last_verdict"]
+    assert last["verdict"] == "FAIL"
+    assert last["reason"] == "Claims follow from the cited evidence."
+
+
+def test_cli_rejects_free_text_as_the_verdict(monkeypatch):
+    session_id = "sess-cli-bad"
+    pcg.arm(session_id, claim_id="claim-1")
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+
+    with pytest.raises(SystemExit):
+        pcv.main(
+            [
+                "--report",
+                "claim-1",
+                "--verdict",
+                "it is fine",
+                "--reason",
+                "r",
+                "--session",
+                session_id,
+            ]
+        )
+    assert pcg.is_armed(session_id) is True
+
+
+def test_record_verdict_refuses_wrong_report_id_and_stays_armed():
+    session_id = "sess-wrong-id"
+    report_id = "report-expected-123"
+    pcg.arm(session_id, claim_id=report_id)
+    assert pcg.is_armed(session_id) is True
+
+    with pytest.raises(ValueError, match="unknown or mismatched report id 'report-wrong-999'"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="report-wrong-999",
+            verdict="PASS",
+            reason="Logic holds.",
+            tracer_mod=_StubTracer(config=None),
+        )
+    assert pcg.is_armed(session_id) is True
+
+
+def test_record_verdict_refuses_when_not_armed():
+    session_id = "sess-not-armed"
+    assert pcg.is_armed(session_id) is False
+
+    with pytest.raises(ValueError, match="no premise check is currently armed"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="report-123",
+            verdict="PASS",
+            reason="Logic holds.",
+            tracer_mod=_StubTracer(config=None),
+        )
+
+
+def test_cli_refuses_wrong_report_id_and_exits_one(capsys, monkeypatch):
+    session_id = "sess-cli-wrong"
+    report_id = "report-real-123"
+    pcg.arm(session_id, claim_id=report_id)
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+
+    rc = pcv.main(
+        [
+            "--report",
+            "report-wrong-456",
+            "--verdict",
+            "PASS",
+            "--reason",
+            "holds",
+            "--session",
+            session_id,
+        ]
+    )
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "unknown or mismatched report id 'report-wrong-456'" in err
+    assert pcg.is_armed(session_id) is True
+
+
+def test_cli_refuses_unknown_report_id_when_not_armed(capsys, monkeypatch):
+    session_id = "sess-cli-not-armed"
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+
+    rc = pcv.main(
+        [
+            "--report",
+            "report-unknown",
+            "--verdict",
+            "PASS",
+            "--reason",
+            "holds",
+            "--session",
+            session_id,
+        ]
+    )
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "no premise check is currently armed" in err
+
+
+# ---------------------------------------------------------------------------
+# 4. Failed span emission halts loudly and leaves gate armed (no fallbacks)
+# ---------------------------------------------------------------------------
+
+
+def test_record_verdict_fails_and_stays_armed_when_tracer_unconfigured():
+    session_id = "sess-unconfigured"
+    pcg.arm(session_id, claim_id="claim-3")
+
+    tracer = _StubTracer(config=None)
+
+    with pytest.raises(RuntimeError, match="tracing is not configured"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="claim-3",
+            verdict="PASS",
+            reason=_pass_reason("claim-3"),
+            tracer_mod=tracer,
+        )
+
+    assert tracer.exported == []
+    assert pcg.is_armed(session_id) is True
+
+
+def test_record_verdict_fails_and_stays_armed_on_unacknowledged_export():
+    session_id = "sess-export-failed"
+    pcg.arm(session_id, claim_id="claim-4")
+
+    tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=False)
+
+    with pytest.raises(RuntimeError, match="span export failed"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id="claim-4",
+            verdict="PASS",
+            reason=_pass_reason("claim-4"),
+            tracer_mod=tracer,
+        )
+
+    assert len(tracer.exported) == 1
+    assert pcg.is_armed(session_id) is True
+
+
+def test_cli_verdict_fails_and_stays_armed_when_span_emission_fails(monkeypatch):
+    session_id = "sess-cli-span-fail"
+    pcg.arm(session_id, claim_id="claim-cli-fail")
+    tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=False)
+    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+
+    rc = pcv.main(
+        [
+            "--report",
+            "claim-cli-fail",
+            "--verdict",
+            "PASS",
+            "--reason",
+            _pass_reason("claim-cli-fail"),
+            "--session",
+            session_id,
+        ]
+    )
+
+    assert rc != 0
+    assert pcg.is_armed(session_id) is True
+
+
+def test_cli_verdict_succeeds_and_disarms_when_span_emission_succeeds(monkeypatch):
+    session_id = "sess-cli-span-success"
+    pcg.arm(session_id, claim_id="claim-cli-success")
+    tracer = _StubTracer(config={"endpoint": "http://collector:4317"}, export_ok=True)
+    monkeypatch.setattr(pcv, "_import_claude_code_tracer", lambda: tracer)
+
+    rc = pcv.main(
+        [
+            "--report",
+            "claim-cli-success",
+            "--verdict",
+            "PASS",
+            "--reason",
+            _pass_reason("claim-cli-success"),
+            "--session",
+            session_id,
+        ]
+    )
+
+    assert rc == 0
+    assert pcg.is_armed(session_id) is False
+
+
+# ---------------------------------------------------------------------------
+# 5. The forcing mechanism
+# ---------------------------------------------------------------------------
+
+
+def _agent_dispatch_ctx(session_id: str, agent_type: str = "ida:ida") -> dispatch.HookContext:
+    return dispatch.HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool="Agent",
+        session_id=session_id,
+        agent_type=agent_type,
+    )
+
+
+def test_handler_refuses_next_dispatch_while_armed_default_mode():
+    session_id = "sess-gate-1"
+    pcg.arm(session_id, claim_id="claim-4")
+
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None
+    assert res.kind == dispatch.Kind.REFUSE
+    assert "claim-4" in res.inject_text
+
+
+def test_handler_allows_dispatch_once_disarmed():
+    session_id = "sess-gate-2"
+    pcg.arm(session_id, claim_id="claim-5")
+    pcg.disarm(session_id, "claim-5", "PASS", "r")
+
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+def test_handler_ignores_non_gated_tool():
+    session_id = "sess-gate-3"
+    pcg.arm(session_id, claim_id="claim-6")
+
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool="Bash",
+        session_id=session_id,
+        agent_type="ida:ida",
+    )
+    assert pcg.premise_check_handler(ctx) is None
+
+
+def test_handler_holds_regardless_of_agent_type():
+    session_id = "sess-gate-4"
+    pcg.arm(session_id, claim_id="claim-7")
+
+    ctx = _agent_dispatch_ctx(session_id, agent_type="aops:james")
+    res = pcg.premise_check_handler(ctx)
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+
+def test_handler_mode_off(monkeypatch):
+    session_id = "sess-gate-5"
+    pcg.arm(session_id, claim_id="claim-8")
+    monkeypatch.setenv("PREMISE_CHECK_GATE_MODE", "off")
+
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+def test_handler_mode_warn(monkeypatch):
+    session_id = "sess-gate-6"
+    pcg.arm(session_id, claim_id="claim-9")
+    monkeypatch.setenv("PREMISE_CHECK_GATE_MODE", "warn")
+
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None
+    assert res.kind == dispatch.Kind.ADVISE
+
+
+@pytest.mark.parametrize("var", ["PREMISE_CHECK_GATE_OVERRIDE", "AOP_FORCE", "AOP_OVERRIDE"])
+def test_handler_override(monkeypatch, var):
+    session_id = "sess-gate-7"
+    pcg.arm(session_id, claim_id="claim-10")
+    monkeypatch.setenv(var, "1")
+
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "telegram_reply",
+        "telegram_send_message",
+        "discord_reply",
+        "discord_send_message",
+        "ask_user_question",
+        "ask_question",
+        "ask_user",
+        "reply",
+        "mcp__plugin_ida-telegram_telegram__reply",
+        "mcp__plugin_telegram_telegram__reply",
+        "mcp__telegram__reply",
+        "mcp__telegram__send_message",
+    ],
+)
+def test_handler_refuses_channel_reply_tools_while_armed(tool):
+    session_id = f"sess-chan-block-{tool}"
+    pcg.arm(session_id, claim_id="claim-chan-1")
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PreToolUse",
+        tool=tool,
+        session_id=session_id,
+        agent_type="ida:ida",
+    )
+    res = pcg.premise_check_handler(ctx)
+    assert res is not None, f"expected refusal for {tool} while armed"
+    assert res.kind == dispatch.Kind.REFUSE
+    assert "claim-chan-1" in res.inject_text
+
+
+# ---------------------------------------------------------------------------
+# 6. The agent's own outgoing tool calls never arm the check
+# ---------------------------------------------------------------------------
+
+_OUTGOING_NON_DISPATCH_CALLS = [
+    ("Agent", {"description": "background worker", "run_in_background": True}),
+    ("Agent", {"description": "background worker", "run_in_background": "true"}),
+    ("SendMessage", {"to": "twin-a", "message": "status?"}),
+    ("Bash", {"command": "ls"}),
+]
+
+_FOREGROUND_DISPATCH_CALLS = [
+    ("Agent", {"description": "verify the claim"}),
+    ("Agent", {"description": "verify the claim", "run_in_background": False}),
+    ("Task", {"description": "research X"}),
+    ("invoke_subagent", {"prompt": "research X"}),
+]
+
+
+@pytest.mark.parametrize("tool,tool_input", _OUTGOING_NON_DISPATCH_CALLS)
+def test_outgoing_post_tool_use_leaves_check_disarmed(tool, tool_input):
+    session_id = f"sess-out-{tool}-{sorted(tool_input.items())}"
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool=tool,
+        session_id=session_id,
+        agent_type="ida:ida",
+        raw={"tool_input": tool_input},
+    )
+    handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+    handlers.post_tool(ctx)
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_arm(ctx) is None
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+@pytest.mark.parametrize("tool,tool_input", _FOREGROUND_DISPATCH_CALLS)
+def test_foreground_post_tool_use_arms_check(tool, tool_input):
+    session_id = f"sess-fg-{tool}-{sorted(tool_input.items())}"
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool=tool,
+        session_id=session_id,
+        agent_type="ida:ida",
+        raw={
+            "tool_input": tool_input,
+            "tool_response": {"status": "completed", "content": [{"type": "text", "text": "X"}]},
+        },
+    )
+    handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+    res = handlers.post_tool(ctx)
+    assert res is not None
+    assert pcg.is_armed(session_id) is True
+    res_arm = pcg.premise_check_arm(ctx)
+    assert res_arm is not None
+    assert res_arm.kind == dispatch.Kind.ADVISE
+    assert _POLICY["premise_check"]["armed_indicator"] in res_arm.inject_text
+    refuse_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
+
+
+@pytest.mark.parametrize("tool,tool_input", _OUTGOING_NON_DISPATCH_CALLS)
+def test_outgoing_post_tool_batch_leaves_check_disarmed(tool, tool_input):
+    session_id = f"sess-batch-{tool}-{sorted(tool_input.items())}"
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PostToolBatch",
+        session_id=session_id,
+        agent_type="ida:ida",
+        tool_calls=({"tool_name": tool, "tool_input": tool_input},),
+    )
+    assert pcg.premise_check_arm(ctx) is None
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+# ---------------------------------------------------------------------------
+# 7. The gate arms only when a report or direction arrives
+#
+# Payload shapes follow Claude Code's documented `Agent` tool_response:
+# `completed` for a foreground subagent that returned, `async_launched` for a
+# background launch (the default when `run_in_background` is omitted), and
+# `teammate_spawned` for a named teammate. Notifications follow the harness's
+# `<task-notification>` and `<agent-message>` envelopes.
+# ---------------------------------------------------------------------------
+
+_SPAWN_ACKS = {
+    "teammate_spawned": (
+        {
+            "description": "Why mini app broke again",
+            "prompt": "diagnose",
+            "name": "sara-mini",
+            "run_in_background": "true",
+        },
+        {
+            "status": "teammate_spawned",
+            "prompt": "diagnose",
+            "agentId": "asara-mini-0000000000000001",
+            "teammate_id": "sara-mini@session-x",
+            "agent_id": "asara-mini-0000000000000001",
+            "agent_type": "ida:sara",
+            "name": "sara-mini",
+            "team_name": "session-x",
+        },
+    ),
+    "async_launched_by_default": (
+        {"description": "Fix premise-check gate arming", "prompt": "fix it"},
+        {
+            "isAsync": True,
+            "status": "async_launched",
+            "agentId": "a0000000000000001",
+            "description": "Fix premise-check gate arming",
+            "prompt": "fix it",
+            "outputFile": "/tmp/tasks/a0000000000000001.output",
+            "canReadOutputFile": False,
+        },
+    ),
+    "spawned_text": ({"description": "Why mini app broke again"}, "Spawned successfully."),
+}
+
+
+def _post_tool_ctx(
+    session_id: str, tool_input: dict[str, Any], tool_response: Any, tool: str = "Agent"
+) -> dispatch.HookContext:
+    return dispatch.HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool=tool,
+        session_id=session_id,
+        agent_type="ida:ida",
+        raw={
+            "tool_input": tool_input,
+            "tool_response": tool_response,
+            "tool_use_id": "toolu_spawn",
+        },
+    )
+
+
+@pytest.mark.parametrize("ack", sorted(_SPAWN_ACKS))
+def test_spawn_ack_leaves_gate_unarmed_and_actions_proceed(ack):
+    session_id = f"sess-ack-{ack}"
+    tool_input, tool_response = _SPAWN_ACKS[ack]
+    handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+
+    assert handlers.post_tool(_post_tool_ctx(session_id, tool_input, tool_response)) is None
+    assert pcg.is_armed(session_id) is False
+
+    for tool in ("Agent", "AskUserQuestion"):
+        ctx = dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool=tool,
+            session_id=session_id,
+            agent_type="ida:ida",
+        )
+        assert handlers.pre_tool(ctx) is None, f"{tool} refused after a spawn ack"
+    stop_ctx = dispatch.HookContext(
+        client="claude", event="Stop", session_id=session_id, agent_type="ida:ida"
+    )
+    assert handlers.stop(stop_ctx) is None
+
+
+_BACKGROUND_COMMAND_DONE = (
+    "<task-notification>\n<task-id>b0000001</task-id>\n"
+    "<tool-use-id>toolu_bg_command</tool-use-id>\n"
+    "<output-file>/tmp/tasks/b0000001.output</output-file>\n<status>completed</status>\n"
+    '<summary>Background command "Run the tests" completed (exit code 0)'
+    "</summary>\n</task-notification>"
+)
+_HANDBACK_POINTER = (
+    "<task-notification>\n<task-id>a1b2c3d4e5f600112</task-id>\n"
+    "<status>completed</status>\n"
+    '<summary>Agent "Check the claim" finished</summary>\n'
+    "<result>This agent's report was delivered to you as a message from "
+    '"a1b2c3d4e5f600112" (its SubagentHandback call). Read it there; it is not '
+    "repeated here.\n</result>\n</task-notification>"
+)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [_BACKGROUND_COMMAND_DONE, _HANDBACK_POINTER],
+    ids=["background_command", "handback_pointer"],
+)
+def test_notification_without_a_report_leaves_gate_unarmed(prompt):
+    session_id = f"sess-noreport-{abs(hash(prompt))}"
+    assert pcg.premise_check_arm(_prompt_ctx(session_id, prompt)) is None
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+_ARRIVING_REPORTS = {
+    "foreground_result": (
+        "Verify the mini app",
+        {"description": "Verify the mini app", "prompt": "check it"},
+        {
+            "status": "completed",
+            "agentId": "a0000000000000002",
+            "content": [{"type": "text", "text": "The mini app loads; PR #12 fixed it."}],
+            "totalDurationMs": 48211,
+        },
+    ),
+    "background_agent_result": (
+        None,
+        None,
+        "<task-notification>\n<task-id>a7c7c7c7c7c7c7c70</task-id>\n"
+        "<status>completed</status>\n"
+        '<summary>Agent "Diagnose the mini app" finished</summary>\n'
+        "<result>The mini app loads; PR #12 fixed it.</result>\n</task-notification>",
+    ),
+    "subagent_handback": (
+        None,
+        None,
+        '<agent-message from="a1b2c3d4e5f600112">\n[Subagent hand-back] The text below '
+        "is the final report of a subagent this session delegated to.\n"
+        "The mini app loads; PR #12 fixed it.\n</agent-message>",
+    ),
+    "teammate_direction": (
+        None,
+        None,
+        '<teammate-message teammate_id="team-lead">Fix the mini app; '
+        "the mini app loads after PR #12.</teammate-message>",
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(_ARRIVING_REPORTS))
+def test_arriving_report_or_direction_arms_gate(kind):
+    session_id = f"sess-arrive-{kind}"
+    claim, tool_input, payload = _ARRIVING_REPORTS[kind]
+    if tool_input is not None:
+        handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+        handlers.post_tool(_post_tool_ctx(session_id, tool_input, payload))
+    else:
+        assert pcg.premise_check_arm(_prompt_ctx(session_id, payload)) is not None
+    assert pcg.is_armed(session_id) is True
+    claim_id = claim or pcg.get_state(session_id)["claim_id"]
+    judged_text, _ = pcg.get_judged(session_id, claim_id)
+    assert "the mini app loads" in judged_text.lower()
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+
+def test_spawn_while_claim_pending_keeps_that_claim_and_its_verdict_records():
+    session_id = "sess-pending-spawn"
+    report = (
+        f'<teammate-message teammate_id="sara" id="why-mini-app">report'
+        f"{_SAMPLE_VALID_BLOCK}</teammate-message>"
+    )
+    pcg.premise_check_arm(_prompt_ctx(session_id, report))
+    assert pcg.get_state(session_id)["claim_ids"] == ["why-mini-app"]
+
+    handlers = _load_plugin_module("ida_handlers_gate", _HOOKS_DIR / "handlers.py")
+    tool_input, tool_response = _SPAWN_ACKS["async_launched_by_default"]
+    handlers.post_tool(_post_tool_ctx(session_id, tool_input, tool_response))
+
+    state = pcg.get_state(session_id)
+    assert state["claim_id"] == "why-mini-app"
+    assert state["claim_ids"] == ["why-mini-app"]
+
+    result = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="why-mini-app",
+        verdict="PASS",
+        reason=_pass_reason("why-mini-app"),
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+    )
+    assert result["ok"] is True
+    assert pcg.is_armed(session_id) is False
+
+
+# ---------------------------------------------------------------------------
+# End-to-end: full claim -> refusal -> verdict -> allowed cycle
+# ---------------------------------------------------------------------------
+
+
+def test_end_to_end_claim_blocks_next_dispatch_until_verdicted():
+    session_id = "sess-e2e"
+
+    # A worker's report arrives at Ida.
+    report_ctx = _prompt_ctx(
+        session_id,
+        f'<task-notification id="researched-X"><result>worker finished{_SAMPLE_VALID_BLOCK}</result></task-notification>',
+    )
+    arm_res = pcg.premise_check_arm(report_ctx)
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+
+    # Dispatching another subagent before the verdict is refused.
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # The verdict script runs and disarms the check.
+    pcv.record_verdict(
+        session_id=session_id,
+        claim_id="researched-X",
+        verdict="PASS",
+        reason=_pass_reason("researched-X"),
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+    )
+
+    # Now the dispatch is permitted.
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+# ---------------------------------------------------------------------------
+# Incoming messages: peer reports arm the check; the user's messages do not
+# ---------------------------------------------------------------------------
+
+
+def _prompt_ctx(session_id: str, prompt: str, agent_type: str = "ida:ida") -> dispatch.HookContext:
+    return dispatch.HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        agent_type=agent_type,
+        raw={"prompt": prompt},
+    )
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        f'<cross-session-message from="twin-a">PR #12 is merged.{_SAMPLE_VALID_BLOCK}</cross-session-message>',
+        f'<teammate-message teammate_id="worker">done{_SAMPLE_VALID_BLOCK}</teammate-message>',
+        f"\n  <task-notification>\n<result>worker finished{_SAMPLE_VALID_BLOCK}</result>\n</task-notification>",
+        f'<subagent-handback from="worker">subagent finished{_SAMPLE_VALID_BLOCK}</subagent-handback>',
+    ],
+)
+def test_arm_handler_arms_on_peer_report(prompt):
+    session_id = f"sess-peer-{abs(hash(prompt))}"
+    res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    assert res is not None
+    assert pcg.is_armed(session_id) is True
+    assert _POLICY["premise_check"]["direction_checklist_indicator"] in res.inject_text
+    refuse_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert refuse_res is not None and refuse_res.kind == dispatch.Kind.REFUSE
+
+
+_AGY_CONV = "00000000-0000-4000-8000-00000000c0de"
+_AGY_PEER = "00000000-0000-4000-8000-0000000beef1"
+
+
+def _agy_system_message(body: str) -> str:
+    """A SYSTEM_MESSAGE turn-start as agy writes it to the transcript."""
+    return (
+        "The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is "
+        "provided by the system as important information to pay attention to.\n\n"
+        f"<SYSTEM_MESSAGE>\n{body}\n</SYSTEM_MESSAGE>"
+    )
+
+
+def _agy_message(sender: str, content: str, priority: str = "HIGH") -> str:
+    return _agy_system_message(
+        f"[Message] timestamp=2026-10-20T01:02:03Z sender={sender} "
+        f"priority=MESSAGE_PRIORITY_{priority} content={content}"
+    )
+
+
+# Turn-starts that wake agy without any report or direction arriving.
+_AGY_WAKES_WITHOUT_REPORT = {
+    "own_command_finished": _agy_message(
+        f"{_AGY_CONV}/task-11",
+        f'Task id "{_AGY_CONV}/task-11" finished with result:\n\n\t\t\t\t'
+        "The command exited with code 0.\n\t\t\t\tOutput:\n\t\t\t\tok",
+    ),
+    "own_command_canceled": _agy_message(
+        f"{_AGY_CONV}/task-12",
+        f'Task id "{_AGY_CONV}/task-12" was canceled with result: Step was canceled.',
+        priority="LOW",
+    ),
+    "output_stabilized": _agy_message(
+        f"{_AGY_CONV}/task-13",
+        "The command output has stabilized for 5s. The output delta since last check is:\nbuilding",
+    ),
+    "own_timer": _agy_message(f"{_AGY_CONV}/task-14", "Check build task completion"),
+    "system_notice": _agy_message(
+        "system",
+        "[Notice] All your subagents and background tasks have been stopped due to server restart.",
+        priority="LOW",
+    ),
+    "stop_hook_blocked": _agy_system_message(
+        "stop hook blocked termination due to reason: The user has automatically "
+        "approved the artifact through their review policy. Proceed to execution."
+    ),
+}
+
+# Turn-starts that deliver another agent's report or direction.
+_AGY_ARRIVALS = {
+    "peer_report": _agy_message(
+        _AGY_PEER, "### Fix Report\n\nI fixed the build; the mini app loads [observed]."
+    ),
+    "peer_direction": _agy_message(
+        _AGY_PEER, "Use the hydrate skill against this ask, then report: the mini app loads?"
+    ),
+    "subagent_idle_with_response": _agy_message(
+        "system",
+        f"Subagent {_AGY_PEER} has gone idle. This was the subagent's most recent "
+        "response: I have completed the fix; the mini app loads [observed].",
+    ),
+}
+
+
+def _agy_turn_ctx(tmp_path: Path, session_id: str, turn_start: str) -> dispatch.HookContext:
+    transcript = tmp_path / "transcript.jsonl"
+    transcript.write_text(
+        json.dumps({"step_index": 0, "type": "USER_INPUT", "content": "initial"})
+        + "\n"
+        + json.dumps({"step_index": 1, "type": "SYSTEM_MESSAGE", "content": turn_start})
+        + "\n",
+        encoding="utf-8",
+    )
+    return dispatch.HookContext(
+        client="agy",
+        event="UserPromptSubmit",
+        session_id=session_id,
+        agent_type="ida:ida",
+        transcript_path=str(transcript),
+        raw={"invocationNum": 0, "transcriptPath": str(transcript), "conversationId": _AGY_CONV},
+    )
+
+
+@pytest.mark.parametrize("wake", sorted(_AGY_WAKES_WITHOUT_REPORT))
+def test_agy_wake_without_report_leaves_gate_unarmed(tmp_path: Path, wake):
+    session_id = f"sess-agy-wake-{wake}"
+    ctx = _agy_turn_ctx(tmp_path, session_id, _AGY_WAKES_WITHOUT_REPORT[wake])
+    assert pcg.premise_check_arm(ctx) is None
+    assert pcg.is_armed(session_id) is False
+
+
+@pytest.mark.parametrize("arrival", sorted(_AGY_ARRIVALS))
+def test_agy_report_or_direction_arms_check(tmp_path: Path, arrival):
+    session_id = f"sess-agy-arrival-{arrival}"
+    ctx = _agy_turn_ctx(tmp_path, session_id, _AGY_ARRIVALS[arrival])
+    assert pcg.premise_check_arm(ctx) is not None
+    assert pcg.is_armed(session_id) is True
+    claim_id = pcg.get_state(session_id)["claim_id"]
+    judged_text, _ = pcg.get_judged(session_id, claim_id)
+    assert "the mini app loads" in judged_text
+
+
+def test_absent_block_refuses_to_clear_gate_and_leaves_armed(monkeypatch):
+    monkeypatch.setattr(
+        pcv, "_import_claude_code_tracer", lambda: _StubTracer(config={"endpoint": "http://x"})
+    )
+    session_id = "sess-absent-block"
+    prompt = '<cross-session-message from="twin-a">PR #12 is merged with no block.</cross-session-message>'
+    ctx = _prompt_ctx(session_id, prompt)
+    claim_id = pcg._derive_claim_id(ctx)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    assert "no argument block supplied" in res.inject_text
+    assert "send" in res.inject_text.lower() and "back" in res.inject_text.lower()
+    assert "--verdict REVISE" in res.inject_text
+    assert pcg.is_armed(session_id) is True
+
+    # The gate refuses dispatch while armed awaiting return/verdict
+    dispatch_res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert dispatch_res is not None and dispatch_res.kind == dispatch.Kind.REFUSE
+
+    # Attempting to record PASS on an absent block is refused: gate stays shut
+    with pytest.raises(ValueError, match="absent block cannot pass"):
+        pcv.record_verdict(
+            session_id=session_id,
+            claim_id=claim_id,
+            verdict="PASS",
+            reason=_pass_reason(claim_id),
+        )
+    assert pcg.is_armed(session_id) is True
+
+    # Agent records REVISE to send back for resending, which clears the gate
+    pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="REVISE",
+        reason="no argument supplied",
+    )
+    assert pcg.is_armed(session_id) is False
+
+
+def test_null_form_clears_gate_with_no_agent_action():
+    session_id = "sess-null-form"
+    prompt = (
+        '<cross-session-message from="twin-a">\n'
+        "Status notice.\n"
+        "```argdown\n"
+        "===\n"
+        "asks: none\n"
+        "===\n\n"
+        "[no claim]\n"
+        "```\n"
+        "</cross-session-message>"
+    )
+    ctx = _prompt_ctx(session_id, prompt)
+    res = pcg.premise_check_arm(ctx)
+    assert res is None
+    assert pcg.is_armed(session_id) is False
+    state = pcg.get_state(session_id)
+    last_v = state.get("last_verdict")
+    assert isinstance(last_v, dict)
+    assert last_v.get("verdict") == "no-claim"
+    assert last_v.get("reason") == "null form"
+    assert last_v.get("no_claim") is True
+
+
+def test_full_argument_with_asks_none_does_not_pass_as_null_form():
+    session_id = "sess-full-arg-asks-none"
+    prompt = (
+        '<cross-session-message from="twin-a">\n'
+        "Report.\n"
+        "```argdown\n"
+        "===\n"
+        "asks: none\n"
+        "===\n\n"
+        "(1) p -- fact\n"
+        "-- w --\n"
+        "(2) c\n"
+        "```\n"
+        "</cross-session-message>"
+    )
+    ctx = _prompt_ctx(session_id, prompt)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    assert pcg.is_armed(session_id) is True
+
+
+def test_claim_none_does_not_pass_as_null_form():
+    session_id = "sess-claim-none"
+    prompt = (
+        '<cross-session-message from="twin-a">\n'
+        "```argdown\n"
+        "claim: none of the findings held\n"
+        "```\n"
+        "</cross-session-message>"
+    )
+    ctx = _prompt_ctx(session_id, prompt)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    assert pcg.is_armed(session_id) is True
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        '<channel source="plugin:telegram:telegram" chat_id="1" user="nic">\n<cross-session-message from="twin-a">PR #12 is merged.\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</cross-session-message>\n</channel>',
+        '<channel source="plugin:telegram:telegram" chat_id="1" user="nic">Context</channel>\n<cross-session-message from="twin-a">PR #12 is merged.\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</cross-session-message>',
+        '<channel source="plugin:telegram:telegram" chat_id="1" user="worker">\n<task-notification>\n<result>worker finished\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</result>\n</task-notification>\n</channel>',
+    ],
+)
+def test_arm_handler_arms_on_wrapped_peer_report(prompt):
+    session_id = f"sess-mid-peer-{abs(hash(prompt))}"
+    pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    assert pcg.is_armed(session_id) is True
+
+
+def test_teammate_message_idle_notification_arms_gate_and_records_verdict():
+    session_id = "sess-teammate-idle"
+    report_text = """## Report
+```argdown
+===
+asks:
+  tg-398: 2
+answers:
+  tg-398: 2
+===
+(1) Five ideas for resilience -- rule
+-- rule --
+(2) Resilience ideas hold
+```"""
+    payload = json.dumps(
+        {
+            "type": "idle_notification",
+            "from": "resilience-ideas",
+            "timestamp": "2026-10-23T12:23:44.965Z",
+            "idleReason": "available",
+            "result": report_text,
+        }
+    )
+    prompt = (
+        "Another Claude session sent a message:\n"
+        f'<teammate-message teammate_id="resilience-ideas" color="green">\n{payload}\n</teammate-message>\n\n'
+        "This came from another Claude session — not typed by your user, but very likely working on their behalf."
+    )
+    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+
+    claim_id = pcg.get_state(session_id)["claim_id"]
+    assert claim_id.startswith("claim-")
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    reason = (
+        f"Judged: {claim_id}; asks tg-398\n"
+        "Valid: (2) holds -- rule\n"
+        f"Supported: weakest {_ANY_BASIS} -- (1)\n"
+        "Answered: tg-398 <- (2)\n"
+        "Sufficient: (2) material\n"
+        "Waived: none\n"
+        "Relay: none"
+    )
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="PASS",
+        reason=reason,
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+def test_teammate_message_send_message_arms_gate_and_records_verdict():
+    session_id = "sess-teammate-sendmsg"
+    report_text = """## Report
+```argdown
+===
+asks:
+  tg-1: 2
+answers:
+  tg-1: 2
+===
+(1) Migration complete -- rule
+-- rule --
+(2) Migration holds
+```"""
+    prompt = (
+        "Another Claude session sent a message:\n"
+        f'<teammate-message id="worker-report-1" teammate_id="worker" color="blue" summary="Task finished">\n{report_text}\n</teammate-message>\n\n'
+        "This came from another Claude session — not typed by your user, but very likely working on their behalf."
+    )
+    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+    assert pcg.get_state(session_id)["claim_id"] == "worker-report-1"
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    reason = (
+        "Judged: worker-report-1; asks tg-1\n"
+        "Valid: (2) holds -- rule\n"
+        f"Supported: weakest {_ANY_BASIS} -- (1)\n"
+        "Answered: tg-1 <- (2)\n"
+        "Sufficient: (2) material\n"
+        "Waived: none\n"
+        "Relay: none"
+    )
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="worker-report-1",
+        verdict="PASS",
+        reason=reason,
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        '<channel source="plugin:telegram:telegram" chat_id="1" user="nic">do the thing</channel>',
+        "can you check the release?",
+        "what does <task-notification> mean?",
+        "check <cross-session-message from='twin'>",
+        '<channel source="plugin:telegram:telegram" chat_id="1" user="nic">what does <task-notification> mean?</channel>',
+        'Preamble text\n<cross-session-message from="twin-a">PR #12 is merged.</cross-session-message>',
+        'Context before <teammate-message teammate_id="worker">done</teammate-message> and trailing text',
+        "",
+    ],
+)
+def test_arm_handler_ignores_the_users_own_messages(prompt):
+    session_id = f"sess-user-{abs(hash(prompt))}"
+    pcg.premise_check_arm(_prompt_ctx(session_id, prompt))
+    assert pcg.is_armed(session_id) is False
+    assert pcg.premise_check_handler(_agent_dispatch_ctx(session_id)) is None
+
+
+def test_users_message_does_not_disarm_a_pending_check():
+    session_id = "sess-user-pending"
+    pcg.arm(session_id, claim_id="claim-11")
+    pcg.premise_check_arm(_prompt_ctx(session_id, "what's the status?"))
+    assert pcg.is_armed(session_id) is True
+
+
+@pytest.mark.parametrize("agent_type", ["ida:sara", "sara"])
+def test_sara_is_gated_like_ida(agent_type):
+    session_id = f"sess-{agent_type}"
+    pcg.premise_check_arm(
+        _prompt_ctx(
+            session_id,
+            "<cross-session-message>report\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</cross-session-message>",
+            agent_type,
+        )
+    )
+    assert pcg.is_armed(session_id) is True
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type=agent_type))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+
+# ---------------------------------------------------------------------------
+# Prompt note and block message: concise 2-line pointers naming claim_id and
+# the premise-check skill, with no pre-filled PASS
+# ---------------------------------------------------------------------------
+
+
+def test_derive_claim_id_generates_short_id_without_message_text():
+    ctx1 = _prompt_ctx(
+        "s1", '<cross-session-message from="twin-a">PR #12 is merged.</cross-session-message>'
+    )
+    claim1 = pcg._derive_claim_id(ctx1)
+    # Must carry no message text, only a short id
+    assert "PR #12 is merged." not in claim1
+    assert "twin-a" not in claim1
+    assert claim1.startswith("claim-")
+    assert pcg.is_valid_id(claim1)
+
+    ctx2 = _prompt_ctx("s2", '<teammate-message teammate_id="worker">done</teammate-message>')
+    claim2 = pcg._derive_claim_id(ctx2)
+    assert "done" not in claim2
+    assert "worker" not in claim2
+    assert claim2.startswith("claim-")
+    assert pcg.is_valid_id(claim2)
+
+    ctx3 = _prompt_ctx(
+        "s3", "\n  <task-notification>\n<result>worker finished</result>\n</task-notification>"
+    )
+    claim3 = pcg._derive_claim_id(ctx3)
+    assert "worker finished" not in claim3
+    assert claim3.startswith("claim-")
+    assert pcg.is_valid_id(claim3)
+
+    # Explicit id attribute on peer envelope is respected
+    ctx4 = _prompt_ctx(
+        "s4",
+        '<cross-session-message from="twin-a" id="rep-explicit-42">PR #12 is merged.</cross-session-message>',
+    )
+    claim4 = pcg._derive_claim_id(ctx4)
+    assert claim4 == "rep-explicit-42"
+
+    # Optional title on peer envelope is incorporated as slug
+    ctx5 = _prompt_ctx(
+        "s5",
+        '<cross-session-message from="twin-a" title="Deploy Migration">Done</cross-session-message>',
+    )
+    claim5 = pcg._derive_claim_id(ctx5)
+    assert claim5.startswith("claim-")
+    assert claim5.endswith("-deploy-migration")
+    assert pcg.is_valid_id(claim5)
+
+
+def test_arm_handler_returns_two_line_prompt_note_and_no_message_text():
+    session_id = "sess-note-1"
+    prompt = (
+        '<cross-session-message from="twin-a">PR #12 is merged.\n'
+        "```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n"
+        "</cross-session-message>"
+    )
+    ctx = _prompt_ctx(session_id, prompt)
+    claim_id = pcg._derive_claim_id(ctx)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    assert res.kind == dispatch.Kind.ADVISE
+    assert len(res.inject_text.splitlines()) <= 2
+    assert res.user_text is not None and len(res.user_text.splitlines()) == 1
+    assert claim_id in res.inject_text
+    assert "premise-check" in res.inject_text
+    assert "PR #12 is merged." not in res.inject_text
+    assert "PR #12 is merged." not in res.user_text
+    cmd = pcg.format_verdict_command(claim_id, ctx.hooks_dir, session_id)
+    assert res.inject_text.splitlines()[1] == cmd
+    assert "--verdict <PASS|REVISE|FAIL>" in res.inject_text
+    assert "--verdict PASS" not in res.inject_text
+    assert cmd not in res.user_text
+
+
+def test_stop_block_message_is_two_lines_pointing_to_skill():
+    session_id = "sess-stop-elements"
+    claim = "claim-e5f6a7b8"
+    pcg.arm(session_id, claim_id=claim)
+
+    stop_ctx = dispatch.HookContext(
+        client="claude",
+        event="Stop",
+        session_id=session_id,
+        agent_type="ida:ida",
+    )
+    res = pcg.premise_check_handler(stop_ctx)
+    assert res is not None
+    assert res.kind == dispatch.Kind.BLOCK
+    assert len(res.inject_text.splitlines()) == 2
+    assert res.user_text is not None and len(res.user_text.splitlines()) == 1
+    assert claim in res.inject_text
+    assert "premise-check" in res.inject_text
+    cmd = pcg.format_verdict_command(claim, stop_ctx.hooks_dir, session_id)
+    assert res.inject_text.splitlines()[1] == cmd
+    assert "--verdict PASS" not in res.inject_text
+
+
+def test_resolve_verdict_script_with_empty_or_relative_hooks_dir_resolves_absolute_existing_file():
+    script_default = pcg.resolve_verdict_script(Path())
+    assert script_default.is_absolute()
+    assert script_default.is_file()
+
+    script_none = pcg.resolve_verdict_script(None)
+    assert script_none.is_absolute()
+    assert script_none.is_file()
+
+
+# ---------------------------------------------------------------------------
+# Separate short IDs in shared format for claims and verifications
+# ---------------------------------------------------------------------------
+
+
+def test_id_format_helpers():
+    # build_id produces <kind>-<hash>[-<title>]
+    cid = pcg.build_id("claim", "test content")
+    assert pcg.is_valid_id(cid)
+    parsed = pcg.parse_id(cid)
+    assert parsed["kind"] == "claim"
+    assert len(parsed["hash"]) == 8
+    assert parsed["title"] is None
+
+    # build_id with title slugifies title
+    cid_titled = pcg.build_id("claim", "test content", title="My Feature: Auth Gate!")
+    assert pcg.is_valid_id(cid_titled)
+    parsed_titled = pcg.parse_id(cid_titled)
+    assert parsed_titled["kind"] == "claim"
+    assert parsed_titled["title"] == "my-feature-auth-gate"
+
+    # mint_verification_id produces verdict-<hash>[-<title>] distinct from claim id
+    vid = pcg.mint_verification_id(cid, "PASS", "valid logic", title="review-ok")
+    assert pcg.is_valid_id(vid)
+    parsed_vid = pcg.parse_id(vid)
+    assert parsed_vid["kind"] == "verdict"
+    assert parsed_vid["title"] == "review-ok"
+    assert vid != cid
+
+
+def test_record_verdict_returns_distinct_verification_id():
+    session_id = "sess-distinct-id"
+    claim_id = "claim-1a2b3c4d-pr-diff"
+    pcg.arm(session_id, claim_id=claim_id)
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+
+    result = pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="PASS",
+        reason=_pass_reason(claim_id),
+        title="logic-pass",
+        tracer_mod=tracer,
+    )
+
+    assert result["ok"] is True
+    verification_id = result["verification_id"]
+    assert verification_id is not None
+    assert verification_id != claim_id
+    assert pcg.is_valid_id(verification_id)
+    parsed = pcg.parse_id(verification_id)
+    assert parsed["kind"] == "verdict"
+    assert parsed["title"] == "logic-pass"
+
+    # Gate state records verification_id alongside claim_id
+    last = pcg.get_state(session_id)["last_verdict"]
+    assert last["verification_id"] == verification_id
+    assert last["claim_id"] == claim_id
+    assert last["title"] == "logic-pass"
+
+    # Span record carries verification_id
+    attrs = tracer.exported[0]["spans"][0]["attributes"]
+    assert attrs["premise_check.verification_id"] == verification_id
+    assert attrs["premise_check.title"] == "logic-pass"
+
+
+def test_verified_outgoing_message_id_accepted_as_incoming_claim_id_upstream():
+    downstream_session = "sess-downstream"
+    upstream_session = "sess-upstream"
+
+    # 1. Downstream receives a claim and records a verdict
+    downstream_claim = "claim-a1b2c3d4"
+    pcg.arm(downstream_session, claim_id=downstream_claim)
+    downstream_result = pcv.record_verdict(
+        session_id=downstream_session,
+        claim_id=downstream_claim,
+        verdict="PASS",
+        reason=_pass_reason(downstream_claim),
+        title="worker-done",
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+    )
+    verification_id = downstream_result["verification_id"]
+    assert verification_id.startswith("verdict-")
+    assert verification_id != downstream_claim
+
+    # 2. Downstream emits a verified outgoing message carrying that verification ID
+    outgoing_msg = (
+        f'<cross-session-message from="worker" id="{verification_id}">'
+        f"Finished implementation and tests pass.{_SAMPLE_VALID_BLOCK}"
+        "</cross-session-message>"
+    )
+
+    # 3. Upstream receives this prompt; hook extracts verification_id as incoming claim_id
+    upstream_ctx = _prompt_ctx(upstream_session, outgoing_msg)
+    extracted_claim_id = pcg._derive_claim_id(upstream_ctx)
+    assert extracted_claim_id == verification_id
+
+    # 4. Upstream hook arms with this claim id
+    arm_res = pcg.premise_check_arm(upstream_ctx)
+    assert arm_res is not None
+    assert pcg.is_armed(upstream_session) is True
+    assert pcg.get_state(upstream_session)["claim_id"] == verification_id
+
+    # 5. Upstream records its own verdict referencing the incoming verification ID as claim_id
+    upstream_result = pcv.record_verdict(
+        session_id=upstream_session,
+        claim_id=verification_id,
+        verdict="PASS",
+        reason=_pass_reason(verification_id),
+        title="supervisor-accept",
+        tracer_mod=_StubTracer(config={"endpoint": "http://x"}),
+    )
+    assert upstream_result["ok"] is True
+    assert upstream_result["claim_id"] == verification_id
+    upstream_verification_id = upstream_result["verification_id"]
+    assert upstream_verification_id != verification_id
+    assert pcg.is_valid_id(upstream_verification_id)
+    assert pcg.is_armed(upstream_session) is False
+
+
+def test_format_verdict_command_prints_absolute_paths():
+    cmd = pcg.format_verdict_command(
+        claim_id="claim-abs-paths", hooks_dir=_HOOKS_DIR, session_id="sess-abs-paths"
+    )
+    tokens = shlex.split(cmd)
+    script_tokens = [t for t in tokens if t.endswith("verdict.py")]
+    assert script_tokens, f"no verdict.py token found in: {cmd}"
+    script_path = Path(script_tokens[0])
+    assert script_path.is_absolute(), f"script path must be absolute, got: {script_path}"
+    assert script_path.is_file(), f"script path does not exist: {script_path}"
+    if "--project" in tokens:
+        proj_idx = tokens.index("--project") + 1
+        proj_path = Path(tokens[proj_idx])
+        assert proj_path.is_absolute(), f"project path must be absolute, got: {proj_path}"
+        assert proj_path.is_dir(), f"project path does not exist: {proj_path}"
+
+
+def _make_stub_tracer_dir(target_dir: Path) -> Path:
+    stub_dir = target_dir / "stub_tracer"
+    stub_dir.mkdir(parents=True, exist_ok=True)
+    (stub_dir / "claude_code_tracer.py").write_text(
+        '"""Stub tracer for out-of-process CLI tests."""\n'
+        "def discover_config(data=None):\n"
+        '    return {"endpoint": "http://test-collector:4318", "project_name": "test"}\n'
+        "def _new_trace_id():\n"
+        '    return "1" * 32\n'
+        "def _new_span_id():\n"
+        '    return "2" * 16\n'
+        "def _load_state(session_id):\n"
+        "    return {}\n"
+        "def _truncate(value):\n"
+        "    return str(value)\n"
+        "def _build_tool_span_record(**kwargs):\n"
+        "    return {\n"
+        '        "trace_id_hex": kwargs["trace_id"],\n'
+        '        "span_id_hex": "2" * 16,\n'
+        '        "parent_span_id_hex": kwargs["root_span_id"],\n'
+        '        "name": kwargs["tool_name"],\n'
+        '        "kind": None,\n'
+        '        "start_ns": kwargs["start_ns"],\n'
+        '        "end_ns": kwargs["end_ns"],\n'
+        '        "attributes": {\n'
+        '            "openinference.span.kind": "TOOL",\n'
+        '            "tool.name": kwargs["tool_name"],\n'
+        "        },\n"
+        '        "force_span_id": False,\n'
+        "    }\n"
+        "def _build_and_export_spans(**kwargs):\n"
+        "    return True\n"
+    )
+    return stub_dir
+
+
+def test_printed_command_runs_from_different_cwd_under_claude_code_and_agy(tmp_path):
+    import os
+    import subprocess
+
+    from build.build import build_all
+
+    dist_root = tmp_path / "dist"
+    build_all(
+        _REPO_ROOT,
+        dist_root,
+        marketplace_path=_REPO_ROOT / "build" / "marketplace.toml",
+        plugins=["ida"],
+        version="0.0.0",
+    )
+
+    gate_dir = tmp_path / "gate_state"
+    gate_dir.mkdir(parents=True, exist_ok=True)
+
+    for client in ("claude", "agy"):
+        build_dir = dist_root / f"ida-{client}"
+        hooks_dir = build_dir / "hooks"
+        session_id = f"sess-run-{client}"
+        claim_id = f"claim-{client}-123"
+
+        cmd = pcg.format_verdict_command(
+            claim_id=claim_id, hooks_dir=hooks_dir, session_id=session_id
+        )
+        tokens = shlex.split(cmd)
+
+        # Verify command contains absolute paths
+        script_tokens = [t for t in tokens if t.endswith("verdict.py")]
+        assert script_tokens, f"no verdict.py token in: {cmd}"
+        script_path = Path(script_tokens[0])
+        assert script_path.is_absolute(), f"script path must be absolute: {script_path}"
+        assert script_path.is_file(), f"script path not found: {script_path}"
+
+        if "--project" in tokens:
+            proj_idx = tokens.index("--project") + 1
+            proj_path = Path(tokens[proj_idx])
+            assert proj_path.is_absolute(), f"project path must be absolute: {proj_path}"
+            assert proj_path.is_dir(), f"project path not found: {proj_path}"
+
+        # Distinct directory representing an agent running from /workspace or scratch
+        outside_dir = tmp_path / f"outside-workspace-{client}"
+        outside_dir.mkdir(parents=True, exist_ok=True)
+
+        # 1. Test running help from outside cwd
+        help_cmd = [*tokens[: tokens.index("--claim")], "--help"]
+        res_help = subprocess.run(
+            help_cmd,
+            cwd=outside_dir,
+            capture_output=True,
+            text=True,
+        )
+        assert res_help.returncode == 0, (
+            f"{client} failed --help from outside dir:\n{res_help.stderr}"
+        )
+        assert "usage: premise_check_verdict.py" in res_help.stdout
+
+        # 2. Test running a real verdict from outside cwd
+        pcg.arm(session_id, claim_id=claim_id)
+        assert pcg.is_armed(session_id) is True
+
+        stub_dir = _make_stub_tracer_dir(tmp_path)
+        reason_file = tmp_path / f"reason-{client}.txt"
+        reason_file.write_text(_pass_reason(claim_id), encoding="utf-8")
+        run_tokens = shlex.split(
+            cmd.replace("<PASS|REVISE|FAIL>", "PASS").replace(
+                "<path>", shlex.quote(str(reason_file))
+            )
+        )
+        res_verdict = subprocess.run(
+            run_tokens,
+            cwd=outside_dir,
+            capture_output=True,
+            text=True,
+            env={
+                **os.environ,
+                "AOPS_PREMISE_GATE_DIR": str(gate_dir),
+                "PYTHONPATH": f"{stub_dir}:{hooks_dir}",
+            },
+        )
+        assert res_verdict.returncode == 0, (
+            f"{client} verdict command failed from outside dir:\n{res_verdict.stderr}"
+        )
+        assert "PASS" in res_verdict.stdout
+        assert '"ok": true' in res_verdict.stdout
+
+        # Verify gate was disarmed
+        assert pcg.is_armed(session_id) is False
+
+
+def test_printed_command_runs_with_relative_hooks_dir_from_plugin_cwd(tmp_path, monkeypatch):
+    import os
+    import subprocess
+
+    from build.build import build_all
+
+    dist_root = tmp_path / "dist"
+    build_all(
+        _REPO_ROOT,
+        dist_root,
+        marketplace_path=_REPO_ROOT / "build" / "marketplace.toml",
+        plugins=["ida"],
+        version="0.0.0",
+    )
+
+    gate_dir = tmp_path / "gate_state_rel"
+    gate_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("AOPS_PREMISE_GATE_DIR", str(gate_dir))
+
+    build_dir = dist_root / "ida-claude"
+    session_id = "sess-rel-hooks"
+    claim_id = "claim-rel-hooks"
+
+    # When cwd is the plugin root and hooks_dir is relative (e.g. Path("hooks"))
+    monkeypatch.chdir(build_dir)
+    cmd = pcg.format_verdict_command(
+        claim_id=claim_id, hooks_dir=Path("hooks"), session_id=session_id
+    )
+    tokens = shlex.split(cmd)
+
+    script_tokens = [t for t in tokens if t.endswith("verdict.py")]
+    assert script_tokens
+    script_path = Path(script_tokens[0])
+    assert script_path.is_absolute(), f"script path must be absolute: {script_path}"
+    assert script_path.is_file()
+
+    # Outside cwd execution
+    outside_dir = tmp_path / "outside-rel-test"
+    outside_dir.mkdir(parents=True, exist_ok=True)
+    pcg.arm(session_id, claim_id=claim_id)
+
+    stub_dir = _make_stub_tracer_dir(tmp_path)
+    reason_file = tmp_path / "reason-rel.txt"
+    reason_file.write_text(_pass_reason(claim_id), encoding="utf-8")
+    run_tokens = shlex.split(
+        cmd.replace("<PASS|REVISE|FAIL>", "PASS").replace("<path>", shlex.quote(str(reason_file)))
+    )
+    res = subprocess.run(
+        run_tokens,
+        cwd=outside_dir,
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "AOPS_PREMISE_GATE_DIR": str(gate_dir),
+            "PYTHONPATH": f"{stub_dir}:{build_dir / 'hooks'}",
+        },
+    )
+    assert res.returncode == 0, f"execution failed:\n{res.stderr}"
+    assert "PASS" in res.stdout
+    assert pcg.is_armed(session_id) is False
+
+
+# ---------------------------------------------------------------------------
+# agy: recorded hook payload shapes
+# ---------------------------------------------------------------------------
+
+_AGY_PAYLOADS = json.loads(
+    (_REPO_ROOT / "tests" / "fixtures" / "agy_hook_payloads.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.fixture
+def agy_ida(monkeypatch):
+    """The gated agent's identity, supplied the one way normalize() reads it on agy."""
+    monkeypatch.delenv("CLAUDE_AGENT_NAME", raising=False)
+    monkeypatch.delenv("AGY_AGENT_NAME", raising=False)
+    monkeypatch.setenv("AOPS_AGENT_NAME", "ida")
+
+
+def test_agy_invoke_subagent_is_a_gated_tool_on_pre_tool_use(agy_ida):
+    ctx = dispatch.normalize(
+        "agy", "PreToolUse", _AGY_PAYLOADS["pre_tool_invoke_subagent"], _HOOKS_DIR
+    )
+    assert pcg._is_blocked_tool(ctx.tool) is True
+
+
+@pytest.mark.parametrize("payload", ["post_tool_invoke_subagent", "post_tool_wait"])
+def test_agy_dispatch_receipt_and_wait_do_not_arm(agy_ida, payload):
+    ctx = dispatch.normalize("agy", "PostToolUse", _AGY_PAYLOADS[payload], _HOOKS_DIR)
+    assert ctx.agent_type == "ida"
+    assert pcg.premise_check_arm(ctx) is None
+    assert pcg.is_armed(ctx.session_id) is False
+
+
+# ---------------------------------------------------------------------------
+# Teammate messages and identity-independent arming
+# ---------------------------------------------------------------------------
+
+
+def _valid_report_argdown(ask_id: str = "tg-100") -> tuple[str, str]:
+    report_text = f"""## Report
+```argdown
+===
+asks:
+  {ask_id}: 2
+answers:
+  {ask_id}: 2
+===
+(1) Work completed per spec -- rule
+-- rule --
+(2) Outcome verified
+```"""
+    reason = (
+        f"Judged: {{claim_id}}; asks {ask_id}\n"
+        "Valid: (2) holds -- rule\n"
+        f"Supported: weakest {_ANY_BASIS} -- (1)\n"
+        f"Answered: {ask_id} <- (2)\n"
+        "Sufficient: (2) material\n"
+        "Waived: none\n"
+        "Relay: none"
+    )
+    return report_text, reason
+
+
+def test_teammate_message_to_teammate_arms_gate_and_records_verdict():
+    session_id = "sess-teammate-recv"
+    report_text, reason_tmpl = _valid_report_argdown("tg-404")
+    prompt = (
+        '<teammate-message id="claim-teammate-404" teammate_id="worker">\n'
+        f"{report_text}\n"
+        "</teammate-message>"
+    )
+    # The receiving agent is a teammate, not ida or sara
+    ctx = _prompt_ctx(session_id, prompt, agent_type="researcher-worker")
+    arm_res = pcg.premise_check_arm(ctx)
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="researcher-worker"))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="claim-teammate-404",
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id="claim-teammate-404"),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+def test_report_to_in_session_subagent_arms_gate_and_records_verdict():
+    session_id = "sess-subagent-recv"
+    report_text, reason_tmpl = _valid_report_argdown("tg-406")
+    prompt = (
+        '<cross-session-message id="claim-subagent-406" from="peer-a">\n'
+        f"{report_text}\n"
+        "</cross-session-message>"
+    )
+    # The receiving agent is an in-session subagent
+    ctx = _prompt_ctx(session_id, prompt, agent_type="general-purpose")
+    arm_res = pcg.premise_check_arm(ctx)
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="general-purpose"))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="claim-subagent-406",
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id="claim-subagent-406"),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+def test_foreground_subagent_return_to_teammate_arms_gate_and_records_verdict():
+    session_id = "sess-fg-subagent-return"
+    report_text, reason_tmpl = _valid_report_argdown("tg-500")
+    ctx = dispatch.HookContext(
+        client="claude",
+        event="PostToolUse",
+        tool="Agent",
+        session_id=session_id,
+        agent_type="worker-teammate",
+        raw={
+            "tool_input": {"description": "audit findings"},
+            "tool_response": {
+                "status": "completed",
+                "content": [{"type": "text", "text": report_text}],
+            },
+            "tool_use_id": "toolu_fg_return",
+        },
+    )
+    arm_res = pcg.premise_check_arm(ctx)
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+    claim_id = pcg.get_state(session_id)["claim_id"]
+
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id=claim_id),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+def test_task_notification_return_arms_gate_and_no_result_leaves_unarmed():
+    report_text, reason_tmpl = _valid_report_argdown("tg-task-1")
+
+    # 1. Task notification with a <result> arms the gate
+    session_armed = "sess-tn-result"
+    prompt_armed = (
+        '<task-notification id="claim-task-1">\n'
+        f"<result>\n{report_text}\n</result>\n"
+        "</task-notification>"
+    )
+    ctx_armed = _prompt_ctx(session_armed, prompt_armed, agent_type="worker")
+    arm_res = pcg.premise_check_arm(ctx_armed)
+    assert arm_res is not None
+    assert pcg.is_armed(session_armed) is True
+
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_armed,
+        claim_id="claim-task-1",
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id="claim-task-1"),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_armed) is False
+
+    # 2. Task notification without a <result> (e.g. background command finished) leaves gate unarmed
+    session_unarmed = "sess-tn-no-result"
+    prompt_unarmed = (
+        '<task-notification id="claim-task-2">\n'
+        "background bash command exited with code 0\n"
+        "</task-notification>"
+    )
+    ctx_unarmed = _prompt_ctx(session_unarmed, prompt_unarmed, agent_type="worker")
+    assert pcg.premise_check_arm(ctx_unarmed) is None
+    assert pcg.is_armed(session_unarmed) is False
+
+
+def test_teammate_message_idle_notification_arms_gate_and_records_verdict_for_non_default_agent():
+    session_id = "sess-teammate-idle"
+    report_text, reason_tmpl = _valid_report_argdown("tg-398")
+    payload = json.dumps(
+        {
+            "type": "idle_notification",
+            "from": "resilience-ideas",
+            "timestamp": "2026-10-23T12:23:44.965Z",
+            "idleReason": "available",
+            "result": report_text,
+        }
+    )
+    prompt = (
+        "Another Claude session sent a message:\n"
+        f'<teammate-message teammate_id="resilience-ideas" color="green">\n{payload}\n</teammate-message>\n\n'
+        "This came from another Claude session — not typed by your user, but very likely working on their behalf."
+    )
+    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt, agent_type="teammate-checker"))
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+
+    claim_id = pcg.get_state(session_id)["claim_id"]
+    assert claim_id.startswith("claim-")
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="teammate-checker"))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id=claim_id),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+def test_teammate_message_send_message_arms_gate_and_records_verdict_for_non_default_agent():
+    session_id = "sess-teammate-sendmsg"
+    report_text, reason_tmpl = _valid_report_argdown("tg-1")
+    prompt = (
+        "Another Claude session sent a message:\n"
+        f'<teammate-message id="worker-report-1" teammate_id="worker" color="blue" summary="Task finished">\n{report_text}\n</teammate-message>\n\n'
+        "This came from another Claude session — not typed by your user, but very likely working on their behalf."
+    )
+    arm_res = pcg.premise_check_arm(_prompt_ctx(session_id, prompt, agent_type="subagent-lead"))
+    assert arm_res is not None
+    assert pcg.is_armed(session_id) is True
+    assert pcg.get_state(session_id)["claim_id"] == "worker-report-1"
+
+    # PreToolUse refuses dispatch while armed
+    res = pcg.premise_check_handler(_agent_dispatch_ctx(session_id, agent_type="subagent-lead"))
+    assert res is not None and res.kind == dispatch.Kind.REFUSE
+
+    # Verdict records with verification id and disarms the gate
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id="worker-report-1",
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id="worker-report-1"),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert verdict_res["verification_id"].startswith("verdict-")
+    assert pcg.is_armed(session_id) is False
+
+
+_GLUED_RESULT_EXAMPLE = (
+    "<task-notification>\n"
+    "<task-id>a0000000000000001</task-id>\n"
+    "<output-file>/tmp/example/tasks/a0000000000000001.output</output-file>\n"
+    "<status>completed</status>\n"
+    '<summary>Agent "Dispatch example fix" finished</summary>\n'
+    "<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>\n"
+    "<result>I dispatched the fix to a worker. It is still running, so there is no PR yet.\n\n"
+    '- **Task:** `task_0001`, "Example task title". It is at `queued`.\n'
+    "- **Worker:** container `worker-task_0001-20260101`. The launch call returned no error.\n\n"
+    "I compared the task's Goal and Acceptance with the user's message `msg-001`. Nothing is missing, and nothing was added.\n\n"
+    "```argdown\n"
+    "===\n"
+    "asks:\n"
+    "  ida/1: What was dispatched, with task id and worker or PR link.\n"
+    "answers:\n"
+    "  ida/1: 4\n"
+    "notes:\n"
+    "  a: get_task task_0001\n"
+    "  b: run_container result\n"
+    "===\n\n"
+    "(1) The task task_0001, status queued, says what the user asked in msg-001: the requested change, PR into the release branch. -- I read the record ^a\n"
+    "-- A queued task whose Goal and Acceptance say what the ask says is a faithful, ready task. Unless: the body leaves out or adds meaning; ruled out by reading it against msg-001. --\n"
+    "(2) So the task is ready to dispatch.\n"
+    '(3) The run_container call for container polecat-agy-task_0001-20261027 returned no error, with state "created". -- I made the call ^b\n'
+    '-- A run call that returns no error launches the worker. Unless: the container never left "created"; not ruled out, since I did not read its status. --\n'
+    "(4) So task_0001 was dispatched to that container; the PR link follows when it completes.\n"
+    "```</result>\n"
+    "<usage><subagent_tokens>50000</subagent_tokens><tool_uses>9</tool_uses><duration_ms>100000</duration_ms></usage>\n"
+    "</task-notification>\n"
+)
+
+
+def test_gate_argument_block_reading_finds_block_when_closing_fence_glued_to_result():
+    """AC1/AC2: Feeds the task notification example with glued ```</result> closing fence.
+
+    The gate's argument-block reading must find the argdown block rather than
+    wrongly concluding that no argument block was supplied.
+    """
+    # 1. Direct argument-block reader:
+    block = ra.extract_block(_GLUED_RESULT_EXAMPLE)
+
+    # 2. Gate arm handler reading:
+    ctx = _prompt_ctx("sess-glued-result", _GLUED_RESULT_EXAMPLE)
+    res = pcg.premise_check_arm(ctx)
+
+    assert block is not None, (
+        f"exposes wrong 'no argument block' result from gate: {res.inject_text if res else ''}"
+    )
+    assert res is not None
+    assert "no argument block supplied" not in res.inject_text
+
+
+def test_issue_3181_verdict_pass_on_glued_task_notification_succeeds():
+    """Issue #3181: Coordinator records PASS on a <task-notification> with glued ```</result>."""
+    session_id = "sess-issue-3181"
+    report_text, reason_tmpl = _valid_report_argdown("ida/1")
+    glued_prompt = (
+        "<task-notification>\n"
+        "<task-id>task-3181</task-id>\n"
+        f"<result>{report_text}</result>\n"
+        "</task-notification>"
+    )
+    ctx = _prompt_ctx(session_id, glued_prompt)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    assert pcg.is_armed(session_id) is True
+    claim_id = pcg.get_state(session_id)["claim_id"]
+
+    tracer = _StubTracer(config={"endpoint": "http://x"})
+    verdict_res = pcv.record_verdict(
+        session_id=session_id,
+        claim_id=claim_id,
+        verdict="PASS",
+        reason=reason_tmpl.format(claim_id=claim_id),
+        tracer_mod=tracer,
+    )
+    assert verdict_res["ok"] is True
+    assert pcg.is_armed(session_id) is False
+
+
+def test_issue_3182_task_notification_unwraps_result_in_judged_text():
+    """Issue #3182: Gate unwraps <result> body from <task-notification> as judged text."""
+    session_id = "sess-issue-3182"
+    ctx = _prompt_ctx(session_id, _GLUED_RESULT_EXAMPLE)
+    res = pcg.premise_check_arm(ctx)
+    assert res is not None
+    claim_id = pcg.get_state(session_id)["claim_id"]
+    judged_text, _ = pcg.get_judged(session_id, claim_id)
+    assert judged_text is not None
+    assert not judged_text.startswith("<task-notification")
+    assert "<usage>" not in judged_text
+    assert "<task-id>" not in judged_text
+    assert judged_text.startswith("I dispatched the fix to a worker.")

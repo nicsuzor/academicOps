@@ -14,8 +14,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.integration
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 from check_refs import RefCheck, candidates, clean, is_repo_shaped  # noqa: E402

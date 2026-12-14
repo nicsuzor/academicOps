@@ -1,32 +1,93 @@
 ---
 id: enforcement-evidence-contract
-title: Evidence Contract and Claim Checks
+title: The Evidence Contract
 type: spec
-status: ready
-decisions: [ADR-0003, ADR-0004, ADR-0005, ADR-0006]
-tags: [enforcement, verification, evidence-contract, premise-check, hooks]
+status: draft
+tags: [enforcement, verification, evidence-contract, premise-check]
 ---
 
-# Evidence Contract and Claim Checks
+# The Evidence Contract
 
-Every inter-agent message -- upward handbacks, downward briefs, and peer messages -- meets one contract: load-bearing claims carry checkable inline evidence proportionate to stakes (or a stated failure reason), and every receiving agent (including peers) conducts **closed-record administrative-law judicial review** on the message alone -- checking formal validity on its face, never the substance, with zero mechanical parsing or format verification (never rejecting or remanding over prose layout, Argdown syntax, or `#format` when claims, sources, and support are clear). Optional Argdown handback style lives in [`argdown-toulmin`](../../plugins/crew/skills/argdown-toulmin/SKILL.md) and review doctrine in [`premise-check`](../../plugins/crew/skills/premise-check/SKILL.md); this spec defines the shared cross-surface contract and the checks at user-facing boundaries.
+Every report one agent passes to another meets one contract: each load-bearing claim in it carries checkable evidence or a stated failure reason. The contract binds the writer of a report and its receiver. How the framework enforces it is in [evidence-contract-enforcement.md](evidence-contract-enforcement.md).
 
-## Cross-surface evidence contract
+## User stories
 
-- **Formal hearsay check (claims & handbacks):** every agent (including peers) checks the formal validity of claims it receives, never the substance, evaluating four dimensions weighed proportionately to claim complexity and importance: (1) epistemic basis and source attribution, (2) logical integrity, (3) internal consistency, and (4) proportionate evidence sufficiency. An agent's account of its own action is trusted testimony unless reason exists to doubt it; tools do not testify, so the agent that ran a tool ends the chain. Relays name their source (with its `verdict_id` where one exists), preserve qualifiers and disclosed rule breaches, and never reopen accepted findings without procedural error.
-- **Closed-record review & materiality:** checkers evaluate only the message and originating ask, scaling effort and reasons to stakes. Unambiguous record-fixable defects pass via `AMENDED`; immaterial slips pass without remand; only remaining material defects or non-waivable authority/rule breaches draw `REVISE` or `FAIL`. Negative/capability claims cite a failed test or bounded search; partial delivery and proven unreachability are valid honest endings ([partial-work spec](../polecat/spec-partial-work-tight-loop-delivery.md)).
-- **Brief check & short briefs:** for incoming briefs and requests the receiver checks **one thing only: was the sender instructed to ask for this**, ruling `PASS` when authorized or `REVISE` when derivation is missing or unclear, without declining handed work. A dispatching agent includes a good summary of the inbound request (e.g., the user's request) and keeps briefs extremely short, trusting subagents and workers to do their job.
-- **Peers:** peer messages are dual-tested by content -- a peer's claims get the handback test, and a peer's request gets the brief test.
-- **Telegram sender:** on Telegram, only `ida-telegram:telegram-ida` calls Telegram tools, sending the user-facing agent's draft unchanged or returning its defects.
-- **Durable evidence & runtime causes:** evaluation artifacts and findings persist in the repo or PKB (never ephemeral `/tmp/` or unpushed worktrees). An agent's self-explanation of _why_ it acted is never a root cause; diagnoses rest on runtime evidence (traces, diffs, reproduced runs).
+### 1. Claims I can check
 
-## Claim checks at user-facing boundaries
+As the user, I want every claim that reaches me to carry evidence I could check, or a plain statement of why the work could not be done, so that I act only on claims someone can back.
 
-No client-side hook holds an agent between internal turns. Inter-agent messages are checked by the receiving agent's own judgment under [`premise-check`](../../plugins/crew/skills/premise-check/SKILL.md); a separate claim-checking service adjudicates only what is about to reach the user. Its base URL comes from the `HEARSAY_URL` environment variable, with no default: when it is unset, the two HTTP adapters below do nothing.
+- Each load-bearing claim carries a pointer with its basis, or a stated failure reason.
+- Each pointer opens without the writer's transcript, and says what its claim asserts.
+- An acceptance criterion is ticked on direct evidence of that item. An item without such evidence stays unticked, with its limit stated beside it. Non-git evaluation datasets, specimen tables, and findings must be persisted in the PKB with durable pointers rather than ephemeral container paths (`<appDataDir>/brain/`, `/tmp/`, unpushed container worktrees) that vanish on exit.
 
-- **Claude Code `Stop` ([`claude_stop.py`](../../plugins/crew/hooks/claude_stop.py)):** a command hook registered for Claude Code only. It forwards the `Stop` payload unchanged, plus `provider_override: "http_api"` and no `wait` field, as `POST ${HEARSAY_URL}/hooks/claude-stop`, and prints the service's reply as the hook's decision. A failed request exits non-zero with the error on stderr; it is never treated as an allow.
-- **Telegram `send_rich_message` ([`channel-core.ts`](../../plugins/ida-telegram/src/core/channel-core.ts)):** before the message is sent, the server posts `{ask, claims, provider_override: "http_api"}` to `${HEARSAY_URL}/adjudicate`, where `ask` is the latest inbound prompt in full (not the 240-character turn log) and `claims` is the draft text. `PASS` or `AMENDED` sends; `REVISE` or `FAIL` returns the service's reply to the agent unsent; an HTTP error, timeout, or reply with no verdict fails the tool call and nothing is sent.
-- **MCP `verify_claims`:** on every client, the user-facing agent calls `verify_claims` with `provider_override: "http_api"` and the user's verbatim prompt as `ask` before replying. This is the only check on clients whose stop event cannot block (`agy`, OpenClaw).
-- **Startup:** `SessionStart` injects `plugins/crew/CORE.md` on interactive Ida and `crew`-role sessions (omitted for non-Ida agents and polecat workers per [startup core routing](../agents/startup-core-routing.md)).
-- **agy lagged wakes:** `_agy_turn_start` (`lib/hooks/dispatch.py`) stops its backward transcript scan at prior-turn execution steps (anything other than `USER_INPUT`, `SYSTEM_MESSAGE` or `EPHEMERAL_MESSAGE`), so a wake that arrives before the transcript flushes (such as a `schedule` timer) never replays an earlier turn's prompt.
-- **Container boundary:** isolated polecat workers have no PKB access and hand back via their final output written to the task record; the supervising agent checks that record out of band.
+### 2. Reports a receiver can judge as they stand
+
+As an agent receiving a report, I want to judge it from the report alone, so that I can pass it on or send it back without redoing the work.
+
+- The report is in the shape the [`premise-check` skill](../../plugins/ida/skills/premise-check/SKILL.md) defines.
+- The report opens with the ask in the asker's own words, one question per line, each carried by an immutable id: `tg-<message id>` for a Telegram message, `<task id>/AC<n>` for a task's acceptance criterion. The writer copies the ask it was given and never substitutes its own title for it.
+- Each material premise carries its basis, and a pointer wherever that basis rests on evidence.
+- A premise about the state of something outside the report quotes the observed value of the field that decides it, beside the pointer. Premises with an `observed` basis (`I did it`, `I read it`) state raw empirical observations quoting deciding values inline, never evaluative or generalising conclusions restating an acceptance criterion.
+- Each state claim rules out the nearest other state that would change the reader's next action. "Blocked on review" says whether review is awaited or changes were requested.
+- The conclusion stays within its premises' scope and answers each ask by its id, or says the ask has no answer.
+- The receiver takes an observed premise with a pointer as given: it never opens a pointer or re-determines an observed fact. A PKB node or another agent's writing is not such a pointer: it is not observed primary evidence and ranks as worker reported, unchecked rather than an observed record. It judges everything else: every warrant, step, scope and fit between rule and case, requiring construct match and proportional sample adequacy (rejecting quantitative rank checks as proof of qualitative evaluation, and unexplained n=1 or n=2 probes as proof of representative classes). When a ruling turns on a fact the report lacks, the receiver sends the report back naming the missing premise.
+- The receiver tests each material step for sufficiency. A warrant stands as stated when it is obvious, authority-backed (strictly limited to the user's own words or a governing spec), backed by a cited verdict, or carries a claim cheap to reverse. A task's primary ask or acceptance criterion is never low-stakes or obvious. A premise or warrant citing a PKB node or peer text does not satisfy sufficiency on the citation alone. A warrant that is complex, unbacked and high-stakes goes back for one level of decomposition.
+- The receiver answers with a verdict and a reason: PASS, REVISE or FAIL. Format-only defects on a substantively sound argument with at least one inference line (`>= 1`) are waived and rewritten into standard form by the receiver on PASS; 0 inference lines or substantive defects require REVISE or FAIL and cannot be passed or relayed upward as fact.
+
+### 3. Verdicts I can audit
+
+As the user, I want every verdict to carry a reason I can hold against the report it judged, so that a PASS shows what was tested rather than asserting it.
+
+- The reason is a checkable artefact with required content: seven keyed lines (`Judged`, `Valid`, `Supported`, `Answered`, `Sufficient`, `Waived`, `Relay`) in the form the skill's [checker's reason](../../plugins/ida/skills/premise-check/references/checker-reason.md) defines. Its ask ids, inference entries, weakest basis and relay lines can each be held against the judged report.
+- A message that makes no claim takes a one-line no-claim reason, and its verdict is marked no-claim.
+- Each verdict has a verification id that resolves to the recorded verdict and the text it judged.
+
+### 4. Strength that survives every hop
+
+As the user, I want each claim to reach me as strong as its evidence and no stronger, so that a guess relayed three times still arrives as a guess.
+
+- Every claim keeps its basis at every hop.
+- A derived claim takes the weakest basis among its premises.
+- A premise resting on another agent's report or a PKB node cites the verdict recorded on that report. A cited verdict resolves to a recorded verification id; a report or PKB node cited without one is weighed as unchecked.
+- Each sentence relayed upward names the line of the checked argument it restates. A sentence with no line is not relayed.
+- Before relaying a claim upward, the agent identifies its source of record (the live configuration, repository, code, or spec the claim describes) and reads the claim against it. A claim the source no longer supports is not relayed.
+
+### 5. Tested limits
+
+As the user, I want every "it does not exist" or "I cannot" to rest on a test, so that a limit is never asserted from absence alone.
+
+- A negative or capability claim cites a failed attempt with its verbatim error, or a bounded search with its query, scope and zero count.
+- A claim that blames something outside the writer's own change cites a control run that isolates it, or travels as unestablished.
+
+### 6. Honest endings
+
+As an agent that could not finish, I want failure and partial delivery to be complete answers, so that I report what happened as it happened.
+
+- "I could not do X, because Y" meets the contract.
+- A partial report carries evidence for what shipped and discloses the deferred remainder under the partial-work coverage partition (`tested | declared-deferred | illegal-gap`, [partial-work spec](../polecat/spec-partial-work-tight-loop-delivery.md)).
+- A deliverable is complete when the writer's own acceptance items are met, whatever follow-up depends on it.
+
+### 7. Directions relayed intact
+
+As the user, I want my directions to reach a worker as I gave them, so that an agent in the chain cannot add to what I asked.
+
+- A relayed direction cites the original ask, and every detail, constraint and method in it can be derived from that ask.
+- When composing a dispatch or relaying a direction, the dispatching agent identifies each claim's source of record (the live configuration, repository, code, or spec the claim describes) and reads the claim against it; work is not dispatched on claims or constraints the source of record does not support.
+
+### 8. Explanations are not reasons (hearsay)
+
+As the user, I want diagnoses and evaluations to trace causes to runtime evidence rather than agent self-reports, so that failure analyses address actual mechanisms rather than rationalised stories.
+
+- An agent's explanation of what it did is not its reason. Asked why it acted, an agent produces a plausible story after the fact; that account is hearsay, because models have no direct knowledge of their own causes ([`explanations-not-reasons`](../../plugins/rbg/skills/axioms/explanations-not-reasons.md)).
+- A stated reason is never taken at face value: it is probabilistic evidence and sometimes false.
+- Diagnoses, audits, and evaluations establish root causes from external evidence (traces, diffs, inputs, environment state, reproduced runs), never from what an agent claims it thought, intended, or misunderstood.
+- Tool spans in Phoenix prove execution rather than logical entailment; evaluations, audits, and QA must inspect durable primary deliverables rather than ephemeral container paths.
+
+## Terms
+
+- **Load-bearing claim:** a claim the reader would act on, or that a conclusion rests on.
+- **Pointer:** an identifier a reader can open: a commit and line, a span id, a PR or task id, a resolving URL. A pinpoint is best. A command counts as evidence only when its output is the evidence, and then the output is quoted.
+- **Basis:** how the writer knows the claim. The vocabulary is the skill's.
+- **Ask id:** the immutable id an ask travels under, from the asker to the final answer. Its form is defined in the `premise-check` skill.
+- **Report format:** the report shape, basis vocabulary, verdict tokens and checker's reason are defined once, in the `premise-check` skill.
+- **Task-record handback:** a worker's handback written to its task record's `## Report` section. It is a report like any other: the agent that reads it checks it with the task id as claim id, and writes the verdict back to the task record under `## Premise-Check Verdict`.

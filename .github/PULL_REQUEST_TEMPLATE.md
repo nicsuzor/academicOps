@@ -1,38 +1,39 @@
-<!-- Reviewer-decision structure -- fill each section; keep it scannable as a
-     decision aid. A maintainer should be able to evaluate and decide to
-     approve in ~60s. State the outcome first. Link to specs or diff rather
-     than restating them in prose. Issues may go in GitHub comments, but specs may not.
-     Drop or omit only sections explicitly marked optional when not applicable.
+<!-- Reviewer-decision structure — fill each section; keep it scannable, a
+     decision aid, not a form to pad. A maintainer should be able to decide to
+     approve in ~60s. Reference (don't restate) pipeline semantics owned by
+     specs/workflows/pr-pipeline.md. Drop a line only if it is genuinely N/A.
 
-     Note: polecat workers use this structure when opening or updating a PR.
-     Applies to automated agent PRs and human-authored PRs alike. -->
+     Note: polecat workers are instructed to use this same structure when they
+     file their own PR from within their session (see the finish instructions
+     in polecat/prompt_template.py), so it applies to bot PRs and hand-opened
+     ones alike — polecat itself never creates or edits a PR. -->
 
 ## Summary
 
-One or two plain sentences: what this changes and why it exists. Lead with the concrete outcome or change.
+One or two plain sentences: what this changes and why it exists.
 
-## Posture
+## Posture (be honest)
 
-- [ ] Standard implementation / proper fix
-- [ ] Pragmatic workaround (specify reason and temporary conditions)
-- [ ] Stopgap (link tracked follow-up task or issue)
+- [ ] Proper fix / best practice
+- [ ] Pragmatic workaround — works, not ideal (say why it's OK for now)
+- [ ] Stopgap — deliberately temporary (link the follow-up)
 
-## Alignment
+## Why now / alignment
 
-What task, ruling, spec, or user directive this serves, and what is unblocked. Issues may go in GitHub comments, but specs may not.
+What breaks or is blocked without this; the task/ruling/spec it serves. Intended design, or expedient?
 
-## Approach
+## Change
 
-High-level architecture and decisions taken. Explain design choices clearly so the PR is easy to evaluate without reading every file. Fine-grained inspection belongs in the diff. For fixes: summarize root cause and evidence.
+What changed, at file:line. For fixes: root cause + evidence (run IDs, commit SHAs, worked example).
 
 ## Risk & blast radius
 
-Scope of impact (single component vs shared infrastructure/CI/all PRs), reversibility, and any security or environment boundaries touched.
+What could break, who's affected (one project vs shared infra/CI/all PRs), reversibility, any check/security implication.
 
-## Sequencing (Optional)
+## Sequencing
 
-State if this PR depends on, blocks, or requires a specific merge sequence relative to other PRs. Omit if standalone.
+Standalone, or depends-on / blocks other PRs? Merge before/after something? Name the other PRs if order matters.
 
 ## Verification
 
-Concrete observational evidence (tests executed, commands run, outputs observed) and explicitly what is NOT verified (e.g. CI-only paths, live telemetry).
+How it was checked (tests, behaviour) and — explicitly — what is NOT verified (e.g. CI-only paths).

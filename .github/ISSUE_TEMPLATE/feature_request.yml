@@ -1,6 +1,6 @@
 name: Feature Request
 description: Suggest an idea for academicOps
-labels: ["enhancement"]
+labels: ["enhancement", "triage"]
 body:
   - type: markdown
     attributes:

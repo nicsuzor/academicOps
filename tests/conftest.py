@@ -101,24 +101,24 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
     # explicitly via `monkeypatch.setenv("POLECAT_HOME", str(tmp_path))`;
     # that setenv still wins after this fixture runs.
     scrub_keys = {
-        "HEARSAY_URL",
         "AOPS_HOOK_LOG_PATH",
         "CLAUDE_PROJECT_DIR",
         "AOPS_SESSION_ID",
-        "CLAUDE_CODE_SESSION_ID",
-        "CLAUDE_SESSION_ID",
-        "ANTIGRAVITY_CONVERSATION_ID",
         "AOPS_SESSION_STATE_DIR",
         "AOPS_SRC_DIR",
         "AOPS_TASK_ID",
-        "AOPS_POLECAT_CONTAINER",
-        "POLECAT_ROLE",
         "POLECAT_TARGET_TASK",
         "POLECAT_TASK",
         "PKB_MCP_URL",
-        "CF_ACCESS_CLIENT_ID",
-        "CF_ACCESS_CLIENT_SECRET",
+        "PKB_MCP_HEADERS",
+        "DISPATCHER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN_ID",
+        "WORKER_MCP_TOKEN_SECRET",
+        "DISPATCHER_MCP_TOKEN_ID",
+        "DISPATCHER_MCP_TOKEN_SECRET",
         "GENAI_ENGINE_TRACE_ENDPOINT",
+        "GENAI_ENGINE_API_KEY",
         "GENAI_ENGINE_TRACE_PROTOCOL",
         "GENAI_ENGINE_TASK_ID",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -130,7 +130,6 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
         "PHOENIX_PROJECT_NAME",
         "PHOENIX_MCP_URL",
         "PHOENIX_MCP_PROJECT",
-        "PHOENIX_UI_URL",
         "OTEL_SERVICE_NAME",
         "OTEL_RESOURCE_ATTRIBUTES",
         "GITHUB_ACTIONS",
@@ -138,9 +137,3 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
     for key in list(os.environ.keys()):
         if key.startswith("AOPS_GATE_FILE_") or key in scrub_keys:
             monkeypatch.delenv(key, raising=False)
-
-    # Isolate dispatch.normalize() from the outer container's /proc ancestor chain
-    # (e.g., `agy --agent james` in polecat containers) unless a test overrides it.
-    import dispatch
-
-    monkeypatch.setattr(dispatch, "_PROC_ROOT", tmp_path / "no-proc")

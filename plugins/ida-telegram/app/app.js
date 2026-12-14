@@ -40,7 +40,7 @@ async function init() {
   }
 
   const params = new URLSearchParams(window.location.search);
-  const detailsId = params.get("d") || params.get("details");
+  const detailsId = params.get("d");
   const requestedTab = params.get("tab");
 
   if (detailsId) {
@@ -187,25 +187,29 @@ function renderMarkdown(markdown) {
       continue;
     }
 
-    // Expandable blockquote (>!) and standard blockquote (>): quote bodies are
-    // rendered as markdown blocks (one paragraph per source line), never as one
-    // run-on line. Expandable (>!) quotes render the same as standard ones: a Details
-    // page is already the "expanded" view, so hiding its body behind a tap, or
-    // adding a label the author never wrote, defeats its purpose.
-    if (line.startsWith(">")) {
+    // Expandable blockquote (>!)
+    if (line.startsWith(">!")) {
       const quoteLines = [];
-      while (i < lines.length && lines[i].startsWith(">")) {
+      while (i < lines.length && (lines[i].startsWith(">!") || lines[i].startsWith(">"))) {
         quoteLines.push(lines[i].replace(/^>!? ?/, ""));
         i++;
       }
-      const isListLine = (l) => /^\s*([-*]|\d+\.)\s+/.test(l);
-      const spaced = quoteLines
-        .map((q, idx) =>
-          idx > 0 && !(isListLine(q) && isListLine(quoteLines[idx - 1])) ? "\n" + q : q
-        )
-        .join("\n");
-      const inner = renderMarkdown(spaced);
-      blocks.push(`<blockquote>${inner}</blockquote>`);
+      blocks.push(
+        `<details class="expandable-quote"><summary>Details</summary><blockquote>${quoteLines
+          .map((q) => formatInlineMarkdown(q))
+          .join("<br>")}</blockquote></details>`
+      );
+      continue;
+    }
+
+    // Standard blockquote (>)
+    if (line.startsWith(">")) {
+      const quoteLines = [];
+      while (i < lines.length && lines[i].startsWith(">")) {
+        quoteLines.push(lines[i].replace(/^> ?/, ""));
+        i++;
+      }
+      blocks.push(`<blockquote>${quoteLines.map((q) => formatInlineMarkdown(q)).join("<br>")}</blockquote>`);
       continue;
     }
 
@@ -255,26 +259,9 @@ function renderMarkdown(markdown) {
   return blocks.join("\n");
 }
 
-async function fetchDetailsResource(id) {
-  const params = new URLSearchParams(window.location.search);
-  const instance = params.get("instance");
-  const encodedId = encodeURIComponent(id);
-  if (instance) {
-    const encodedInstance = encodeURIComponent(instance);
-    const instanceRes = await fetch(
-      `../api/app/instances/${encodedInstance}/details/${encodedId}?instance=${encodedInstance}`
-    );
-    if (instanceRes.ok) {
-      return instanceRes;
-    }
-    return await fetch(`../api/app/details/${encodedId}?instance=${encodedInstance}`);
-  }
-  return await fetch(`../api/app/details/${encodedId}`);
-}
-
 async function loadDetails(id) {
   try {
-    const res = await fetchDetailsResource(id);
+    const res = await fetch(`../api/app/details/${id}`);
     if (res.ok) {
       const data = await res.json();
       document.getElementById("details-content").innerHTML = `
@@ -312,142 +299,118 @@ async function loadDetails(id) {
 }
 
 async function loadQuestions() {
-  const container = document.getElementById("questions-list");
   try {
     const res = await fetch("../api/app/questions");
     if (res.ok) {
       const data = await res.json();
       const list = data.questions || [];
       document.getElementById("q-badge").textContent = list.length;
+      const container = document.getElementById("questions-list");
 
       if (list.length === 0) {
-        if (container) container.innerHTML = '<div class="card"><p class="muted">No pending questions.</p></div>';
+        container.innerHTML = '<div class="card"><p class="muted">No pending questions.</p></div>';
         return;
       }
 
-      if (container) {
-        container.innerHTML = list
-          .map((q) => {
-            const isMulti = Boolean(q.multiSelect);
-            const inputType = isMulti ? "checkbox" : "radio";
-            const headerHtml = q.header ? `<div class="q-header">${escapeHtml(q.header)}</div>` : "";
+      container.innerHTML = list
+        .map((q) => {
+          const isMulti = Boolean(q.multiSelect);
+          const inputType = isMulti ? "checkbox" : "radio";
+          const headerHtml = q.header ? `<div class="q-header">${escapeHtml(q.header)}</div>` : "";
 
-            // Context block (explicit field)
-            const contextHtml = q.context
-              ? `<div class="q-context">${renderMarkdown(q.context)}</div>`
-              : "";
+          // Context block (explicit field)
+          const contextHtml = q.context
+            ? `<div class="q-context">${renderMarkdown(q.context)}</div>`
+            : "";
 
-            // Recommendation block
-            const recHtml = q.recommendation
-              ? `<div class="q-recommendation"><strong>Recommendation:</strong> ${formatInlineMarkdown(q.recommendation)}</div>`
-              : "";
+          // Recommendation block
+          const recHtml = q.recommendation
+            ? `<div class="q-recommendation"><strong>Recommendation:</strong> ${formatInlineMarkdown(q.recommendation)}</div>`
+            : "";
 
-            const optionsHtml = (q.options || [])
-              .map((opt, idx) => {
-                const isRec = Boolean(
-                  opt.recommended || /\(recommended\)/i.test(opt.label)
-                );
-                const recBadge = isRec ? '<span class="rec-badge">Recommended</span>' : "";
-                const descHtml = opt.description
-                  ? `<div class="opt-desc muted">${escapeHtml(opt.description)}</div>`
-                  : "";
-                return `
-                  <label class="q-option">
-                    <input type="${inputType}" name="q-opt-${escapeHtml(q.id)}" value="${idx}">
-                    <div class="opt-body">
-                      <div class="opt-title">
-                        <span>${idx + 1}. ${escapeHtml(opt.label)}</span>
-                        ${recBadge}
-                      </div>
-                      ${descHtml}
-                    </div>
-                  </label>
-                `;
-              })
-              .join("");
-
-            const otherHtml =
-              q.allowOther !== false
-                ? `
-                  <div class="q-other-box">
-                    <label class="muted" for="q-text-${escapeHtml(q.id)}">Or answer in your own words:</label>
-                    <textarea id="q-text-${escapeHtml(q.id)}" class="q-freetext" rows="2" placeholder="Type a custom answer..."></textarea>
-                  </div>
-                `
+          const optionsHtml = (q.options || [])
+            .map((opt, idx) => {
+              const isRec = Boolean(
+                opt.recommended || /\(recommended\)/i.test(opt.label)
+              );
+              const recBadge = isRec ? '<span class="rec-badge">Recommended</span>' : "";
+              const descHtml = opt.description
+                ? `<div class="opt-desc muted">${escapeHtml(opt.description)}</div>`
                 : "";
+              return `
+                <label class="q-option">
+                  <input type="${inputType}" name="q-opt-${escapeHtml(q.id)}" value="${idx}">
+                  <div class="opt-body">
+                    <div class="opt-title">
+                      <span>${idx + 1}. ${escapeHtml(opt.label)}</span>
+                      ${recBadge}
+                    </div>
+                    ${descHtml}
+                  </div>
+                </label>
+              `;
+            })
+            .join("");
 
-            const metaParts = [];
-            if (q.createdAt || q.created_at) metaParts.push(`Asked ${escapeHtml(q.createdAt || q.created_at)}`);
-            if (q.turnId || q.turn_id) metaParts.push(`Turn ${escapeHtml(q.turnId || q.turn_id)}`);
-            if (q.sessionId || q.session_id) metaParts.push(`Session ${escapeHtml(q.sessionId || q.session_id)}`);
-            const metaHtml = metaParts.length > 0 ? `<div class="q-meta muted" style="font-size:0.75rem;margin-bottom:0.4rem;">${metaParts.join(" · ")}</div>` : "";
-
-            const detailText = q.detail || q.details;
-            const hasDetails = Boolean(detailText || q.detailsId || q.details_id);
-
-            const detailsHtml = hasDetails
+          const otherHtml =
+            q.allowOther !== false
               ? `
-                <div id="q-details-${escapeHtml(q.id)}" class="q-details card-details" style="display:none;">
-                  ${detailText ? renderMarkdown(detailText) : ""}
+                <div class="q-other-box">
+                  <label class="muted" for="q-text-${escapeHtml(q.id)}">Or answer in your own words:</label>
+                  <textarea id="q-text-${escapeHtml(q.id)}" class="q-freetext" rows="2" placeholder="Type a custom answer..."></textarea>
                 </div>
               `
               : "";
 
-            const detailsBtnHtml = hasDetails
-              ? `<button class="btn btn-secondary btn-details btn-q-details" type="button" onclick="toggleQuestionDetails('${escapeHtml(q.id)}')">🔍 Details</button>`
-              : "";
+          const metaParts = [];
+          if (q.createdAt || q.created_at) metaParts.push(`Asked ${escapeHtml(q.createdAt || q.created_at)}`);
+          if (q.turnId || q.turn_id) metaParts.push(`Turn ${escapeHtml(q.turnId || q.turn_id)}`);
+          if (q.sessionId || q.session_id) metaParts.push(`Session ${escapeHtml(q.sessionId || q.session_id)}`);
+          const metaHtml = metaParts.length > 0 ? `<div class="q-meta muted" style="font-size:0.75rem;margin-bottom:0.4rem;">${metaParts.join(" · ")}</div>` : "";
 
-            return `
-              <div class="card question-card" data-qid="${escapeHtml(q.id)}" data-details-id="${escapeHtml(q.detailsId || q.details_id || "")}">
-                ${headerHtml}
-                ${metaHtml}
-                <h3>${formatInlineMarkdown(q.question || "")}</h3>
-                ${contextHtml}
-                ${recHtml}
-                ${detailsHtml}
-                <div class="q-options-list">
-                  ${optionsHtml}
-                </div>
-                ${otherHtml}
-                <div class="actions-row">
-                  <button class="btn btn-primary" onclick="submitQuestion('${escapeHtml(q.id)}', ${isMulti})">
-                    ${isMulti ? "Submit Selection" : "Submit Answer"}
-                  </button>
-                  ${detailsBtnHtml}
-                  <button class="btn btn-secondary btn-close-q" onclick="closeQuestion('${escapeHtml(q.id)}')">
-                    Dismiss
-                  </button>
-                </div>
+          const detailText = q.detail || q.details;
+          const hasDetails = Boolean(detailText || q.detailsId || q.details_id);
+
+          const detailsHtml = hasDetails
+            ? `
+              <div id="q-details-${escapeHtml(q.id)}" class="q-details card-details" style="display:none;">
+                ${detailText ? renderMarkdown(detailText) : ""}
               </div>
-            `;
-          })
-          .join("");
-      }
-    } else {
-      let errMsg = `Failed to load questions (${res.status} ${res.statusText})`;
-      try {
-        const errData = await res.json();
-        if (errData?.error) errMsg = errData.error;
-      } catch {}
-      if (container) {
-        container.innerHTML = `
-          <div class="card" style="border-left: 3px solid #e53935; padding: 12px;">
-            <p style="color: #e53935; font-weight: bold; margin-bottom: 4px;">Failed to load questions</p>
-            <p class="muted">${escapeHtml(errMsg)}</p>
-          </div>
-        `;
-      }
+            `
+            : "";
+
+          const detailsBtnHtml = hasDetails
+            ? `<button class="btn btn-secondary btn-details btn-q-details" type="button" onclick="toggleQuestionDetails('${escapeHtml(q.id)}')">🔍 Details</button>`
+            : "";
+
+          return `
+            <div class="card question-card" data-qid="${escapeHtml(q.id)}" data-details-id="${escapeHtml(q.detailsId || q.details_id || "")}">
+              ${headerHtml}
+              ${metaHtml}
+              <h3>${formatInlineMarkdown(q.question || "")}</h3>
+              ${contextHtml}
+              ${recHtml}
+              ${detailsHtml}
+              <div class="q-options-list">
+                ${optionsHtml}
+              </div>
+              ${otherHtml}
+              <div class="actions-row">
+                <button class="btn btn-primary" onclick="submitQuestion('${escapeHtml(q.id)}', ${isMulti})">
+                  ${isMulti ? "Submit Selection" : "Submit Answer"}
+                </button>
+                ${detailsBtnHtml}
+                <button class="btn btn-secondary btn-close-q" onclick="closeQuestion('${escapeHtml(q.id)}')">
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
     }
   } catch (e) {
     console.error("Failed to load questions", e);
-    if (container) {
-      container.innerHTML = `
-        <div class="card" style="border-left: 3px solid #e53935; padding: 12px;">
-          <p style="color: #e53935; font-weight: bold; margin-bottom: 4px;">Network Error</p>
-          <p class="muted">Failed to fetch questions: ${escapeHtml(String(e))}</p>
-        </div>
-      `;
-    }
   }
 }
 
@@ -462,7 +425,7 @@ async function toggleQuestionDetails(qid) {
     const detailsId = card?.getAttribute("data-details-id");
     if (detailsId && !detailsEl.textContent.trim()) {
       try {
-        const res = await fetchDetailsResource(detailsId);
+        const res = await fetch(`../api/app/details/${detailsId}`);
         if (res.ok) {
           const data = await res.json();
           detailsEl.innerHTML = renderMarkdown(data.markdown);
@@ -595,7 +558,6 @@ function formatDiffHtml(diffText) {
 }
 
 async function loadReview() {
-  const container = document.getElementById("review-content");
   try {
     const params = new URLSearchParams(window.location.search);
     const qs = new URLSearchParams();
@@ -606,31 +568,15 @@ async function loadReview() {
     const querySuffix = qs.toString() ? `?${qs.toString()}` : "";
 
     const res = await fetch(`../api/app/review${querySuffix}`);
-    if (!res.ok) {
-      let errMsg = `Failed to load review (${res.status} ${res.statusText})`;
-      try {
-        const errData = await res.json();
-        if (errData?.error) errMsg = errData.error;
-      } catch {}
-      if (container) {
-        container.innerHTML = `
-          <div class="card" style="border-left: 3px solid #e53935; padding: 12px;">
-            <p style="color: #e53935; font-weight: bold; margin-bottom: 4px;">Failed to load reviews</p>
-            <p class="muted">${escapeHtml(errMsg)}</p>
-          </div>
-        `;
-      }
-      return;
-    }
+    if (!res.ok) return;
     const data = await res.json();
     const permissions = data.permissions || [];
     const reviews = data.reviews || [];
+    const container = document.getElementById("review-content");
 
     if (permissions.length === 0 && reviews.length === 0) {
-      if (container) {
-        container.innerHTML =
-          '<div class="card"><p class="muted">No pending permissions or PR diffs waiting for review.</p></div>';
-      }
+      container.innerHTML =
+        '<div class="card"><p class="muted">No pending permissions or PR diffs waiting for review.</p></div>';
       return;
     }
 
@@ -717,17 +663,9 @@ async function loadReview() {
       })
       .join("");
 
-    if (container) container.innerHTML = permCards + prCards;
+    container.innerHTML = permCards + prCards;
   } catch (e) {
     console.error("Failed to load review tab", e);
-    if (container) {
-      container.innerHTML = `
-        <div class="card" style="border-left: 3px solid #e53935; padding: 12px;">
-          <p style="color: #e53935; font-weight: bold; margin-bottom: 4px;">Network Error</p>
-          <p class="muted">Failed to load review: ${escapeHtml(String(e))}</p>
-        </div>
-      `;
-    }
   }
 }
 
@@ -850,17 +788,9 @@ async function loadAnchor() {
       document.getElementById("anchor-pct").textContent =
         used !== undefined && total !== undefined ? `${pct}% (${used} / ${total})` : `${pct}%`;
       document.getElementById("anchor-gauge").style.width = `${pct}%`;
-    } else {
-      let errMsg = `Failed to load anchor (${res.status} ${res.statusText})`;
-      try {
-        const errData = await res.json();
-        if (errData?.error) errMsg = errData.error;
-      } catch {}
-      document.getElementById("anchor-focus").textContent = `Error: ${errMsg}`;
     }
   } catch (e) {
     console.error("Failed to load anchor", e);
-    document.getElementById("anchor-focus").textContent = `Network Error: ${String(e)}`;
   }
 }
 

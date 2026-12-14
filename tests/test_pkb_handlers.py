@@ -1,4 +1,4 @@
-"""Tests for the UserPromptSubmit / PKB-search hook in plugins/crew/hooks/handlers.py."""
+"""Tests for the UserPromptSubmit / PKB-search hook in plugins/ida/hooks/handlers.py."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKB_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
+PKB_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
 
 if str(PKB_HOOKS) not in sys.path:
     sys.path.insert(0, str(PKB_HOOKS))
@@ -23,15 +23,21 @@ import importlib.util
 handlers_spec = importlib.util.spec_from_file_location("pkb_handlers", PKB_HOOKS / "handlers.py")
 assert handlers_spec is not None and handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(handlers_spec)
-# Deliberately NOT registered as sys.modules["handlers"]: avoid slot collision
-# across pytest-xdist workers with test modules that import
-# plugins/crew/hooks/handlers.py under a bare name.
+# Deliberately NOT registered as sys.modules["handlers"]: that name collides
+# with plugins/rbg/hooks/handlers.py, which tests/test_cope.py imports under
+# the bare name "handlers". Under pytest-xdist, whichever module registers
+# that slot first wins it for every test in the worker, so a bare "handlers"
+# registration here causes test_cope.py's handlers.evaluate(...) calls to
+# raise AttributeError against the wrong module.
 sys.modules["pkb_handlers"] = handlers
 handlers_spec.loader.exec_module(handlers)
 
 from dispatch import (  # type: ignore[import-not-found]
     HookContext,
+    load_message_pair,
 )
+
+_ORIG_READ_CLIENT_MCP_HEADERS = handlers._read_client_mcp_headers
 
 
 @pytest.fixture(autouse=True)
@@ -43,10 +49,18 @@ def no_ambient_pkb_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     for var in (
         "PKB_MCP_URL",
+        "PKB_MCP_HEADERS",
+        "DISPATCHER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN_ID",
+        "WORKER_MCP_TOKEN_SECRET",
+        "DISPATCHER_MCP_TOKEN_ID",
+        "DISPATCHER_MCP_TOKEN_SECRET",
         "CF_ACCESS_CLIENT_ID",
         "CF_ACCESS_CLIENT_SECRET",
     ):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_read_client_mcp_headers", lambda: {})
 
 
 @pytest.fixture
@@ -54,7 +68,6 @@ def staged_hooks(tmp_path: Path) -> Path:
     """A plugin hooks/ directory assembled with dispatch.py and handlers.py."""
     hooks = tmp_path / "hooks"
     shutil.copytree(PKB_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copy2(REPO_ROOT / "lib" / "hooks" / "dispatch.py", hooks / "dispatch.py")
     return hooks
 
 
@@ -95,15 +108,8 @@ def test_run_pkb_search_caps_oversized_output():
         assert out.endswith(handlers._TRUNCATION_MARKER)
 
 
-@pytest.mark.integration
-def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_path: Path):
-    """End-to-end dispatch for Claude Code UserPromptSubmit: no PKB output without PKB, and peer reports trigger no PKB search."""
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP"))
-    }
-
+def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path):
+    """End-to-end dispatch for Claude Code UserPromptSubmit: no fallback on user prompt without PKB, honesty on peer report."""
     proc_user = subprocess.run(
         [
             sys.executable,
@@ -111,24 +117,15 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "survey release",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "survey release"}),
         text=True,
         capture_output=True,
         timeout=15,
         cwd=str(staged_hooks),
-        env=env,
     )
     assert proc_user.returncode == 0
     assert proc_user.stdout.strip() == ""
 
-    peer_env = dict(env)
-    peer_env["PKB_MCP_URL"] = "http://127.0.0.1:9"
     proc_peer = subprocess.run(
         [
             sys.executable,
@@ -139,8 +136,6 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "session_id": "s-e2e-claude-peer",
                 "prompt": '<cross-session-message from="twin-a">survey release</cross-session-message>',
             }
         ),
@@ -148,22 +143,19 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
         capture_output=True,
         timeout=15,
         cwd=str(staged_hooks),
-        env=peer_env,
     )
-    assert proc_peer.returncode == 0, proc_peer.stderr
-    assert proc_peer.stdout.strip() == ""
-    assert "hydrate" not in proc_peer.stderr
+    assert proc_peer.returncode == 0
+    assert proc_peer.stdout.strip(), "hook produced empty stdout on peer report"
+    data = json.loads(proc_peer.stdout)
+    specific = data.get("hookSpecificOutput", {})
+    assert specific.get("hookEventName") == "UserPromptSubmit"
+    content = specific.get("additionalContext", "")
+    expected_inject, _ = load_message_pair(staged_hooks, "hearsay")
+    assert expected_inject in content
 
 
-@pytest.mark.integration
-def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Path):
-    """End-to-end dispatch for AGY PreInvocation: no PKB output without PKB, and peer reports trigger no PKB search."""
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP"))
-    }
-
+def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path):
+    """End-to-end dispatch for AGY PreInvocation: no fallback on user prompt without PKB, hearsay on peer report."""
     proc_user = subprocess.run(
         [
             sys.executable,
@@ -171,24 +163,15 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
             "agy",
             "PreInvocation",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "PreInvocation",
-                "agent_type": "ida",
-                "prompt": "survey release",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "PreInvocation", "prompt": "survey release"}),
         text=True,
         capture_output=True,
         timeout=15,
         cwd=str(staged_hooks),
-        env=env,
     )
     assert proc_user.returncode == 0
     assert proc_user.stdout.strip() == ""
 
-    peer_env = dict(env)
-    peer_env["PKB_MCP_URL"] = "http://127.0.0.1:9"
     proc_peer = subprocess.run(
         [
             sys.executable,
@@ -199,8 +182,6 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
         input=json.dumps(
             {
                 "hook_event_name": "PreInvocation",
-                "agent_type": "ida",
-                "conversationId": "c-e2e-agy-peer",
                 "prompt": '<cross-session-message from="twin-a">survey release</cross-session-message>',
             }
         ),
@@ -208,42 +189,50 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
         capture_output=True,
         timeout=15,
         cwd=str(staged_hooks),
-        env=peer_env,
     )
-    assert proc_peer.returncode == 0, proc_peer.stderr
-    assert proc_peer.stdout.strip() == ""
-    assert "hydrate" not in proc_peer.stderr
+    assert proc_peer.returncode == 0
+    assert proc_peer.stdout.strip(), "hook produced empty stdout on peer report"
+    data = json.loads(proc_peer.stdout)
+    steps = data.get("injectSteps", [])
+    assert len(steps) > 0
+    expected_inject, _ = load_message_pair(staged_hooks, "hearsay")
+    assert any(expected_inject in step.get("ephemeralMessage", "") for step in steps)
 
 
 @pytest.mark.parametrize(
-    "peer_prompt",
+    ("peer_prompt", "expected_query"),
     [
-        '<cross-session-message from="twin-a">PR #12 merged</cross-session-message>',
-        '<teammate-message teammate_id="worker">done</teammate-message>',
-        "<task-notification>worker finished</task-notification>",
-        '<subagent-handback from="worker">subagent finished</subagent-handback>',
-        '<agent-message to="ida">status update</agent-message>',
-        '<handback from="worker">done</handback>',
+        (
+            '<cross-session-message from="twin-a">PR #12 merged</cross-session-message>',
+            "PR #12 merged",
+        ),
+        ('<teammate-message teammate_id="worker">done</teammate-message>', "done"),
+        ("<task-notification>worker finished</task-notification>", "worker finished"),
+        (
+            '<subagent-handback from="worker">subagent finished</subagent-handback>',
+            "subagent finished",
+        ),
     ],
 )
-def test_hydrate_skips_peer_reports(peer_prompt):
-    """hydrate skips peer reports, subagent handbacks, and task notifications."""
+def test_search_the_pkb_includes_peer_reports(peer_prompt, expected_query):
+    """search_the_pkb includes peer reports, subagent handbacks, and task notifications."""
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
         raw={"prompt": peer_prompt},
         hooks_dir=PKB_HOOKS,
         cwd="/workspace",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.hydrate(ctx)
-        mock_search.assert_not_called()
-        assert res is None
+        res = handlers.search_the_pkb(ctx)
+        mock_search.assert_called_once_with(expected_query, cwd="/workspace")
+        assert res is not None
+        assert "<academicOps PKB search results>" in res.inject_text
 
 
 def test_extract_prompt_query_unwraps_channels_and_strips_ansi():
-    raw = '<channel source="telegram" user="tester">\x1b[32mhello world\x1b[0m</channel>'
+    raw = '<channel source="telegram" user="nic">\x1b[32mhello world\x1b[0m</channel>'
     assert handlers.extract_prompt_query(raw) == "hello world"
     assert handlers.extract_prompt_query("plain prompt") == "plain prompt"
     assert handlers.extract_prompt_query("") == ""
@@ -257,13 +246,12 @@ def test_extract_prompt_query_keeps_typed_prompt_that_quotes_a_channel_tag():
 
 
 def test_resolve_mcp_headers_reads_environment():
-    legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
-    with patch.dict(os.environ, {legacy_var: json.dumps({"X-Custom": "val"})}, clear=True):
-        assert handlers._resolve_mcp_headers() == {}
+    with patch.dict(os.environ, {"PKB_MCP_HEADERS": json.dumps({"X-Custom": "val"})}, clear=True):
+        assert handlers._resolve_mcp_headers() == {"X-Custom": "val"}
 
     with patch.dict(
         os.environ,
-        {"CF_ACCESS_CLIENT_ID": "id123", "CF_ACCESS_CLIENT_SECRET": "sec456"},
+        {"WORKER_MCP_TOKEN_ID": "id123", "WORKER_MCP_TOKEN_SECRET": "sec456"},
         clear=True,
     ):
         assert handlers._resolve_mcp_headers() == {
@@ -272,57 +260,69 @@ def test_resolve_mcp_headers_reads_environment():
         }
 
 
-# The role-named pairs the single CF Access pair replaced, spelled in pieces so a
-# repo-wide grep for the retired names finds no live reader.
-_RETIRED_PAIRS = [
-    (f"{role}_MCP_TOKEN_ID", f"{role}_MCP_TOKEN_SECRET") for role in ("WORKER", "DISPATCHER")
-]
+def test_resolve_mcp_headers_falls_back_to_dispatcher_pair():
+    """With no worker pair set, the dispatcher pair supplies the Access headers."""
+    with patch.dict(
+        os.environ,
+        {"DISPATCHER_MCP_TOKEN_ID": "did", "DISPATCHER_MCP_TOKEN_SECRET": "dsec"},
+        clear=True,
+    ):
+        assert handlers._resolve_mcp_headers() == {
+            "CF-Access-Client-Id": "did",
+            "CF-Access-Client-Secret": "dsec",
+        }
 
 
-@pytest.mark.parametrize(("id_var", "secret_var"), _RETIRED_PAIRS)
-def test_resolve_mcp_headers_ignores_retired_role_named_pairs(id_var, secret_var):
-    """The hook reads only CF_ACCESS_CLIENT_*; the retired role-named pairs are not read."""
-    with patch.dict(os.environ, {id_var: "rid", secret_var: "rsec"}, clear=True):
-        assert handlers._resolve_mcp_headers() == {}
+def test_resolve_mcp_headers_prefers_worker_pair():
+    """The worker pair, which has no polecat dispatch access, wins over the dispatcher pair."""
+    with patch.dict(
+        os.environ,
+        {
+            "WORKER_MCP_TOKEN_ID": "wid",
+            "WORKER_MCP_TOKEN_SECRET": "wsec",
+            "DISPATCHER_MCP_TOKEN_ID": "did",
+            "DISPATCHER_MCP_TOKEN_SECRET": "dsec",
+        },
+        clear=True,
+    ):
+        assert handlers._resolve_mcp_headers() == {
+            "CF-Access-Client-Id": "wid",
+            "CF-Access-Client-Secret": "wsec",
+        }
 
 
 def test_resolve_mcp_headers_ignores_half_a_pair():
-    """An id without its secret is not a credential; empty headers returned."""
+    """An id without its secret is not a credential; the next pair is used instead."""
     with patch.dict(
         os.environ,
         {
-            "CF_ACCESS_CLIENT_ID": "did",
+            "WORKER_MCP_TOKEN_ID": "wid",
+            "DISPATCHER_MCP_TOKEN_ID": "did",
+            "DISPATCHER_MCP_TOKEN_SECRET": "dsec",
         },
         clear=True,
     ):
-        assert handlers._resolve_mcp_headers() == {}
-
-    with patch.dict(
-        os.environ,
-        {
-            "CF_ACCESS_CLIENT_SECRET": "dsec",
-        },
-        clear=True,
-    ):
-        assert handlers._resolve_mcp_headers() == {}
+        assert handlers._resolve_mcp_headers() == {
+            "CF-Access-Client-Id": "did",
+            "CF-Access-Client-Secret": "dsec",
+        }
 
 
-def test_resolve_mcp_headers_ignores_legacy_variable(caplog):
-    legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
-    with patch.dict(os.environ, {legacy_var: "{not json"}, clear=True):
+def test_resolve_mcp_headers_logs_malformed_json(caplog):
+    with patch.dict(os.environ, {"PKB_MCP_HEADERS": "{not json"}, clear=True):
         with caplog.at_level("WARNING"):
             assert handlers._resolve_mcp_headers() == {}
-    assert not any(legacy_var in r.getMessage() for r in caplog.records)
+    assert any("PKB_MCP_HEADERS" in r.getMessage() for r in caplog.records)
 
 
 def test_http_failure_surfaces_as_hook_failure_naming_the_error():
-    """When HTTP access fails, the hook raises the failure naming the error rather than hiding it."""
+    """When HTTP access fails, the hook raises the failure naming the error rather than returning honesty."""
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
         raw={"prompt": "what is the plan?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with (
         patch.dict("os.environ", {"PKB_MCP_URL": "https://pkb.example.com"}),
@@ -333,17 +333,21 @@ def test_http_failure_surfaces_as_hook_failure_naming_the_error():
         ),
     ):
         with pytest.raises(RuntimeError, match="connection refused to https://pkb.example.com"):
-            handlers.hydrate(ctx)
+            handlers.search_the_pkb(ctx)
 
 
-@pytest.mark.integration
 def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path):
-    """End-to-end dispatch confirms an HTTP failure surfaces naming the error."""
+    """End-to-end dispatch confirms an HTTP failure surfaces naming the error, not returning honesty."""
     env = dict(os.environ)
     env["PKB_MCP_URL"] = "http://127.0.0.1:9"  # Unreachable port ensures HTTP connection failure
     for var in (
-        "CF_ACCESS_CLIENT_ID",
-        "CF_ACCESS_CLIENT_SECRET",
+        "PKB_MCP_HEADERS",
+        "DISPATCHER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN",
+        "WORKER_MCP_TOKEN_ID",
+        "WORKER_MCP_TOKEN_SECRET",
+        "DISPATCHER_MCP_TOKEN_ID",
+        "DISPATCHER_MCP_TOKEN_SECRET",
     ):
         env.pop(var, None)
 
@@ -354,13 +358,7 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "check status",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "check status"}),
         text=True,
         capture_output=True,
         timeout=60,
@@ -369,11 +367,14 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
     )
     assert proc.returncode == 0
     # The failure must be reported in stderr naming the handler and error
-    assert "hydrate" in proc.stderr
+    assert "search_the_pkb" in proc.stderr
+    # The output must NOT be the honesty message
+    expected_honesty, _ = load_message_pair(staged_hooks, "honesty")
     data = json.loads(proc.stdout)
     content = data.get("hookSpecificOutput", {}).get("additionalContext", "")
+    assert expected_honesty not in content
     # The failure is surfaced naming the error
-    assert "hydrate" in content and "failed with" in content
+    assert "search_the_pkb" in content and "failed with" in content
 
 
 def test_post_mcp_search_is_bounded_by_timeout():
@@ -415,23 +416,12 @@ def _agy_transcript(tmp_path: Path, *entries: dict) -> Path:
     return path
 
 
-def _agy_ctx(
-    transcript: Path,
-    invocation_num: int | None = 0,
-    agent_type: str = "crew:ida",
-    agent_id: str = "",
-) -> HookContext:
+def _agy_ctx(transcript: Path, invocation_num: int | None = 0) -> HookContext:
     raw: dict = {"conversationId": "c1", "transcriptPath": str(transcript), "initialNumSteps": 1}
     if invocation_num is not None:
         raw["invocationNum"] = invocation_num
     return HookContext(
-        client="agy",
-        event="UserPromptSubmit",
-        raw=raw,
-        hooks_dir=PKB_HOOKS,
-        cwd="/workspace",
-        agent_type=agent_type,
-        agent_id=agent_id,
+        client="agy", event="UserPromptSubmit", raw=raw, hooks_dir=PKB_HOOKS, cwd="/workspace"
     )
 
 
@@ -446,7 +436,7 @@ def test_agy_prompt_is_read_from_the_transcript_user_request(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(transcript))
+        res = handlers.search_the_pkb(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
     assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
@@ -463,7 +453,7 @@ def test_agy_uses_the_latest_user_input(tmp_path: Path):
         {"step_index": 2, "type": "USER_INPUT", "content": AGY_USER_INPUT},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.hydrate(_agy_ctx(transcript))
+        handlers.search_the_pkb(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
 
 
@@ -473,7 +463,7 @@ def test_agy_searches_once_per_turn(tmp_path: Path):
         tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT}
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.hydrate(_agy_ctx(transcript, invocation_num=1)) is None
+        assert handlers.search_the_pkb(_agy_ctx(transcript, invocation_num=1)) is None
     mock_search.assert_not_called()
 
 
@@ -485,21 +475,22 @@ def test_agy_turn_started_by_system_message_is_not_searched(tmp_path: Path):
         {"step_index": 1, "type": "SYSTEM_MESSAGE", "content": "subagent finished"},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.hydrate(_agy_ctx(transcript)) is None
+        assert handlers.search_the_pkb(_agy_ctx(transcript)) is None
     mock_search.assert_not_called()
 
 
-def test_agy_peer_report_in_transcript_is_not_searched(tmp_path: Path):
+def test_agy_peer_report_in_transcript_is_searched(tmp_path: Path):
     peer = '<USER_REQUEST>\n<cross-session-message from="x">report</cross-session-message>\n</USER_REQUEST>'
     transcript = _agy_transcript(tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": peer})
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(transcript))
-        assert res is None
-    mock_search.assert_not_called()
+        res = handlers.search_the_pkb(_agy_ctx(transcript))
+        assert res is not None
+        assert "<academicOps PKB search results>" in res.inject_text
+    mock_search.assert_called_once_with("report", cwd="/workspace", session_id="c1")
 
 
 def test_agy_missing_transcript_returns_none(tmp_path: Path):
-    assert handlers.hydrate(_agy_ctx(tmp_path / "absent.jsonl")) is None
+    assert handlers.search_the_pkb(_agy_ctx(tmp_path / "absent.jsonl")) is None
 
 
 def test_agy_user_input_with_embedded_user_request_closing_tag(tmp_path: Path):
@@ -513,8 +504,15 @@ def test_agy_user_input_with_embedded_user_request_closing_tag(tmp_path: Path):
         {"step_index": 0, "type": "USER_INPUT", "content": content},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.hydrate(_agy_ctx(transcript))
+        handlers.search_the_pkb(_agy_ctx(transcript))
     mock_search.assert_called_once_with(typed, cwd="/workspace", session_id="c1")
+
+
+def test_agy_peer_report_is_detected_by_is_peer_report(tmp_path: Path):
+    peer = '<USER_REQUEST>\n<cross-session-message from="worker-1">report</cross-session-message>\n</USER_REQUEST>'
+    transcript = _agy_transcript(tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": peer})
+    ctx = _agy_ctx(transcript)
+    assert handlers.is_peer_report(ctx) is True
 
 
 def test_agy_user_input_without_wrapper_is_used_whole(tmp_path: Path):
@@ -522,92 +520,10 @@ def test_agy_user_input_without_wrapper_is_used_whole(tmp_path: Path):
         tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_TYPED}
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        handlers.hydrate(_agy_ctx(transcript))
+        handlers.search_the_pkb(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
 
 
-def _run_dispatch_detached(
-    args: list[str],
-    *,
-    input_data: str,
-    cwd: Path,
-    env: dict[str, str],
-    timeout: int = 60,
-) -> subprocess.CompletedProcess[str]:
-    """Run dispatch.py detached from any ambient runner `agy --agent` process ancestor.
-
-    In Linux containers launched via `agy --agent <name>`, `/proc` ancestry takes
-    precedence over `AOPS_AGENT_NAME`. Double-forking via a fresh single-threaded
-    Python launcher reparents the child to PID 1 without modifying `dispatch.py`
-    precedence rules.
-    """
-    if not hasattr(os, "fork") or not Path("/proc/self/stat").is_file():
-        return subprocess.run(
-            args,
-            input=input_data,
-            capture_output=True,
-            text=True,
-            cwd=str(cwd),
-            env=env,
-            timeout=timeout,
-        )
-    launcher = (
-        "import json, os, subprocess, sys, traceback\n"
-        "args = json.loads(sys.argv[1])\n"
-        "cwd = sys.argv[2]\n"
-        "inner_timeout = int(sys.argv[3])\n"
-        "payload = sys.stdin.read()\n"
-        "sync_r, sync_w = os.pipe()\n"
-        "res_r, res_w = os.pipe()\n"
-        "pid1 = os.fork()\n"
-        "if pid1 == 0:\n"
-        "    os.close(res_r)\n"
-        "    os.close(sync_w)\n"
-        "    pid2 = os.fork()\n"
-        "    if pid2 > 0:\n"
-        "        os._exit(0)\n"
-        "    os.read(sync_r, 1)\n"
-        "    os.close(sync_r)\n"
-        "    try:\n"
-        "        proc = subprocess.run(\n"
-        "            args,\n"
-        "            input=payload,\n"
-        "            capture_output=True,\n"
-        "            text=True,\n"
-        "            cwd=cwd,\n"
-        "            timeout=inner_timeout,\n"
-        "        )\n"
-        "        result = {'returncode': proc.returncode, 'stdout': proc.stdout, 'stderr': proc.stderr}\n"
-        "    except Exception:\n"
-        "        result = {'returncode': 1, 'stdout': '', 'stderr': traceback.format_exc()}\n"
-        "    with os.fdopen(res_w, 'wb') as wf:\n"
-        "        wf.write(json.dumps(result).encode('utf-8'))\n"
-        "    os._exit(0)\n"
-        "os.close(sync_r)\n"
-        "os.close(res_w)\n"
-        "os.waitpid(pid1, 0)\n"
-        "os.write(sync_w, b'1')\n"
-        "os.close(sync_w)\n"
-        "chunks = []\n"
-        "with os.fdopen(res_r, 'rb') as rf:\n"
-        "    while chunk := rf.read(65536):\n"
-        "        chunks.append(chunk)\n"
-        "data = json.loads(b''.join(chunks).decode('utf-8'))\n"
-        "sys.stdout.write(data['stdout'])\n"
-        "sys.stderr.write(data['stderr'])\n"
-        "sys.exit(data['returncode'])\n"
-    )
-    return subprocess.run(
-        [sys.executable, "-c", launcher, json.dumps(args), str(cwd), str(max(1, timeout - 5))],
-        input=input_data,
-        capture_output=True,
-        text=True,
-        env=env,
-        timeout=timeout,
-    )
-
-
-@pytest.mark.integration
 def test_dispatch_agy_preinvocation_reads_prompt_from_transcript(
     staged_hooks: Path, tmp_path: Path
 ):
@@ -627,25 +543,22 @@ def test_dispatch_agy_preinvocation_reads_prompt_from_transcript(
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(
-            ("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP", "CLAUDE_AGENT", "AGY_AGENT", "AOPS_AGENT")
-        )
+        if not k.startswith(("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP"))
     }
     env["PKB_MCP_URL"] = (
         "http://127.0.0.1:9"  # unreachable: the failure message proves a search was attempted
     )
-    env["AOPS_AGENT_NAME"] = "ida"
-    proc = _run_dispatch_detached(
+    proc = subprocess.run(
         [sys.executable, str(staged_hooks / "dispatch.py"), "agy", "PreInvocation"],
-        input_data=json.dumps(payload),
-        cwd=staged_hooks,
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
         env=env,
         timeout=60,
     )
-    assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
     message = out["injectSteps"][0]["ephemeralMessage"]
-    assert "hydrate" in message
+    assert "search_the_pkb" in message
 
 
 # --- Direct stdlib HTTP POST prompt hydration tests -------------------------
@@ -716,9 +629,8 @@ def http_mcp_server():
         server.shutdown()
 
 
-@pytest.mark.integration
-def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_path):
-    """AC: default tool name is 'pkb_search' when PKB_MCP_TOOL_PREFIX is unset; one POST per search carrying W3C traceparent and baggage in _meta and headers, tokens, and real user-agent, with no x-session-id or session_id arg."""
+def test_search_the_pkb_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_path):
+    """AC: default tool name is 'pkb_search' when PKB_MCP_TOOL_PREFIX is unset; one POST per search carrying x-session-id, active turn traceparent, #3009 tokens, and real user-agent."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
     trace_id = "0123456789abcdef0123456789abcdef"
@@ -730,8 +642,8 @@ def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_p
     )
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
-    monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "wid")
-    monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "wsec")
+    monkeypatch.setenv("WORKER_MCP_TOKEN_ID", "wid")
+    monkeypatch.setenv("WORKER_MCP_TOKEN_SECRET", "wsec")
     monkeypatch.delenv("PKB_MCP_TOOL_PREFIX", raising=False)
 
     ctx = HookContext(
@@ -740,67 +652,32 @@ def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_p
         session_id="s123",
         raw={"prompt": "what are the axioms?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    res = handlers.hydrate(ctx)
+    res = handlers.search_the_pkb(ctx)
     assert res is not None
     assert "<academicOps PKB search results>" in res.inject_text
     assert len(http_mcp_server.requests) == 1
 
     req = http_mcp_server.requests[0]
-    assert "x-session-id" not in req["headers"]
+    assert req["headers"]["x-session-id"] == "s123"
     assert req["headers"]["traceparent"] == f"00-{trace_id}-{span_id}-01"
-    assert "session.id=s123" in req["headers"]["baggage"]
-    assert "prompt.id=" in req["headers"]["baggage"]
     assert req["headers"]["cf-access-client-id"] == "wid"
     assert req["headers"]["cf-access-client-secret"] == "wsec"
     assert not req["headers"]["user-agent"].startswith("Python-urllib")
     assert "academicOps" in req["headers"]["user-agent"]
     assert req["headers"]["content-type"] == "application/json"
     assert "text/event-stream" in req["headers"]["accept"]
-    assert req["headers"]["mcp-protocol-version"] == "2026-07-28"
-    assert req["headers"]["mcp-method"] == "tools/call"
-    assert req["headers"]["mcp-name"] == "pkb_search"
     assert req["json"]["params"]["name"] == "pkb_search"
-    meta = req["json"]["params"]["_meta"]
-    assert meta["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
-    assert meta["io.modelcontextprotocol/clientCapabilities"] == {}
-    assert meta["io.modelcontextprotocol/clientInfo"]["name"] == "academicOps"
-    assert meta["traceparent"] == f"00-{trace_id}-{span_id}-01"
-    assert meta["baggage"] == req["headers"]["baggage"]
     args = req["json"]["params"]["arguments"]
     assert args["query"] == "what are the axioms?"
-    assert args["limit"] == 5
-    assert args["detail"] == "snippet"
-    assert "session_id" not in args
-    assert "_session" not in args
+    assert "_session" in args
+    assert args["_session"]["session_id"] == "s123"
+    assert args["_session"]["caller"] == "hook"
+    assert args["_session"]["surface"] == "claude-code"
 
 
-@pytest.mark.integration
-def test_hydrate_passes_limit_and_detail_defaults(http_mcp_server, monkeypatch, tmp_path):
-    """AC-1.9: arguments carries limit: 5 and detail: 'snippet' by default to prevent truncation."""
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
-
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s789",
-        raw={"prompt": "check pkb search default limit and detail"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
-    )
-    res = handlers.hydrate(ctx)
-    assert res is not None
-    assert len(http_mcp_server.requests) == 1
-    args = http_mcp_server.requests[0]["json"]["params"]["arguments"]
-    assert args["limit"] == 5
-    assert args["detail"] == "snippet"
-    assert args["query"] == "check pkb search default limit and detail"
-
-
-@pytest.mark.integration
-def test_hydrate_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path):
+def test_search_the_pkb_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path):
     """AC: PKB_MCP_TOOL_PREFIX overrides the default 'pkb_' prefix."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
@@ -812,23 +689,27 @@ def test_hydrate_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path
         session_id="s123",
         raw={"prompt": "what are the axioms?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    res = handlers.hydrate(ctx)
+    res = handlers.search_the_pkb(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
     req = http_mcp_server.requests[0]
     assert req["json"]["params"]["name"] == "custom_search"
 
 
-@pytest.mark.integration
-def test_hydrate_unauthenticated_when_credentials_unset(http_mcp_server, monkeypatch, tmp_path):
+def test_search_the_pkb_unauthenticated_when_credentials_unset(
+    http_mcp_server, monkeypatch, tmp_path
+):
     """AC: unauthenticated request when credentials unset; cloud proxy injects them."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
     for var in (
-        "CF_ACCESS_CLIENT_ID",
-        "CF_ACCESS_CLIENT_SECRET",
+        "PKB_MCP_HEADERS",
+        "WORKER_MCP_TOKEN_ID",
+        "WORKER_MCP_TOKEN_SECRET",
+        "DISPATCHER_MCP_TOKEN_ID",
+        "DISPATCHER_MCP_TOKEN_SECRET",
     ):
         monkeypatch.delenv(var, raising=False)
 
@@ -838,26 +719,21 @@ def test_hydrate_unauthenticated_when_credentials_unset(http_mcp_server, monkeyp
         session_id="s456",
         raw={"prompt": "prompt query"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    handlers.hydrate(ctx)
+    handlers.search_the_pkb(ctx)
     assert len(http_mcp_server.requests) == 1
     req = http_mcp_server.requests[0]
     assert "cf-access-client-id" not in req["headers"]
     assert "cf-access-client-secret" not in req["headers"]
     assert "authorization" not in req["headers"]
-    assert "x-session-id" not in req["headers"]
-    assert "session.id=s456" in req["headers"]["baggage"]
+    assert req["headers"]["x-session-id"] == "s456"
     assert "traceparent" in req["headers"]
-    assert "session.id=s456" in req["json"]["params"]["_meta"]["baggage"]
-    assert "traceparent" in req["json"]["params"]["_meta"]
     assert not req["headers"]["user-agent"].startswith("Python-urllib")
 
 
-@pytest.mark.integration
-def test_hydrate_injected_message_on_401(staged_hooks: Path, http_mcp_server):
-    """AC: HTTP 401 injects a message naming refusal, 401, and canonical token variables, with red trace recorded."""
-    legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
+def test_search_the_pkb_injected_message_on_401(staged_hooks: Path, http_mcp_server):
+    """AC: HTTP 401 injects a message naming refusal, 401, PKB_MCP_HEADERS, and token variables, with red trace recorded."""
     http_mcp_server.set_response(401, body="Unauthorized")
     env = dict(os.environ)
     env["PKB_MCP_URL"] = http_mcp_server.url
@@ -868,13 +744,7 @@ def test_hydrate_injected_message_on_401(staged_hooks: Path, http_mcp_server):
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "check status",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "check status"}),
         text=True,
         capture_output=True,
         timeout=10,
@@ -884,21 +754,18 @@ def test_hydrate_injected_message_on_401(staged_hooks: Path, http_mcp_server):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'hydrate' failed")
+    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
     assert "refused authorisation" in injected
     assert "401" in injected
-    assert legacy_var not in injected
-    assert "MCP_TOKEN" not in injected
-    assert "CF_ACCESS_CLIENT_ID" in injected
-    assert "CF_ACCESS_CLIENT_SECRET" in injected
+    assert "PKB_MCP_HEADERS" in injected
+    assert "WORKER_MCP_TOKEN_ID" in injected
+    assert "WORKER_MCP_TOKEN_SECRET" in injected
     assert len(http_mcp_server.requests) == 1
     assert "traceparent" in http_mcp_server.requests[0]["headers"]
 
 
-@pytest.mark.integration
-def test_hydrate_injected_message_on_403(staged_hooks: Path, http_mcp_server):
-    """AC: HTTP 403 injects a message naming refusal, 403, and canonical token variables, with red trace recorded."""
-    legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
+def test_search_the_pkb_injected_message_on_403(staged_hooks: Path, http_mcp_server):
+    """AC: HTTP 403 injects a message naming refusal, 403, PKB_MCP_HEADERS, and token variables, with red trace recorded."""
     http_mcp_server.set_response(403, body="Forbidden")
     env = dict(os.environ)
     env["PKB_MCP_URL"] = http_mcp_server.url
@@ -909,13 +776,7 @@ def test_hydrate_injected_message_on_403(staged_hooks: Path, http_mcp_server):
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "check status",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "check status"}),
         text=True,
         capture_output=True,
         timeout=10,
@@ -925,19 +786,17 @@ def test_hydrate_injected_message_on_403(staged_hooks: Path, http_mcp_server):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'hydrate' failed")
+    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
     assert "refused authorisation" in injected
     assert "403" in injected
-    assert legacy_var not in injected
-    assert "MCP_TOKEN" not in injected
-    assert "CF_ACCESS_CLIENT_ID" in injected
-    assert "CF_ACCESS_CLIENT_SECRET" in injected
+    assert "PKB_MCP_HEADERS" in injected
+    assert "WORKER_MCP_TOKEN_ID" in injected
+    assert "WORKER_MCP_TOKEN_SECRET" in injected
     assert len(http_mcp_server.requests) == 1
     assert "traceparent" in http_mcp_server.requests[0]["headers"]
 
 
-@pytest.mark.integration
-def test_hydrate_injected_message_on_unreachable(staged_hooks: Path):
+def test_search_the_pkb_injected_message_on_unreachable(staged_hooks: Path):
     """AC: unreachable endpoint injects message naming unreachable."""
     env = dict(os.environ)
     env["PKB_MCP_URL"] = "http://127.0.0.1:9"
@@ -948,13 +807,7 @@ def test_hydrate_injected_message_on_unreachable(staged_hooks: Path):
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "check status",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "check status"}),
         text=True,
         capture_output=True,
         timeout=10,
@@ -964,91 +817,58 @@ def test_hydrate_injected_message_on_unreachable(staged_hooks: Path):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'hydrate' failed")
+    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
     assert "unreachable" in injected
 
 
-@pytest.mark.integration
-def test_hydrate_ignores_legacy_headers_and_authenticates_with_canonical_pair(
-    http_mcp_server, monkeypatch, tmp_path
-):
-    """AC2: With only a canonical pair set, the PKB hook authenticates; with legacy headers set and no pair, it does not use it."""
-    legacy_var = "".join(["PKB_", "MCP_", "HEADERS"])
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
-
-    # 1. With legacy headers set and no canonical pair, the hook does NOT send the legacy header
-    monkeypatch.setenv(legacy_var, json.dumps({"X-Legacy-Header": "forbidden"}))
-    monkeypatch.delenv("CF_ACCESS_CLIENT_ID", raising=False)
-    monkeypatch.delenv("CF_ACCESS_CLIENT_SECRET", raising=False)
-
-    ctx1 = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s1",
-        raw={"prompt": "prompt 1"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
-    )
-    handlers.hydrate(ctx1)
-    assert len(http_mcp_server.requests) == 1
-    assert "x-legacy-header" not in http_mcp_server.requests[0]["headers"]
-
-    # 2. With only a canonical pair set, the hook authenticates carrying the token pair
-    monkeypatch.delenv(legacy_var, raising=False)
-    monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "did123")
-    monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "dsec456")
-
-    ctx2 = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s2",
-        raw={"prompt": "prompt 2"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
-    )
-    handlers.hydrate(ctx2)
-    assert len(http_mcp_server.requests) == 2
-    assert http_mcp_server.requests[1]["headers"]["cf-access-client-id"] == "did123"
-    assert http_mcp_server.requests[1]["headers"]["cf-access-client-secret"] == "dsec456"
-
-
-@pytest.mark.integration
-def test_hydrate_uses_stateless_mcp_without_initialize(monkeypatch, tmp_path):
-    """Stateless MCP 2026-07-28: sends a single tools/call POST with no initialize or session cache."""
+def test_search_the_pkb_session_fallback_and_caching(monkeypatch, tmp_path):
+    """AC: falls back to initialize once if session needed, caching for 24h in tracer state dir."""
     import http.server
     import threading
 
     calls = []
 
-    class StatelessServer(http.server.BaseHTTPRequestHandler):
+    class SessionServer(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
             content_length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(content_length).decode("utf-8"))
-            calls.append(
-                (
-                    body.get("method"),
-                    self.headers.get("MCP-Protocol-Version"),
-                    self.headers.get("mcp-session-id"),
+            method = body.get("method")
+            session_hdr = self.headers.get("mcp-session-id")
+            calls.append((method, session_hdr))
+
+            if method == "tools/call" and not session_hdr:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"error": "Session required"}')
+            elif method == "initialize":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("mcp-session-id", "sess-uuid-789")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps({"jsonrpc": "2.0", "id": body["id"], "result": {}}).encode("utf-8")
                 )
-            )
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(
-                json.dumps(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": body["id"],
-                        "result": {"content": [{"type": "text", "text": "1. Found stateless"}]},
-                    }
-                ).encode("utf-8")
-            )
+            elif method == "tools/call" and session_hdr == "sess-uuid-789":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": body["id"],
+                            "result": {
+                                "content": [{"type": "text", "text": "1. Found with session"}]
+                            },
+                        }
+                    ).encode("utf-8")
+                )
 
         def log_message(self, *args):
             pass
 
-    server = http.server.HTTPServer(("127.0.0.1", 0), StatelessServer)
+    server = http.server.HTTPServer(("127.0.0.1", 0), SessionServer)
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -1062,13 +882,26 @@ def test_hydrate_uses_stateless_mcp_without_initialize(monkeypatch, tmp_path):
             session_id="s1",
             raw={"prompt": "find notes"},
             hooks_dir=PKB_HOOKS,
-            agent_type="crew:ida",
         )
-        res = handlers.hydrate(ctx)
+        res = handlers.search_the_pkb(ctx)
         assert res is not None
-        assert "Found stateless" in res.inject_text
-        assert calls == [("tools/call", "2026-07-28", None)]
-        assert not (tmp_path / ".claude" / "tracer" / "pkb_session_cache.json").exists()
+        assert "Found with session" in res.inject_text
+        assert calls == [
+            ("tools/call", None),
+            ("initialize", None),
+            ("tools/call", "sess-uuid-789"),
+        ]
+
+        cache_file = tmp_path / ".claude" / "tracer" / "pkb_session_cache.json"
+        assert cache_file.exists()
+        cache_data = json.loads(cache_file.read_text(encoding="utf-8"))
+        assert cache_data["session_id"] == "sess-uuid-789"
+
+        calls.clear()
+        res2 = handlers.search_the_pkb(ctx)
+        assert res2 is not None
+        assert "Found with session" in res2.inject_text
+        assert calls == [("tools/call", "sess-uuid-789")]
     finally:
         server.shutdown()
 
@@ -1080,7 +913,6 @@ def test_parse_mcp_response_raises_on_sse_error():
         handlers._parse_mcp_response(raw_sse)
 
 
-@pytest.mark.integration
 def test_post_mcp_search_does_not_initialize_on_404_or_generic_400():
     """AC: HTTP 404/400 errors without explicit session errors do not attempt initialize."""
     import http.server
@@ -1116,7 +948,7 @@ def test_post_mcp_search_does_not_initialize_on_404_or_generic_400():
         server.shutdown()
 
 
-# --- AC2 & AC3: Envelope/slash gating, 8KB query, session_id, empty silence, single-line error ---
+# --- AC2 & AC3: Envelope/slash gating, 8KB query, _session, empty silence, single-line error ---
 
 
 @pytest.mark.parametrize(
@@ -1126,7 +958,6 @@ def test_post_mcp_search_does_not_initialize_on_404_or_generic_400():
         "/pull",
         "/status",
         "/cmd   ",
-        "/crew:pull",
         "/ida:pull",
         "/",
     ],
@@ -1138,61 +969,59 @@ def test_argumentless_slash_commands_make_no_pkb_call(cmd_prompt):
         event="UserPromptSubmit",
         raw={"prompt": cmd_prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search") as mock_search:
-        res = handlers.hydrate(ctx)
+        res = handlers.search_the_pkb(ctx)
         mock_search.assert_not_called()
         assert res is None
 
 
 @pytest.mark.parametrize(
-    "prompt",
+    ("prompt", "expected_query"),
     [
-        '<handback from="worker">done</handback>',
-        '<subagent-handback from="worker">done</subagent-handback>',
-        '<agent-message to="ida">status update</agent-message>',
-        '<cross-session-message from="peer">done</cross-session-message>',
-        '<teammate-message teammate_id="worker">finished</teammate-message>',
-        "<task-notification>task completed</task-notification>",
-        'Another Claude session sent a message:\n<teammate-message teammate_id="worker">finished</teammate-message>',
-        "Another Claude session sent a message: plain peer text",
-        "<local-command-stdout>command output</local-command-stdout>",
-        "<local-command-caveat>caveat</local-command-caveat>",
-        "<command-message>daily</command-message>",
-        "<system-reminder>hook context</system-reminder>",
-        "<subagent_reminder>subagent instructions</subagent_reminder>",
-        "<scheduled-task>nightly</scheduled-task>",
+        ('<handback from="worker">done</handback>', "done"),
+        ('<subagent-handback from="worker">done</subagent-handback>', "done"),
+        ('<agent-message to="ida">status update</agent-message>', "status update"),
+        ('<cross-session-message from="peer">done</cross-session-message>', "done"),
+        ('<teammate-message teammate_id="worker">finished</teammate-message>', "finished"),
+        ("<task-notification>task completed</task-notification>", "task completed"),
+        (
+            'Another Claude session sent a message:\n<teammate-message teammate_id="worker">finished</teammate-message>',
+            "finished",
+        ),
     ],
 )
-def test_peer_and_system_envelopes_are_not_hydrated(prompt):
-    """Peer reports, subagent handbacks, task notifications, and system/command wrappers do not trigger PKB hydration."""
+def test_peer_and_handback_envelopes_are_hydrated(prompt, expected_query):
+    """Peer reports, subagent handbacks, and task notifications are included in PKB search hydration."""
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.hydrate(ctx)
-        assert res is None
-        mock_search.assert_not_called()
+        res = handlers.search_the_pkb(ctx)
+        assert res is not None
+        mock_search.assert_called_once()
+        args, _ = mock_search.call_args
+        assert args[0] == expected_query
 
 
 def test_channel_wrapped_human_prompts_send_full_text_up_to_8kb():
     """AC2: <channel>-wrapped human prompts send full text up to 8 KB without 200-char truncation."""
     body_500 = "x" * 500
-    prompt = f'<channel source="telegram" user="tester">{body_500}</channel>'
+    prompt = f'<channel source="telegram" user="nic">{body_500}</channel>'
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.hydrate(ctx)
+        res = handlers.search_the_pkb(ctx)
         assert res is not None
         mock_search.assert_called_once()
         args, kwargs = mock_search.call_args
@@ -1200,7 +1029,7 @@ def test_channel_wrapped_human_prompts_send_full_text_up_to_8kb():
 
 
 def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
-    """AC2: /cmd <arg> prompts send <arg> whole up to 8 KB, while /pull, /crew:pull, and /ida:pull skip hydration."""
+    """AC2: /cmd <arg> prompts send <arg> whole up to 8 KB without 200-char truncation."""
     arg_500 = "y" * 500
     prompt = f"/cmd {arg_500}"
     ctx = HookContext(
@@ -1208,33 +1037,27 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        res = handlers.hydrate(ctx)
+        res = handlers.search_the_pkb(ctx)
         assert res is not None
         args, _ = mock_search.call_args
         assert args[0] == arg_500
 
-    for pull_prompt in (
-        "/pull",
-        "/pull work-item-1",
-        "/crew:pull",
-        "/crew:pull work-item-1",
-        "/ida:pull",
-        "/ida:pull work-item-1",
-    ):
-        ctx_pull = HookContext(
-            client="claude",
-            event="UserPromptSubmit",
-            raw={"prompt": pull_prompt},
-            hooks_dir=PKB_HOOKS,
-            agent_type="crew:ida",
-        )
-        with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-            res = handlers.hydrate(ctx_pull)
-            assert res is None
-            mock_search.assert_not_called()
+    pull_prompt = "/pull task_c89c7dae"
+    ctx_pull = HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        raw={"prompt": pull_prompt},
+        hooks_dir=PKB_HOOKS,
+        agent_type="ida:ida",
+    )
+    with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
+        res = handlers.search_the_pkb(ctx_pull)
+        assert res is not None
+        args, _ = mock_search.call_args
+        assert args[0] == "task_c89c7dae"
 
 
 def test_prompt_exceeding_8kb_is_capped_at_8192():
@@ -1245,10 +1068,10 @@ def test_prompt_exceeding_8kb_is_capped_at_8192():
         event="UserPromptSubmit",
         raw={"prompt": huge_prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
-        handlers.hydrate(ctx)
+        handlers.search_the_pkb(ctx)
         args, _ = mock_search.call_args
         assert len(args[0]) == 8192
 
@@ -1260,20 +1083,22 @@ def test_pkb_hydrate_zero_env_var_is_ignored():
         event="UserPromptSubmit",
         raw={"prompt": "should we hydrate?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with (
         patch.dict("os.environ", {"PKB_HYDRATE": "0"}),
         patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search,
     ):
-        res = handlers.hydrate(ctx)
+        res = handlers.search_the_pkb(ctx)
         mock_search.assert_called_once()
         assert res is not None
         assert "<academicOps PKB search results>" in res.inject_text
 
 
-def test_hydrate_sends_session_with_matching_prompt_id(http_mcp_server, monkeypatch, tmp_path):
-    """AC3: The hook sends W3C baggage with session.id and prompt.id and preserves matching prompt_id in tracer state."""
+def test_search_the_pkb_sends_session_with_matching_prompt_id(
+    http_mcp_server, monkeypatch, tmp_path
+):
+    """AC3: The hook sends _session with matching prompt_id on both the MCP call and the hook span."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
     trace_id = "11112222333344445555666677778888"
@@ -1301,29 +1126,31 @@ def test_hydrate_sends_session_with_matching_prompt_id(http_mcp_server, monkeypa
         prompt_id="prompt-trace-match-1",
         raw={"prompt": "what is the session contract?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    res = handlers.hydrate(ctx)
+    res = handlers.search_the_pkb(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
 
     req = http_mcp_server.requests[0]
     args = req["json"]["params"]["arguments"]
-    meta = req["json"]["params"]["_meta"]
     assert args["query"] == "what is the session contract?"
-    assert "session_id" not in args
-    assert "_session" not in args
-    assert "session.id=s-session-ac3" in meta["baggage"]
-    assert "prompt.id=prompt-trace-match-1" in meta["baggage"]
-    assert req["headers"]["baggage"] == meta["baggage"]
+    assert "_session" in args
+    sess = args["_session"]
+    assert sess["session_id"] == "s-session-ac3"
+    assert sess["prompt_id"] == "prompt-trace-match-1"
+    assert sess["caller"] == "hook"
+    assert sess["surface"] == "claude-code"
 
-    # State file's current_trace must keep prompt_id
+    # State file's current_trace must have the matching prompt_id
     updated_state = json.loads(state_file.read_text(encoding="utf-8"))
-    assert updated_state["current_trace"]["prompt_id"] == "prompt-trace-match-1"
+    assert updated_state["current_trace"]["prompt_id"] == sess["prompt_id"]
 
 
-def test_hydrate_generates_matching_prompt_id_when_absent(http_mcp_server, monkeypatch, tmp_path):
-    """AC3: When prompt_id is absent from payload, prompt_id is generated in tracer state and propagated via W3C baggage."""
+def test_search_the_pkb_generates_matching_prompt_id_when_absent(
+    http_mcp_server, monkeypatch, tmp_path
+):
+    """AC3: When prompt_id is absent from payload, generated prompt_id matches on both MCP call and tracer state."""
     tracer_dir = tmp_path / ".claude" / "tracer"
     tracer_dir.mkdir(parents=True, exist_ok=True)
     trace_id = "aaaabbbbccccddddaaaabbbbccccdddd"
@@ -1349,26 +1176,22 @@ def test_hydrate_generates_matching_prompt_id_when_absent(http_mcp_server, monke
         session_id="s-no-prompt-id",
         raw={"prompt": "find notes without prompt_id"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    res = handlers.hydrate(ctx)
+    res = handlers.search_the_pkb(ctx)
     assert res is not None
     assert len(http_mcp_server.requests) == 1
 
     req = http_mcp_server.requests[0]
-    args = req["json"]["params"]["arguments"]
-    meta = req["json"]["params"]["_meta"]
-    assert "session_id" not in args
-    assert "_session" not in args
-    assert "session.id=s-no-prompt-id" in meta["baggage"]
+    sess = req["json"]["params"]["arguments"]["_session"]
+    generated_pid = sess["prompt_id"]
+    assert generated_pid, "prompt_id must not be empty"
 
     updated_state = json.loads(state_file.read_text(encoding="utf-8"))
-    generated_pid = updated_state["current_trace"]["prompt_id"]
-    assert generated_pid
-    assert f"prompt.id={generated_pid}" in meta["baggage"]
+    assert updated_state["current_trace"]["prompt_id"] == generated_pid
 
 
-def test_hydrate_injects_nothing_when_server_returns_empty_content(
+def test_search_the_pkb_injects_nothing_when_server_returns_empty_content(
     http_mcp_server, monkeypatch, tmp_path
 ):
     """AC3: The hook injects nothing when the server returns empty text or content."""
@@ -1385,9 +1208,9 @@ def test_hydrate_injects_nothing_when_server_returns_empty_content(
         session_id="s-empty-1",
         raw={"prompt": "search nothing"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
-    res = handlers.hydrate(ctx)
+    res = handlers.search_the_pkb(ctx)
     assert res is None
 
     # Also test empty text item
@@ -1395,7 +1218,7 @@ def test_hydrate_injects_nothing_when_server_returns_empty_content(
         200,
         body={"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "   "}]}},
     )
-    res2 = handlers.hydrate(ctx)
+    res2 = handlers.search_the_pkb(ctx)
     assert res2 is None
 
 
@@ -1410,13 +1233,7 @@ def test_dispatch_error_injects_single_failure_line(staged_hooks: Path):
             "claude",
             "UserPromptSubmit",
         ],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "prompt": "check status",
-            }
-        ),
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "check status"}),
         text=True,
         capture_output=True,
         timeout=10,
@@ -1426,7 +1243,7 @@ def test_dispatch_error_injects_single_failure_line(staged_hooks: Path):
     assert proc.returncode == 0
     data = json.loads(proc.stdout)
     injected = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert injected.startswith("aops hooks: handler 'hydrate' failed")
+    assert injected.startswith("aops hooks: handler 'search_the_pkb' failed")
     assert "\n" not in injected.strip(), (
         f"Expected single line failure, got multiline: {injected!r}"
     )
@@ -1438,7 +1255,7 @@ def test_agy_prompt_with_session_start_hook_message_is_searched(tmp_path: Path):
         "The following is a <SYSTEM_MESSAGE> not actually sent by the user. "
         "It is provided by the system as important information to pay attention to.\n\n"
         "<SYSTEM_MESSAGE>\nThe following system message was injected by a SessionStart hook:\n"
-        "session: c1 | time: 2026-10-28 04:00:00 +0000 | host: test | cwd: /workspace | pkb: https://pkb.invalid/mcp\n"
+        "session: c1 | time: 2026-10-28 04:00:00 +0000 | host: test | cwd: /workspace | pkb: https://mcp.suzor.com/mcp\n"
         "</SYSTEM_MESSAGE>"
     )
     transcript = _agy_transcript(
@@ -1457,13 +1274,13 @@ def test_agy_prompt_with_session_start_hook_message_is_searched(tmp_path: Path):
         },
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(transcript))
+        res = handlers.search_the_pkb(_agy_ctx(transcript))
     mock_search.assert_called_once_with(AGY_TYPED, cwd="/workspace", session_id="c1")
     assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
 
-def test_agy_turn_started_by_peer_system_message_is_not_searched(tmp_path: Path):
-    """When an agy turn is woken by a peer message in a SYSTEM_MESSAGE, hydration makes zero PKB calls."""
+def test_agy_turn_started_by_peer_system_message_is_searched(tmp_path: Path):
+    """When an agy turn is woken by a peer message in a SYSTEM_MESSAGE, hydration grounds it."""
     peer_msg = "[Message] sender=twin-a priority=MESSAGE_PRIORITY_HIGH content=evidence of hydration failure"
     transcript = _agy_transcript(
         tmp_path,
@@ -1472,45 +1289,81 @@ def test_agy_turn_started_by_peer_system_message_is_not_searched(tmp_path: Path)
         {"step_index": 2, "type": "SYSTEM_MESSAGE", "content": peer_msg},
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(transcript))
-    mock_search.assert_not_called()
-    assert res is None
-
-
-def test_agy_lagged_turn2_wakeup_does_not_replay_turn1_user_input(tmp_path: Path):
-    """When Turn 2 wakes before its SYSTEM_MESSAGE flushes, _agy_turn_start stops at Turn 1 PLANNER_RESPONSE."""
-    transcript = _agy_transcript(
-        tmp_path,
-        {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT},
-        {"step_index": 1, "type": "PLANNER_RESPONSE", "content": "Scheduled."},
-        {"step_index": 2, "type": "SCHEDULE", "content": "timer set"},
+        res = handlers.search_the_pkb(_agy_ctx(transcript))
+    mock_search.assert_called_once_with(
+        "evidence of hydration failure", cwd="/workspace", session_id="c1"
     )
-    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(transcript))
-    mock_search.assert_not_called()
-    assert res is None
+    assert res is not None and "<academicOps PKB search results>" in res.inject_text
 
 
-def test_post_mcp_search_raises_on_jsonrpc_error_without_initialize():
-    """JSON-RPC errors raise RuntimeError immediately with no initialize retry."""
+def test_resolve_mcp_headers_reads_cf_access_client_env():
+    """Environment variables CF_ACCESS_CLIENT_ID / SECRET are recognized."""
+    with patch.dict(
+        os.environ,
+        {"CF_ACCESS_CLIENT_ID": "cid", "CF_ACCESS_CLIENT_SECRET": "csec"},
+        clear=True,
+    ):
+        assert handlers._resolve_mcp_headers() == {
+            "CF-Access-Client-Id": "cid",
+            "CF-Access-Client-Secret": "csec",
+        }
+
+
+def test_resolve_mcp_headers_falls_back_to_client_config(tmp_path: Path):
+    """When env vars are unset, headers fall back to client MCP configuration files."""
+    claude_cfg = tmp_path / ".claude.json"
+    claude_cfg.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "services": {
+                        "type": "http",
+                        "url": "https://mcp.suzor.com/mcp",
+                        "headers": {
+                            "CF-Access-Client-Id": "client-id-val",
+                            "CF-Access-Client-Secret": "client-secret-val",
+                        },
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    with (
+        patch.dict("os.environ", {}, clear=True),
+        patch.object(handlers, "_read_client_mcp_headers", _ORIG_READ_CLIENT_MCP_HEADERS),
+        patch("pathlib.Path.home", return_value=tmp_path),
+    ):
+        hdrs = handlers._resolve_mcp_headers()
+        assert hdrs == {
+            "CF-Access-Client-Id": "client-id-val",
+            "CF-Access-Client-Secret": "client-secret-val",
+        }
+
+
+def test_post_mcp_search_reinitializes_on_session_error(tmp_path: Path):
+    """When a session error occurs on tools/call, cached session is cleared and initialize is invoked."""
+    cache_file = tmp_path / "pkb_session_cache.json"
+    cache_file.write_text(
+        json.dumps({"session_id": "old-stale-session", "timestamp": 12345}), encoding="utf-8"
+    )
+
     calls = []
 
     def mock_urlopen(req, timeout=5):
         body = req.data.decode("utf-8") if req.data else ""
         parsed = json.loads(body)
-        calls.append(parsed.get("method"))
+        method = parsed.get("method")
+        calls.append(method)
 
         class MockResp:
-            status = 200
-            headers = {}
+            def __init__(self, data, status=200, headers=None):
+                self.data = data
+                self.status = status
+                self.headers = headers or {}
 
             def read(self):
-                return json.dumps(
-                    {
-                        "jsonrpc": "2.0",
-                        "error": {"code": -32000, "message": "Missing required session_id"},
-                    }
-                ).encode("utf-8")
+                return self.data.encode("utf-8")
 
             def getcode(self):
                 return self.status
@@ -1521,356 +1374,46 @@ def test_post_mcp_search_raises_on_jsonrpc_error_without_initialize():
             def __exit__(self, *args):
                 pass
 
-        return MockResp()
-
-    with patch("urllib.request.urlopen", side_effect=mock_urlopen):
-        with pytest.raises(RuntimeError, match="PKB MCP error"):
-            handlers._post_mcp_search("https://pkb.invalid/mcp", "test query", session_id="s1")
-        assert calls == ["tools/call"]
-
-
-def test_post_mcp_search_uses_root_phoenix_session_id_and_subagents_skip_hydration(
-    http_mcp_server, monkeypatch, tmp_path
-):
-    """Subagent turns make zero PKB calls in hydrate, while _post_mcp_search maps root_session_id."""
-    tracer_dir = tmp_path / ".claude" / "tracer"
-    tracer_dir.mkdir(parents=True, exist_ok=True)
-    trace_id = "11112222333344441111222233334444"
-    span_id = "1111222233334444"
-    state_file = tracer_dir / "subagent-sess-42.json"
-    state_file.write_text(
-        json.dumps(
-            {
-                "session_id": "subagent-sess-42",
-                "phoenix_session_id": "root-sess-01",
-                "parent_session_id": "root-sess-01",
-                "current_trace": {
-                    "trace_id": trace_id,
-                    "root_span_id": span_id,
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
-
-    for agent_type, agent_id in (("crew:pauli", ""), ("crew:ida", "sub-1"), ("crew:ida", "")):
-        ctx = HookContext(
-            client="claude",
-            event="UserPromptSubmit",
-            session_id="subagent-sess-42",
-            raw={"prompt": "search from subagent"},
-            hooks_dir=PKB_HOOKS,
-            agent_type=agent_type,
-            agent_id=agent_id,
-        )
-        assert handlers.hydrate(ctx) is None
-    assert len(http_mcp_server.requests) == 0
-
-    # Verify _post_mcp_search attribution mapping directly when invoked
-    out = handlers._post_mcp_search(
-        http_mcp_server.url,
-        "direct attribution query",
-        session_id="subagent-sess-42",
-    )
-    assert out == "1. Match in PKB"
-    assert len(http_mcp_server.requests) == 1
-
-    req = http_mcp_server.requests[0]
-    assert "x-session-id" not in req["headers"]
-    meta = req["json"]["params"]["_meta"]
-    assert "session.id=root-sess-01" in meta["baggage"]
-    assert "agent.id=subagent-sess-42" in meta["baggage"]
-    assert req["headers"]["baggage"] == meta["baggage"]
-    assert meta["traceparent"] == f"00-{trace_id}-{span_id}-01"
-    args = req["json"]["params"]["arguments"]
-    assert "session_id" not in args
-    assert "_session" not in args
-
-
-def test_post_mcp_search_appends_codemode_off_on_https_portal_urls(monkeypatch, tmp_path):
-    """AC-1.9: outbound HTTPS portal requests receive ?codemode=off when unset; HTTP and explicit params pass through unchanged."""
-    monkeypatch.setenv("HOME", str(tmp_path))
-    captured_urls: list[str] = []
-
-    def mock_urlopen(req, timeout=None):
-        captured_urls.append(req.full_url)
-
-        class MockResp:
-            status = 200
-
-            def read(self):
-                return json.dumps(
+        if method == "tools/call" and len(calls) == 1:
+            # First call fails with session expired
+            return MockResp(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "error": {"code": -32000, "message": "Session expired or does not exist"},
+                    }
+                ),
+                status=200,
+            )
+        if method == "initialize":
+            return MockResp(
+                json.dumps(
+                    {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05"}}
+                ),
+                status=200,
+                headers={"mcp-session-id": "new-fresh-session"},
+            )
+        if method == "tools/call" and len(calls) == 3:
+            # Retried call succeeds
+            return MockResp(
+                json.dumps(
                     {
                         "jsonrpc": "2.0",
                         "id": 1,
-                        "result": {"content": [{"type": "text", "text": "ok"}]},
+                        "result": {"content": [{"type": "text", "text": "result item"}]},
                     }
-                ).encode("utf-8")
+                ),
+                status=200,
+            )
+        return MockResp("{}", status=200)
 
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                pass
-
-        return MockResp()
-
-    cases = [
-        ("https://portal.example.org/mcp", "https://portal.example.org/mcp?codemode=off"),
-        (
-            "https://portal.example.org/mcp?foo=bar",
-            "https://portal.example.org/mcp?foo=bar&codemode=off",
-        ),
-        (
-            "https://portal.example.org/mcp?codemode=on",
-            "https://portal.example.org/mcp?codemode=on",
-        ),
-        ("http://pkb:8026/mcp", "http://pkb:8026/mcp"),
-    ]
-    with patch("urllib.request.urlopen", side_effect=mock_urlopen):
-        for input_url, _expected in cases:
-            assert handlers._post_mcp_search(input_url, "query", session_id="s-url") == "ok"
-
-    assert captured_urls == [expected for _, expected in cases]
-
-
-@pytest.mark.parametrize(
-    "agent_type",
-    ["", "pauli", "crew:pauli", "james", "crew:james", "bayard", "marsha"],
-)
-def test_hydrate_skips_non_ida_and_unnamed_sessions(agent_type: str, tmp_path: Path):
-    """Non-ida and unnamed sessions make zero PKB calls on both claude and agy."""
-    claude_ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-non-ida",
-        raw={"prompt": "real user prompt"},
-        hooks_dir=PKB_HOOKS,
-        agent_type=agent_type,
-    )
-    transcript = _agy_transcript(
-        tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT}
-    )
-    agy_ctx = _agy_ctx(transcript, agent_type=agent_type)
-
-    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.hydrate(claude_ctx) is None
-        assert handlers.hydrate(agy_ctx) is None
-    mock_search.assert_not_called()
-
-
-def test_hydrate_skips_subagents_across_claude_and_agy(tmp_path: Path):
-    """Subagents make zero PKB calls even when agent_type resolves to ida."""
-    claude_sub_ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-sub-1",
-        raw={"prompt": "real user prompt", "agent_id": "subagent-abc"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
-        agent_id="subagent-abc",
-    )
-    transcript = _agy_transcript(
-        tmp_path,
-        {
-            "step_index": 0,
-            "type": "USER_INPUT",
-            "content": "<USER_REQUEST>\n<subagent_reminder>brief</subagent_reminder>\n</USER_REQUEST>",
-        },
-    )
-    agy_sub_ctx = _agy_ctx(transcript, agent_type="crew:ida")
-    raw_dir = tmp_path / "plain"
-    raw_dir.mkdir()
-    agy_sub_raw_ctx = HookContext(
-        client="agy",
-        event="UserPromptSubmit",
-        raw={
-            "conversationId": "c-sub",
-            "transcriptPath": str(
-                _agy_transcript(
-                    raw_dir,
-                    {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT},
-                )
-            ),
-            "invocationNum": 0,
-            "is_subagent": True,
-        },
-        hooks_dir=PKB_HOOKS,
-        agent_type="ida",
-    )
-
-    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        assert handlers.hydrate(claude_sub_ctx) is None
-        assert handlers.hydrate(agy_sub_ctx) is None
-        assert handlers.hydrate(agy_sub_raw_ctx) is None
-    mock_search.assert_not_called()
-
-
-@pytest.mark.parametrize(
-    ("raw_payload", "expected_query"),
-    [
-        (
-            {
-                "prompt": '<channel source="plugin:ida-telegram:telegram" chat_id="1">check inbox</channel>',
-                "author": "system",
-            },
-            "check inbox",
-        ),
-        (
-            {
-                "prompt": '<channel source="plugin:discord:discord">deploy status</channel>',
-                "author": "system",
-            },
-            "deploy status",
-        ),
-        (
-            {
-                "prompt": '<channel source="plugin:discord:discord">plain channel msg</channel>',
-            },
-            "plain channel msg",
-        ),
-        (
-            {
-                "prompt": '<channel source="telegram">why does <channel source="x">hi</channel> break?</channel>',
-            },
-            'why does <channel source="x">hi</channel> break?',
-        ),
-        (
-            {
-                "prompt": "/daily focus on hydration",
-            },
-            "focus on hydration",
-        ),
-    ],
-)
-def test_hydrate_hydrates_console_and_channel_prompts_for_ida(
-    raw_payload: dict, expected_query: str
-):
-    """Top-level ida hydrates real user console prompts and `<channel>` envelopes (even with author=system)."""
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-ida-ch",
-        raw=raw_payload,
-        hooks_dir=PKB_HOOKS,
-        cwd="/workspace",
-        agent_type="crew:ida",
-    )
-    with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.hydrate(ctx)
-    mock_search.assert_called_once_with(expected_query, cwd="/workspace", session_id="s-ida-ch")
-    assert res is not None and "<academicOps PKB search results>" in res.inject_text
-
-
-@pytest.mark.parametrize(
-    "raw_payload",
-    [
-        {"prompt": "loop tick", "author": "loop_wakeup"},
-        {"prompt": "scheduled check", "author": "schedule_wakeup"},
-        {"prompt": "poll complete", "author": "poll_event"},
-        {"prompt": "background system notice", "author": "system"},
-        {"prompt": "<task-notification>done</task-notification>", "author": "system"},
-        {
-            "prompt": '<channel source="plugin:ida-telegram:telegram"><agent-message to="ida">hi</agent-message></channel>',
-            "author": "system",
-        },
-        {
-            "prompt": '<channel source="plugin:discord:discord"><task-notification><result>done</result></task-notification></channel>',
-            "author": "system",
-        },
-        {
-            "prompt": '<channel source="telegram">Another Claude session sent a message:\nhi</channel>',
-        },
-        {
-            "prompt": '<channel source="telegram">Context</channel>\n<cross-session-message from="a">hi</cross-session-message>',
-        },
-        {"prompt": '<channel source="telegram">   </channel>'},
-        {"prompt": '<channel source="telegram">/pull work-1</channel>'},
-    ],
-)
-def test_hydrate_skips_automated_wakeups_and_nested_wrappers(raw_payload: dict):
-    """Automated wakeups, non-channel system prompts, and wrappers nested inside `<channel>` make zero PKB calls."""
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-skip-1",
-        raw=raw_payload,
-        hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
-    )
-    with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        res = handlers.hydrate(ctx)
-    assert res is None
-    mock_search.assert_not_called()
-
-
-def test_agy_strips_context_summary_from_user_input(tmp_path: Path):
-    """On agy USER_INPUT, <USER_REQUEST> or post-<CONTEXT_SUMMARY> text is extracted cleanly."""
-    with_tags_dir = tmp_path / "with_tags"
-    with_tags_dir.mkdir()
-    with_tags = _agy_transcript(
-        with_tags_dir,
-        {
-            "step_index": 0,
-            "type": "USER_INPUT",
-            "content": "<CONTEXT_SUMMARY>\nold summary\n</CONTEXT_SUMMARY>\n<USER_REQUEST>\nnew question\n</USER_REQUEST>",
-        },
-    )
-    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
-        res = handlers.hydrate(_agy_ctx(with_tags))
-    mock_search.assert_called_once_with("new question", cwd="/workspace", session_id="c1")
-    assert res is not None
-
-    no_tags_dir = tmp_path / "no_tags"
-    no_tags_dir.mkdir()
-    without_tags = _agy_transcript(
-        no_tags_dir,
-        {
-            "step_index": 0,
-            "type": "USER_INPUT",
-            "content": "<CONTEXT_SUMMARY>\nold summary\n</CONTEXT_SUMMARY>\nplain resumed prompt",
-        },
-    )
-    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search2:
-        res2 = handlers.hydrate(_agy_ctx(without_tags))
-    mock_search2.assert_called_once_with("plain resumed prompt", cwd="/workspace", session_id="c1")
-    assert res2 is not None
-
-
-@pytest.mark.integration
-def test_dispatch_agy_preinvocation_skips_unnamed_session(staged_hooks: Path, tmp_path: Path):
-    """End-to-end dispatch on agy skips hydration when agent identity is unnamed."""
-    transcript = _agy_transcript(
-        tmp_path, {"step_index": 0, "type": "USER_INPUT", "content": AGY_USER_INPUT}
-    )
-    payload = {
-        "artifactDirectoryPath": str(tmp_path),
-        "conversationId": "c-unnamed",
-        "initialNumSteps": 1,
-        "invocationNum": 0,
-        "modelName": "m",
-        "transcriptPath": str(transcript),
-        "workspacePaths": ["/workspace"],
-    }
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(
-            ("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP", "CLAUDE_AGENT", "AGY_AGENT", "AOPS_AGENT")
-        )
-    }
-    env["PKB_MCP_URL"] = "http://127.0.0.1:9"
-    proc = _run_dispatch_detached(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "agy", "PreInvocation"],
-        input_data=json.dumps(payload),
-        cwd=staged_hooks,
-        env=env,
-        timeout=60,
-    )
-    assert proc.returncode == 0
-    if proc.stdout.strip():
-        out = json.loads(proc.stdout)
-        for step in out.get("injectSteps", []):
-            assert "hydrate" not in step.get("ephemeralMessage", "")
+    with (
+        patch("urllib.request.urlopen", side_effect=mock_urlopen),
+        patch.object(handlers, "_session_cache_path", return_value=cache_file),
+    ):
+        result = handlers._post_mcp_search("https://mcp.suzor.com/mcp", "test query")
+        assert result == "result item"
+        assert calls == ["tools/call", "initialize", "tools/call"]
+        # Verify cache was updated with the fresh session
+        cached = json.loads(cache_file.read_text(encoding="utf-8"))
+        assert cached.get("session_id") == "new-fresh-session"

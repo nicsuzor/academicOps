@@ -1,7 +1,6 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { ReplayCache } from "./web/auth.js";
 
 export interface StoredDetailsPage {
   id: string;
@@ -31,26 +30,6 @@ export interface ContextTokensUsage {
   percentage: number;
 }
 
-export interface ChatState {
-  activeThreadId?: number;
-  lastInboundMessageId?: number;
-  lastInboundThreadId?: number;
-  topicsEnabled?: boolean;
-}
-
-/** `unknown` means a post was seen in the topic but its open or closed state was never observed. */
-export type ThreadState = "open" | "closed" | "deleted" | "unknown";
-
-/** The plugin's own record of one forum topic (the Bot API cannot list topics). */
-export interface ThreadRecord {
-  threadId: number;
-  name?: string;
-  state: ThreadState;
-  /** How the record last changed: our own tool call, a Telegram service message, or a message seen in the thread. */
-  source: "tool" | "service_message" | "seen";
-  updatedAt: string;
-}
-
 export interface AnchorState {
   focus: string;
   taskId?: string;
@@ -65,20 +44,12 @@ export class PluginStore {
   private detailsDir: string;
   private anchorFile: string;
   private turnsFile: string;
-  /** Latest inbound user prompt in full; the turn log below keeps only 240 characters. */
-  public lastInboundPrompt = "";
   private reviewsFile: string;
   private contextFile: string;
-  private chatStateFile: string;
-  private chatStates: Map<number, ChatState> = new Map();
-  private threadsFile: string;
-  private threads: Map<number, Map<number, ThreadRecord>> = new Map();
-  private sessionsFile: string;
   private startedAt: number;
   private seq: number = 1;
   private lastCard: { chatId: number; messageId: number; text: string } | null = null;
   private changeListeners: Array<(seq: number, type: string, data: any) => void> = [];
-  private replayCache: ReplayCache = new ReplayCache();
 
   constructor(stateDir: string) {
     this.stateDir = stateDir;
@@ -87,148 +58,12 @@ export class PluginStore {
     this.turnsFile = join(stateDir, "turns.json");
     this.reviewsFile = join(stateDir, "reviews.json");
     this.contextFile = join(stateDir, "context.json");
-    this.chatStateFile = join(stateDir, "chat_state.json");
-    this.sessionsFile = join(stateDir, "sessions.json");
-    this.threadsFile = join(stateDir, "threads.json");
     this.startedAt = Date.now();
     this.initDirs();
-    this.loadChatStates();
-    this.loadThreads();
-  }
-
-  private loadThreads() {
-    if (!existsSync(this.threadsFile)) return;
-    try {
-      const raw = JSON.parse(readFileSync(this.threadsFile, "utf-8"));
-      if (!raw || typeof raw !== "object") return;
-      for (const [chatKey, records] of Object.entries(raw)) {
-        const chatId = Number(chatKey);
-        if (isNaN(chatId) || !records || typeof records !== "object") continue;
-        const byThread = new Map<number, ThreadRecord>();
-        for (const rec of Object.values(records as Record<string, ThreadRecord>)) {
-          if (
-            rec &&
-            typeof rec.threadId === "number" &&
-            ["open", "closed", "deleted", "unknown"].includes(rec.state)
-          ) {
-            byThread.set(rec.threadId, rec);
-          }
-        }
-        this.threads.set(chatId, byThread);
-      }
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to read threads file:", err);
-    }
-  }
-
-  private saveThreads() {
-    try {
-      this.initDirs();
-      const obj: Record<string, Record<string, ThreadRecord>> = {};
-      for (const [chatId, byThread] of this.threads.entries()) {
-        obj[String(chatId)] = {};
-        for (const [tid, rec] of byThread.entries()) obj[String(chatId)][String(tid)] = rec;
-      }
-      const tmp = `${this.threadsFile}.tmp`;
-      writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf-8");
-      renameSync(tmp, this.threadsFile);
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to save threads file:", err);
-    }
-  }
-
-  /**
-   * Record what the plugin learned about a forum topic. A `seen` observation only
-   * creates a record with state `unknown` and never overrides a known one; other sources override.
-   * General topic #1 is never recorded.
-   */
-  public recordThread(
-    chatId: number,
-    threadId: number,
-    patch: { name?: string; state?: ThreadState; source: ThreadRecord["source"] }
-  ): void {
-    if (threadId === 1) return;
-    let byThread = this.threads.get(chatId);
-    if (!byThread) {
-      byThread = new Map();
-      this.threads.set(chatId, byThread);
-    }
-    const existing = byThread.get(threadId);
-    if (existing && patch.source === "seen") return;
-    byThread.set(threadId, {
-      threadId,
-      name: patch.name ?? existing?.name,
-      state: patch.state ?? existing?.state ?? "unknown",
-      source: patch.source,
-      updatedAt: new Date().toISOString(),
-    });
-    this.saveThreads();
-  }
-
-  /** Threads the plugin has a record of in a chat, newest-updated first. Deleted topics are omitted. Pure read. */
-  public listThreads(chatId: number): ThreadRecord[] {
-    return [...(this.threads.get(chatId)?.values() ?? [])]
-      .filter((r) => r.state !== "deleted")
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }
-
-  private loadChatStates() {
-    if (!existsSync(this.chatStateFile)) return;
-    try {
-      const raw = JSON.parse(readFileSync(this.chatStateFile, "utf-8"));
-      if (raw && typeof raw === "object") {
-        for (const [k, v] of Object.entries(raw)) {
-          const chatId = Number(k);
-          if (!isNaN(chatId) && v && typeof v === "object") {
-            this.chatStates.set(chatId, v as ChatState);
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to read chat state file:", err);
-    }
-  }
-
-  private saveChatStates() {
-    try {
-      this.initDirs();
-      const obj: Record<string, ChatState> = {};
-      for (const [k, v] of this.chatStates.entries()) {
-        obj[String(k)] = v;
-      }
-      writeFileSync(this.chatStateFile, JSON.stringify(obj, null, 2), "utf-8");
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to save chat state file:", err);
-    }
-  }
-
-  public getChatState(chatId: number): ChatState | undefined {
-    return this.chatStates.get(chatId);
-  }
-
-  public getAllChatStates(): Map<number, ChatState> {
-    return new Map(this.chatStates);
-  }
-
-  public updateChatState(chatId: number, update: Partial<ChatState>) {
-    const current = this.chatStates.get(chatId) || {};
-    const next: ChatState = { ...current, ...update };
-    if (update.activeThreadId === undefined && "activeThreadId" in update) {
-      delete next.activeThreadId;
-    }
-    if (update.lastInboundThreadId === undefined && "lastInboundThreadId" in update) {
-      delete next.lastInboundThreadId;
-    }
-    this.chatStates.set(chatId, next);
-    this.saveChatStates();
   }
 
   public getSeq(): number {
     return this.seq;
-  }
-
-  public getReplayCache(): ReplayCache {
-    return this.replayCache;
   }
 
   public nextSeq(type?: string, data?: any): number {
@@ -269,37 +104,6 @@ export class PluginStore {
 
   public getUptimeSeconds(): number {
     return Math.max(1, Math.floor((Date.now() - this.startedAt) / 1000));
-  }
-
-  public getSession(chatId: number): string | undefined {
-    const sessions = this.getSessions();
-    return sessions[String(chatId)];
-  }
-
-  public setSession(chatId: number, sessionId: string): void {
-    this.initDirs();
-    const sessions = this.getSessions();
-    sessions[String(chatId)] = sessionId;
-    writeFileSync(this.sessionsFile, JSON.stringify(sessions, null, 2), "utf-8");
-    this.nextSeq("session_mapped", { chatId, sessionId });
-  }
-
-  public removeSession(chatId: number): void {
-    this.initDirs();
-    const sessions = this.getSessions();
-    delete sessions[String(chatId)];
-    writeFileSync(this.sessionsFile, JSON.stringify(sessions, null, 2), "utf-8");
-    this.nextSeq("session_removed", { chatId });
-  }
-
-  public getSessions(): Record<string, string> {
-    if (!existsSync(this.sessionsFile)) return {};
-    try {
-      const data = JSON.parse(readFileSync(this.sessionsFile, "utf-8"));
-      return typeof data === "object" && data !== null ? data : {};
-    } catch {
-      return {};
-    }
   }
 
   public storeDetails(markdown: string): string {
@@ -383,7 +187,6 @@ export class PluginStore {
 
   public recordTurn(direction: "in" | "out", text: string, maxTurns = 10) {
     this.initDirs();
-    if (direction === "in") this.lastInboundPrompt = text;
     const turns = this.getRecentTurns(maxTurns);
     turns.push({
       direction,

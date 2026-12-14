@@ -1,27 +1,91 @@
 ---
 id: enforcement-task-contract
-title: The Work-Unit Contract
+title: In-Session Enforcement -- The Work-Unit Contract
 type: spec
-status: ready
+status: draft
 tags: [enforcement, framework-architecture, verification]
 ---
 
-# The Work-Unit Contract
+# In-Session Enforcement -- The Work-Unit Contract
 
-Operative from `claim_task` to `release_task`, this contract governs one claimed unit of work across every execution surface (interactive session, subagent, or isolated polecat container).
+## aops -- Work-unit loop (the task contract)
 
-## Core contract
+Operative from `claim_task` -> `release_task`. That pair is the contract for
+a single agent session's single unit of work: one claimed unit, released under
+contract.
 
-- **Single source of truth:** the PKB task graph is the sole authoritative completion record. A prose "done" that never transitions task state is invalid; enforcement binds to the claim act regardless of session class.
-- **Unified deliverable:** any repo-scoped task (including composite tasks with children) returns **independent-verification evidence and an output URL** written to the shared task record -- one deliverable per claimed task, not per-child PR sprays.
-- **Task body as live checklist:** a task body holds no history or meta-commentary; items are ticked in place only on direct primary evidence of each item, leaving unfinished items unticked with their stated limit.
-- **Primary enforcement point (`release_task`):** releasing `done` requires verification evidence bound to artifact state meeting the [evidence contract](evidence-contract.md). Legal terminal states include `done`, `partial` ([partial-work spec](../polecat/spec-partial-work-tight-loop-delivery.md)), `failed`, and `cancelled`; `partial` is reserved strictly for unfinished worker acceptance items, never waiting on user-side post-release actions.
-- **Task-server predicate floor:** server-side validation checks required completion-claim fields for presence on tasks created after the check shipped; the contract is only as strong as that floor. Silent abandonment is caught post-hoc by task-graph reconciliation.
+**The unified worker contract -- this is its canonical home; other docs link
+here.** Any fully-spec'd task -- including one with children; an "epic" is just
+a task with children, no special machinery -- can be claimed by any worker on
+any surface (polecat container, in-session subagent, agent team). Workers use
+every harness feature they have, and with that comes the obligation to
+demonstrate compliance and QA internally -- how is the worker's business. The
+return contract: **evidence + an output URL, written to the shared task record.**
+One deliverable per claimed task, never a spray of per-child PRs the principal
+reviews individually. Task scope is one project/repo. Sync-wait versus
+fire-and-forget is a dispatch-time cadence choice, not a contract difference.
 
-## Execution surface boundary: `/pull` vs `polecat`
+**The task graph is the sole source of truth for completion.** `release_task` /
+`complete_task` is the authoritative completion claim; a prose "done" that
+never moves task state is cheap talk. Enforcement binds to the claim act, not
+to the session, so it holds regardless of session class. Completion is not a
+claim -- it is a claim carrying verification: the release carries
+independent-verification evidence bound to the artifact state of the work.
 
-- **Premise and composition precede claim:** [`/q`](../../plugins/crew/skills/q/SKILL.md) situates repo-scoped tasks under governing component or initiative parents, and [`/reify`](../../plugins/crew/skills/reify/SKILL.md) composes the workflow onto a single combined task body before dispatch. Dispatch surfaces trust the task contract rather than re-judging its premise.
-- **Claim at launch:** dispatches whose loss would matter beyond the session record a launch-time claim (who, session, surface, timestamp) before the worker starts so dead-on-arrival launches are distinguishable from unclaimed tasks. Read-only lookups and probes are exempt.
-- **Interactive / `/pull` workers:** sessions with the `crew` plugin installed claim via `claim_task`, execute the composed workflow, and run [`/dump`](../../plugins/crew/skills/dump/SKILL.md) at exit to update the task body with a `premise-check` report and call `release_task`. PR-producing workers open a draft PR, record branch and `pr_url`, and release `done` (never `review`) once local checks pass; independent review marks the PR ready.
-- **Isolated `polecat` containers:** tasks requiring repo code edits, sweeping greps, or test suites run in isolated polecat containers with no plugins and no PKB access. A polecat worker receives the reified instructions as its prompt, runs neither `claim_task` nor `/pull`/`/dump`, and hands back via its final output message, which the polecat service writes to the task record on container reap.
-- **Task creation & parent rollup:** one session claims one outer task (plus same-session subtasks only when required to finish); out-of-session follow-ups route through the custodian under the governing parent linked via `needs`. Composite parents with substantive criteria move to `ready` for explicit sign-off once all children reach `done`.
+**A task body carries no history or meta-commentary.** It is a checklist of
+work to be done, rewritten in place as items complete -- an item is ticked only
+with evidence of that item itself; any other item stays unticked with its limit
+stated -- per [`durable-capture`](../../plugins/rbg/skills/axioms/durable-capture.md) and [`single-source-of-truth`](../../plugins/rbg/skills/axioms/single-source-of-truth.md), which
+this contract does not restate.
+
+### Mechanisms
+
+- **Premise judgment** -- no longer a standalone gate at `claim_task`. The
+  assessment happens earlier, in [`/q`](../../plugins/ida/skills/q/SKILL.md) and [`/reify`](../../plugins/ida/skills/reify/SKILL.md): `/q` places and values the
+  work per [R1](../workflows/graph-valuation.md#3-r1----placement-at-intake-q), and `/reify` composes the dispatchable task with its workflow, acceptance criteria, and QA follow-up. Dispatch surfaces ([`/pull`](../../plugins/ida/skills/pull/SKILL.md), [`/dispatch`](../../plugins/ida/skills/dispatch/SKILL.md)) trust that rather
+  than re-judging the premise themselves.
+- **Task-binding invariant** -- no mutating work without a task bound to the
+  session via `claim_task`, never an environment variable naming the task.
+  One session claims exactly one task, possibly multiple subtasks of it. This
+  is a design invariant the framework holds agents to by convention and
+  review, not a code-level blocking check today.
+- **Claim at launch** -- a dispatch whose loss would matter beyond its own
+  session has its claim written to the graph before the worker starts: who it
+  went to, under which session and surface, and when. The worker's own
+  `claim_task` still happens from inside its session and is what moves the
+  status; the launch-time record exists so that a worker which died before ever
+  claiming is legible as an unanswered dispatch rather than as work nobody
+  picked up. **Cheap read-only probes are exempt** -- nothing is lost by running
+  one again, so claiming for them buys graph noise instead of recoverability. A
+  launch-time claim with no worker claim behind it is precisely the
+  never-landed-dispatch signal Sara's tick reviews, requeuing it to `ready`
+  where warranted -- `/reconcile` no longer probes or resets claims.
+- **Task naming invariant** -- task titles must be brief, descriptive, verb-led statements of a concrete thing to achieve (e.g. `Implement X`, `Verify Y`). A task title or filename never carries a person's name or persona prefix; assignment belongs exclusively in `assigned_to` / `assignee` frontmatter fields. See [`specs/meta/naming-and-decisions.md`](../meta/naming-and-decisions.md).
+- **Decisions as graph relationships** -- decisions and questions must never be created as standalone "decision" tasks. Open architectural choices are represented as mutually exclusive or mutually blocking option nodes where choosing one branch resolves the conflict, and missing information is modelled as a probe task (`classification: probe`). In-turn questions are put directly via `AskUserQuestion`.
+- **Task body brevity invariant** -- task bodies are strictly concise (50-150 words for atomic tasks at capture), structured around `Goal`, `Deliverable`, `Scope`, `Acceptance criteria`, and `Pointers` ([`specs/meta/naming-and-decisions.md`](../meta/naming-and-decisions.md), [`plugins/ida/agents/pauli.md`](../../plugins/ida/agents/pauli.md)) and expanded by [`/reify`](../../plugins/ida/skills/reify/SKILL.md) into the dispatchable contract (`Ask`, `Goal`, `Context`, `Acceptance`, `Instructions`, `Output`, `Report`, `Appendix: Sources`). Extraneous narrative sections (`Background`, `References`, `Implementation Plan`) and prose task links are prohibited.
+- **Graph edge economy invariant** -- setting `parent_id` is already an intrinsic graph edge; redundant wiring between descendants/siblings under the same parent without specific interactions is prohibited.
+- **Evidence contract** -- at `release_task` / `complete_task`; the completion
+  claim must carry independent-verification evidence bound to artifact state,
+  or a stated failure reason. **This is the primary enforcement point.**
+  Framed to agents as "land the plane" -- commit -> push -> `release_task` with
+  either a completion claim (`done`) or a `partial` handback per
+  [spec-partial-work-tight-loop-delivery.md](../polecat/spec-partial-work-tight-loop-delivery.md#the-partial-terminal-state)
+  (the existing terminal status in the canonical taxonomy -- a partial handback
+  is a legal terminal outcome, not a failure; that spec owns partial
+  semantics, which this bullet does not restate). `/pull` mandates invoking
+  `/dump` for the final handover and for logging results at the end of every
+  job, whatever its release status (`done`, `partial`, `review`, `failed`,
+  `cancelled`, or `in_progress`), and `/dump`'s `release_task` body update
+  includes a report argument (per [`premise-check`](../../plugins/ida/skills/premise-check/SKILL.md))
+  whose conclusion answers each original direction given or question posed by
+  its ask id. A worker whose deliverable
+  is a PR releases its task `review` once the PR is open and exits; the
+  repository merges it and `/reconcile` writes `done` on the merge, which
+  unblocks dependent follow-ups (QA, deploy); `partial` is reserved strictly for the
+  worker's own unfinished acceptance items. Only silent, undisclosed
+  abandonment is garbage-collected (H10): incentive-first, this machinery is the
+  backstop, not the mechanism agents are expected to lean on. Its floor is the
+  task server predicate -- the contract is only as strong as that floor.
+  The completion claim meets the [evidence contract](evidence-contract.md).
+  Its required fields are checked for presence only, and only on tasks created
+  after the check shipped.

@@ -1,0 +1,36 @@
+---
+title: Exploratory Analysis
+type: note
+category: instruction
+permalink: analyst-chunk-exploratory-analysis
+description: Pattern for building inspectable multi-angle exploratory views with live indicators and canonical paths.
+---
+
+# Exploratory Analysis
+
+Exploratory analysis builds inspectable, multi-angle views of clean modelled data. For data quality issues (missing values, unexpected nulls, duplicate keys, join defects), isolate them with reusable investigation scripts in the project's analysis directory (default `analyses/` unless the project or composed workflow specifies otherwise).
+
+## Multi-angle exploratory workflow
+
+1. **Load modelled marts via canonical path and verify source parity**:
+   ```python
+   from pathlib import Path
+   import duckdb
+
+   PROJECT_ROOT = Path(__file__).resolve().parent
+   DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
+   conn = duckdb.connect(str(DB_PATH), read_only=True)
+   df = conn.execute("SELECT * FROM fct_cases").df()
+   ```
+   Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.
+2. **Expose pipeline logic and live indicators**: Render executed code, queries, and parameters alongside live computed distributions and quality/statistical indicators (counts, denominators, missingness, uncertainty, and declared threshold flags without explaining, ranking, or interpreting values).
+3. **Build multi-angle visualisations, models, and drill-down tables**: Present visualisations, models, and full inspectable tables from multiple angles with record-level drill-down from aggregates rather than curated highlights.
+4. **Document steps and factual open items**: State only what each step computes, how each measure is computed and what it means, and factual open items (unchecked, uncomputed, or awaiting researcher decision). In interactive workflows, yield to the user on design forks; in headless workflows, proceed per the task contract.
+
+## Discipline checklist
+
+- Access data exclusively via modelled marts or staging models resolved by canonical absolute path; never query raw upstream sources or use cwd-relative strings.
+- Verify canonical-source parity before rendering indicators, tables, or figures.
+- Compute every number, status, table, and test output live from the pipeline; never hand-type numbers, write agent takeaways, state what a view shows, or rank directions.
+- Keep provisional exploratory groupings, taxonomies, or post-hoc categories out of source datasets, schemas, and record exclusions unless explicitly adopted by the researcher.
+- Preserve existing checks, logs, and measures when extending or reorganising exploratory views.

@@ -3,7 +3,7 @@
 ## Requirements
 
 - [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview), or Antigravity
-- Node.js and `@argdown/cli` (`npm install -g @argdown/cli@2.0.0`; the version `package.json` pins) for Argdown argument gating
+- Node.js and `@argdown/cli` (`npm install -g @argdown/cli`) for Argdown argument gating
 - Docker, only if you want polecat's containerised workers
 
 ## From the release channel
@@ -12,16 +12,11 @@
 # 1. Register the services MCP server at user level:
 claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 
-# 2. Download the built plugins from the latest GitHub Release and unpack them:
-mkdir -p ~/academicOps-release && cd ~/academicOps-release
-gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
-for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
-
-# 3. Start Claude Code with the plugins you want:
-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
+# 2. Install plugins from the marketplace:
+claude plugin marketplace add nicsuzor/academicOps@dist
+claude plugin install pkb@academicOps
+claude plugin install aops@academicOps
 ```
-
-Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
 
 The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
@@ -29,186 +24,43 @@ The `services` MCP server is installed at user level across all surfaces, never 
 - **Claude Code Cloud / Cowork**: The claude.ai account connector named `services`.
 - **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/services.json`).
 
-Plugins install with no `--config`: `ida-telegram` installs the same way as
-`crew` and `tools`.
+Plugins install with no `--config`: `orchestrate`, `rbg`, `tools`, `ts`, and `aops-debug` install the same way as `pkb` and `aops`.
 
 Nothing else has a default. Set the environment variables each plugin needs
-before first use -- the per-surface list is in
-[Environment variables by surface](#environment-variables-by-surface), and
-each plugin's own `plugins/<dir>/README.md` documents its complete surface.
-
-## Environment variables by surface
-
-Hooks and MCP servers are separate processes: they read only the environment
-the client is launched from (the shell, launchd, the container, or the cloud
-environment's settings), never the agent's own shell. Set each variable there.
-No value is given here; every one is the installer's choice.
-
-**Surfaces.** _Laptop_ is Claude Code on the user's own machine (CLI or the
-desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
-`ida-telegram` channel. _Core (ida)_ is a long-lived container running the
-framework with the user's directions. _Web_ is Claude Code on the web, which runs
-the framework. _agy_ is an interactive Antigravity session. A core container that carries the
-Telegram channel takes the Telegram column too. In a Cowork session the hooks do nothing, so none of this applies there.
-
-**Cells.** _required_: the hook refuses, fails or loses its purpose on that
-surface without it. _optional_: read if set; behaviour degrades or falls back
-without it. _not set_: leave it unset on that surface.
-
-**Live tracing is crew's.** The OTel tracing hooks and native header helper ship in the `crew` plugin
-(`plugins/crew/hooks/handlers.py`, span pipeline
-`lib/hooks/claude_code_tracer.py`, native header helper `lib/hooks/otel_headers_helper.py`, agy spans `plugins/crew/hooks/agy_tracer.py`).
-Every interactive surface running `crew` is traced live, because it carries the user's
-directions and the responses to them. Because Claude Code ignores OTel opt-in keys in project-level
-`.claude` settings and strips `OTEL_*` from hook and Bash subprocesses, native Claude Code
-OTel (`otelHeadersHelper` + `CLAUDE_CODE_ENABLE_TELEMETRY`) is injected via managed settings,
-launchd (`scripts/macos-launchd/launchd-env.sh`), container env, or CI settings (`scripts/ci_otel_hooks.py`),
-while hook and verdict tracing resolves `GENAI_ENGINE_TRACE_* > OTEL_EXPORTER_OTLP_TRACES_* > OTEL_EXPORTER_OTLP_*`.
-The tracer behaves the same on every surface: a missing endpoint or a failed export warns, unless
-`AOPS_TELEMETRY_FAILURE_MODE=block` is set, in which case `SessionStart`
-refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
-
-**Polecat containers have no column.** A polecat is a headless, totally
-disposable worker container with strictly limited permissions: its image bakes
-one read-only framework plugin build (excluding channel-only plugins such as
-`ida-telegram`), the launcher injects a fixed worker-scoped environment allowlist, it
-mounts no host or interactive-container directories (such as `scratch`
-folders), and it receives its instructions as its prompt. Nothing written inside
-the container persists on exit except what is saved to GitHub or the PKB
-(alongside the batch-uploaded session log).
-
-### Tracing (crew)
-
-Precedence for endpoint and protocol variables: `GENAI_ENGINE_TRACE_* > OTEL_EXPORTER_OTLP_TRACES_* > OTEL_EXPORTER_OTLP_*`.
-
-| Variable & source | Laptop | Telegram | Core (ida) | Web | agy |
-| - | - | - | - | - | - |
-| `GENAI_ENGINE_TRACE_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- OTLP collector URL (native strips `/v1/traces`, `/v1/logs`, `/v1/metrics`) | optional | required | required | required | optional |
-| `GENAI_ENGINE_TRACE_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`, `OTEL_EXPORTER_OTLP_PROTOCOL` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- `http/protobuf` for HTTP/HTTPS non-`:4317` and native OTel | optional | optional | optional | optional | optional |
-| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` ([`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_headers`; [`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py)) -- Cloudflare Access pair for OTLP and PKB (both or neither) | required | required | required | optional | required |
-| `CLAUDE_CODE_ENABLE_TELEMETRY`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`, `OTEL_METRICS_EXPORTER` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- native OTel opt-in and exporters | optional | optional | optional | optional | not set |
-| `CLAUDE_CODE_PROPAGATE_TRACEPARENT`, `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`, `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- trace context, 512 KiB caps, plus content logging below | optional | optional | optional | optional | not set |
-| `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_RESOURCE_INCLUDE_HOST` (Claude Code env; [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py)) -- resource attrs, plus metrics, interval, and timeout vars below | optional | optional | optional | optional | not set |
-| `AOPS_TELEMETRY_FAILURE_MODE` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `main`; [`handlers.py`](plugins/crew/hooks/handlers.py) `session_start`) -- `block` or `warn` | optional | optional | optional | optional | optional |
-| `AOPS_HOOK_EMIT_LLM_SPANS` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py), LLM span dedup) -- `1` forces hook `LLM` spans (required outside CI if `OTEL_TRACES_EXPORTER=none` with beta enabled) | optional | optional | optional | optional | not set |
-| `OTEL_SERVICE_NAME` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_build_and_export_spans`) -- leave unset globally so native Claude Code keeps its own service name | optional | optional | optional | optional | optional |
-| `PHOENIX_PROJECT_NAME` ([`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_headers`) -- `openinference-project-name` header and resource attr; default `academicOps` | optional | optional | optional | optional | optional |
-| `ENABLE_BETA_TRACING_DETAILED`, `BETA_TRACING_ENDPOINT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_native_claude_span_tracing_active`; [`handlers.py`](plugins/crew/hooks/handlers.py)) -- detailed beta-tracing gate (`ENABLE_BETA_TRACING_DETAILED` truthy paired with non-blank `BETA_TRACING_ENDPOINT` triggers hook `LLM` dedup on non-`agy` surfaces with `CLAUDE_CODE_ENABLE_TELEMETRY=1` when `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA` is unset; primary dedup uses `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`, `OTEL_EXPORTER_OTLP_ENDPOINT` set, and `OTEL_TRACES_EXPORTER` not `none`; `BETA_TRACING_ENDPOINT` shown in `SessionStart`) | optional | optional | optional | optional | not set |
-| `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_MAX_ATTR_BYTES`) | optional | optional | optional | optional | optional |
-| `HTTPS_PROXY`, `ALL_PROXY`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `SSL_CERT_FILE`, `OTEL_EXPORTER_OTLP_CERTIFICATE`, `OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_proxy_http_kwargs`) -- proxy and CA | optional | optional | optional | optional | optional |
-| `AOPS_TRACER_STATE_DIR`, else `TRACER_STATE_DIR`, else `AOPS_TRACER_DIR` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `_tracer_state_dir`) -- per-session tracer state | optional | optional | optional | optional | optional |
-| `AOPS_AGENT_NAME` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `resolve_agent_name`) -- agent name when the payload has none | optional | optional | optional | optional | optional |
-| `AOPS_TASK_ID`, `GENAI_ENGINE_TASK_ID` ([`claude_code_tracer.py`](lib/hooks/claude_code_tracer.py) `discover_config`) -- task id on spans | not set | not set | optional | not set | not set |
-| `ANTIGRAVITY_APP_DATA_DIR` ([`token_extractor.py`](plugins/crew/hooks/token_extractor.py)) -- where agy token counts are read from | not set | not set | optional | not set | optional |
-
-Native Claude Code OTel profile variables (optional on Claude Code surfaces, not set on `agy`; built by [`otel_headers_helper.py`](lib/hooks/otel_headers_helper.py) `build_claude_native_otel_env` -- see [`specs/observability/observability.md`](specs/observability/observability.md#native-claude-code-otel-otelheadershelper-and-hook-tracing) for their exact `1`/`true`/ms defaults):
-
-- **Content logging:** `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`, `OTEL_LOG_MANAGED_SETTINGS`
-- **Metrics inclusion:** `OTEL_METRICS_INCLUDE_SESSION_ID`, `OTEL_METRICS_INCLUDE_VERSION`, `OTEL_METRICS_INCLUDE_ACCOUNT_UUID`, `OTEL_METRICS_INCLUDE_ENTRYPOINT`, `OTEL_METRICS_INCLUDE_RESOURCE_ATTRIBUTES`, `OTEL_METRICS_INCLUDE_REPOSITORY`
-- **Export intervals and timeouts:** `OTEL_TRACES_EXPORT_INTERVAL`, `OTEL_LOGS_EXPORT_INTERVAL`, `OTEL_METRIC_EXPORT_INTERVAL`, `CLAUDE_CODE_OTEL_FLUSH_TIMEOUT_MS`, `CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS`
-
-Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) at the `crew` plugin's bundled `otel_headers_helper.py` (for example under `~/.claude/plugins/cache/<marketplace>/crew/<version>/hooks/otel_headers_helper.py`):
-
-```json
-{ "otelHeadersHelper": "<crew-plugin-dir>/hooks/otel_headers_helper.py" }
-```
-
-**Verify tracing setup.** Run the helper from the client's launch environment and check `SessionStart` output:
-
-```bash
-"<crew-plugin-dir>/hooks/otel_headers_helper.py"
-# Expect non-empty JSON headers, e.g. {"openinference-project-name": "academicOps", ...}
-# In a new session, confirm the SessionStart header shows `tracing: <collector-url>` (not `tracing: unconfigured`)
-```
-
-### PKB, sessions and credentials (crew)
-
-| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
-| - | - | - | - | - | - | - |
-| `PKB_MCP_URL` -- PKB MCP endpoint; `SessionStart` raises without it | `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | required | required | required | required | required |
-| `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
-| `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
-| `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
-| `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
-| `AOPS_GIT_CONFIG_GLOBAL` -- becomes session-scoped `GIT_CONFIG_GLOBAL` | `plugins/crew/hooks/handlers.py` `_isolate_credentials` | optional | optional | optional | optional | not set |
-| `AOPS_SURFACE` -- surface tag on PKB search requests | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
-| `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` -- baked-image metadata | `plugins/crew/hooks/handlers.py` `_resolve_plugin_version`, `session_start` | not set | not set | optional | not set | not set |
-| `AOPS_SESSION_POINTER_DIR` | `plugins/crew/hooks/handlers.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
-| `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
-| `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
-
-### Claim check before user-facing replies (crew, ida-telegram)
-
-| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
-| - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; unset turns both checks off | `plugins/crew/hooks/claude_stop.py`; `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
-
-### Telegram channel (ida-telegram)
-
-Read by `plugins/ida-telegram/src/config.ts` `loadConfig` (from the process
-environment, then `$STATE_DIR/.env`) unless noted. Every other surface: not set.
-
-| Variable | Read at | Telegram |
-| - | - | - |
-| `TELEGRAM_BOT_TOKEN` | `loadConfig`; `server.ts` starts the bot only when set | required |
-| `MINI_APP_URL`, else `IDA_WEB_URL` -- the Mini App's public URL; `loadConfig` throws without it | `loadConfig` | required |
-| `IDA_TELEGRAM_ROLE` -- `primary` on the one instance that polls | `loadConfig`; `plugins/ida-telegram/src/role.ts` `checkRole` | required |
-| `ALLOWED_USER_IDS`, else `TELEGRAM_ALLOW_FROM` | `loadConfig` | required |
-| `STATE_DIR` | `loadConfig` | optional |
-| `CF_ACCESS_TEAM_DOMAIN` (or `CF_ACCESS_TEAM_NAME`), `CF_ACCESS_AUD`, `CF_ACCESS_ALLOWED_EMAILS`, `CF_ACCESS_CERTS_URL`, `CF_ACCESS_KEYS` (or `CF_ACCESS_PUBKEY`) -- Mini App access check | `loadConfig` | optional |
-| `IDA_BRIDGE_TOKEN`, else `BRIDGE_TOKEN` | `loadConfig` | optional |
-| `VOICE_REPLIES`, `VOICE_TRANSCRIBE_CMD`, `VOICE_SPEAK_CMD` | `loadConfig` | optional |
-| `GEMINI_API_KEY`, `GEMINI_TTS_VOICE` -- Gemini voice replies | `plugins/ida-telegram/scripts/speak-gemini.py` | optional |
-| `TELEGRAM_API_BASE_URL`, `MAX_CHAT_CHARS`, `PORT`, `IDA_NAME` (or `INSTANCE_NAME`, `INSTANCE_ID`), `TELEGRAM_BOT_COMMANDS`, `TELEGRAM_AUTO_INTERRUPT`, `GITHUB_TOKEN` | `loadConfig` | optional |
-
-### Other plugins
-
-| Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
-| - | - | - | - | - | - | - |
-| `ACA_DATA` -- user data root (signature image for `pdf`) | `plugins/tools/skills/pdf/scripts/generate_pdf.py` | optional | optional | optional | optional | optional |
-| `COPE_EVALUATOR_OTEL_TRACE_PATH` -- the rule evaluator's OTel file; the evaluator is not wired | `lib/hooks/dispatch.py` `_get_evaluator_otel_trace` | not set | not set | not set | not set | not set |
-
-The client sets these itself; never set them by hand: `CLAUDE_PLUGIN_ROOT`,
-`AGY_PLUGIN_ROOT`, `CLAUDE_ENV_FILE`, `CLAUDE_PROJECT_DIR`,
-`CLAUDE_CODE_SESSION_ID`, `ANTIGRAVITY_CONVERSATION_ID`,
-`CLAUDE_CODE_IS_COWORK`, `CLAUDE_CODE_ENTRYPOINT`, and the `GITHUB_*` run
-variables.
+before first use -- the full list is in [`README.md`](README.md#configure),
+and each plugin's own `plugins/<dir>/README.md` documents its complete
+surface.
 
 ## Prompt hydration credentials
 
-The `crew` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
+The `ida` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
 with every prompt. The hook is a separate process: it cannot use the OAuth
 token the client holds for its own `services` connection, so it needs its own
 credential in the environment the client is launched from (the container or
-launchd environment, not the agent's shell).
+launchd environment, not the agent's shell). Set one of:
 
-The hook, the tracer and the rest of the runtime read one Cloudflare Access
-service-token pair, named after the HTTP headers it becomes:
-
-- `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` -- sent as
-  `CF-Access-Client-Id` and `CF-Access-Client-Secret` on PKB/MCP calls and on
-  OTLP trace export. The launching context (interactive shell, core
-  container, launchd, CI) decides which stored service token fills the pair;
-  least privilege is the launcher's job (for example, a worker container gets
-  a token without polecat dispatch access). Nothing reads the token from
-  `OTEL_EXPORTER_OTLP_HEADERS`, which every OTel SDK in the process tree would
-  pick up.
+- `PKB_MCP_HEADERS` -- a JSON object of HTTP headers, e.g.
+  `{"Authorization": "Bearer <token>"}`
+- `WORKER_MCP_TOKEN_ID` and `WORKER_MCP_TOKEN_SECRET` -- a Cloudflare Access
+  service token without polecat dispatch access, the default
+- `DISPATCHER_MCP_TOKEN_ID` and `DISPATCHER_MCP_TOKEN_SECRET` -- the
+  dispatcher's Cloudflare Access service token, used only when the worker pair
+  is absent
 
 **Check it is working.** A grounded turn carries
 `<academicOps PKB search results>` in its hook context. A failing one carries
-`aops hooks: handler 'hydrate' failed with ...`. The MCP client reports
+`aops hooks: handler 'search_the_pkb' failed with ...`. The MCP client reports
 an HTTP 401 as `MCPError(-32603, 'Server returned an error response')`; seen
 on every prompt, that means the hook has no valid credential.
 
-**Find the cause.** From where the client runs, send a stateless MCP `server/discover`
+**Find the cause.** From where the client runs, send the MCP `initialize`
 request with the headers the hook would send (add `-H` for each), and read the
 status:
 
 ```bash
 curl -sS -D - -o /dev/null -X POST "$PKB_MCP_URL" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-  -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: server/discover' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"probe","version":"0"}}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}'
 ```
 
 | Status | Meaning | Fix |
@@ -238,3 +90,8 @@ make install-dev
 ## Polecat
 
 The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the `services` portal.
+
+## Design
+
+Build stages, client adapters, and what installation is permitted to touch:
+[`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md).
