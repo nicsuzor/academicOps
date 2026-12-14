@@ -887,7 +887,6 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "ptr"))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
     claude_sid = f"{SESSION}-claude"
     claude_events = [
@@ -1124,7 +1123,6 @@ def test_handlers_hydrate_propagates_native_traceparent_and_prompt_id_baggage(
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
     monkeypatch.setenv("PKB_MCP_URL", "http://pkb.invalid/mcp")
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
     captured_requests: list[dict] = []
 
@@ -1224,7 +1222,6 @@ def test_prompt_id_fallback_updated_by_later_hook_and_stamped_across_spans(
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     sid = f"{SESSION}-prompt-sync"
 
     # UserPromptSubmit without client prompt_id triggers fallback in handlers
@@ -1469,7 +1466,6 @@ def test_subagent_start_to_subagent_stop_zero_tools_emits_correlated_agent_span(
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
 
     sid = f"{SESSION}-sub-zero-tools"
     ups_ctx = dispatch.HookContext(

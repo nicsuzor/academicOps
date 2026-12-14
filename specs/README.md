@@ -5,10 +5,11 @@
 - [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
-- [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR binding verdict proof to inter-agent messages without new hooks.
+- [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR replacing the client-side hook engine with thin adapters that check user-facing replies against an external service.
 - [decisions/0002-telegram-group-channel.md](decisions/0002-telegram-group-channel.md) -- MADR for adding a dedicated minimal Telegram-group channel plugin for MCP event push.
 - [decisions/0003-claude-code-native-otel-correlated-tracing.md](decisions/0003-claude-code-native-otel-correlated-tracing.md) -- MADR enabling collector-routed, full-text correlated Claude Code native OTel tracing.
-- [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md) -- MADR diverting stray `main` PRs to `beta` and aligning repo and universal `--base` targeting.
+- [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md) -- MADR retiring PR diversion and built-output publishing ahead of a single `main` trunk.
+- [decisions/0005-biodynamic-minimal-instructions.md](decisions/0005-biodynamic-minimal-instructions.md) -- MADR setting size budgets for startup instructions and always-on axioms.
 
 ## Agents
 
@@ -17,7 +18,7 @@
 
 ## Enforcement
 
-- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, hearsay gate, and verdict recorder.
+- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, and claim checks at user-facing boundaries.
 - [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
 - [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
 

@@ -1,6 +1,6 @@
 ---
 description: An agent's explanation of why it acted is not its reason; its first-hand account of what it did is trusted testimony.
-trigger: always_on
+trigger: off
 ---
 
 ## Explanations are not reasons

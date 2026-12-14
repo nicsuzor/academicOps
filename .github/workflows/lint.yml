@@ -15,7 +15,7 @@ on:
   push:
     # Release lines by pattern, mirroring pytest.yml — see its `on:` block.
     branches:
-      - dev
+      - main
       - 'v[0-9]*'
 
 jobs:

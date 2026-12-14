@@ -863,7 +863,7 @@
 
 ### Bug Fixes
 
-- **ida-telegram:** resolve six verification defects in spec_7a9caca5 ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
+- **ida-telegram:** resolve six verification defects ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
 - **ida:** close [#2811](https://github.com/nicsuzor/academicOps/issues/2811) QA defects in ida/sara split and verdict gate ([#2981](https://github.com/nicsuzor/academicOps/issues/2981)) ([b46e004](https://github.com/nicsuzor/academicOps/commit/b46e0049360c1e66981f1cba49c77e52324fecbc))
 - **ida:** fire the hearsay reminder only on a completed subagent result, and guard the gate against spawns ([e1ddd3f](https://github.com/nicsuzor/academicOps/commit/e1ddd3f0954bdaee062a20eea5142fcc1e6d9424))
 - **ida:** key foreground dispatch on a completed result, not tool_input ([c1a1a2b](https://github.com/nicsuzor/academicOps/commit/c1a1a2bc66999233538d939f260e9d3f80eb6f8b))
@@ -1753,7 +1753,7 @@
 - **ida-telegram:** fix voice in and out ([5d3d056](https://github.com/nicsuzor/academicOps/commit/5d3d056cac0c04792d0282b1ba414f86e5e5d87f))
 - **ida-telegram:** fix voice-in cwd/env inheritance and implement Gemini 3.8 Flash TTS voice-out ([2ad3bbc](https://github.com/nicsuzor/academicOps/commit/2ad3bbc52f5372bfa8d598673f954534c91f7c39))
 - **ida-telegram:** require explicit reason when closing questions ([563c4fc](https://github.com/nicsuzor/academicOps/commit/563c4fc8e67bb70f4bd1359d17b79d5ad623aa24))
-- **ida-telegram:** resolve six verification defects in spec_7a9caca5 ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
+- **ida-telegram:** resolve six verification defects ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
 - **ida-telegram:** serve details capability endpoints without session auth ([4e112cf](https://github.com/nicsuzor/academicOps/commit/4e112cf67d5fb151341a6522f8d00a990099e6db))
 - **ida-telegram:** serve details capability endpoints without session auth ([6fedc1b](https://github.com/nicsuzor/academicOps/commit/6fedc1b71fe88e5d7cb7c49a17fe51f0f9882990))
 - **ida-telegram:** support mini_app_only in socket server and harden details handling ([ffc15dc](https://github.com/nicsuzor/academicOps/commit/ffc15dc67baa18f508413caa1477fbbb339d6f41))
@@ -2032,8 +2032,8 @@
 ### Bug Fixes
 
 - **ida-telegram:** bot runtime feedback row preservation, cancel handler, and FR-6.1/FR-9 verification ([20ee146](https://github.com/nicsuzor/academicOps/commit/20ee1466d5de34182b950f4091573e81a7fcdb1f))
-- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs per spec_7a9caca5 ([47c784f](https://github.com/nicsuzor/academicOps/commit/47c784f1584bfe9d1787305106a581e6af75555c))
-- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs per spec_7a9caca5 ([d1bbce2](https://github.com/nicsuzor/academicOps/commit/d1bbce239fd368e9e3689f086d56eebfb1ac4f45))
+- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs ([47c784f](https://github.com/nicsuzor/academicOps/commit/47c784f1584bfe9d1787305106a581e6af75555c))
+- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs ([d1bbce2](https://github.com/nicsuzor/academicOps/commit/d1bbce239fd368e9e3689f086d56eebfb1ac4f45))
 - **ida-telegram:** implement sendVoice delivery and FR-7 voice reply outcomes ([824e3b4](https://github.com/nicsuzor/academicOps/commit/824e3b4a7a522c0a6d6adbd3354a308f9b08c164))
 - **ida-telegram:** implement sendVoice delivery and FR-7 voice reply outcomes ([aec63ac](https://github.com/nicsuzor/academicOps/commit/aec63acc150935d0620af999b435af1b4c72b847))
 - **ida-telegram:** preserve non-feedback buttons on feedback callbacks, add fb:up toast and fb:cancel handler, and test FR-6.1/FR-9 ([8fa6ed7](https://github.com/nicsuzor/academicOps/commit/8fa6ed7513b55948ae52c3f5a35e9818791faf9c))
@@ -2044,7 +2044,7 @@
 
 ### Documentation
 
-- **ida-telegram:** document Mini App tab behaviours per spec_7a9caca5 FR-4.3 to FR-4.7 ([14d2cf8](https://github.com/nicsuzor/academicOps/commit/14d2cf8c9642c7869e9186d5421492097487363b))
+- **ida-telegram:** document Mini App tab behaviours ([14d2cf8](https://github.com/nicsuzor/academicOps/commit/14d2cf8c9642c7869e9186d5421492097487363b))
 - **specs:** add Stop last_assistant_message fallback and agy tracer parity to otel-tracing spec ([dafd4bc](https://github.com/nicsuzor/academicOps/commit/dafd4bc22940ce703d89128dce9b2aa86a9b67ad))
 - **specs:** add Stop last_assistant_message fallback and agy tracer parity to otel-tracing spec ([6223ae7](https://github.com/nicsuzor/academicOps/commit/6223ae7ea0555443401d4b7e3379a244b3b6e316))
 
