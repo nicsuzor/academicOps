@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "crew",
-      "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, hearsay gate, PKB prompt grounding, and OpenTelemetry session tracing.",
+      "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, claim checking before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing.",
       "author": {
         "name": "Nicolas Suzor"
       },

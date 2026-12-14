@@ -27,7 +27,7 @@ Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defect
 
 ## Edge-Case Rulings & Proportionality Standards
 
-- **Severability & partial relay**: Because `verdict.py` records one token per report, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds so they can relay separately without reworking clean parts.
+- **Severability & partial relay**: Because each message gets one verdict, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds so they can relay separately without reworking clean parts.
 - **Standard of proof in all the circumstances**: Setting the standard of proof is always the principal's choice. Where unset, the writer applies (and justifies where non-obvious) a standard reasonable and appropriate in all the circumstances, and the checker judges whether the conclusion is supported without demanding certainty where none exists. Unjustified hand-waves (`"obvious"`, engine output as authority) fail on contested, non-obvious, or stakes-bearing conclusions; routine or obvious warrants pass without ceremony on low-stakes steps.
 - **Authorized pauses & partial handovers**: At a principal-requested pause, handover, or user-reserved choice, open-question premises qualifying settled conclusions satisfy ask coverage without violating `exercise-authority`.
 - **Premature, duplicate, & superseded handbacks**: Subagents await child runs and report once at their stopping point unless async tracking was requested; premature `"still running"` reports get `REVISE`. Once settled, never query the sender about refused transports; if a duplicate/superseded packet arms the gate, inspect its actual lines (never pasting prior reasons) and record a concise verdict relaying zero new claims beyond the settled `verdict-<id>`.
@@ -55,9 +55,9 @@ For the canonical shallow-handback grammar and worked example, see `crew:argdown
 
 ## Appealable Administrative-Law Verdict Reasons
 
-Verdict reasons are plain natural language (optionally using lightweight tags or labels from `crew:argdown-toulmin`, with zero `argdown` parser rules), stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file -` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording).
+Verdict reasons are plain natural language (optionally using lightweight tags or labels from `crew:argdown-toulmin`, with zero `argdown` parser rules), kept with the handback they judge (and sent back to the sender only if needed). They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording).
 
-### Example Low-Stakes / Read-Only PASS Verdict (`--reason`)
+### Example Low-Stakes / Read-Only PASS Verdict
 
 ```text
 Verdict: PASS
@@ -66,7 +66,7 @@ Reason: The bounded grep over the named directory is the search the lookup asked
 Accepted: Bounded grep answers lookup; matching paths cited.
 ```
 
-### Example AMENDED Verdict (`--reason-file -`)
+### Example AMENDED Verdict
 
 ```text
 Verdict: AMENDED

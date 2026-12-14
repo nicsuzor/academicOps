@@ -26,6 +26,8 @@ export interface PluginConfig {
   cfAccessAllowedEmails?: string[];
   cfAccessCertsUrl?: string;
   cfAccessKeys?: any;
+  /** Base URL of the claim-checking service; unset disables the pre-send check. */
+  hearsayUrl?: string;
   env?: Record<string, string>;
 }
 
@@ -203,6 +205,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PluginConfig {
         return raw;
       }
     })(),
+    hearsayUrl: (mergedEnv.HEARSAY_URL || "").trim().replace(/\/+$/, "") || undefined,
     env: mergedEnv as Record<string, string>,
   };
 }

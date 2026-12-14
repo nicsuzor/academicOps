@@ -31,7 +31,6 @@ handlers_spec.loader.exec_module(handlers)
 
 from dispatch import (  # type: ignore[import-not-found]
     HookContext,
-    load_message_pair,
 )
 
 
@@ -98,13 +97,12 @@ def test_run_pkb_search_caps_oversized_output():
 
 @pytest.mark.integration
 def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_path: Path):
-    """End-to-end dispatch for Claude Code UserPromptSubmit: no PKB output without PKB, and peer reports trigger hearsay without PKB search."""
+    """End-to-end dispatch for Claude Code UserPromptSubmit: no PKB output without PKB, and peer reports trigger no PKB search."""
     env = {
         k: v
         for k, v in os.environ.items()
         if not k.startswith(("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP"))
     }
-    env["AOPS_HEARSAY_DIR"] = str(tmp_path / "gate")
 
     proc_user = subprocess.run(
         [
@@ -153,23 +151,18 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
         env=peer_env,
     )
     assert proc_peer.returncode == 0, proc_peer.stderr
-    out = json.loads(proc_peer.stdout)
-    text = out["hookSpecificOutput"]["additionalContext"]
-    assert "hydrate" not in text
-    assert "<academicOps PKB search results>" not in text
-    assert "crew:premise-check" in text
-    assert "Hearsay gate armed" in text
+    assert proc_peer.stdout.strip() == ""
+    assert "hydrate" not in proc_peer.stderr
 
 
 @pytest.mark.integration
 def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Path):
-    """End-to-end dispatch for AGY PreInvocation: no PKB output without PKB, and peer reports trigger hearsay without PKB search."""
+    """End-to-end dispatch for AGY PreInvocation: no PKB output without PKB, and peer reports trigger no PKB search."""
     env = {
         k: v
         for k, v in os.environ.items()
         if not k.startswith(("PKB_MCP", "WORKER_MCP", "DISPATCHER_MCP"))
     }
-    env["AOPS_HEARSAY_DIR"] = str(tmp_path / "gate")
 
     proc_user = subprocess.run(
         [
@@ -218,12 +211,8 @@ def test_dispatch_agy_preinvocation_end_to_end(staged_hooks: Path, tmp_path: Pat
         env=peer_env,
     )
     assert proc_peer.returncode == 0, proc_peer.stderr
-    out = json.loads(proc_peer.stdout)
-    text = "\n".join(step.get("ephemeralMessage", "") for step in out["injectSteps"])
-    assert "hydrate" not in text
-    assert "<academicOps PKB search results>" not in text
-    assert "crew:premise-check" in text
-    assert "Hearsay gate armed" in text
+    assert proc_peer.stdout.strip() == ""
+    assert "hydrate" not in proc_peer.stderr
 
 
 @pytest.mark.parametrize(
@@ -327,7 +316,7 @@ def test_resolve_mcp_headers_ignores_legacy_variable(caplog):
 
 
 def test_http_failure_surfaces_as_hook_failure_naming_the_error():
-    """When HTTP access fails, the hook raises the failure naming the error rather than returning honesty."""
+    """When HTTP access fails, the hook raises the failure naming the error rather than hiding it."""
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
@@ -349,7 +338,7 @@ def test_http_failure_surfaces_as_hook_failure_naming_the_error():
 
 @pytest.mark.integration
 def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path):
-    """End-to-end dispatch confirms an HTTP failure surfaces naming the error, not returning honesty."""
+    """End-to-end dispatch confirms an HTTP failure surfaces naming the error."""
     env = dict(os.environ)
     env["PKB_MCP_URL"] = "http://127.0.0.1:9"  # Unreachable port ensures HTTP connection failure
     for var in (
@@ -381,13 +370,8 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
     assert proc.returncode == 0
     # The failure must be reported in stderr naming the handler and error
     assert "hydrate" in proc.stderr
-    # The output must NOT be the honesty message
-    # honesty.md also ships with ida; hydrate must never substitute it for the failure.
-    expected_honesty, _ = load_message_pair(REPO_ROOT / "plugins" / "crew" / "hooks", "honesty")
-    assert expected_honesty
     data = json.loads(proc.stdout)
     content = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert expected_honesty not in content
     # The failure is surfaced naming the error
     assert "hydrate" in content and "failed with" in content
 
