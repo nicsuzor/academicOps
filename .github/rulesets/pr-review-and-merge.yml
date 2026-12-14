@@ -1,12 +1,12 @@
 # GitHub Ruleset: PR Review and Merge rules
 # Ruleset ID: 13762049
-# Applied to: refs/heads/dev of nicsuzor/academicOps
+# Applies to: refs/heads/main of nicsuzor/academicOps
 #
-# Record of the live ruleset. Applying it needs repository admin:
+# The intended ruleset for the single trunk. Applying it needs repository admin:
 #   PUT repos/nicsuzor/academicOps/rulesets/13762049
 #
-# dev merges on green: Lint and Pytest pass on the PR head; no approval is
-# required. No ruleset gates main (main-requires-review.yml is a draft, not live).
+# main merges on green: Lint and Pytest pass on the PR head; no approval is
+# required.
 
 name: PR Review and Merge rules
 
@@ -14,7 +14,7 @@ target: branch
 conditions:
   ref_name:
     include:
-      - refs/heads/dev
+      - refs/heads/main
     exclude: []
 
 enforcement: active
