@@ -206,3 +206,11 @@ jobs:
             # shellcheck disable=SC2086
             gh release create "$TAG" --title "$TAG" --notes "AcademicOps $TAG" $PRERELEASE_FLAG $ARCHIVES
           fi
+
+      - name: Publish distribution to main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git show "${{ github.workflow_sha }}:scripts/publish-dist-to-main.sh" >"$RUNNER_TEMP/publish-dist-to-main.sh"
+          bash "$RUNNER_TEMP/publish-dist-to-main.sh" dist "${{ steps.version.outputs.version }}"
