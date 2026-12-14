@@ -22,6 +22,7 @@ name: PR Pipeline
 on:
   pull_request:
     branches:
+      - dev
       - main
       # `beta` was the integration branch before the trunk moved to `main`.
       # Remove this entry once `beta` is retired.
