@@ -1,112 +1,96 @@
 # academicOps
 
-You can delegate execution to AI without delegating judgment.
+You can hand work to AI agents without handing over your judgment.
 
-The framework's goals and the design principles every change is judged against are in [`specs/VISION.md`](specs/VISION.md).
+academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) and Antigravity, built for academic work. It gives a team of AI agents a shared memory, a small set of rules, and a habit of checking each other's claims before anything reaches you. The goals and design principles are in [`specs/VISION.md`](specs/VISION.md).
 
-## What academicOps is
+## What it does
 
-> In some ways it's middleware, but what it really is, is a principled, integrated approach to unpacking a highly opinionated view of what academic integrity requires, and operationalising that in a distributed workflow.
+- **Remembers.** Agents keep tasks and notes in a personal knowledge base, a private store of your notes and tasks that every session can search. When you ask something, the framework first looks up what is already known.
+- **Delegates.** One agent, Ida, talks to you. She passes each request to helper agents, which follow a written workflow suited to the job.
+- **Checks before it speaks.** A reply is only sent once its claims have been checked against what you actually asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
+- **Leaves a trail.** Sessions can be traced with OpenTelemetry, an open standard for recording what software did, so you can see afterwards how an answer was produced.
 
-Academics are going to use AI to improve their productivity. The longer-term bet behind academicOps is that judgement remains the stumbling block: academic integrity requires accountability and trust in your processes, and that trust is not there yet, least of all where several tools from different vendors are used together in novel configurations with little way to verify or validate across them. academicOps is the layer above those tools. It can incorporate commercial offerings, and it facilitates, and sometimes replicates, the expert strategic judgement that anyone using them needs. It is not a production line for more outputs: it builds the modular blocks that let a changing research strategy run across many projects.
+## How a reply is checked
 
-academicOps is a streamlined suite of three plugins (`crew`, `tools`, `ida-telegram`) for Claude Code and Antigravity built around **4 core pillars** and **session telemetry**:
+Agents reach two outside services. Both are yours to run, and both addresses come from your own settings: nothing is built in.
 
-1. **Prompt Situation (`crew`):** Intercepts incoming prompts and grounds them in strategic history from the PKB.
-2. **Workflow Composition (`crew`):** Selects appropriate risk-matched review and QA assurance levels for the task (`reify`, `library`).
-3. **Containerized Execution & Dispatch (`crew`):** Dispatches tasks to safe, isolated Docker containers (`polecat`) via `dispatch`, writing results back to the PKB task record, committing changes, and pushing.
-4. **Dual-Layer Rule Enforcement (`crew`):** Runs a turn-by-turn local model evaluator on tool calls, advisory only; plus a stop check that withholds the stop once per chain, directing the agent to verify rule compliance (`axioms/` + project + local rules) and present checkable evidence before handing back. Both hooks are currently disabled; their sources sit unwired in `plugins/crew/cope_hooks_disabled/`.
-
-## How It Works
+- The **knowledge base server** holds tasks and notes. Agents use it through the Model Context Protocol (MCP), a standard way for an AI agent to call outside tools.
+- The **claim-checking service** reads a draft reply alongside your original question and decides whether the reply is supported. It can be reached two ways: as an MCP tool that an agent calls, or directly over HTTP by the plugins themselves.
 
 ```mermaid
 flowchart TD
-    U([User Prompt]) --> P1["<b>1. Ground & Situate</b><br/>(crew / UserPromptSubmit)<br/>Grounds prompt in PKB history"]
-    P1 --> P2["<b>2. Compose Workflow</b><br/>(crew / reify)<br/>Selects risk-matched QA assurance depth"]
-    P2 --> P3["<b>3. Dispatch & Containerize</b><br/>(crew / dispatch)<br/>Runs isolated in Docker container,<br/>updates PKB, commits & pushes"]
-    
-    subgraph Enforcement["<b>4. Dual-Layer Rule Enforcement</b>"]
-        E1["<b>Layer 1: Turn-by-Turn COPE</b><br/>(crew / PreToolUse)<br/>Parallel local model checks tool calls -- advisory"]
-        E2["<b>Layer 2: Stop Check</b><br/>(crew / Stop & SubagentStop)<br/>Blocks once per chain -- run the<br/>rule check and show the evidence"]
-    end
+    User(["You"])
+    Agent["Ida, the agent you talk to"]
+    Helpers["Helper agents"]
+    KB[("Knowledge base server")]
+    Checker["Claim-checking service"]
+    StopHook["Stop hook in Claude Code"]
+    Telegram["Telegram tool: send_rich_message"]
 
-    P3 -.-> E1
-    P3 --> E2
-    E2 --> F([Task Handover & Completion])
-
-    subgraph Tracing["<b>Telemetry & Tracing (c)</b>"]
-        OTEL["<b>OpenTelemetry Collector</b><br/>Session/Container Traces → installer's OTLP collector"]
-    end
-
-    P1 -.-> OTEL
-    P3 -.-> OTEL
-    Enforcement -.-> OTEL
+    User -->|"asks a question"| Agent
+    Agent -->|"hands over the work"| Helpers
+    Helpers -->|"report back with sources"| Agent
+    Agent <-->|"MCP: search and save tasks and notes"| KB
+    Helpers <-->|"MCP: search and save tasks and notes"| KB
+    Agent -->|"MCP: verify_claims, before replying"| Checker
+    Agent -->|"finishes a turn"| StopHook
+    StopHook -->|"HTTP POST /hooks/claude-stop"| Checker
+    Agent -->|"sends a Telegram message"| Telegram
+    Telegram -->|"HTTP POST /adjudicate"| Checker
+    Checker -->|"allow, or block with reasons"| Agent
+    Agent -->|"checked reply"| User
 ```
 
-## Master Hook Lifecycle Matrix
+There are three checkpoints, and each one sends your original question together with the draft reply:
 
-Every hook across the plugins is deterministic, lightweight, and single-purpose. The table below details when each hook fires, which plugin owns it, what context it requires, what payload it injects, and **WHY** it exists:
+| Checkpoint | Where it runs | What happens |
+| :- | :- | :- |
+| The agent asks | Any client | Before replying, Ida calls the `verify_claims` MCP tool. |
+| The turn ends | Claude Code only | A small script posts the finished turn to the service at `/hooks/claude-stop`. If the service objects, Claude keeps working instead of stopping. |
+| A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
 
-| Plugin | Event | Client | What it does | Why |
-| :- | :- | :- | :- | :- |
-| `crew` | `SessionStart` | Both | Injects session metadata, the premise-check pointer, `crew`'s `CORE.md`, and the workspace `.agents/CORE.md`; isolates credentials into `CLAUDE_ENV_FILE`. | Every agent starts knowing where it is, what the shared rules are, and how reports are checked. |
-| `crew` | `UserPromptSubmit` (agy: `PreInvocation`) | Both | Searches the PKB with the user's prompt on top-level `ida` sessions ([INSTALL.md](INSTALL.md#prompt-hydration-credentials)), and arms the recipient's hearsay gate when a report from another agent arrives. | **Pillar 1 (Situation):** grounds each user prompt in what is already known, and flags second-hand claims on arrival. |
-| `crew` | `PostToolUse`, `SubagentStop` | Both (`SubagentStop`: Claude Code) | Arms the recipient's hearsay gate when a report from another agent arrives, and surfaces telemetry diagnostics. | A report is second-hand until it is checked. |
-| `crew` | `PreToolUse`, `Stop` | Both | Holds the recipient's next dispatch, message, or stop until it records a verdict on an armed report. | Unchecked claims cannot be relayed onward. |
-| `crew` | `SubagentStart` | Claude Code | Reminds the starting subagent to report honestly. | Binds the worker before it writes its report. |
-| `crew` | Other lifecycle events (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`) | Both (agy: `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) | Emits OpenTelemetry spans (`claude_code_tracer` on Claude Code, `agy_tracer` on agy) alongside verdict spans. | Traces interactive sessions live. |
-| `ida-telegram` | `SessionStart` | Claude Code (and OpenClaw) | Injects the plugin's `CORE.md`. | Tells agents in Telegram sessions how to use the channel tools and `ask_user`. |
+The two HTTP checkpoints are switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. Leave it unset and they do nothing. If the service is set but cannot be reached, the error is shown and nothing is sent unchecked.
 
-## The hearsay rule (`crew`)
+Between themselves, agents check each other's reports by judgment rather than by machinery. The rules for that are in the [`premise-check`](plugins/crew/skills/premise-check/SKILL.md) skill, and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
-Agents check each other's reports the way a court treats evidence, not the way an auditor re-does the work. The check is formal: does the report give a basis for believing its claim, and are its grounds sufficient for its conclusion? It never re-investigates whether the facts are true. That distinction is why the feature is called the hearsay rule. It is a qualitative, non-mechanical assessment of logical validity and sufficiency, not a substantive review.
+## The plugins
 
-- **First-hand testimony is trusted.** When an agent reports something it did itself, it was there: it saw the result and would know if it got an error. `[wrote task]: I wrote results to note xyz123.` passes in one line. The checker asks whether writing those results was _sufficient_ for the claim, and never puts the agent to proof of whether it double-checked. Agents are not adversarial witnesses. Demanding proof of their own acts is quality-assurance theatre, and it breeds a compliance culture.
-- **Hearsay must name its source.** An agent relaying a report cannot simply say "the results were written to note xyz123". That gives no basis for belief, so it is rejected. The relay says who made the claim and where: "all three components were reported written to notes xyz123 and xyz124 by subagents a and b", with a pointer to the handback holding the first-hand assertion.
-- **Accepted findings are not reopened.** A middle-layer agent that has checked its subagents' reports can say "I received assurance that subagents recorded the information on notes xyz123 and xyz124" without forwarding every handback below it. Having several layers of agents does not mean each reviewer re-opens the verdicts below it. As in an appeal court, the accepted record of fact stands unless there is clear evidence of procedural error.
-- **The report upward gives the basis, not the procedure.** A middle-layer agent's report gives only the grounds for its final answer. It leaves out how it reviewed, amended or rejected each subagent's claims along the way. That record stays with its verdicts on those subagents' reports.
-- **Tools don't testify.** Only agents form conclusions, so only agents are subject to the hearsay rule. No one asks how a tool knows what it did. That gives the chain of proof a natural end point: the agent that ran the tool and saw its result.
+Each plugin installs on its own.
 
-The `crew` hooks enforce the procedure, not the judgment. When a report from another agent arrives, they hold the recipient's next dispatch, message or stop until it records a verdict with reasons (`PASS`, `AMENDED`, `REVISE` or `FAIL`), and every verdict is exported as a trace span. How to write Argdown (for both standalone maps and shallower inter-agent handbacks, retiring the separate handback dialect) is defined once in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md); the hearsay rule and how to review are in [`premise-check`](plugins/crew/skills/premise-check/SKILL.md).
-
-## Telemetry & OTEL Tracing Architecture
-
-academicOps pairs collector-routed native Claude Code OpenTelemetry (`http/protobuf` with dynamic `otelHeadersHelper` authentication and project routing from runtime environment variables, keeping static secrets off disk) with single-emitter `LLM` deduplication across correlated hook, verdict, MCP, and Bash subprocess spans ([`specs/observability/observability.md`](specs/observability/observability.md)). Per-surface environment setup and native OTel configuration live in [`INSTALL.md`](INSTALL.md#tracing-crew).
-
-## The Plugins
-
-Install what you need -- plugins are separately installable and loosely coupled:
-
-| Plugin | Owns |
-| - | - |
-| `crew` | Core framework plugin: `ida`, `bayard`, `james`, `pauli`, `marsha`, `worker`, and `headless-bare`; the universal [`axioms`](plugins/crew/skills/axioms/SKILL.md); workflow orchestration and working skills (`q`, `decompose`, `strategize`, `reify`, `library`, `dispatch`, `pull`, `dump`, `remember`, `verify`, `strategic-review`, `argument-extraction`, `argument-audit`); [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md) and [`premise-check`](plugins/crew/skills/premise-check/SKILL.md); session setup, PKB prompt grounding, OTel tracing, and the hearsay gate. |
-| `tools` | Hookless domain research skills (`analyst`, `argument-map`, `craft`, `dbt`, `deep-research`, `diagram`, `madr`, `new-project`, `pdf`, `peer-review`, `phoenix`, `python-viz`, `streamlit`, `style`). |
-| `ida-telegram` | Ida's Telegram channel and Mini App plugin (Claude Code and OpenClaw). |
+| Plugin | What it gives you |
+| :- | :- |
+| [`crew`](plugins/crew/README.md) | The agents (Ida and her helpers), the shared rules they follow, workflows for planning and reviewing work, knowledge base lookups on each prompt, tracing, and the end-of-turn claim check. |
+| [`tools`](plugins/tools) | Skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
+| [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with a small web dashboard. Claude Code only. |
+| [`telegram-group-channel`](plugins/telegram-group-channel) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |
 
 ## Install
 
+You need Claude Code or Antigravity. Docker is needed only if you want agents to run long jobs in throwaway containers.
+
 ```bash
-claude mcp add --transport http --scope user services <your PKB MCP endpoint>
-claude plugin marketplace add nicsuzor/academicOps
-claude plugin install crew@academicOps
-claude plugin install tools@academicOps
+# 1. Tell Claude Code where your knowledge base server is:
+claude mcp add --transport http --scope user services <your knowledge base server address>
+
+# 2. Download the built plugins from the latest release and unpack them:
+mkdir -p ~/academicOps-release && cd ~/academicOps-release
+gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
+for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
+
+# 3. Start Claude Code with the plugins you want:
+claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
 ```
 
-`ida-telegram` installs the same way as `crew`, with no `--config`.
-
-Requirements: Claude Code (or Antigravity), and Docker if you want polecat's containerised workers.
+Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md).
 
 ## Where work runs
 
-Work is done in the session or sent to a polecat. There is no third route.
-
-| Surface | When it is picked | What it does |
+| Place | Used for | What it is |
 | :- | :- | :- |
-| **In-session** | Anything the conversation needs back inline | Runs in this session. Bounded subtasks go to cheap subagents; reading and editing run on the fast model tier. |
-| **Polecat container** | Work that runs, measures, tests, or builds on its own time | Totally disposable Docker container, headless, running one baked read-only plugin build with worker-scoped credentials and no host or interactive-container mounts (such as `scratch` folders), seeded with the full reified task as its prompt via `crew`'s `dispatch` skill. |
+| In the conversation | Anything you need an answer to now | Ida and her helper agents, working in your current session. |
+| In a container | Work that builds, tests, or measures on its own time | A throwaway Docker container that runs one task. Nothing in it survives unless it is saved to GitHub or the knowledge base. |
 
-Nothing written inside a polecat persists on exit except what it saves to GitHub or the PKB; nothing waits on it.
+## Contributing
 
-## Developing academicOps itself
-
-Setup, checks, and the pull-request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+The source lives on the `main` branch. Each release builds the plugins and attaches them to a [GitHub Release](https://github.com/nicsuzor/academicOps/releases). Setup, checks, and the pull request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).

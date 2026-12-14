@@ -12,11 +12,16 @@
 # 1. Register the services MCP server at user level:
 claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 
-# 2. Install plugins from the marketplace:
-claude plugin marketplace add nicsuzor/academicOps
-claude plugin install crew@academicOps
-claude plugin install tools@academicOps
+# 2. Download the built plugins from the latest GitHub Release and unpack them:
+mkdir -p ~/academicOps-release && cd ~/academicOps-release
+gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
+for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
+
+# 3. Start Claude Code with the plugins you want:
+claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
 ```
+
+Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
 
 The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
@@ -132,11 +137,11 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
 | `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Hearsay gate (crew)
+### Claim check before user-facing replies (crew, ida-telegram)
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `AOPS_HEARSAY_DIR` -- gate state | `plugins/crew/hooks/hearsay_gate.py` `_state_dir` | optional | optional | optional | optional | optional |
+| `HEARSAY_URL` -- base URL of the claim-checking service; unset turns both checks off | `plugins/crew/hooks/claude_stop.py`; `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
 
 ### Telegram channel (ida-telegram)
 
