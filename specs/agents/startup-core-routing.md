@@ -18,7 +18,7 @@ When agents run outside a repository checkout, workspace startup files are unrea
 
 | Plugin | `SessionStart` Hook | Injected Content |
 | :- | :- | :- |
-| `plugins/crew` | `plugins/crew/hooks/handlers.py`: `session_start` (Claude Code, `agy`) + `agy_session_pointer` (`PreInvocation` subagent fallback on `agy`) | Session metadata, `plugins/crew/CORE.md`, workspace `.agents/CORE.md` when present, optional telemetry/image-staleness warnings, and credential isolation notice (`agy_session_pointer` delivers subagent `honesty.md` and caller metadata on `PreInvocation`). |
+| `plugins/crew` | `plugins/crew/hooks/handlers.py`: `session_start` (Claude Code, `agy`) + `agy_session_pointer` (`PreInvocation` subagent fallback on `agy`) | `plugins/crew/CORE.md` (and `.ida.delivered` marker) strictly on interactive Ida / `crew`-role sessions (omitted for non-Ida named agents such as `james`/`pauli`/`headless-bare`, non-`crew` `POLECAT_ROLE`, and unnamed polecat task/container sessions); session metadata, workspace `.agents/CORE.md` when present, optional telemetry/image-staleness warnings, credential isolation notice, and session ID export on all sessions (`agy_session_pointer` delivers subagent `honesty.md` and caller metadata on `PreInvocation`). |
 | `plugins/ida-telegram` | `SessionStart` (Claude Code) | `plugins/ida-telegram/CORE.md`. |
 | `plugins/tools` | None (hookless) | None; ships no `CORE.md` and registers no `SessionStart` hook. |
 
@@ -26,7 +26,7 @@ When agents run outside a repository checkout, workspace startup files are unrea
 
 Every startup-injected plugin `CORE.md` must stay at **≤ 20 lines** and satisfy four tests:
 
-1. **Valuable to all agents** in every deployment (no agent-specific directives or hardcoded actor invokes).
+1. **Valuable to all target agents** in the sessions where that `CORE.md` is injected (role-specific cores such as `plugins/crew/CORE.md` are gated at `SessionStart` to their target role; no directives targeting excluded roles or hardcoded actor invokes).
 2. **Filled in and working**: every referenced skill, tool, or endpoint is active.
 3. **No duplication**: omits universal axiom bodies, persona rules, and repo-local conventions.
 4. **Nothing extraneous**: omits incident history, rationale, and background prose.

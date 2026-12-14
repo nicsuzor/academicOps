@@ -1244,3 +1244,237 @@ def test_subagent_stop_returns_none_without_arming(tmp_path: Path, monkeypatch: 
     assert handlers.subagent_stop(ctx) is None
     assert hg.is_armed("s-sub-stop-noop") is False
     assert hg.is_armed("s-sub-stop-noop", agent_id="sub-1") is False
+
+
+def _clear_polecat_session_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in (
+        "POLECAT_ROLE",
+        "AOPS_POLECAT_CONTAINER",
+        "POLECAT_TARGET_TASK",
+        "POLECAT_TASK",
+        "AOPS_TASK_ID",
+        "CLAUDE_AGENT_NAME",
+        "AGY_AGENT_NAME",
+        "AOPS_AGENT_NAME",
+        "CLAUDE_ENV_FILE",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+
+@pytest.mark.parametrize("mode", ["direct", "proc_agy", "env_agy"])
+def test_session_start_omits_ida_core_for_james_polecat_worker(
+    mode: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart omits crew CORE.md and .ida.delivered for james workers while keeping workspace CORE.md."""
+    import dispatch
+
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+
+    ws_dir = tmp_path / "workspace"
+    (ws_dir / ".agents").mkdir(parents=True)
+    (ws_dir / ".agents" / "CORE.md").write_text("# Workspace Core Rules\n", encoding="utf-8")
+
+    if mode == "direct":
+        ctx = HookContext(
+            client="agy",
+            event="SessionStart",
+            agent_type="james",
+            session_id="s-james-direct",
+            cwd=str(ws_dir),
+            hooks_dir=IDA_HOOKS,
+        )
+    elif mode == "proc_agy":
+        proc_root = tmp_path / "proc"
+        (proc_root / "self").mkdir(parents=True)
+        (proc_root / "self" / "stat").write_text("400 (python3) S 300 1 1\n", encoding="utf-8")
+        _write_fake_proc_node(proc_root, 52, 1, "agy", ["agy", "--agent", "james"])
+        _write_fake_proc_node(proc_root, 300, 52, "sh", ["sh", "-c", "python3"])
+        _write_fake_proc_node(proc_root, 400, 300, "python3", ["python3", "dispatch.py"])
+        monkeypatch.setattr(dispatch, "_PROC_ROOT", proc_root)
+        monkeypatch.setattr(os, "getpid", lambda: 400)
+        ctx = dispatch.normalize(
+            "agy",
+            "SessionStart",
+            {"conversationId": "s-james-proc", "workspacePaths": [str(ws_dir)]},
+            IDA_HOOKS,
+        )
+    else:
+        monkeypatch.setattr(dispatch, "_PROC_ROOT", tmp_path / "no-proc")
+        monkeypatch.setenv("AGY_AGENT_NAME", "james")
+        ctx = dispatch.normalize(
+            "agy",
+            "SessionStart",
+            {"conversationId": "s-james-env", "workspacePaths": [str(ws_dir)]},
+            IDA_HOOKS,
+        )
+
+    assert ctx.agent_type == "james"
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" not in res.inject_text
+    assert "# Workspace Core Rules" in res.inject_text
+    assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
+
+
+@pytest.mark.parametrize("agent_type", ["headless-bare", "pauli"])
+def test_session_start_omits_ida_core_for_non_ida_named_agents(
+    agent_type: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart omits crew CORE.md and .ida.delivered for non-Ida named agents."""
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+
+    ctx = HookContext(
+        client="claude",
+        event="SessionStart",
+        agent_type=agent_type,
+        session_id=f"s-{agent_type}",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" not in res.inject_text
+    assert not (pointer_dir / f"s-{agent_type}.ida.delivered").exists()
+
+
+@pytest.mark.parametrize("agent_type", ["", "ida"])
+def test_session_start_omits_ida_core_for_non_crew_polecat_role(
+    agent_type: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart omits crew CORE.md when POLECAT_ROLE is a non-crew role such as worker."""
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+    monkeypatch.setenv("POLECAT_ROLE", "worker")
+
+    ctx = HookContext(
+        client="claude",
+        event="SessionStart",
+        agent_type=agent_type,
+        session_id=f"s-role-worker-{agent_type or 'empty'}",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" not in res.inject_text
+    assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
+
+
+@pytest.mark.parametrize(
+    ("env_var", "env_val"),
+    [
+        ("POLECAT_TARGET_TASK", "t1"),
+        ("POLECAT_TASK", "t1"),
+        ("AOPS_TASK_ID", "t1"),
+        ("AOPS_POLECAT_CONTAINER", "1"),
+    ],
+)
+def test_session_start_omits_ida_core_for_unnamed_polecat_task_env(
+    env_var: str,
+    env_val: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart omits crew CORE.md for unnamed sessions carrying polecat task/container markers."""
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+    monkeypatch.setenv(env_var, env_val)
+
+    ctx = HookContext(
+        client="claude",
+        event="SessionStart",
+        agent_type="",
+        session_id=f"s-polecat-env-{env_var}",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" not in res.inject_text
+    assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
+
+
+@pytest.mark.parametrize(
+    ("agent_type", "polecat_role"),
+    [
+        ("ida", None),
+        ("crew:ida", None),
+        ("", "crew"),
+        ("", None),
+    ],
+)
+def test_session_start_injects_ida_core_for_interactive_ida_and_crew_role(
+    agent_type: str,
+    polecat_role: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart injects crew CORE.md and writes .ida.delivered for Ida or crew-role sessions."""
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+    if polecat_role is not None:
+        monkeypatch.setenv("POLECAT_ROLE", polecat_role)
+
+    safe_agent = (agent_type or "empty").replace(":", "-")
+    ctx = HookContext(
+        client="claude",
+        event="SessionStart",
+        agent_type=agent_type,
+        session_id=f"s-ida-allow-{safe_agent}-{polecat_role or 'none'}",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" in res.inject_text
+    assert (pointer_dir / f"{ctx.session_id}.ida.delivered").is_file()
+
+
+def test_session_start_omits_ida_core_for_james_when_polecat_role_is_crew(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """SessionStart omits crew CORE.md when agent_type is non-Ida james even if POLECAT_ROLE=crew."""
+    _clear_polecat_session_env(monkeypatch)
+    pointer_dir = tmp_path / "session_pointer"
+    monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(pointer_dir))
+    monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
+    monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
+    monkeypatch.setenv("POLECAT_ROLE", "crew")
+
+    ctx = HookContext(
+        client="agy",
+        event="SessionStart",
+        agent_type="james",
+        session_id="s-james-crew-role",
+        hooks_dir=IDA_HOOKS,
+    )
+    res = handlers.session_start(ctx)
+
+    assert res is not None
+    assert "# Ida Core" not in res.inject_text
+    assert not (pointer_dir / "s-james-crew-role.ida.delivered").exists()
