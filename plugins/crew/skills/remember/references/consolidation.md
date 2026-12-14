@@ -4,7 +4,7 @@ Consolidation synthesises episodic records into durable knowledge, preserving of
 
 ## Safety Controls
 
-- **Dry run by default**: Bulk operations (`batch_update`, `batch_merge`, `apply_consolidation_batch`) default to `dry_run=true`. Set `dry_run=false` only after inspecting previews.
+- **Inspect before mutating**: Query and read affected records (`pkb_search`, `pkb_list_documents`, `pkb_list_tasks`, `pkb_get_document` / `pkb_get_task`) before performing individual mutations (`pkb_update_body`, `pkb_update_task`, `pkb_delete`).
 - **Destination-first persistence**: Write the destination note before modifying or deleting any source task body or episodic note. If the destination write fails, halt immediately.
 - **Never delete protected records**: Never delete anything in `archive/`, and never delete meeting notes or other notes relating to real external work (as opposed to framework or development work), even when date-stamped.
 - **Halt on tool failure**: When a tool fails, emit `HALT: <tool_name>` and report immediately; never use workarounds or destructive partial edits.
@@ -50,13 +50,13 @@ Audit generated notes for: (1) duplicate canonical/narrow pairs, (2) title-encod
 
 ## Cycle Stages
 
-1. **Baseline**: Run `pkb.status` and `pkb.get_stats`; record document count and index freshness.
+1. **Baseline**: Run `pkb_status` and bounded `pkb_list_documents` / `pkb_list_tasks`; record document count and index freshness.
 2. **Mine transcripts**: Process unmined transcripts (up to 15 per cycle) into current-state topic notes without modifying transcript bodies or recording `sources:` / `mined:` provenance arrays.
 3. **Consolidate knowledge**: Extract durable content from daily notes, meeting notes, and closed tasks into canonical topic notes per the extraction method. Create `type: index` navigation notes for clusters of 5+ notes (no `moc` type). Delete only ephemeral framework/development episodic notes once persisted at the destination--never `archive/`, meeting notes, or external-work notes (even when date-stamped).
-4. **Reconcile data quality**: Inspect `find_duplicates(mode="both")` candidates semantically before merging; surface stale items and reclassify or reposition misplaced tasks as governed by the composed workflow.
-5. **Sweep orphans**: Review tag-orphan notes via `pkb.get_consolidation_cluster` and parentless/projectless tasks via `pkb.batch_update(orphan=true, dry_run=true)`.
+4. **Reconcile data quality**: Find duplicate candidates via `pkb_search` / `pkb_list_documents` and inspect them semantically with `pkb_get_document` before merging and deleting redundant notes (`pkb_delete`); surface stale items and reclassify or reposition misplaced tasks (`pkb_update_task` / `pkb_convert_document`) as governed by the composed workflow.
+5. **Sweep orphans**: Review tag-orphan notes and parentless/projectless tasks via `pkb_list_documents`, `pkb_list_tasks`, and `pkb_search`, inspect candidates with `pkb_get_document` / `pkb_get_task`, and repair them individually with `pkb_update_task` / `pkb_update_body`.
 6. **Process refiles**: Reposition `refile`-flagged tasks under their governing parent with zero leaf `serves` edges as governed by the composed workflow, then clear the flag.
-7. **Maintain graph**: Run `pkb.refresh_graph` and compare `pkb.status` against baseline.
+7. **Maintain graph**: Run `pkb_status` and compare graph counts and index state against baseline.
 8. **Calibrate graph edges (weekly)**: Review Strategic Value Carriers ordered by reach and draft holistic `serves -> target` link proposals; hoist any residual leaf `serves` edges onto parent component epics and strip `serves` from child tasks.
 9. **Audit output**: Confirm all new or updated notes satisfy extraction checks and the defect checklist.
 
