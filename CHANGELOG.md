@@ -2,71 +2,66 @@
 
 ## [2.0.0](https://github.com/nicsuzor/academicOps/compare/v1.19.0...v2.0.0) (2026-12-14)
 
-
 ### ⚠ BREAKING CHANGES
 
-* make main the single source trunk
-* replace the Python claim-gate hooks with thin adapters, slim shipped instructions, and prepare a single main trunk ([#3914](https://github.com/nicsuzor/academicOps/issues/3914))
+- make main the single source trunk
+- replace the Python claim-gate hooks with thin adapters, slim shipped instructions, and prepare a single main trunk ([#3914](https://github.com/nicsuzor/academicOps/issues/3914))
 
 ### Features
 
-* **crew:** restore general hearsay check and re-arm brief check ([2827d31](https://github.com/nicsuzor/academicOps/commit/2827d310bdde60d481cc0996224ed412165c0d4e))
-* **observability:** enable full-text correlated Claude Code native OTel tracing ([#3909](https://github.com/nicsuzor/academicOps/issues/3909)) ([f08a069](https://github.com/nicsuzor/academicOps/commit/f08a06951193631dd9fdeaf783dc56b7b2e922ec))
-* replace the Python claim-gate hooks with thin adapters, slim shipped instructions, and prepare a single main trunk ([#3914](https://github.com/nicsuzor/academicOps/issues/3914)) ([add75b0](https://github.com/nicsuzor/academicOps/commit/add75b053851c452c288e857ee46ae4bf3c1e4a5))
-* **telegram-group-channel:** add minimal shared-group channel plugin ([#3908](https://github.com/nicsuzor/academicOps/issues/3908)) ([5aca1e1](https://github.com/nicsuzor/academicOps/commit/5aca1e1145b311d3fc2f6c3703ad4875b821c42c))
-
+- **crew:** restore general hearsay check and re-arm brief check ([2827d31](https://github.com/nicsuzor/academicOps/commit/2827d310bdde60d481cc0996224ed412165c0d4e))
+- **observability:** enable full-text correlated Claude Code native OTel tracing ([#3909](https://github.com/nicsuzor/academicOps/issues/3909)) ([f08a069](https://github.com/nicsuzor/academicOps/commit/f08a06951193631dd9fdeaf783dc56b7b2e922ec))
+- replace the Python claim-gate hooks with thin adapters, slim shipped instructions, and prepare a single main trunk ([#3914](https://github.com/nicsuzor/academicOps/issues/3914)) ([add75b0](https://github.com/nicsuzor/academicOps/commit/add75b053851c452c288e857ee46ae4bf3c1e4a5))
+- **telegram-group-channel:** add minimal shared-group channel plugin ([#3908](https://github.com/nicsuzor/academicOps/issues/3908)) ([5aca1e1](https://github.com/nicsuzor/academicOps/commit/5aca1e1145b311d3fc2f6c3703ad4875b821c42c))
 
 ### Bug Fixes
 
-* **ci,crew:** divert stray main PRs to beta and honour dispatched base (MADR 0004) ([#3910](https://github.com/nicsuzor/academicOps/issues/3910)) ([cc5487d](https://github.com/nicsuzor/academicOps/commit/cc5487d6c41af090a3b1c25045c19fd654c789c9))
-* **ci:** retract non-release PRs targeting main via pull_request trigger ([19ae45d](https://github.com/nicsuzor/academicOps/commit/19ae45d642649d894ac0b5b9fc8a348b448e41b8))
-* **crew,ida-telegram,ci:** enforce PKB model policy and retract stray main PRs ([43075e1](https://github.com/nicsuzor/academicOps/commit/43075e1d52ba0182e284d4625cf801e2dcc07ef3))
-* **crew,ida-telegram:** enforce PKB model policy and remove hardcoded models ([7a3c930](https://github.com/nicsuzor/academicOps/commit/7a3c930e265f2f7c002ecc602c231a02de304240))
-* **crew,ida-telegram:** re-arm bidirectional hearsay gate on briefs and align telegram-ida checking ([11c3770](https://github.com/nicsuzor/academicOps/commit/11c377070c153546ab2a645211441b8892f4a651))
-* **crew:** add Services server to Stop mcp_tool span hook ([#3906](https://github.com/nicsuzor/academicOps/issues/3906)) ([f277858](https://github.com/nicsuzor/academicOps/commit/f2778582edeacf26552a384e496fb29c311a6ce4))
-* **crew:** bind hearsay verdict proof to inter-agent messages without new hooks ([#3901](https://github.com/nicsuzor/academicOps/issues/3901)) ([7b41ea1](https://github.com/nicsuzor/academicOps/commit/7b41ea12e9fc36f49f9b26a722f12ef82a0f49ec))
-* **crew:** clarify in-session child-run waiting rule and align dispatch docs ([c58feb5](https://github.com/nicsuzor/academicOps/commit/c58feb51f8c428390dd35ded4357946a34c89ada))
-* **crew:** gate Duet update_message and hearthbot mutations in hearsay gate ([#3899](https://github.com/nicsuzor/academicOps/issues/3899)) ([46928b4](https://github.com/nicsuzor/academicOps/commit/46928b43245b3a793a270e14d71b764097560ccc))
-* **crew:** gate Ida Core injection, drop format kickbacks, and standardize pkb_* MCP tools ([#3913](https://github.com/nicsuzor/academicOps/issues/3913)) ([0c8bd17](https://github.com/nicsuzor/academicOps/commit/0c8bd17e64b6fc2b8491778ca29e21465120afba))
-* **crew:** make verdict --reason-file stdin-only and drop stale-file guard ([#3877](https://github.com/nicsuzor/academicOps/issues/3877)) ([fac6229](https://github.com/nicsuzor/academicOps/commit/fac6229ec459d79f4d5bded82c0c0a84a78c96fe))
-* **crew:** report missing PKB_MCP_URL on SessionStart without blocking CORE.md ([#3900](https://github.com/nicsuzor/academicOps/issues/3900)) ([5e14723](https://github.com/nicsuzor/academicOps/commit/5e14723ee46802332c16ea879ec86c2f51b3996c))
-* **crew:** require subagents to await child workers before handing back ([d60eaeb](https://github.com/nicsuzor/academicOps/commit/d60eaebe4ec0ed032e2803988b559217506dcbcd))
-* **crew:** require subagents to await child workers before handing back ([fbba0e0](https://github.com/nicsuzor/academicOps/commit/fbba0e0c009ed85a0194eb5e88db0bf70a559ca3))
-* **crew:** restore bidirectional hearsay brief arming, channel holds, and agy honesty delivery ([e0eacfa](https://github.com/nicsuzor/academicOps/commit/e0eacfa139c5302a60cbc16128504afb836bce36))
-* **ida-telegram:** remove stale ask-user-question hook sub-test ([#3894](https://github.com/nicsuzor/academicOps/issues/3894)) ([29a8df0](https://github.com/nicsuzor/academicOps/commit/29a8df08e2b5746cd8bf858c4ab92c5b3924794c))
-* **review:** document required GEMINI_TTS_MODEL in ida-telegram README ([61d68f0](https://github.com/nicsuzor/academicOps/commit/61d68f08277ebbd78b77b2cf83c5071fe9aa6760))
-* **review:** restore CORE subagent boundary, clean failed dispatches, and filter SendMessage protocol payloads ([02466a0](https://github.com/nicsuzor/academicOps/commit/02466a0ac5845cf658b2413caef7050627665809))
-* **telegram-group-channel:** address PR [#3908](https://github.com/nicsuzor/academicOps/issues/3908) review findings ([#3912](https://github.com/nicsuzor/academicOps/issues/3912)) ([8865e28](https://github.com/nicsuzor/academicOps/commit/8865e28e269a3c9f5579f8cbccb5b800200e0f3c))
-
+- **ci,crew:** divert stray main PRs to beta and honour dispatched base (MADR 0004) ([#3910](https://github.com/nicsuzor/academicOps/issues/3910)) ([cc5487d](https://github.com/nicsuzor/academicOps/commit/cc5487d6c41af090a3b1c25045c19fd654c789c9))
+- **ci:** retract non-release PRs targeting main via pull_request trigger ([19ae45d](https://github.com/nicsuzor/academicOps/commit/19ae45d642649d894ac0b5b9fc8a348b448e41b8))
+- **crew,ida-telegram,ci:** enforce PKB model policy and retract stray main PRs ([43075e1](https://github.com/nicsuzor/academicOps/commit/43075e1d52ba0182e284d4625cf801e2dcc07ef3))
+- **crew,ida-telegram:** enforce PKB model policy and remove hardcoded models ([7a3c930](https://github.com/nicsuzor/academicOps/commit/7a3c930e265f2f7c002ecc602c231a02de304240))
+- **crew,ida-telegram:** re-arm bidirectional hearsay gate on briefs and align telegram-ida checking ([11c3770](https://github.com/nicsuzor/academicOps/commit/11c377070c153546ab2a645211441b8892f4a651))
+- **crew:** add Services server to Stop mcp_tool span hook ([#3906](https://github.com/nicsuzor/academicOps/issues/3906)) ([f277858](https://github.com/nicsuzor/academicOps/commit/f2778582edeacf26552a384e496fb29c311a6ce4))
+- **crew:** bind hearsay verdict proof to inter-agent messages without new hooks ([#3901](https://github.com/nicsuzor/academicOps/issues/3901)) ([7b41ea1](https://github.com/nicsuzor/academicOps/commit/7b41ea12e9fc36f49f9b26a722f12ef82a0f49ec))
+- **crew:** clarify in-session child-run waiting rule and align dispatch docs ([c58feb5](https://github.com/nicsuzor/academicOps/commit/c58feb51f8c428390dd35ded4357946a34c89ada))
+- **crew:** gate Duet update_message and hearthbot mutations in hearsay gate ([#3899](https://github.com/nicsuzor/academicOps/issues/3899)) ([46928b4](https://github.com/nicsuzor/academicOps/commit/46928b43245b3a793a270e14d71b764097560ccc))
+- **crew:** gate Ida Core injection, drop format kickbacks, and standardize pkb_* MCP tools ([#3913](https://github.com/nicsuzor/academicOps/issues/3913)) ([0c8bd17](https://github.com/nicsuzor/academicOps/commit/0c8bd17e64b6fc2b8491778ca29e21465120afba))
+- **crew:** make verdict --reason-file stdin-only and drop stale-file guard ([#3877](https://github.com/nicsuzor/academicOps/issues/3877)) ([fac6229](https://github.com/nicsuzor/academicOps/commit/fac6229ec459d79f4d5bded82c0c0a84a78c96fe))
+- **crew:** report missing PKB_MCP_URL on SessionStart without blocking CORE.md ([#3900](https://github.com/nicsuzor/academicOps/issues/3900)) ([5e14723](https://github.com/nicsuzor/academicOps/commit/5e14723ee46802332c16ea879ec86c2f51b3996c))
+- **crew:** require subagents to await child workers before handing back ([d60eaeb](https://github.com/nicsuzor/academicOps/commit/d60eaebe4ec0ed032e2803988b559217506dcbcd))
+- **crew:** require subagents to await child workers before handing back ([fbba0e0](https://github.com/nicsuzor/academicOps/commit/fbba0e0c009ed85a0194eb5e88db0bf70a559ca3))
+- **crew:** restore bidirectional hearsay brief arming, channel holds, and agy honesty delivery ([e0eacfa](https://github.com/nicsuzor/academicOps/commit/e0eacfa139c5302a60cbc16128504afb836bce36))
+- **ida-telegram:** remove stale ask-user-question hook sub-test ([#3894](https://github.com/nicsuzor/academicOps/issues/3894)) ([29a8df0](https://github.com/nicsuzor/academicOps/commit/29a8df08e2b5746cd8bf858c4ab92c5b3924794c))
+- **review:** document required GEMINI_TTS_MODEL in ida-telegram README ([61d68f0](https://github.com/nicsuzor/academicOps/commit/61d68f08277ebbd78b77b2cf83c5071fe9aa6760))
+- **review:** restore CORE subagent boundary, clean failed dispatches, and filter SendMessage protocol payloads ([02466a0](https://github.com/nicsuzor/academicOps/commit/02466a0ac5845cf658b2413caef7050627665809))
+- **telegram-group-channel:** address PR [#3908](https://github.com/nicsuzor/academicOps/issues/3908) review findings ([#3912](https://github.com/nicsuzor/academicOps/issues/3912)) ([8865e28](https://github.com/nicsuzor/academicOps/commit/8865e28e269a3c9f5579f8cbccb5b800200e0f3c))
 
 ### Documentation
 
-* **crew,ida-telegram:** align bidirectional brief checks, ultra-short briefs, and telegram-ida gating ([05c2910](https://github.com/nicsuzor/academicOps/commit/05c291079c1d3ad14fa5152bef2043ab7efd196b))
-* **crew,ida-telegram:** tighten operational instructions and prune bloat ([e69a0b2](https://github.com/nicsuzor/academicOps/commit/e69a0b2fee94d7087f4916ae6e73863186c4fcda))
-* **crew,ida-telegram:** tighten operational instructions and prune bloat ([c54d2bf](https://github.com/nicsuzor/academicOps/commit/c54d2bf6cbecbdfde09cb71843fa1ccc98d31b0c))
-* **crew,tools:** build analytical-instrument workbook principle into research guidance ([#3897](https://github.com/nicsuzor/academicOps/issues/3897)) ([8fd3478](https://github.com/nicsuzor/academicOps/commit/8fd34780c9853bd706878dc0d2ea64882263fba1))
-* **crew:** align wf-interactive brief wording with ultra-short rule ([#3893](https://github.com/nicsuzor/academicOps/issues/3893)) ([740214f](https://github.com/nicsuzor/academicOps/commit/740214f9b19aa49f29f90e054207cbe6e09adac5))
-* **crew:** drop redundant negative restatement from wf-interactive brief ([#3895](https://github.com/nicsuzor/academicOps/issues/3895)) ([16383ea](https://github.com/nicsuzor/academicOps/commit/16383eaa86c3e093948f2a4bb6267b7571cc39ea))
-* **crew:** interactive sessions delegate intensive implementation and review ([#3896](https://github.com/nicsuzor/academicOps/issues/3896)) ([fa10e4b](https://github.com/nicsuzor/academicOps/commit/fa10e4b547622f6d4ede288b4dec3703ab5a6ecb))
-
+- **crew,ida-telegram:** align bidirectional brief checks, ultra-short briefs, and telegram-ida gating ([05c2910](https://github.com/nicsuzor/academicOps/commit/05c291079c1d3ad14fa5152bef2043ab7efd196b))
+- **crew,ida-telegram:** tighten operational instructions and prune bloat ([e69a0b2](https://github.com/nicsuzor/academicOps/commit/e69a0b2fee94d7087f4916ae6e73863186c4fcda))
+- **crew,ida-telegram:** tighten operational instructions and prune bloat ([c54d2bf](https://github.com/nicsuzor/academicOps/commit/c54d2bf6cbecbdfde09cb71843fa1ccc98d31b0c))
+- **crew,tools:** build analytical-instrument workbook principle into research guidance ([#3897](https://github.com/nicsuzor/academicOps/issues/3897)) ([8fd3478](https://github.com/nicsuzor/academicOps/commit/8fd34780c9853bd706878dc0d2ea64882263fba1))
+- **crew:** align wf-interactive brief wording with ultra-short rule ([#3893](https://github.com/nicsuzor/academicOps/issues/3893)) ([740214f](https://github.com/nicsuzor/academicOps/commit/740214f9b19aa49f29f90e054207cbe6e09adac5))
+- **crew:** drop redundant negative restatement from wf-interactive brief ([#3895](https://github.com/nicsuzor/academicOps/issues/3895)) ([16383ea](https://github.com/nicsuzor/academicOps/commit/16383eaa86c3e093948f2a4bb6267b7571cc39ea))
+- **crew:** interactive sessions delegate intensive implementation and review ([#3896](https://github.com/nicsuzor/academicOps/issues/3896)) ([fa10e4b](https://github.com/nicsuzor/academicOps/commit/fa10e4b547622f6d4ede288b4dec3703ab5a6ecb))
 
 ### Tests
 
-* **crew:** add Stop mcp_tool hook for Phoenix span streaming ([#3905](https://github.com/nicsuzor/academicOps/issues/3905)) ([bad385c](https://github.com/nicsuzor/academicOps/commit/bad385caa332c255db88c7ea9ff3133ce0b8622a))
-
+- **crew:** add Stop mcp_tool hook for Phoenix span streaming ([#3905](https://github.com/nicsuzor/academicOps/issues/3905)) ([bad385c](https://github.com/nicsuzor/academicOps/commit/bad385caa332c255db88c7ea9ff3133ce0b8622a))
 
 ### Miscellaneous
 
-* make main the single source trunk ([916ecda](https://github.com/nicsuzor/academicOps/commit/916ecda7f5790ef7a8e3edf7755f8c13994dee6c))
-* publish v1.19.0 distribution to main [skip ci] ([9619c36](https://github.com/nicsuzor/academicOps/commit/9619c36bb0bec14dd4a4f23a600c83f877c64522))
-* publish v1.20.0-beta.0 distribution to main [skip ci] ([09b86ee](https://github.com/nicsuzor/academicOps/commit/09b86ee334b09ec1b675f72505d8e9257b35cda9))
-* publish v1.20.0-beta.1 distribution to main [skip ci] ([245c5da](https://github.com/nicsuzor/academicOps/commit/245c5daaa8a32f881cf95fb32ab2225881e84cd1))
-* publish v1.20.0-beta.2 distribution to main [skip ci] ([344cefd](https://github.com/nicsuzor/academicOps/commit/344cefd293f5aef4f3d26105b4d85ce3748f5bec))
-* publish v1.20.0-beta.3 distribution to main [skip ci] ([1e7cd7a](https://github.com/nicsuzor/academicOps/commit/1e7cd7a0a5bb27e6ed1dfb3fe0e7bc5b0d7a7712))
-* publish v1.20.0-beta.4 distribution to main [skip ci] ([11bdc17](https://github.com/nicsuzor/academicOps/commit/11bdc17f797d94e4404530942fa8414ed1d3c56d))
-* publish v1.20.0-beta.5 distribution to main [skip ci] ([e8260f8](https://github.com/nicsuzor/academicOps/commit/e8260f8faec802ffa148d30e2afce6ff7c0172c9))
-* publish v1.20.0-beta.6 distribution to main [skip ci] ([d086604](https://github.com/nicsuzor/academicOps/commit/d08660439369015e6c71e82b5aa2109d666723ed))
-* publish v1.20.0-beta.7 distribution to main [skip ci] ([bda81e7](https://github.com/nicsuzor/academicOps/commit/bda81e76c7c9137f94d043e536665ded35aae6a9))
+- make main the single source trunk ([916ecda](https://github.com/nicsuzor/academicOps/commit/916ecda7f5790ef7a8e3edf7755f8c13994dee6c))
+- publish v1.19.0 distribution to main [skip ci] ([9619c36](https://github.com/nicsuzor/academicOps/commit/9619c36bb0bec14dd4a4f23a600c83f877c64522))
+- publish v1.20.0-beta.0 distribution to main [skip ci] ([09b86ee](https://github.com/nicsuzor/academicOps/commit/09b86ee334b09ec1b675f72505d8e9257b35cda9))
+- publish v1.20.0-beta.1 distribution to main [skip ci] ([245c5da](https://github.com/nicsuzor/academicOps/commit/245c5daaa8a32f881cf95fb32ab2225881e84cd1))
+- publish v1.20.0-beta.2 distribution to main [skip ci] ([344cefd](https://github.com/nicsuzor/academicOps/commit/344cefd293f5aef4f3d26105b4d85ce3748f5bec))
+- publish v1.20.0-beta.3 distribution to main [skip ci] ([1e7cd7a](https://github.com/nicsuzor/academicOps/commit/1e7cd7a0a5bb27e6ed1dfb3fe0e7bc5b0d7a7712))
+- publish v1.20.0-beta.4 distribution to main [skip ci] ([11bdc17](https://github.com/nicsuzor/academicOps/commit/11bdc17f797d94e4404530942fa8414ed1d3c56d))
+- publish v1.20.0-beta.5 distribution to main [skip ci] ([e8260f8](https://github.com/nicsuzor/academicOps/commit/e8260f8faec802ffa148d30e2afce6ff7c0172c9))
+- publish v1.20.0-beta.6 distribution to main [skip ci] ([d086604](https://github.com/nicsuzor/academicOps/commit/d08660439369015e6c71e82b5aa2109d666723ed))
+- publish v1.20.0-beta.7 distribution to main [skip ci] ([bda81e7](https://github.com/nicsuzor/academicOps/commit/bda81e76c7c9137f94d043e536665ded35aae6a9))
 
 ## [1.19.0](https://github.com/nicsuzor/academicOps/compare/v1.18.0...v1.19.0) (2026-12-09)
 
