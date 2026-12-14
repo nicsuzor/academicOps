@@ -9,9 +9,8 @@ Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defect
 | Defect Class | What It Looks Like on the Record | Minimal Remand Cure |
 | - | - | - |
 | **Premise Smuggling** | Load-bearing premise packs independent assertions into one sentence, hides an unsourced claim in a clause/parenthetical/appositive or omnibus relay (`"The same checked report found X and Y"`), relays a fact with no named source (`"the results were written to note xyz123"`), or gives a first-hand finding that leaves out the deciding output its conclusion turns on (asked for sufficiency, not proof). (A first-hand account of the sender's own action is testimony and is never put to proof; identifying an already-verified `verdict-...` without new unverified claims passes.) | `REVISE`: split each load-bearing assertion into its own named claim with inline or named-evidence basis (for a relay: who reported it and its report or `verdict-...` id), or mark it assumed. |
-| **Non-Argdown Prose** | Material non-Argdown prose outside blocks (framing, parallel summary, loose bullets, plain reply) obscures grounds or warrants. (Readable internal scaffolding -- bulleted `(n)` lines, bold handles, step pointers -- passes unless support is ambiguous.) | `REVISE`: rewrite strictly as unfenced prose Argdown blocks. |
-| **Missing Bridge** | Conclusion introduces a claim no premise supplies, skips a layer, or drops `-- ... --`. | `REVISE`: add missing bridge premise or inference bar. |
-| **Circular Warrant** | Bar merely restates a premise ("because it passed, it passes") with no independent rule. | `REVISE`: state a licensing rule that could fail independently. |
+| **Missing Bridge** | Conclusion introduces a claim no premise supplies, skips an epistemic layer, or omits the warrant linking premises to conclusion. | `REVISE`: add missing bridge premise or state the linking warrant. |
+| **Circular Warrant** | Warrant merely restates a premise ("because it passed, it passes") with no independent rule. | `REVISE`: state a licensing rule that could fail independently. |
 | **Quantifier / Scope Drift** | Narrow sample or single case supports an unqualified universal ("all", "only", "never") outrunning the applicable standard. | `REVISE`: narrow qualifier to premises/standard, or run a bounded search. |
 | **Construct / Proxy Drift** | Premises observe a proxy (liveness, log count) while claiming a substantive construct (customer impact, completeness); or silently swap a specified medium/method. | `REVISE`/`FAIL`: restore medium/method, bridge proxy to construct, or narrow claim. |
 | **Domain-Mismatched Authority** | Warrant cites a rule or policy for a different domain or regime without bridging the gap. | `REVISE`: cite governing authority or narrow recommendation. |
@@ -28,7 +27,7 @@ Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defect
 
 ## Edge-Case Rulings & Proportionality Standards
 
-- **Severability & partial relay**: Because `verdict.py` records one token per report, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds so they can relay separately without reworking clean parts.
+- **Severability & partial relay**: Because each message gets one verdict, sever multi-part messages explicitly: dropping an unneeded weak part gets `PASS` naming strictly the supported relayable subset; remanding or rejecting a materially defective part gets `REVISE`/`FAIL`, optionally naming clean independent parts with scope bounds so they can relay separately without reworking clean parts.
 - **Standard of proof in all the circumstances**: Setting the standard of proof is always the principal's choice. Where unset, the writer applies (and justifies where non-obvious) a standard reasonable and appropriate in all the circumstances, and the checker judges whether the conclusion is supported without demanding certainty where none exists. Unjustified hand-waves (`"obvious"`, engine output as authority) fail on contested, non-obvious, or stakes-bearing conclusions; routine or obvious warrants pass without ceremony on low-stakes steps.
 - **Authorized pauses & partial handovers**: At a principal-requested pause, handover, or user-reserved choice, open-question premises qualifying settled conclusions satisfy ask coverage without violating `exercise-authority`.
 - **Premature, duplicate, & superseded handbacks**: Subagents await child runs and report once at their stopping point unless async tracking was requested; premature `"still running"` reports get `REVISE`. Once settled, never query the sender about refused transports; if a duplicate/superseded packet arms the gate, inspect its actual lines (never pasting prior reasons) and record a concise verdict relaying zero new claims beyond the settled `verdict-<id>`.
@@ -42,7 +41,7 @@ Defect patterns with 3-way remand cures, edge-case rulings, worked subtle defect
 
 For the canonical shallow-handback grammar and worked example, see `crew:argdown-toulmin` ("Worked Examples -> Shallow Handback (`crew:premise-check`)"). Apply these `premise-check` rules when writing or reviewing complex handbacks:
 
-- **Epistemic layering**: Separate observation/method, diagnosis, and remediation into distinct blocks (each with its own `-- ... --` rule) so each layer passes its Contrast Test.
+- **Epistemic layering**: Keep observation/method, diagnosis, and remediation epistemically distinct so each layer passes its Contrast Test.
 - **Multi-hop coordinator relay (zero bundling)**: Where relayed findings are what the conclusion turns on, put each distinct source in its own named claim with its primary locator, `verdict-<id>`, and caveats intact -- never bundled into an omnibus sentence. For a routine result, one line at the level of the accepted conclusion suffices (`[Results recorded]: I received assurance that subagents recorded the information on notes xyz123, xyz124 (verdict-84a1c2e0).`), and no checker above reopens accepted findings without clear evidence of procedural error.
 
 ## Realistic Subtle Defects & Minimal Remand Cures
@@ -56,29 +55,23 @@ For the canonical shallow-handback grammar and worked example, see `crew:argdown
 
 ## Appealable Administrative-Law Verdict Reasons
 
-For the verdict-block syntax and `REVISE` template, see `crew:argdown-toulmin` ("Relations and Verdicts"). Verdict blocks are stored on the handback they judge (and sent back to the sender only if needed), passed via `--reason` / `--reason-file -` to `verdict.py`. They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording). Consecutive `#accepted` bare references require a blank line between them so `argdown` parses every entry.
+Verdict reasons are plain natural language (optionally using lightweight tags or labels from `crew:argdown-toulmin`, with zero `argdown` parser rules), kept with the handback they judge (and sent back to the sender only if needed). They do not repeat the handback's text, carry nothing from upstream, and omit any "Relayable checked conclusions" section (the checker's own upstream handback carries the relayable wording).
 
-### Example Low-Stakes / Read-Only PASS Verdict (`--reason`)
+### Example Low-Stakes / Read-Only PASS Verdict
 
-```argdown
+```text
 Verdict: PASS
 Reason: The bounded grep over the named directory is the search the lookup asked for, and its matching paths answer it.
 
-[Bounded grep answers lookup] #accepted
-
-[Matching paths cited] #accepted
+Accepted: Bounded grep answers lookup; matching paths cited.
 ```
 
-### Example AMENDED Verdict (`--reason-file -`)
+### Example AMENDED Verdict
 
-```argdown
+```text
 Verdict: AMENDED
 Reason: The quoted pytest runs carry a pass for the two directories they ran, not for the whole suite; narrowed to what they ran.
 
-[All-tests claim outruns tested directories]: Premises quote pytest running only tests/auth/ and tests/billing/ (48 passed), not the full suite. Accepted as "tests/auth/ and tests/billing/ pass (48 passed); remaining test directories unrun". #weakens
-  -> [All unit tests pass]
-
-[Auth tests pass] #accepted
-
-[Billing tests pass] #accepted
+Weakened ("All unit tests pass"): Premises quote pytest running only tests/auth/ and tests/billing/ (48 passed), not the full suite. Accepted as "tests/auth/ and tests/billing/ pass (48 passed); remaining test directories unrun".
+Accepted: Auth tests pass; billing tests pass.
 ```

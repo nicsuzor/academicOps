@@ -1,6 +1,6 @@
 ---
 description: Future readability by human reviewers comes before mechanical parsing of text agents write.
-trigger: always_on
+trigger: off
 ---
 
 ## Human readability first

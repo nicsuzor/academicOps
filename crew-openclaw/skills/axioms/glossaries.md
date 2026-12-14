@@ -1,6 +1,6 @@
 ---
 description: Look for active glossaries and never use their defined terms loosely.
-trigger: always_on
+trigger: off
 ---
 
 ## Honour Glossaries

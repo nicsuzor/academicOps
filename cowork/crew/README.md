@@ -1,6 +1,6 @@
 # crew
 
-Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, hearsay verification gate, PKB prompt grounding, and OpenTelemetry session tracing.
+Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, a claim check before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing.
 
 ## How it works
 
@@ -8,20 +8,16 @@ Core framework plugin providing the agent roster, universal axioms, workflow orc
 flowchart TD
     SS["SessionStart"] --> META["Format session metadata, check OTel config, isolate env credentials, inject CORE.md and workspace .agents/CORE.md"]
     UPS["UserPromptSubmit / PreInvocation"] --> TR1["Start turn trace"]
-    TR1 --> PTR["Emit one-time premise-check pointer on agy"]
-    PTR --> CHK{"User prompt or peer report?"}
-    CHK -- "Real top-level ida user prompt" --> PKB["Query PKB_MCP_URL and inject search results"]
-    CHK -- "Incoming peer / subagent / task report" --> ARM["Arm recipient hearsay gate and inject hearsay notice"]
+    TR1 --> CHK{"Real top-level ida user prompt?"}
+    CHK -- "Yes" --> PKB["Query PKB_MCP_URL and inject search results"]
+    CHK -- "No" --> SKIP["Inject nothing"]
     PTU["PreToolUse"] --> TR2["Record tool start"]
-    TR2 --> GATE{"Hearsay gate armed for gated tool?"}
-    GATE -- "Yes" --> DENY["Refuse dispatch/reply until verdict recorded"]
-    GATE -- "No" --> ALLOW["Proceed and record subagent dispatch"]
-    PST["PostToolUse"] --> TR3["Export tool span, arm gate on handbacks/results, surface telemetry errors"]
-    SUB["SubagentStart"] --> HON["Inject honesty format reminder and pending gate notice"]
+    PST["PostToolUse"] --> TR3["Export tool span and surface telemetry errors"]
     STP["Stop"] --> TR4["Flush turn LLM/CHAIN spans and diagnostics"]
-    STP --> SGATE{"Hearsay gate armed?"}
-    SGATE -- "Yes" --> BLK["Block stop until verdict recorded"]
-    SGATE -- "No" --> DONE["Allow turn stop"]
+    STP --> URL{"Claude Code with HEARSAY_URL set?"}
+    URL -- "Yes" --> POST["claude_stop.py posts the payload to HEARSAY_URL/hooks/claude-stop"]
+    POST --> DEC["Service reply decides: allow the stop or block with a reason"]
+    URL -- "No" --> DONE["Allow turn stop"]
 ```
 
 ## What it provides
@@ -51,7 +47,7 @@ flowchart TD
 | Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
 | Skill | `strategize` | Graph-wide strategic reasoning and hypothesis structuring. |
 | Skill | `verify` | Qualitative verification across live rendered outputs. |
-| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, hearsay arm/gate lifecycle, and OpenTelemetry span tracing. |
+| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, OpenTelemetry span tracing, and (Claude Code `Stop` only) the claim check in `hooks/claude_stop.py`. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
 
 ## How it is configured
@@ -69,9 +65,8 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_TELEMETRY_FAILURE_MODE` | Controls unconfigured/failed telemetry handling (`block` refuses; otherwise warns). |
 | `AOPS_TRACER_STATE_DIR`, `TRACER_STATE_DIR`, `AOPS_TRACER_DIR` | Override directory for per-session tracer state JSON files. |
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
-| `AOPS_HEARSAY_DIR` | Override directory for hearsay gate state and judged text files. |
+| `HEARSAY_URL` | Base URL of the claim-checking service. When set, the Claude Code `Stop` hook posts each stop to `${HEARSAY_URL}/hooks/claude-stop` and applies the reply; when unset the hook does nothing. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
-| `HEARSAY_OVERRIDE`, `AOP_FORCE`, `AOP_OVERRIDE` | Emergency override flags permitting gated actions while counting override spans. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |
 | `AOPS_GIT_CONFIG_GLOBAL`, `CLAUDE_ENV_FILE` | Shell environment file and git config path isolated into `CLAUDE_ENV_FILE` at `SessionStart`. |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` | Baked container plugin version and staleness banner overrides. |
@@ -79,7 +74,8 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 
 ## What it depends on
 
-- **Python >= 3.11 and `uv`**: Executes all hook dispatchers and verdict recording scripts.
+- **Python >= 3.11 and `uv`**: Executes all hook scripts.
 - **PKB / `services` MCP server**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `remember`, `decompose`).
-- **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, LLM, and hearsay verdict spans when configured.
+- **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
+- **Optional claim-checking service**: An HTTP service at `HEARSAY_URL` (and its MCP `verify_claims` tool) that judges whether a user-facing reply is supported.
 - **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.

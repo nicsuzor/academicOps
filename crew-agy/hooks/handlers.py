@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""ida hook handlers (session setup, PKB prompt grounding, OTel tracing, hearsay gate)."""
+"""ida hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
 import json
 import logging
@@ -23,27 +23,14 @@ from typing import Any
 from dispatch import (
     _AGY_USER_REQUEST,
     HookContext,
-    Kind,
     Result,
     _agy_turn_start,
+    _is_subagent_conversation,
     _merge,
     _run_handler,
-    load_message_pair,
     prompt_text,
     refuse,
     warn,
-)
-from hearsay_gate import (
-    _is_subagent_conversation,
-    clear_failed_dispatch,
-    hearsay_arm,
-    hearsay_handler,
-    record_pre_dispatch,
-    should_arm_hearsay,
-    subagent_start_gate_notice,
-)
-from hearsay_gate import (
-    is_peer_report as is_peer_report,
 )
 
 Handler = Callable[[HookContext], Result | None]
@@ -808,36 +795,50 @@ def _session_pointer_dir() -> Path:
     return path
 
 
-def honest_output(ctx: HookContext) -> Result | None:
-    """Remind subagents on SubagentStart to write reports in premise-check shape."""
-    if ctx.event != "SubagentStart" or ctx.raw.get("background_tasks"):
-        return None
-    return warn(*load_message_pair(ctx.hooks_dir, "honesty"))
+def _should_inject_ida_core(ctx: HookContext) -> bool:
+    """Return True only when this session should receive crew's Ida Core rules."""
+    polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
+    if polecat_role and polecat_role != "crew":
+        return False
 
+    agent_type = (ctx.agent_type or "").strip()
+    if agent_type and not is_ida(ctx):
+        return False
 
-honesty_on_peer_message = honest_output
+    if is_ida(ctx):
+        return True
 
+    if polecat_role == "crew":
+        return True
 
-def rule_against_hearsay(ctx: HookContext) -> Result | None:
-    """Remind agents that an incoming peer report or foreground subagent return is hearsay."""
-    if not should_arm_hearsay(ctx):
-        return None
-    return warn(*load_message_pair(ctx.hooks_dir, "hearsay"))
+    container = os.environ.get("AOPS_POLECAT_CONTAINER", "").strip().lower()
+    if container in {"1", "true", "yes"}:
+        return False
+
+    if any(
+        os.environ.get(var, "").strip()
+        for var in ("POLECAT_TARGET_TASK", "POLECAT_TASK", "AOPS_TASK_ID")
+    ):
+        return False
+
+    return True
 
 
 def session_start(ctx: HookContext) -> Result | None:
-    """Inject metadata, crew CORE.md, and workspace CORE.md on SessionStart."""
+    """Inject metadata, crew CORE.md (when appropriate), and workspace CORE.md on SessionStart."""
+    inject_ida_core = _should_inject_ida_core(ctx)
     metadata = _format_session_metadata(ctx)
     parts = [metadata]
-    core_path = (
-        ctx.hooks_dir.parent
-        if ctx.hooks_dir and str(ctx.hooks_dir) != "."
-        else Path(__file__).resolve().parent.parent
-    ) / "CORE.md"
-    if core_path.is_file():
-        core_text = core_path.read_text(encoding="utf-8").strip()
-        if core_text:
-            parts.append(core_text)
+    if inject_ida_core:
+        core_path = (
+            ctx.hooks_dir.parent
+            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
+            else Path(__file__).resolve().parent.parent
+        ) / "CORE.md"
+        if core_path.is_file():
+            core_text = core_path.read_text(encoding="utf-8").strip()
+            if core_text:
+                parts.append(core_text)
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
@@ -898,7 +899,7 @@ def session_start(ctx: HookContext) -> Result | None:
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
 
-    if ctx.session_id:
+    if inject_ida_core and ctx.session_id:
         safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
         marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
         try:
@@ -911,7 +912,7 @@ def session_start(ctx: HookContext) -> Result | None:
 
 
 def agy_session_pointer(ctx: HookContext) -> Result | None:
-    """Deliver subagent honesty notice and caller metadata on agy once."""
+    """Deliver caller metadata to an agy subagent once."""
     if ctx.client != "agy" or not ctx.session_id:
         return None
     safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
@@ -920,16 +921,6 @@ def agy_session_pointer(ctx: HookContext) -> Result | None:
         return None
 
     parts: list[str] = []
-    if _is_subagent_conversation(ctx):
-        hooks_dir = (
-            ctx.hooks_dir
-            if ctx.hooks_dir and str(ctx.hooks_dir) != "."
-            else Path(__file__).resolve().parent
-        )
-        honesty_agent, _honesty_user = load_message_pair(hooks_dir, "honesty")
-        if honesty_agent:
-            parts.append(honesty_agent)
-
     try:
         tracer_file = _tracer_state_dir() / f"{ctx.session_id}.json"
         if tracer_file.is_file():
@@ -1126,7 +1117,7 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
 
 
 def user_prompt_submit(ctx: HookContext) -> Result | None:
-    """Handle UserPromptSubmit / PreInvocation: tracing, pointer, hearsay arming, PKB grounding."""
+    """Handle UserPromptSubmit / PreInvocation: tracing, pointer, PKB grounding."""
     prompt_id = (
         getattr(ctx, "prompt_id", None) or ctx.raw.get("prompt_id") or ctx.raw.get("promptId")
     )
@@ -1156,56 +1147,41 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     extra = {"_aops_prompt_id_fallback": True} if is_fallback_prompt_id else None
     _run_claude_tracer(ctx, "handle_user_prompt_submit", extra_data=extra)
     agy_user_prompt_submit(ctx)
-    results: list[Result | None] = [_run_handler(agy_session_pointer, ctx)]
-    arm_res = _run_handler(hearsay_arm, ctx)
-    if arm_res is not None:
-        results.append(arm_res)
-    else:
-        results.append(_run_handler(rule_against_hearsay, ctx))
-    results.append(_run_handler(hydrate, ctx))
-    return _merge(results)
-
-
-def pre_tool(ctx: HookContext) -> Result | None:
-    """Trace tool start, enforce hearsay gate on PreToolUse, and record subagent dispatch."""
-    _run_claude_tracer(ctx, "handle_pre_tool")
-    agy_pre_tool(ctx)
-    gate_res = _run_handler(hearsay_handler, ctx)
-    if gate_res is not None and gate_res.kind == Kind.REFUSE:
-        return gate_res
-    record_pre_dispatch(ctx)
-    return gate_res
-
-
-def post_tool(ctx: HookContext) -> Result | None:
-    """Trace tool completion, arm hearsay gate, and surface telemetry diagnostics on PostToolUse."""
-    _run_claude_tracer(ctx, "handle_post_tool")
-    agy_post_tool(ctx)
-    steps = (hearsay_arm, telemetry_diagnostic_handler)
+    steps = (agy_session_pointer, hydrate)
     return _merge([_run_handler(step, ctx) for step in steps])
 
 
+def pre_tool(ctx: HookContext) -> Result | None:
+    """Trace tool start on PreToolUse."""
+    _run_claude_tracer(ctx, "handle_pre_tool")
+    agy_pre_tool(ctx)
+    return None
+
+
+def post_tool(ctx: HookContext) -> Result | None:
+    """Trace tool completion and surface telemetry diagnostics on PostToolUse."""
+    _run_claude_tracer(ctx, "handle_post_tool")
+    agy_post_tool(ctx)
+    return _run_handler(telemetry_diagnostic_handler, ctx)
+
+
 def post_tool_failure(ctx: HookContext) -> Result | None:
-    """Trace tool failure, clear failed dispatch state, and surface telemetry diagnostics on PostToolUseFailure."""
+    """Trace tool failure and surface telemetry diagnostics on PostToolUseFailure."""
     _run_claude_tracer(ctx, "handle_post_tool_failure")
-    clear_failed_dispatch(ctx)
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
 def subagent_start(ctx: HookContext) -> Result | None:
-    """Register subagent start in tracer state and emit honesty/gate notices on SubagentStart."""
+    """Register subagent start in tracer state on SubagentStart."""
     _run_claude_tracer(ctx, "handle_subagent_start")
-    steps = (honest_output, subagent_start_gate_notice)
-    return _merge([_run_handler(step, ctx) for step in steps])
+    return None
 
 
 def stop(ctx: HookContext) -> Result | None:
-    """Enforce hearsay gate, flush turn traces, and surface telemetry diagnostics on Stop."""
-    gate_res = _run_handler(hearsay_handler, ctx)
+    """Flush turn traces and surface telemetry diagnostics on Stop."""
     _run_claude_tracer(ctx, "handle_stop")
     agy_stop(ctx)
-    diag_res = _run_handler(telemetry_diagnostic_handler, ctx)
-    return _merge([gate_res, diag_res])
+    return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
 def subagent_stop(ctx: HookContext) -> Result | None:

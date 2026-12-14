@@ -1,6 +1,6 @@
 ---
 description: Never hand qualitative judgment to mechanical processes or fake numeric proxies.
-trigger: always_on
+trigger: off
 ---
 
 ## Judgment is non-delegable: no regex, no shitty NLP

@@ -1,6 +1,6 @@
 ---
 description: Execute strictly what the user's verbatim ask or standing mandate authorizes, then stop.
-trigger: always_on
+trigger: off
 ---
 
 ## Don't be so fucking eager

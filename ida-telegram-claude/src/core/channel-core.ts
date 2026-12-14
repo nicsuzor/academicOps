@@ -14,6 +14,7 @@ import {
   type RichMediaInputItem,
 } from "../telegram/rich-message.js";
 import { TurnManager } from "./turn-manager.js";
+import { TOOL_TIMEOUT_MS } from "../mcp/timeout.js";
 
 export interface OutboundReactParams {
   message_id: number;
@@ -1249,6 +1250,44 @@ export class SharedTelegramChannelCore {
     };
   }
 
+  /**
+   * Pre-send claim check. Returns null when the draft may be sent (or when
+   * HEARSAY_URL is unset) and the refusal text when the service rejects it.
+   * A failed or unreadable response throws: the message is never sent unchecked.
+   */
+  private async checkClaimsBeforeSend(draft: string): Promise<string | null> {
+    const base = this.config.hearsayUrl;
+    if (!base) return null;
+    const url = `${base}/adjudicate`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // Give up before the tool deadline so a slow check fails loudly instead of sending late.
+      signal: AbortSignal.timeout(TOOL_TIMEOUT_MS - 5_000),
+      body: JSON.stringify({
+        ask: this.store.lastInboundPrompt,
+        claims: draft,
+        provider_override: "http_api",
+      }),
+    });
+    const body = await res.text();
+    if (!res.ok) {
+      throw new Error(`Claim check failed: POST ${url} returned HTTP ${res.status}: ${body.slice(0, 500)}`);
+    }
+    let verdict: string;
+    try {
+      const parsed = JSON.parse(body);
+      verdict = String((parsed.result ?? parsed).verdict ?? "").toUpperCase();
+    } catch {
+      throw new Error(`Claim check failed: POST ${url} returned a non-JSON body: ${body.slice(0, 500)}`);
+    }
+    if (verdict === "PASS" || verdict === "AMENDED") return null;
+    if (verdict === "REVISE" || verdict === "FAIL") {
+      return `Not sent: the claim check returned ${verdict}. ${body.slice(0, 2000)}`;
+    }
+    throw new Error(`Claim check failed: POST ${url} returned no recognised verdict: ${body.slice(0, 500)}`);
+  }
+
   public async sendRichMessage(args: Record<string, unknown>): Promise<Record<string, unknown>> {
     if (!this.bot) {
       return { success: false, error: "Telegram bot client is not available" };
@@ -1267,6 +1306,11 @@ export class SharedTelegramChannelCore {
     const quoteRichTexts = Array.isArray(args.quote_rich_texts)
       ? args.quote_rich_texts.map((q) => String(q))
       : undefined;
+
+    const refusal = await this.checkClaimsBeforeSend(extractRichMessageText(richMessage));
+    if (refusal) {
+      return { success: false, error: refusal };
+    }
 
     const res = await this.bot.sendRichMessage({
       chatId,

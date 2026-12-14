@@ -1,6 +1,6 @@
 ---
 description: Maintain exactly one authoritative copy of every fact, rule, or artifact.
-trigger: always_on
+trigger: off
 ---
 
 ## Single Source of Truth

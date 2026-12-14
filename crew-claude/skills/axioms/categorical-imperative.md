@@ -1,6 +1,6 @@
 ---
 description: Every action, rule, and tool must be justifiable as a general rule covering the whole class, never a one-off carve-out.
-trigger: always_on
+trigger: off
 ---
 
 ## Categorical Imperative

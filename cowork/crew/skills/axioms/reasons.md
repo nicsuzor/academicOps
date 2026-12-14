@@ -1,6 +1,6 @@
 ---
 description: Give written, human-readable reasons and appealable evaluation records for every claim you rely on or communicate, so decisions can be audited on the record.
-trigger: always_on
+trigger: off
 ---
 
 ## Show your reasons

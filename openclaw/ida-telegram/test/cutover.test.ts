@@ -35,14 +35,14 @@ describe("Dashboard Cutover and Standalone Retirement (§5 of mini-app-dashboard
     }
   });
 
-  test("AC2: Details button on ask_user card from each Ida with a bot carries a dash.suzor.com URL with instance parameter", async () => {
+  test("AC2: Details button on ask_user card from each Ida with a bot carries a dash.example.com URL with instance parameter", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "cutover-reply-"));
     try {
       for (const instance of ["prime", "actual", "audre"]) {
         const config = loadConfig({
           STATE_DIR: tmp,
           TELEGRAM_BOT_TOKEN: "mock-token",
-          MINI_APP_URL: "https://dash.suzor.com",
+          MINI_APP_URL: "https://dash.example.com",
           IDA_NAME: instance,
           ALLOWED_USER_IDS: "12345",
         });
@@ -80,8 +80,8 @@ describe("Dashboard Cutover and Standalone Retirement (§5 of mini-app-dashboard
         expect(detailsBtn.web_app).toBeDefined();
         const url = detailsBtn.web_app.url;
 
-        // Must point to dash.suzor.com and include instance and details id
-        expect(url).toStartWith("https://dash.suzor.com/app/index.html");
+        // Must point to dash.example.com and include instance and details id
+        expect(url).toStartWith("https://dash.example.com/app/index.html");
         expect(url).toContain(`instance=${instance}`);
         expect(url).toMatch(/[?&]d=/);
       }
@@ -90,13 +90,13 @@ describe("Dashboard Cutover and Standalone Retirement (§5 of mini-app-dashboard
     }
   });
 
-  test("AC1 & AC-5.4: Review button on permission card carries dash.suzor.com URL with instance parameter", async () => {
+  test("AC1 & AC-5.4: Review button on permission card carries dash.example.com URL with instance parameter", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "cutover-review-"));
     try {
       const config = loadConfig({
         STATE_DIR: tmp,
         TELEGRAM_BOT_TOKEN: "mock-token",
-        MINI_APP_URL: "https://dash.suzor.com",
+        MINI_APP_URL: "https://dash.example.com",
         IDA_NAME: "prime",
         ALLOWED_USER_IDS: "12345",
       });
@@ -120,7 +120,7 @@ describe("Dashboard Cutover and Standalone Retirement (§5 of mini-app-dashboard
       const inlineKeyboard = sentPayload.reply_markup.inline_keyboard;
       const reviewBtn = inlineKeyboard.flat().find((b: any) => b.text.includes("Review in Mini App"));
       expect(reviewBtn).toBeDefined();
-      expect(reviewBtn.web_app.url).toBe("https://dash.suzor.com/app/index.html?instance=prime&tab=review");
+      expect(reviewBtn.web_app.url).toBe("https://dash.example.com/app/index.html?instance=prime&tab=review");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

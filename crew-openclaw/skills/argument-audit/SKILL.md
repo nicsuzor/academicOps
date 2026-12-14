@@ -84,4 +84,4 @@ Deliver two outputs:
    - **Option 2 - Bridge via Theory / Literature (Citation fix)**: Supply the unstated warrant or behavioural bridge from existing scholarship.
    - **Option 3 - Empirical / Methodological Check (Data fix)**: Run a specific cross-tab, hold a confounder constant, or audit a subsample to defeat an `_> #unanswered` rival explanation.
 
-Persist the audit output where the composed workflow and task specify; when saving to a PKB note (via `pkb.create`), pass the audited artefact's PKB-relative path as `source` (or parent to a node whose file lives in that sub-project directory) so the note lands in that sub-project directory.
+Persist the audit output where the composed workflow and task specify; when saving to a PKB note (via `pkb_create`), pass the audited artefact's PKB-relative path as `source` (or parent to a node whose file lives in that sub-project directory) so the note lands in that sub-project directory.

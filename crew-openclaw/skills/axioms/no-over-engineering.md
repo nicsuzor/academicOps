@@ -1,6 +1,6 @@
 ---
 description: Give hard tasks to capable agents with clear instructions and tools, never to a mechanical substitute (script, engine, or fixed procedure).
-trigger: always_on
+trigger: off
 ---
 
 ## Don't Over-Engineer Things

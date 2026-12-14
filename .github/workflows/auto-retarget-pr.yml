@@ -1,7 +1,7 @@
-name: Divert stray PRs from main to beta
+name: Divert stray PRs from main to dev
 
 # `main` is the published distribution branch -- only the release pipeline writes
-# to it, and non-release PRs must never target it. PRs should target `beta`
+# to it, and non-release PRs must never target it. PRs should target `dev`
 # (or the explicit dispatched integration base).
 #
 # Hybrid trigger (replacing `pull_request_target`, which fails with
@@ -11,14 +11,14 @@ name: Divert stray PRs from main to beta
 # - `schedule` (`cron: '*/15 * * * *'`) and `workflow_dispatch` run on default
 #   branch `main` using metadata-only GitHub API calls (without checking out
 #   PR code) to sweep open non-`release-please*` PRs targeting `main`,
-#   including conflicting `beta`/`dev` -> `main` PRs where GitHub skips
+#   including conflicting `dev` -> `main` PRs where GitHub skips
 #   `refs/pull/<n>/merge`.
 #
 # Sync & CI notes:
 # - `scripts/publish-dist-to-main.sh` syncs this file onto `main` on release
 #   builds; live `main` runs the updated scheduled/manual sweep once synced.
 # - `.github/workflows/pr-pipeline.yml` omits `edited` from its `pull_request`
-#   event types, so diverted PRs run `beta` CI on their next `synchronize`
+#   event types, so diverted PRs run `dev` CI on their next `synchronize`
 #   push or manual dispatch.
 on:
   pull_request:
@@ -45,7 +45,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           REPO: ${{ github.repository }}
-          TARGET_BASE: beta
+          TARGET_BASE: dev
         run: |
           set -euo pipefail
           if [ "$HEAD_REPO" != "$REPO" ]; then
@@ -53,14 +53,14 @@ jobs:
             exit 1
           fi
 
-      - name: Divert same-repo PR from main to beta
+      - name: Divert same-repo PR from main to dev
         if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           BOT_TOKEN: ${{ secrets.AOPS_BOT_GH_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPO: ${{ github.repository }}
-          TARGET_BASE: beta
+          TARGET_BASE: dev
         run: |
           set -euo pipefail
           if [ -z "$BOT_TOKEN" ]; then
@@ -85,7 +85,7 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.AOPS_BOT_GH_TOKEN }}
           REPO: ${{ github.repository }}
-          TARGET_BASE: beta
+          TARGET_BASE: dev
         run: |
           set -euo pipefail
           if [ -z "$BOT_TOKEN" ]; then

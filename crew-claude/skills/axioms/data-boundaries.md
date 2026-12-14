@@ -1,6 +1,6 @@
 ---
 description: Treat data as private and gate anything going to an external audience on the user's explicit prior approval.
-trigger: always_on
+trigger: off
 ---
 
 ## Data Boundaries

@@ -1,6 +1,6 @@
 ---
 description: Everything Must Work. Halt and escalate on any infrastructure failure or conflicting demand.
-trigger: always_on
+trigger: off
 ---
 
 ## Fail-Fast (no fucking workarounds!)
