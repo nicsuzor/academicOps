@@ -1,10 +1,6 @@
 """Stage 3: render manifest/*.template.json.
 
-specs/ARCHITECTURE.md: "Render manifests. Merge a `manifest/*.template.json`'s
-`clients.__base__` with its `clients.<client>` section, and write to the
-client's expected path." Writing to the client's expected path is
-client-specific and lives in build/clients/ — this module only produces the
-merged dict.
+Merge a `manifest/*.template.json`'s `clients.__base__` with its `clients.<client>` section, and write to the client's expected path. Writing to the client's expected path is client-specific and lives in build/clients/ — this module only produces the merged dict.
 
 Every template declares a `manifestVersion` and holds its `__base__` and
 per-client sections under `clients`, leaving the top level for plugin

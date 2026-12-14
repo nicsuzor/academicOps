@@ -1,113 +1,96 @@
 # academicOps
 
-You can delegate execution to AI without delegating judgment.
+You can hand work to AI agents without handing over your judgment.
 
-## What academicOps is
+academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) and Antigravity, built for academic work. It gives a team of AI agents a shared memory, a small set of rules, and a habit of checking each other's claims before anything reaches you. The goals and design principles are in [`specs/VISION.md`](specs/VISION.md).
 
-> In some ways it's middleware, but what it really is, is a principled, integrated approach to unpacking a highly opinionated view of what academic integrity requires, and operationalising that in a distributed workflow.
+## What it does
 
-Academics are going to use AI to improve their productivity. The longer-term bet behind academicOps is that judgement remains the stumbling block: academic integrity requires accountability and trust in your processes, and that trust is not there yet, least of all where several tools from different vendors are used together in novel configurations with little way to verify or validate across them. academicOps is the layer above those tools. It can incorporate commercial offerings, and it facilitates, and sometimes replicates, the expert strategic judgement that anyone using them needs. It is not a production line for more outputs: it builds the modular blocks that let a changing research strategy run across many projects.
+- **Remembers.** Agents keep tasks and notes in a personal knowledge base, a private store of your notes and tasks that every session can search. When you ask something, the framework first looks up what is already known.
+- **Delegates.** One agent, Ida, talks to you. She passes each request to helper agents, which follow a written workflow suited to the job.
+- **Checks before it speaks.** A reply is only sent once its claims have been checked against what you actually asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
+- **Leaves a trail.** Sessions can be traced with OpenTelemetry, an open standard for recording what software did, so you can see afterwards how an answer was produced.
 
-academicOps is a streamlined suite of six plugins for Claude Code and Antigravity built around **4 core pillars** and **session telemetry**:
+## How a reply is checked
 
-1. **Prompt Situation (`aops`):** Intercepts incoming prompts and grounds them in strategic history from the PKB.
-2. **Workflow Composition (`aops`):** Selects appropriate risk-matched review and QA assurance levels for the task.
-3. **Containerized Execution & Dispatch (`orchestrate`):** Dispatches tasks to safe, isolated Docker containers (`polecat`), writing results back to the PKB task record, committing changes, and pushing.
-4. **Dual-Layer Rule Enforcement (`rbg`):** Runs a turn-by-turn local model evaluator on tool calls, advisory only; plus a stop gate that withholds the stop once per chain, directing the agent to verify RBG rule compliance (`axioms/` + project + local rules) and present checkable evidence before handing back.
+Agents reach two outside services. Both are yours to run, and both addresses come from your own settings: nothing is built in.
 
-## How It Works
+- The **knowledge base server** holds tasks and notes. Agents use it through the Model Context Protocol (MCP), a standard way for an AI agent to call outside tools.
+- The **claim-checking service** reads a draft reply alongside your original question and decides whether the reply is supported. It can be reached two ways: as an MCP tool that an agent calls, or directly over HTTP by the plugins themselves.
 
 ```mermaid
 flowchart TD
-    U([User Prompt]) --> P1["<b>1. Ground & Situate</b><br/>(aops / UserPromptSubmit)<br/>Grounds prompt in PKB history"]
-    P1 --> P2["<b>2. Compose Workflow</b><br/>(aops / workflow)<br/>Selects risk-matched QA assurance depth"]
-    P2 --> P3["<b>3. Dispatch & Containerize</b><br/>(orchestrate / polecat)<br/>Runs isolated in Docker container,<br/>updates PKB, commits & pushes"]
-    
-    subgraph Enforcement["<b>4. Dual-Layer Rule Enforcement</b>"]
-        E1["<b>Layer 1: Turn-by-Turn COPE</b><br/>(rbg / PreToolUse)<br/>Parallel local model checks tool calls -- advisory"]
-        E2["<b>Layer 2: Stop Gate</b><br/>(rbg / Stop & SubagentStop)<br/>Blocks once per chain -- run the RBG<br/>rule check and show the evidence"]
-    end
+    User(["You"])
+    Agent["Ida, the agent you talk to"]
+    Helpers["Helper agents"]
+    KB[("Knowledge base server")]
+    Checker["Claim-checking service"]
+    StopHook["Stop hook in Claude Code"]
+    Telegram["Telegram tool: send_rich_message"]
 
-    P3 -.-> E1
-    P3 --> E2
-    E2 --> F([Task Handover & Completion])
-
-    subgraph Tracing["<b>Telemetry & Tracing (c)</b>"]
-        OTEL["<b>OpenTelemetry Collector</b><br/>Session/Container Traces → installer's OTLP collector"]
-    end
-
-    P1 -.-> OTEL
-    P3 -.-> OTEL
-    Enforcement -.-> OTEL
+    User -->|"asks a question"| Agent
+    Agent -->|"hands over the work"| Helpers
+    Helpers -->|"report back with sources"| Agent
+    Agent <-->|"MCP: search and save tasks and notes"| KB
+    Helpers <-->|"MCP: search and save tasks and notes"| KB
+    Agent -->|"MCP: verify_claims, before replying"| Checker
+    Agent -->|"finishes a turn"| StopHook
+    StopHook -->|"HTTP POST /hooks/claude-stop"| Checker
+    Agent -->|"sends a Telegram message"| Telegram
+    Telegram -->|"HTTP POST /adjudicate"| Checker
+    Checker -->|"allow, or block with reasons"| Agent
+    Agent -->|"checked reply"| User
 ```
 
-## Master Hook Lifecycle Matrix
+There are three checkpoints, and each one sends your original question together with the draft reply:
 
-Every hook across the plugins is deterministic, lightweight, and single-purpose. The table below details when each hook fires, which plugin owns it, what context it requires, what payload it injects, and **WHY** it exists:
+| Checkpoint | Where it runs | What happens |
+| :- | :- | :- |
+| The agent asks | Any client | Before replying, Ida calls the `verify_claims` MCP tool. |
+| The turn ends | Claude Code only | A small script posts the finished turn to the service at `/hooks/claude-stop`. If the service objects, Claude keeps working instead of stopping. |
+| A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
 
-| Plugin | Canonical Event | Target Client | Required Context / Env | Injected Payload / Action | WHY (Purpose & Rationale) |
-| :- | :- | :- | :- | :- | :- |
-| `ida` | `UserPromptSubmit` | Both (Claude Code & AGY) | `PKB_MCP_URL`, plus a credential: `PKB_MCP_HEADERS`, or `WORKER_MCP_TOKEN_ID` + `_SECRET` (else `DISPATCHER_MCP_TOKEN_ID` + `_SECRET`) ([INSTALL.md](INSTALL.md#prompt-hydration-credentials)) | Strategic context search instructions & relevant PKB history. | **Pillar 1 (Situation):** Ground every user prompt in historical knowledge and prior decisions before acting. |
-| `rbg` | `PreToolUse` | Claude Code | `COPE_EVALUATOR_*` (Local Reflexes LLM model) | Parallel rule compliance advisory with matched rule text & reasoning. | **Pillar 4 (Enforcement L1):** Non-blocking, turn-by-turn evaluation of tool calls against active rules via a fast local model. |
-| `rbg` | `UserPromptSubmit` | AGY (`PreInvocation`) | Live rule set files | Summary roster of active rules for the turn. | Provides rule visibility on surfaces that lack tool-call interception. |
-| `orchestrate` | `PostToolBatch` | Claude Code | none | Non-blocking reminder carrying the handback doctrine: a subagent's report is second-hand, so expect proof with it and send back anything without proof. Emits nothing unless the batch contains an `Agent` call. | Binds the **receiver** the instant a synchronous report lands. Verifying, re-running, or completing the work on the worker's behalf is never the receiver's job. |
-| `orchestrate` | `Stop` / `SubagentStop` | Both | none | Blocking reminder (`block`) carrying the same handback doctrine plus the worker-side register: name what you did not do, Observed vs Reported, "changed, unverified" until the originally-failing behaviour is observed passing. Fires blocking so the harness sets `stop_hook_active` to prevent repeat injections. | Binds the **worker** at its own stop -- the last moment its report can still carry the evidence, since a returned result cannot be amended after it lands. |
-| `aops` | `Stop` | Claude Code (ida face) | none | Advisory quiet gate: strip the reply down to load-bearing content before speaking to the person. | Face-scoped by its event. `SubagentStop` is deliberately not wired -- it fires on a stopping subagent's own context, which sends no reply to the person. |
-| `rbg` | `Stop` / `SubagentStop` | Both | `stop_hook_active` / `background_tasks` checks | Blocks once per stop-chain (`decision: "block"`), directing the agent to invoke the RBG rule checker (`axioms` + project + local rules) and present checkable evidence before stopping. Silent on the continuation stop and while background work runs. Advisory-only on AGY. | **Pillar 4 (Enforcement L2):** Every turn ends with a rule-compliance review. The hook obliges the check; it never runs or grades it. |
-| `ts` | `SessionStart` | Claude Code | `CLAUDE_CODE_REMOTE=true`, `TS_AUTHKEY` | Launches background `tailscale up` for remote connectivity. | Enables remote session access over Tailnet. |
-| `ts` | `SessionEnd` | Claude Code | `TS_SESSION_SYNC_HOST` | Transmits session log bundle to remote sync host. | Secures session history after termination. |
+The two HTTP checkpoints are switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. Leave it unset and they do nothing. If the service is set but cannot be reached, the error is shown and nothing is sent unchecked.
 
-## Telemetry & OTEL Tracing Architecture
+Between themselves, agents check each other's reports by judgment rather than by machinery. The rules for that are in the [`premise-check`](plugins/crew/skills/premise-check/SKILL.md) skill, and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
-academicOps uses Claude Code's native OpenTelemetry export, sent to an OTLP collector the installer supplies:
+## The plugins
 
-- **Collector:** Session and Polecat container traces send OTLP spans to the collector endpoint named by `OTEL_EXPORTER_OTLP_ENDPOINT`. Where the collector relays them is the installer's choice.
-- **Contract Variables:**
-  - `CLAUDE_CODE_ENABLE_TELEMETRY=true`
-  - `OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector-host>:4318`
-  - `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`
-  - `OTEL_RESOURCE_ATTRIBUTES=service.name=academicOps,service.version=<your installed version>`
+Each plugin installs on its own.
 
-## The Plugins
-
-Install what you need -- plugins are separately installable and loosely coupled:
-
-| Plugin | Owns |
-| - | - |
-| `aops` | pauli. Memory, effectual planning, workflow composition, PKB MCP client config; ida, the interactive face. |
-| `orchestrate` | james, dispatch; marsha, QA; the review skills; the handback hooks; the polecat container launcher. |
-| `rbg` | Automatic in-session rule enforcement, via turn-by-turn `PreToolUse` hook and a `Stop`/`SubagentStop` rule-check gate. |
-| `tools` | Domain research skills (analyst, peer-review, pdf, extract, diagram, etc.). |
-| `ts` | Tailscale bring-up for remote sessions. |
-| `aops-debug` | Debug plugin that dumps raw hook payloads. |
+| Plugin | What it gives you |
+| :- | :- |
+| [`crew`](plugins/crew/README.md) | The agents (Ida and her helpers), the shared rules they follow, workflows for planning and reviewing work, knowledge base lookups on each prompt, tracing, and the end-of-turn claim check. |
+| [`tools`](plugins/tools) | Skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
+| [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with a small web dashboard. Claude Code only. |
+| [`telegram-group-channel`](plugins/telegram-group-channel) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |
 
 ## Install
 
+You need Claude Code or Antigravity. Docker is needed only if you want agents to run long jobs in throwaway containers.
+
 ```bash
-claude mcp add --transport http --scope user services <your PKB MCP endpoint>
-claude plugin marketplace add nicsuzor/academicOps@dist
-claude plugin install pkb@academicOps
-claude plugin install aops@academicOps
+# 1. Tell Claude Code where your knowledge base server is:
+claude mcp add --transport http --scope user services <your knowledge base server address>
+
+# 2. Download the built plugins from the latest release and unpack them:
+mkdir -p ~/academicOps-release && cd ~/academicOps-release
+gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
+for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
+
+# 3. Start Claude Code with the plugins you want:
+claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
 ```
 
-`orchestrate`, `rbg`, `tools`, `ts`, and `aops-debug` install the same way as
-`aops`, with no `--config`.
-
-Requirements: Claude Code (or Antigravity), and Docker if you want polecat's containerised workers.
+Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md).
 
 ## Where work runs
 
-When `orchestrate` dispatches a unit, it picks one of three surfaces by the size and cost of the work:
-
-| Surface | When it is picked | What it does |
+| Place | Used for | What it is |
 | :- | :- | :- |
-| **In-session subagent** | Small units | Runs in this session, cheapest model per effort type; commits and pushes. |
-| **Isolated async agent** | Substantial, or has subtasks | Own branch or worktree; pushes before reclaim. No return path by design. |
-| **Polecat container** | Cost-sensitive | Docker container running `agy`, seeded with the task id, headless. |
+| In the conversation | Anything you need an answer to now | Ida and her helper agents, working in your current session. |
+| In a container | Work that builds, tests, or measures on its own time | A throwaway Docker container that runs one task. Nothing in it survives unless it is saved to GitHub or the knowledge base. |
 
-Asynchronous work writes its result to the task record and pushes its branch; nothing waits on it.
+## Contributing
 
-## Developing academicOps itself
-
-Setup, checks, and the pull-request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-[`specs/ARCHITECTURE.md`](specs/ARCHITECTURE.md) is authoritative for the repository layout, plugin boundaries, build stages, and the constraints on all of them.
+The source lives on the `main` branch. Each release builds the plugins and attaches them to a [GitHub Release](https://github.com/nicsuzor/academicOps/releases). Setup, checks, and the pull request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).

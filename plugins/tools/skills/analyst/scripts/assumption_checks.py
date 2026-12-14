@@ -1,100 +1,116 @@
 """
-Comprehensive statistical assumption checking utilities.
+Statistical assumption diagnostic utilities.
 
-This module provides functions to check common statistical assumptions:
-- Normality
-- Homogeneity of variance
-- Independence
-- Linearity
-- Outliers
+This module computes quantitative diagnostic indicators, denominators,
+declared thresholds, threshold flags, and optional diagnostic figures for:
+- Normality (Shapiro-Wilk)
+- Homogeneity of variance (Levene)
+- Linearity (OLS regression and residuals)
+- Outliers (IQR or z-score)
 """
 
-import matplotlib.pyplot as plt
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 import pandas as pd
-from scipy import stats
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 
 def check_normality(
-    data: np.ndarray | pd.Series | list,
+    data: np.ndarray | pd.Series | list[Any],
     name: str = "data",
     alpha: float = 0.05,
     plot: bool = True,
-) -> dict:
+    show: bool = False,
+) -> dict[str, Any]:
     """
-    Check normality assumption using Shapiro-Wilk test and visualizations.
+    Compute Shapiro-Wilk normality diagnostics and optional Q-Q/histogram figure.
 
     Parameters
     ----------
     data : array-like
-        Data to check for normality
+        Data to evaluate.
     name : str
-        Name of the variable (for labeling)
+        Variable label.
     alpha : float
-        Significance level for Shapiro-Wilk test
+        Declared threshold for `p_value <= alpha`.
     plot : bool
-        Whether to create Q-Q plot and histogram
+        Whether to generate a Q-Q plot and histogram figure.
+    show : bool
+        Whether to call `plt.show()` when `plot=True`.
 
     Returns
     -------
-    dict
-        Results including test statistic, p-value, and interpretation
+    dict[str, Any]
+        Computed indicators, counts, threshold flag, and optional Figure.
     """
-    data = np.asarray(data)
-    data_clean = data[~np.isnan(data)]
+    from scipy import stats
 
-    # Shapiro-Wilk test
-    statistic, p_value = stats.shapiro(data_clean)
+    arr = np.asarray(data, dtype=float)
+    missing_mask = np.isnan(arr)
+    n_missing = int(np.sum(missing_mask))
+    data_clean = arr[~missing_mask]
+    n = int(len(data_clean))
 
-    # Interpretation
-    is_normal = p_value > alpha
-    interpretation = (
-        f"Data {'appear' if is_normal else 'do not appear'} normally distributed "
-        f"(W = {statistic:.3f}, p = {p_value:.3f})"
-    )
+    if n < 3:
+        statistic = float(np.nan)
+        p_value = float(np.nan)
+        threshold_flagged = False
+    else:
+        stat_raw, p_raw = stats.shapiro(data_clean)
+        statistic = float(stat_raw)
+        p_value = float(p_raw)
+        threshold_flagged = bool(p_value <= alpha)
 
-    # Visual checks
+    fig: Figure | None = None
     if plot:
-        _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+        import matplotlib.pyplot as plt
 
-        # Q-Q plot
-        stats.probplot(data_clean, dist="norm", plot=ax1)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+
+        if n >= 2:
+            stats.probplot(data_clean, dist="norm", plot=ax1)
         ax1.set_title(f"Q-Q Plot: {name}")
         ax1.grid(alpha=0.3)
 
-        # Histogram with normal curve
-        ax2.hist(
-            data_clean,
-            bins="auto",
-            density=True,
-            alpha=0.7,
-            color="steelblue",
-            edgecolor="black",
-        )
-        mu, sigma = data_clean.mean(), data_clean.std()
-        x = np.linspace(data_clean.min(), data_clean.max(), 100)
-        ax2.plot(x, stats.norm.pdf(x, mu, sigma), "r-", linewidth=2, label="Normal curve")
+        if n > 0:
+            ax2.hist(
+                data_clean,
+                bins="auto",
+                density=True,
+                alpha=0.7,
+                color="steelblue",
+                edgecolor="black",
+            )
+            mu = float(data_clean.mean())
+            sigma = float(data_clean.std())
+            if sigma > 0.0:
+                x = np.linspace(float(data_clean.min()), float(data_clean.max()), 100)
+                ax2.plot(x, stats.norm.pdf(x, mu, sigma), "r-", linewidth=2, label="Normal curve")
+                ax2.legend()
         ax2.set_xlabel("Value")
         ax2.set_ylabel("Density")
         ax2.set_title(f"Histogram: {name}")
-        ax2.legend()
         ax2.grid(alpha=0.3)
 
-        plt.tight_layout()
-        plt.show()
+        fig.tight_layout()
+        if show:
+            plt.show()
 
     return {
         "test": "Shapiro-Wilk",
+        "variable": name,
+        "n": n,
+        "n_missing": n_missing,
         "statistic": statistic,
         "p_value": p_value,
-        "is_normal": is_normal,
-        "interpretation": interpretation,
-        "n": len(data_clean),
-        "recommendation": (
-            "Proceed with parametric test"
-            if is_normal
-            else "Consider non-parametric alternative or transformation"
-        ),
+        "alpha": float(alpha),
+        "threshold_flagged": threshold_flagged,
+        "figure": fig,
     }
 
 
@@ -104,61 +120,108 @@ def check_normality_per_group(
     group_col: str,
     alpha: float = 0.05,
     plot: bool = True,
+    show: bool = False,
 ) -> pd.DataFrame:
     """
-    Check normality assumption for each group separately.
+    Compute Shapiro-Wilk normality diagnostics separately for each group.
 
     Parameters
     ----------
     data : pd.DataFrame
-        Data containing values and group labels
+        Data containing values and group labels.
     value_col : str
-        Column name for values to check
+        Column name for values to evaluate.
     group_col : str
-        Column name for group labels
+        Column name for group labels.
     alpha : float
-        Significance level
+        Declared threshold for `p_value <= alpha`.
     plot : bool
-        Whether to create Q-Q plots for each group
+        Whether to generate Q-Q plots for each group.
+    show : bool
+        Whether to display the figure via `plt.show()` when `plot=True`.
 
     Returns
     -------
     pd.DataFrame
-        Results for each group
+        Per-group diagnostic indicators with columns:
+        `["group", "n", "n_missing", "statistic", "p_value", "alpha", "threshold_flagged"]`.
+        `result_df.attrs["figure"]` holds the `Figure | None` (open Q-Q `Figure` when
+        `plot=True`, or `None` when `plot=False` or there are no groups).
     """
+    from scipy import stats
+
+    columns = [
+        "group",
+        "n",
+        "n_missing",
+        "statistic",
+        "p_value",
+        "alpha",
+        "threshold_flagged",
+    ]
     groups = data[group_col].unique()
-    results = []
+    n_groups = len(groups)
+    if n_groups == 0:
+        empty_df = pd.DataFrame(columns=columns)
+        empty_df.attrs["figure"] = None
+        return empty_df
 
+    fig: Figure | None = None
+    axes_list: list[Any] = []
     if plot:
-        n_groups = len(groups)
-        _fig, axes = plt.subplots(1, n_groups, figsize=(5 * n_groups, 4))
-        if n_groups == 1:
-            axes = [axes]
+        import matplotlib.pyplot as plt
 
+        fig, axes = plt.subplots(1, n_groups, figsize=(5 * n_groups, 4))
+        axes_list = [axes] if n_groups == 1 else list(axes)
+
+    results: list[dict[str, Any]] = []
     for idx, group in enumerate(groups):
-        group_data = data[data[group_col] == group][value_col].dropna()  # type: ignore[reportAttributeAccessIssue]
-        stat, p = stats.shapiro(group_data)
+        mask = data[group_col].isna() if pd.isna(group) else (data[group_col] == group)
+        raw_vals = np.asarray(data.loc[mask, value_col], dtype=float)
+        missing_mask = np.isnan(raw_vals)
+        n_missing = int(np.sum(missing_mask))
+        group_clean = raw_vals[~missing_mask]
+        n = int(len(group_clean))
+
+        if n < 3:
+            stat = float(np.nan)
+            p_val = float(np.nan)
+            flagged = False
+        else:
+            stat_raw, p_raw = stats.shapiro(group_clean)
+            stat = float(stat_raw)
+            p_val = float(p_raw)
+            flagged = bool(p_val <= alpha)
 
         results.append(
             {
-                "Group": group,
-                "N": len(group_data),
-                "W": stat,
-                "p-value": p,
-                "Normal": "Yes" if p > alpha else "No",
+                "group": group,
+                "n": n,
+                "n_missing": n_missing,
+                "statistic": stat,
+                "p_value": p_val,
+                "alpha": float(alpha),
+                "threshold_flagged": flagged,
             }
         )
 
-        if plot:
-            stats.probplot(group_data, dist="norm", plot=axes[idx])
-            axes[idx].set_title(f"Q-Q Plot: {group}")
-            axes[idx].grid(alpha=0.3)
+        if plot and fig is not None:
+            ax = axes_list[idx]
+            if n >= 2:
+                stats.probplot(group_clean, dist="norm", plot=ax)
+            ax.set_title(f"Q-Q Plot: {group}")
+            ax.grid(alpha=0.3)
 
-    if plot:
-        plt.tight_layout()
-        plt.show()
+    if plot and fig is not None:
+        import matplotlib.pyplot as plt
 
-    return pd.DataFrame(results)
+        fig.tight_layout()
+        if show:
+            plt.show()
+
+    result_df = pd.DataFrame(results, columns=columns)
+    result_df.attrs["figure"] = fig
+    return result_df
 
 
 def check_homogeneity_of_variance(
@@ -167,56 +230,73 @@ def check_homogeneity_of_variance(
     group_col: str,
     alpha: float = 0.05,
     plot: bool = True,
-) -> dict:
+    show: bool = False,
+) -> dict[str, Any]:
     """
-    Check homogeneity of variance using Levene's test.
+    Compute Levene's test diagnostics and variance ratio across groups.
 
     Parameters
     ----------
     data : pd.DataFrame
-        Data containing values and group labels
+        Data containing values and group labels.
     value_col : str
-        Column name for values
+        Column name for values.
     group_col : str
-        Column name for group labels
+        Column name for group labels.
     alpha : float
-        Significance level
+        Declared threshold for `p_value <= alpha`.
     plot : bool
-        Whether to create box plots
+        Whether to generate box and group-variance plots.
+    show : bool
+        Whether to call `plt.show()` when `plot=True`.
 
     Returns
     -------
-    dict
-        Results including test statistic, p-value, and interpretation
+    dict[str, Any]
+        Computed indicators, group counts, threshold flag, and optional Figure.
     """
-    groups = [group[value_col].values for name, group in data.groupby(group_col)]
+    from scipy import stats
 
-    # Levene's test (robust to non-normality)
-    statistic, p_value = stats.levene(*groups)
+    group_arrays: list[np.ndarray] = []
+    group_counts: dict[Any, int] = {}
+    for name, group_df in data.groupby(group_col, sort=False):
+        vals = np.asarray(group_df[value_col], dtype=float)
+        clean_vals = vals[~np.isnan(vals)]
+        group_arrays.append(clean_vals)
+        group_counts[name] = int(len(clean_vals))
 
-    # Variance ratio (max/min)
-    variances = [np.var(g, ddof=1) for g in groups]  # type: ignore[reportCallIssue]
-    var_ratio = max(variances) / min(variances)
+    n_groups = len(group_arrays)
+    if n_groups >= 2 and all(len(g) >= 1 for g in group_arrays):
+        stat_raw, p_raw = stats.levene(*group_arrays)
+        statistic = float(stat_raw)
+        p_value = float(p_raw)
+    else:
+        statistic = float(np.nan)
+        p_value = float(np.nan)
 
-    is_homogeneous = p_value > alpha
-    interpretation = (
-        f"Variances {'appear' if is_homogeneous else 'do not appear'} homogeneous "
-        f"(F = {statistic:.3f}, p = {p_value:.3f}, variance ratio = {var_ratio:.2f})"
-    )
+    variances = [float(np.var(g, ddof=1)) if len(g) >= 2 else float(np.nan) for g in group_arrays]
+    if variances and not any(np.isnan(v) for v in variances) and min(variances) > 0.0:
+        var_ratio = float(max(variances) / min(variances))
+    else:
+        var_ratio = float(np.nan)
 
+    threshold_flagged = bool(not np.isnan(p_value) and p_value <= alpha)
+
+    fig: Figure | None = None
     if plot:
-        _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+        import matplotlib.pyplot as plt
 
-        # Box plot
-        data.boxplot(column=value_col, by=group_col, ax=ax1)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+
+        if n_groups > 0:
+            data.boxplot(column=value_col, by=group_col, ax=ax1)
+            fig.suptitle("")
         ax1.set_title("Box Plots by Group")
         ax1.set_xlabel(group_col)
         ax1.set_ylabel(value_col)
-        plt.sca(ax1)
-        plt.xticks(rotation=45)
+        ax1.tick_params(axis="x", rotation=45)
 
-        # Variance plot
-        group_names = data[group_col].unique()
+        group_names = [str(name) for name in group_counts]
         ax2.bar(range(len(variances)), variances, color="steelblue", edgecolor="black")
         ax2.set_xticks(range(len(variances)))
         ax2.set_xticklabels(group_names, rotation=45)
@@ -224,212 +304,282 @@ def check_homogeneity_of_variance(
         ax2.set_title("Variance by Group")
         ax2.grid(alpha=0.3, axis="y")
 
-        plt.tight_layout()
-        plt.show()
+        fig.tight_layout()
+        if show:
+            plt.show()
 
     return {
         "test": "Levene",
+        "n_groups": int(n_groups),
+        "group_counts": group_counts,
         "statistic": statistic,
         "p_value": p_value,
-        "is_homogeneous": is_homogeneous,
         "variance_ratio": var_ratio,
-        "interpretation": interpretation,
-        "recommendation": (
-            "Proceed with standard test"
-            if is_homogeneous
-            else "Consider Welch's correction or transformation"
-        ),
+        "alpha": float(alpha),
+        "threshold_flagged": threshold_flagged,
+        "figure": fig,
     }
 
 
 def check_linearity(
-    x: np.ndarray | pd.Series,
-    y: np.ndarray | pd.Series,
+    x: np.ndarray | pd.Series | list[Any],
+    y: np.ndarray | pd.Series | list[Any],
     x_name: str = "X",
     y_name: str = "Y",
-) -> dict:
+    plot: bool = True,
+    show: bool = False,
+) -> dict[str, Any]:
     """
-    Check linearity assumption for regression.
+    Compute OLS linearity diagnostics and optional scatter/residual figure.
 
     Parameters
     ----------
     x : array-like
-        Predictor variable
+        Predictor variable.
     y : array-like
-        Outcome variable
+        Outcome variable.
     x_name : str
-        Name of predictor
+        Name of predictor.
     y_name : str
-        Name of outcome
+        Name of outcome.
+    plot : bool
+        Whether to generate scatter and residual plots.
+    show : bool
+        Whether to call `plt.show()` when `plot=True`.
 
     Returns
     -------
-    dict
-        Visualization and recommendations
+    dict[str, Any]
+        Regression statistics, counts, and optional Figure.
     """
-    x = np.asarray(x)
-    y = np.asarray(y)
+    from scipy import stats
 
-    # Fit linear regression
-    slope, intercept, r_value, _p_value, _std_err = stats.linregress(x, y)
-    y_pred = intercept + slope * x
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    if x_arr.shape != y_arr.shape:
+        msg = "x and y must have the same shape"
+        raise ValueError(msg)
 
-    # Calculate residuals
-    residuals = y - y_pred
+    valid_mask = ~(np.isnan(x_arr) | np.isnan(y_arr))
+    n_missing = int(np.sum(~valid_mask))
+    x_clean = x_arr[valid_mask]
+    y_clean = y_arr[valid_mask]
+    n = int(len(x_clean))
 
-    # Visualization
-    _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+    if n >= 2 and float(np.ptp(x_clean)) > 0.0:
+        slope_raw, intercept_raw, r_raw, p_raw, stderr_raw = stats.linregress(x_clean, y_clean)
+        slope = float(slope_raw)  # type: ignore[arg-type]
+        intercept = float(intercept_raw)  # type: ignore[arg-type]
+        r_value = float(r_raw)  # type: ignore[arg-type]
+        r_squared = float(r_value**2)
+        p_value = float(p_raw)  # type: ignore[arg-type]
+        std_err = float(stderr_raw)  # type: ignore[arg-type]
+    else:
+        slope = float(np.nan)
+        intercept = float(np.nan)
+        r_value = float(np.nan)
+        r_squared = float(np.nan)
+        p_value = float(np.nan)
+        std_err = float(np.nan)
 
-    # Scatter plot with regression line
-    ax1.scatter(x, y, alpha=0.6, s=50, edgecolors="black", linewidths=0.5)
-    ax1.plot(x, y_pred, "r-", linewidth=2, label=f"y = {intercept:.2f} + {slope:.2f}x")
-    ax1.set_xlabel(x_name)
-    ax1.set_ylabel(y_name)
-    ax1.set_title("Scatter Plot with Regression Line")
-    ax1.legend()
-    ax1.grid(alpha=0.3)
+    fig: Figure | None = None
+    if plot:
+        import matplotlib.pyplot as plt
 
-    # Residuals vs fitted
-    ax2.scatter(y_pred, residuals, alpha=0.6, s=50, edgecolors="black", linewidths=0.5)
-    ax2.axhline(y=0, color="r", linestyle="--", linewidth=2)
-    ax2.set_xlabel("Fitted values")
-    ax2.set_ylabel("Residuals")
-    ax2.set_title("Residuals vs Fitted Values")
-    ax2.grid(alpha=0.3)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
 
-    plt.tight_layout()
-    plt.show()
+        if n > 0:
+            ax1.scatter(x_clean, y_clean, alpha=0.6, s=50, edgecolors="black", linewidths=0.5)
+        if not np.isnan(slope):
+            y_pred = intercept + slope * x_clean
+            residuals = y_clean - y_pred
+            ax1.plot(
+                x_clean, y_pred, "r-", linewidth=2, label=f"y = {intercept:.2f} + {slope:.2f}x"
+            )
+            ax1.legend()
+            ax2.scatter(y_pred, residuals, alpha=0.6, s=50, edgecolors="black", linewidths=0.5)
+            ax2.axhline(y=0, color="r", linestyle="--", linewidth=2)
+
+        ax1.set_xlabel(x_name)
+        ax1.set_ylabel(y_name)
+        ax1.set_title("Scatter Plot with Regression Line")
+        ax1.grid(alpha=0.3)
+
+        ax2.set_xlabel("Fitted values")
+        ax2.set_ylabel("Residuals")
+        ax2.set_title("Residuals vs Fitted Values")
+        ax2.grid(alpha=0.3)
+
+        fig.tight_layout()
+        if show:
+            plt.show()
 
     return {
+        "x": x_name,
+        "y": y_name,
+        "n": n,
+        "n_missing": n_missing,
+        "slope": slope,
+        "intercept": intercept,
         "r": r_value,
-        "r_squared": r_value**2,  # type: ignore[reportOperatorIssue]
-        "interpretation": (
-            "Examine residual plot. Points should be randomly scattered around zero. "
-            "Patterns (curves, funnels) suggest non-linearity or heteroscedasticity."
-        ),
-        "recommendation": (
-            "If non-linear pattern detected: Consider polynomial terms, "
-            "transformations, or non-linear models"
-        ),
+        "r_squared": r_squared,
+        "p_value": p_value,
+        "std_err": std_err,
+        "figure": fig,
     }
 
 
 def detect_outliers(
-    data: np.ndarray | pd.Series | list,
+    data: np.ndarray | pd.Series | list[Any],
     name: str = "data",
     method: str = "iqr",
     threshold: float = 1.5,
     plot: bool = True,
-) -> dict:
+    show: bool = False,
+) -> dict[str, Any]:
     """
-    Detect outliers using IQR method or z-score method.
+    Compute outlier detection indicators using the IQR or z-score method.
 
     Parameters
     ----------
     data : array-like
-        Data to check for outliers
+        Data to evaluate.
     name : str
-        Name of variable
+        Variable label.
     method : str
-        Method to use: 'iqr' or 'zscore'
+        Detection method: `'iqr'` or `'zscore'`.
     threshold : float
-        Threshold for outlier detection
-        For IQR: typically 1.5 (mild) or 3 (extreme)
-        For z-score: typically 3
+        Threshold multiplier for the selected method.
     plot : bool
-        Whether to create visualizations
+        Whether to generate box and index-scatter figures.
+    show : bool
+        Whether to call `plt.show()` when `plot=True`.
 
     Returns
     -------
-    dict
-        Outlier indices, values, and visualizations
+    dict[str, Any]
+        Outlier counts, rates, bounds, indices, values, threshold flag, and optional Figure.
     """
-    data = np.asarray(data)
-    data_clean = data[~np.isnan(data)]
-
-    if method == "iqr":
-        q1 = np.percentile(data_clean, 25)
-        q3 = np.percentile(data_clean, 75)
-        iqr = q3 - q1
-        lower_bound = q1 - threshold * iqr
-        upper_bound = q3 + threshold * iqr
-        outlier_mask = (data_clean < lower_bound) | (data_clean > upper_bound)
-
-    elif method == "zscore":
-        z_scores = np.abs(stats.zscore(data_clean))  # type: ignore[reportCallIssue]
-        outlier_mask = z_scores > threshold
-        lower_bound = data_clean.mean() - threshold * data_clean.std()
-        upper_bound = data_clean.mean() + threshold * data_clean.std()
-
-    else:
+    if method not in ("iqr", "zscore"):
         msg = "method must be 'iqr' or 'zscore'"
         raise ValueError(msg)
 
-    outlier_indices = np.where(outlier_mask)[0]
-    outlier_values = data_clean[outlier_mask]
-    n_outliers = len(outlier_indices)
-    pct_outliers = (n_outliers / len(data_clean)) * 100
+    arr = np.asarray(data, dtype=float)
+    missing_mask = np.isnan(arr)
+    n_missing = int(np.sum(missing_mask))
+    data_clean = arr[~missing_mask]
+    n = int(len(data_clean))
 
+    lower_bound: float | None
+    upper_bound: float | None
+
+    if n == 0:
+        lower_bound = None
+        upper_bound = None
+        outlier_mask = np.zeros(0, dtype=bool)
+        outlier_indices = np.array([], dtype=int)
+        outlier_values = np.array([], dtype=float)
+        n_outliers = 0
+        outlier_rate = float(np.nan)
+        pct_outliers = float(np.nan)
+    else:
+        if method == "iqr":
+            q1 = float(np.percentile(data_clean, 25))
+            q3 = float(np.percentile(data_clean, 75))
+            iqr = q3 - q1
+            lower_bound = float(q1 - threshold * iqr)
+            upper_bound = float(q3 + threshold * iqr)
+            outlier_mask = (data_clean < lower_bound) | (data_clean > upper_bound)
+        else:
+            mean = float(data_clean.mean())
+            std = float(data_clean.std())
+            if std == 0.0:
+                outlier_mask = np.zeros(n, dtype=bool)
+            else:
+                z_scores = np.abs((data_clean - mean) / std)
+                outlier_mask = z_scores > threshold
+            lower_bound = float(mean - threshold * std)
+            upper_bound = float(mean + threshold * std)
+
+        outlier_indices = np.where(outlier_mask)[0]
+        outlier_values = data_clean[outlier_mask]
+        n_outliers = int(len(outlier_indices))
+        outlier_rate = float(n_outliers / n)
+        pct_outliers = float(outlier_rate * 100.0)
+
+    fig: Figure | None = None
     if plot:
-        _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+        import matplotlib.pyplot as plt
 
-        # Box plot
-        bp = ax1.boxplot(data_clean, vert=True, patch_artist=True)
-        bp["boxes"][0].set_facecolor("steelblue")
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+
+        if n > 0:
+            bp = ax1.boxplot(data_clean, vert=True, patch_artist=True)
+            bp["boxes"][0].set_facecolor("steelblue")
+
+            x_coords = np.arange(n)
+            ax2.scatter(
+                x_coords[~outlier_mask],
+                data_clean[~outlier_mask],
+                alpha=0.6,
+                s=50,
+                color="steelblue",
+                label="Within bounds",
+                edgecolors="black",
+                linewidths=0.5,
+            )
+            if n_outliers > 0:
+                ax2.scatter(
+                    x_coords[outlier_mask],
+                    data_clean[outlier_mask],
+                    alpha=0.8,
+                    s=100,
+                    color="red",
+                    label="Flagged",
+                    marker="D",
+                    edgecolors="black",
+                    linewidths=0.5,
+                )
+            if lower_bound is not None:
+                ax2.axhline(
+                    y=lower_bound,
+                    color="orange",
+                    linestyle="--",
+                    linewidth=1.5,
+                    label="Bounds",
+                )
+            if upper_bound is not None:
+                ax2.axhline(y=upper_bound, color="orange", linestyle="--", linewidth=1.5)
+            ax2.legend()
+
         ax1.set_ylabel("Value")
         ax1.set_title(f"Box Plot: {name}")
         ax1.grid(alpha=0.3, axis="y")
 
-        # Scatter plot highlighting outliers
-        x_coords = np.arange(len(data_clean))
-        ax2.scatter(
-            x_coords[~outlier_mask],
-            data_clean[~outlier_mask],
-            alpha=0.6,
-            s=50,
-            color="steelblue",
-            label="Normal",
-            edgecolors="black",
-            linewidths=0.5,
-        )
-        if n_outliers > 0:
-            ax2.scatter(
-                x_coords[outlier_mask],
-                data_clean[outlier_mask],
-                alpha=0.8,
-                s=100,
-                color="red",
-                label="Outliers",
-                marker="D",
-                edgecolors="black",
-                linewidths=0.5,
-            )
-        ax2.axhline(y=lower_bound, color="orange", linestyle="--", linewidth=1.5, label="Bounds")
-        ax2.axhline(y=upper_bound, color="orange", linestyle="--", linewidth=1.5)
         ax2.set_xlabel("Index")
         ax2.set_ylabel("Value")
         ax2.set_title(f"Outlier Detection: {name}")
-        ax2.legend()
         ax2.grid(alpha=0.3)
 
-        plt.tight_layout()
-        plt.show()
+        fig.tight_layout()
+        if show:
+            plt.show()
 
     return {
+        "variable": name,
         "method": method,
-        "threshold": threshold,
+        "threshold": float(threshold),
+        "n": n,
+        "n_missing": n_missing,
         "n_outliers": n_outliers,
+        "outlier_rate": outlier_rate,
         "pct_outliers": pct_outliers,
-        "outlier_indices": outlier_indices,
-        "outlier_values": outlier_values,
         "lower_bound": lower_bound,
         "upper_bound": upper_bound,
-        "interpretation": f"Found {n_outliers} outliers ({pct_outliers:.1f}% of data)",
-        "recommendation": (
-            "Investigate outliers for data entry errors. "
-            "Consider: (1) removing if errors, (2) winsorizing, "
-            "(3) keeping if legitimate, (4) using robust methods"
-        ),
+        "outlier_indices": outlier_indices.tolist(),
+        "outlier_values": outlier_values.tolist(),
+        "threshold_flagged": bool(n_outliers > 0),
+        "figure": fig,
     }
 
 
@@ -438,128 +588,85 @@ def comprehensive_assumption_check(
     value_col: str,
     group_col: str | None = None,
     alpha: float = 0.05,
-) -> dict:
+    outlier_method: str = "iqr",
+    outlier_threshold: float = 1.5,
+    plot: bool = True,
+    show: bool = False,
+) -> dict[str, Any]:
     """
-    Perform comprehensive assumption checking for common statistical tests.
+    Compute assumption diagnostic indicators across outlier, normality, and variance checks.
 
     Parameters
     ----------
     data : pd.DataFrame
-        Data to check
+        Input data table.
     value_col : str
-        Column name for dependent variable
-    group_col : str, optional
-        Column name for grouping variable (if applicable)
+        Column name for dependent variable.
+    group_col : str | None, optional
+        Column name for grouping variable, if applicable.
     alpha : float
-        Significance level
+        Declared significance threshold.
+    outlier_method : str
+        Outlier detection method passed to `detect_outliers`.
+    outlier_threshold : float
+        Outlier threshold passed to `detect_outliers`.
+    plot : bool
+        Whether to generate diagnostic figures.
+    show : bool
+        Whether to call `plt.show()` when `plot=True`.
 
     Returns
     -------
-    dict
-        Summary of all assumption checks
+    dict[str, Any]
+        Structured indicator blocks keyed by check name.
     """
-    print("=" * 70)
-    print("COMPREHENSIVE ASSUMPTION CHECK")
-    print("=" * 70)
+    results: dict[str, Any] = {
+        "value_col": value_col,
+        "group_col": group_col,
+        "alpha": float(alpha),
+        "outliers": detect_outliers(
+            data[value_col],  # type: ignore[arg-type]
+            name=value_col,
+            method=outlier_method,
+            threshold=outlier_threshold,
+            plot=plot,
+            show=show,
+        ),
+    }
 
-    results = {}
-
-    # Outlier detection
-    print("\n1. OUTLIER DETECTION")
-    print("-" * 70)
-    outlier_results = detect_outliers(
-        data[value_col].dropna(),  # type: ignore[reportArgumentType]
-        name=value_col,
-        method="iqr",
-        plot=True,
-    )
-    results["outliers"] = outlier_results
-    print(f"   {outlier_results['interpretation']}")
-    print(f"   {outlier_results['recommendation']}")
-
-    # Check if grouped data
     if group_col is not None:
-        # Normality per group
-        print(f"\n2. NORMALITY CHECK (by {group_col})")
-        print("-" * 70)
         normality_results = check_normality_per_group(
-            data, value_col, group_col, alpha=alpha, plot=True
+            data, value_col, group_col, alpha=alpha, plot=plot, show=show
         )
         results["normality_per_group"] = normality_results
-        print(normality_results.to_string(index=False))
-
-        all_normal = normality_results["Normal"].eq("Yes").all()  # type: ignore[reportGeneralTypeIssues]
-        print(f"\n   All groups normal: {'Yes' if all_normal else 'No'}")  # type: ignore[reportGeneralTypeIssues]
-        if not all_normal:  # type: ignore[reportGeneralTypeIssues]
-            print("   → Consider non-parametric alternative (Mann-Whitney, Kruskal-Wallis)")
-
-        # Homogeneity of variance
-        print("\n3. HOMOGENEITY OF VARIANCE")
-        print("-" * 70)
-        homogeneity_results = check_homogeneity_of_variance(
-            data, value_col, group_col, alpha=alpha, plot=True
+        results["normality_per_group_figure"] = normality_results.attrs.get("figure")
+        results["homogeneity"] = check_homogeneity_of_variance(
+            data, value_col, group_col, alpha=alpha, plot=plot, show=show
         )
-        results["homogeneity"] = homogeneity_results
-        print(f"   {homogeneity_results['interpretation']}")
-        print(f"   {homogeneity_results['recommendation']}")
-
     else:
-        # Overall normality
-        print("\n2. NORMALITY CHECK")
-        print("-" * 70)
-        normality_results = check_normality(
-            data[value_col].dropna(),  # type: ignore[reportArgumentType]
+        results["normality"] = check_normality(
+            data[value_col],  # type: ignore[arg-type]
             name=value_col,
             alpha=alpha,
-            plot=True,
+            plot=plot,
+            show=show,
         )
-        results["normality"] = normality_results
-        print(f"   {normality_results['interpretation']}")
-        print(f"   {normality_results['recommendation']}")
-
-    # Summary
-    print("\n" + "=" * 70)
-    print("SUMMARY")
-    print("=" * 70)
-
-    if group_col is not None:
-        all_normal = (
-            results.get("normality_per_group", pd.DataFrame())
-            .get("Normal", pd.Series())
-            .eq("Yes")
-            .all()
-        )
-        is_homogeneous = results.get("homogeneity", {}).get("is_homogeneous", False)
-
-        if all_normal and is_homogeneous:
-            print("✓ All assumptions met. Proceed with parametric test (t-test, ANOVA).")
-        elif not all_normal:
-            print("✗ Normality violated. Use non-parametric alternative.")
-        elif not is_homogeneous:
-            print("✗ Homogeneity violated. Use Welch's correction or transformation.")
-    else:
-        is_normal = results.get("normality", {}).get("is_normal", False)
-        if is_normal:
-            print("✓ Normality assumption met.")
-        else:
-            print("✗ Normality violated. Consider transformation or non-parametric method.")
-
-    print("=" * 70)
 
     return results
 
 
 if __name__ == "__main__":
-    # Example usage
-    np.random.seed(42)
-
-    # Simulate data
-    group_a = np.random.normal(75, 8, 50)
-    group_b = np.random.normal(68, 10, 50)
+    rng = np.random.default_rng(42)
+    group_a = rng.normal(75, 8, 50)
+    group_b = rng.normal(68, 10, 50)
 
     df = pd.DataFrame(
         {"score": np.concatenate([group_a, group_b]), "group": ["A"] * 50 + ["B"] * 50}
     )
 
-    # Run comprehensive check
-    results = comprehensive_assumption_check(df, value_col="score", group_col="group", alpha=0.05)
+    indicators = comprehensive_assumption_check(
+        df, value_col="score", group_col="group", alpha=0.05, plot=False
+    )
+    print("outliers:", {k: v for k, v in indicators["outliers"].items() if k != "figure"})
+    print("normality_per_group:\n", indicators["normality_per_group"].to_string(index=False))
+    print("homogeneity:", {k: v for k, v in indicators["homogeneity"].items() if k != "figure"})

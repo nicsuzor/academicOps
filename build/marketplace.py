@@ -106,7 +106,7 @@ def generate_local_marketplace(decl: dict[str, Any], version: str, dist_root: Pa
 
 
 def generate_production_marketplace(decl: dict[str, Any], version: str, dist_root: Path) -> Path:
-    """dist/marketplace-production.json — published at the root of the `dist` branch."""
+    """dist/marketplace-production.json — the marketplace index for a published copy of dist/."""
     data = {
         "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
         "name": decl["name"],

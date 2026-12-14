@@ -1,5 +1,1610 @@
 # Changelog
 
+## [1.19.0](https://github.com/nicsuzor/academicOps/compare/v1.18.0...v1.19.0) (2026-12-09)
+
+### Features
+
+- **auto-mode:** allow routine commit and push to working branches; state git safety net ([a288adc](https://github.com/nicsuzor/academicOps/commit/a288adcea60727cb56a5ac2f460d6cbfabaa3196))
+- **ida-telegram:** advertise list_questions and close_question MCP tools ([cb97481](https://github.com/nicsuzor/academicOps/commit/cb974814bf6e38d532b8bec7e3e23b05f73e8d11))
+- **ida-telegram:** advertise list_questions and close_question MCP tools ([6db4082](https://github.com/nicsuzor/academicOps/commit/6db408200845eeb8286cd5a4a6bfbf8251a51f45))
+- **ida:** gate polecat capabilities at dispatch and enforce pull sandbox boundary ([77e75ec](https://github.com/nicsuzor/academicOps/commit/77e75ec0e07a4c9074fe530a4c51092f36ae7f3f))
+- **worker:** give headless-bare the read_url_content page-fetch tool ([bfae89d](https://github.com/nicsuzor/academicOps/commit/bfae89d9db4445f6a2e7d6c484a03a665a8fcd44))
+- **worker:** let headless-bare read pages through the chrome-devtools browser ([d7fe787](https://github.com/nicsuzor/academicOps/commit/d7fe7877d86034dbd9db6f6d819e19187fa3efe5))
+
+### Bug Fixes
+
+- **crew:** forbid queueing SendMessage onto in-flight subagent turns ([5e0c960](https://github.com/nicsuzor/academicOps/commit/5e0c960f0dc6ca20e41a6900f6487a33c11631de))
+- **crew:** hearsay sender labels, stale reason refusal, single handback, face Ida delegates ([640a2a5](https://github.com/nicsuzor/academicOps/commit/640a2a5211f52eb854f2bd4286fd41c71cf1cd03))
+- **hearsay:** stop _agy_turn_start at prior-turn execution steps on lagged wakes ([f2c04e0](https://github.com/nicsuzor/academicOps/commit/f2c04e062a67af563558827b8ed97555d7646f37))
+- **ida-telegram:** add chat_id sign rule and thanks prompt override ([037b625](https://github.com/nicsuzor/academicOps/commit/037b625f84879ad36bbdd10a76f95ca1e3513c87))
+- **ida-telegram:** document private-chat close_thread limit and fallback ([482288a](https://github.com/nicsuzor/academicOps/commit/482288af3361f6c7b193720dfaa3fc5eed9dc4fa))
+- **ida-telegram:** re-apply create_thread enforcement for new topics on beta ([f256e68](https://github.com/nicsuzor/academicOps/commit/f256e682ff8a1f9845ce11f8d565d7a90eb5a4b3))
+- **ida-telegram:** split multi-topic inbound messages into separate threads ([741aee8](https://github.com/nicsuzor/academicOps/commit/741aee8706d59935dabb9060be9af7efd985b957))
+- **ida-telegram:** split multi-topic inbound messages into separate threads ([999e11f](https://github.com/nicsuzor/academicOps/commit/999e11f3d416b2b26ca70e391bbed3528e891bd9))
+- **ida,ida-telegram:** root-cause failures before blaming tools; fold error details ([#3872](https://github.com/nicsuzor/academicOps/issues/3872)) ([ed27795](https://github.com/nicsuzor/academicOps/commit/ed27795a525a0ba0e0a17063533439dadbf67b52))
+- **review:** align crew namespaces, setup script, polecat specs, and docs ([92c7854](https://github.com/nicsuzor/academicOps/commit/92c78548b732c47c7a2330cc5eaf8ab9cf626f7b))
+- **review:** label v1.18.0/Option A handlers trace and allow historical paths in refcheck ([f9e658d](https://github.com/nicsuzor/academicOps/commit/f9e658d972065f990f261fa3c7b112b8a3e6c1ea))
+- **review:** resolve Gate 2 strategic fit and rule compliance findings ([7fb9fa8](https://github.com/nicsuzor/academicOps/commit/7fb9fa86c433fda8cc6c7866005d757fccced3ae))
+- **setup:** install and enable only remaining plugins ([b14ddea](https://github.com/nicsuzor/academicOps/commit/b14ddea4e9e6b5584f8714efeb7e36258fa52a67))
+- **tests,tools:** update or remove stale deleted-spec citations ([f37137f](https://github.com/nicsuzor/academicOps/commit/f37137f9b1746aa355dc2e6997c233a3b68b5e15))
+- **tests:** point hook tests at plugins/crew after plugin rename ([57ca2dc](https://github.com/nicsuzor/academicOps/commit/57ca2dc2a3639f82d081a86ff6cae245ceb1a9c0))
+- **tests:** point hook tests at plugins/crew after rename ([c14111f](https://github.com/nicsuzor/academicOps/commit/c14111fa7abb265b49c891e42f6a583874556168))
+
+### Code Refactoring
+
+- **crew:** make universal workflow templates modular ([619009f](https://github.com/nicsuzor/academicOps/commit/619009ff2ba61f1d71f46e329a9b70967108d28a))
+- **crew:** make universal workflow templates modular ([f1d640c](https://github.com/nicsuzor/academicOps/commit/f1d640c02e033d83c627c78026073194f3d966a2))
+- **crew:** simplify hearsay gating, deduplicate instructions, and slim auto-mode ([96ef979](https://github.com/nicsuzor/academicOps/commit/96ef979c650e0702ba251fd48f14a7d7afaa3e02))
+- **instructions:** thin instruction layer and move practice to workflows ([570d4fa](https://github.com/nicsuzor/academicOps/commit/570d4fa6417efc06d0adc7ba1fd752e31684f99b))
+- **plugins,instructions:** consolidate core into crew, strip tools hooks, and thin instructions ([c9fd8fc](https://github.com/nicsuzor/academicOps/commit/c9fd8fcb2da9fb01c9d0c8e8bc94c0f3fd4c487b))
+- **plugins:** consolidate crew and craft into ida and strip tools hooks ([0f31a51](https://github.com/nicsuzor/academicOps/commit/0f31a519ce53384d3c1c6de416ff5e19e8af866f))
+
+### Documentation
+
+- **adr:** consolidate and refocus decision records to 15 concise ADRs ([d67cd35](https://github.com/nicsuzor/academicOps/commit/d67cd355fe4ce758bf22ecfaff48ddd2c4d29091))
+- **adr:** record all seven dev plugins and deleted plugins in ADR-0032 ([c4f14d1](https://github.com/nicsuzor/academicOps/commit/c4f14d1b9582d2448ac33d2e4437644b9ff1d9f9))
+- **agents:** consolidate specs/agents from 16 files to 4 concise specs ([5f46af1](https://github.com/nicsuzor/academicOps/commit/5f46af1deb1cd2da65f7cc619fd3faca87a852fc))
+- **decisions:** address Gate 1 review cures for ADR-0032 ([ae5b239](https://github.com/nicsuzor/academicOps/commit/ae5b2391a7d91d1ff96dd755bd5a654063de96c2))
+- **decisions:** address Step 3 review findings for ADR-0033 ([1a5d952](https://github.com/nicsuzor/academicOps/commit/1a5d95203b4da0ba8fcb5d12e35427de7ef3755e))
+- **decisions:** decide core framework seam and thin instruction layer ([98ea4b5](https://github.com/nicsuzor/academicOps/commit/98ea4b5421bb378e906ca1891509ed44faa9a33d))
+- **decisions:** propose ADR-0033 gating polecat capabilities and pull sandbox ([7d8a0b8](https://github.com/nicsuzor/academicOps/commit/7d8a0b845fc10149970953cccd316d508f9f1f80))
+- **enforcement:** consolidate specs/enforcement from 11 files to 5 concise specs ([ffaadc3](https://github.com/nicsuzor/academicOps/commit/ffaadc33b9e872a6ef6487e205a8a4e638f482a1))
+- **ida:** add hook requirements table comparing v1.18.0 and Option A ([9017acf](https://github.com/nicsuzor/academicOps/commit/9017acf1c7ef54f77e98b93683c4ba8c9a875a1e))
+- **specs:** consolidate polecat, observability, future, tools, and research-pipeline specs from 16 to 4 ([ee5e2c8](https://github.com/nicsuzor/academicOps/commit/ee5e2c87b0025d0620a09a1ec7b37461bb9c1812))
+- **specs:** slim top-level and meta specs, fix factual drift, drop superseded stubs ([5172227](https://github.com/nicsuzor/academicOps/commit/51722276be6b47d4f47b20dce9755bfd8aa0b3ff))
+- **specs:** trim VISION, decisions/INDEX, and ENFORCEMENT-MAP ([b15be99](https://github.com/nicsuzor/academicOps/commit/b15be9941203665d4a0c9e6fb34b4d971a2750d9))
+- **telegram:** consolidate specs/telegram from 11 files to 3 concise specs ([fbdb52b](https://github.com/nicsuzor/academicOps/commit/fbdb52b06c1d8b4d06085fc447cc1c3ee6e87ff9))
+- **workflows:** consolidate specs/workflows from 12 files to 6 concise specs ([11866ab](https://github.com/nicsuzor/academicOps/commit/11866ab194c548e4779c1933c18c7d610dd5463c))
+
+### Miscellaneous
+
+- restore build/ and align crew plugin and doc references ([6750001](https://github.com/nicsuzor/academicOps/commit/67500010cb8c9e7ff422a6ef1ba12a456d766d6d))
+
+## [1.18.0](https://github.com/nicsuzor/academicOps/compare/v1.17.0...v1.18.0) (2026-12-05)
+
+### Features
+
+- **agents:** enforce subagent delegation and restrict worker callers per ADR-0025 ([c61b3dc](https://github.com/nicsuzor/academicOps/commit/c61b3dcb3ac50f3874ef2a4383c5d883cfe8de40))
+- **bundle:** consolidate settled dev PRs (dispatch, hearsay, workflows, rules, cleanup) ([e7faa0e](https://github.com/nicsuzor/academicOps/commit/e7faa0ec0d8b117a1246221f8c90e1cf4c015ce7))
+- **crew:** ship agy launcher as Claude-only worker agent ([627283d](https://github.com/nicsuzor/academicOps/commit/627283de29aed057d428e30c93e6651a267a0dbc))
+- **crew:** ship agy launcher as Claude-only worker agent and headless-bare profile ([fa48ac0](https://github.com/nicsuzor/academicOps/commit/fa48ac0c874d200418a1ea5c08d68d652c2237b6))
+- **ida:** log full judged_text and gate linking metadata on hearsay_verdict spans ([fe5a511](https://github.com/nicsuzor/academicOps/commit/fe5a51115508600f14f49ce3f72b60698f556e42))
+- **workflows,enforcement:** remind task, diagnosis, and review workflows to abstract upwards ([453d1bb](https://github.com/nicsuzor/academicOps/commit/453d1bb750bc6450d245f338a0522762b4109217))
+- **workflows,rules:** scope tasks to one session, restrict children, route via custodian ([3c18623](https://github.com/nicsuzor/academicOps/commit/3c186230747ce1571fd766df820d89d08a5fa492))
+
+### Bug Fixes
+
+- **adr:** reconcile governing parents, ADR-0008/0009, and surface routing in ADR-0025 ([dc57536](https://github.com/nicsuzor/academicOps/commit/dc57536d5c48b73f643ea39365bb71cb9d74ee75))
+- **crew:** narrow rule-change and fix-the-class rules to aOps projects ([1e307c0](https://github.com/nicsuzor/academicOps/commit/1e307c030904f32e26dcfd8939f6fee48847c056))
+- **docs:** merge dev and renumber ADR to ADR-0031 to fix CI and INDEX conflict ([95a3758](https://github.com/nicsuzor/academicOps/commit/95a3758f7002483e7c096dd6fa441f89f0abffcd))
+- **docs:** tighten services code-mode return budget to &lt;8 KB and require filtered tool search ([#3829](https://github.com/nicsuzor/academicOps/issues/3829)) ([c4170d2](https://github.com/nicsuzor/academicOps/commit/c4170d2ba4c87415977db1e42579d4e7a924f0de))
+- **ida,bayard:** restore timer-driven unhandled completion polling and origin_agent dispatch ([eae7110](https://github.com/nicsuzor/academicOps/commit/eae7110f148913b55116ca8513e01b328a0d9f95))
+- **ida:** address Copilot review findings on hearsay_verdict spans ([4f01009](https://github.com/nicsuzor/academicOps/commit/4f0100904b92ef3444a140e7c1f278259ac14ed7))
+- **ida:** bound standing authority to directed work and the user's own rulings; fold record into ADR-0011 ([b5011ef](https://github.com/nicsuzor/academicOps/commit/b5011ef0c82ed99cde21fde16d7ae3aa9f45bd7b))
+- **ida:** bound standing authority to the session project ([422e717](https://github.com/nicsuzor/academicOps/commit/422e7178efb2b18359a761e214dbb43fad0f7091))
+- **polecat,workflows:** clarify interactive-only scratch folders and disposable polecat persistence ([680e6f0](https://github.com/nicsuzor/academicOps/commit/680e6f07c0ed1c7ecef9cfb1a6275a754b34c5c0))
+- **review:** address Revise 2 defects in wf-task-base, wf-rbg, ENFORCEMENT-MAP, and ADR-0027 ([205a25d](https://github.com/nicsuzor/academicOps/commit/205a25d4c145e60bf0ed3cc1b27e7317747101a1))
+- **review:** align learn, reify, workflows, enforcement map, and ADR-0027 ([c528142](https://github.com/nicsuzor/academicOps/commit/c5281425a1a151abea01364a8575621e89f6c623))
+- **review:** align No over-engineering and Categorical imperative map rows with wf-rbg step 2 ([7851519](https://github.com/nicsuzor/academicOps/commit/78515194adbbafcbbefd4045548b0dba8924f576))
+- **review:** remove stray blank line in ADR-0011 list ([39e9159](https://github.com/nicsuzor/academicOps/commit/39e9159c07cbbe4718769a5bc5ca65baecd26ad8))
+- **review:** resolve bundle compliance and quality findings ([a5e74c3](https://github.com/nicsuzor/academicOps/commit/a5e74c385b5957edd23fb76efdb5885270e10e14))
+- **review:** resolve scannability, worker persistence, and baked-plugin congruence ([8490121](https://github.com/nicsuzor/academicOps/commit/849012136b525914cff8a966bb0db61bb12cef8f))
+- **review:** revert universal ida.md edit and clarify wf-dispatch origin_agent handoff ([30e08cf](https://github.com/nicsuzor/academicOps/commit/30e08cf7b2127fbde7b61553f2e6b4ad7aa4aeef))
+- **review:** set ADR-0030 proposed and add sara no-retry/fallback clause ([add7821](https://github.com/nicsuzor/academicOps/commit/add782155ab4e88cab98b82afe0bf59fa80e8acc))
+- **review:** simplify ADR-0027 delivery table and clarify enforcement map and wf-rbg wording ([e60159b](https://github.com/nicsuzor/academicOps/commit/e60159bcf1604fad33a6c83bdb8d991a5b865143))
+- **review:** sync workflow/valuation specs, fix craft/reify/decompose clarity, update ADR-0025 spec list ([b1cd91a](https://github.com/nicsuzor/academicOps/commit/b1cd91ac0cf9c394ccd694f870a6c2422c3a8d0d))
+- **review:** use capability tiers in ida.md and clarify Sara dispatch model rule ([9a06f2b](https://github.com/nicsuzor/academicOps/commit/9a06f2bf5d64c669d40f2e2e06235d650120db6a))
+- **sara,ida:** pass AGY_MODEL on dispatch and enforce Ida subagent model tiers ([397aa5f](https://github.com/nicsuzor/academicOps/commit/397aa5fe08a254b993f3b6adff90aefa064d0edd))
+- **sara:** restrict polecat AGY_MODEL to Hydrogen ids and map flash aliases ([4ccdb23](https://github.com/nicsuzor/academicOps/commit/4ccdb23b68329dfd3d034e2d17ab0d994ba62c60))
+- **workflows:** workers name follow-on work instead of routing it; halt when pauli is unreachable ([cff0dab](https://github.com/nicsuzor/academicOps/commit/cff0dab30620c48f74c7aa71e3f03faec4eec1e1))
+
+### Code Refactoring
+
+- **workflows:** consolidate abstract-upwards rule into wf-task-base with wf-rbg and wf-interactive checks ([ad7885d](https://github.com/nicsuzor/academicOps/commit/ad7885db7e6bbd90abb8053666833bb9c923b7cf))
+
+### Documentation
+
+- **adr-0021:** narrow crew rule-change and fix-the-class scope to aOps projects ([014369b](https://github.com/nicsuzor/academicOps/commit/014369bb2da5c299684b484741bb0d936c4627ca))
+- **adr:** add ADR-0023 for Option D micro-portals and off-agy sweep routing ([ec512b4](https://github.com/nicsuzor/academicOps/commit/ec512b4362130f22e4b2a140ed11ac7716c53f9a))
+- **adr:** add ADR-0024 for Claude-only worker agent and headless-bare profile ([f419cf5](https://github.com/nicsuzor/academicOps/commit/f419cf5e4fb8bd2fed32f6616925ae96aef5bc4f))
+- **adr:** address Step 6 review on ADR-0027 Step 4 and Step 5 checks ([61b2b40](https://github.com/nicsuzor/academicOps/commit/61b2b40ee2be017b6394045b3ff6beeb2eeca22d))
+- **adr:** ADR-0025 states why rule 1 covers routine prompts ([0f36108](https://github.com/nicsuzor/academicOps/commit/0f36108af6f28751d56707f3552c77110e8658d3))
+- **adr:** propose ADR-0023 bounding standing authority to session project ([b092f6d](https://github.com/nicsuzor/academicOps/commit/b092f6d174934ab3bc138461c95237caa6457f97))
+- **adr:** propose ADR-0025 on single-session task scoping and custodian routing ([521fb46](https://github.com/nicsuzor/academicOps/commit/521fb460d8770bc5374adb62c195a8650389df28))
+- **adr:** propose ADR-0027 to abstract upwards in task and review workflows ([7759c28](https://github.com/nicsuzor/academicOps/commit/7759c28d274cc3ddefa088cfc1f2ef8d5e7083d7))
+- **adr:** renumber to ADR-0027; 0023 is taken on dev ([fcc765e](https://github.com/nicsuzor/academicOps/commit/fcc765e4da804e019a81c3fa436365a568431a5e))
+- **adr:** revise ADR-0027 delivery, learn scope, and option analysis ([7363278](https://github.com/nicsuzor/academicOps/commit/7363278a988513181a510f9b9fe73cad6adcce07))
+- **adr:** revise ADR-0027 to single-definition workflow placement ([de24c56](https://github.com/nicsuzor/academicOps/commit/de24c563dc2c73b87b33067bcc249685d52d0b17))
+- **decisions:** add ADR-0025 restricting generic workers to james ([87fcbbe](https://github.com/nicsuzor/academicOps/commit/87fcbbe95ee7951705eb4d7cd2315c8c4bec6d8b))
+- **decisions:** clarify ADR-0025 scope and harness-agnosticism ([d1c69eb](https://github.com/nicsuzor/academicOps/commit/d1c69eb72bceb640fcca32a562eb53370ef0d14c))
+- **workflows:** allow writing to overlap analysis in universal research workflows ([ae85c3a](https://github.com/nicsuzor/academicOps/commit/ae85c3aca40d188a471e7bde181d8e5f6fc1d952))
+- **workflows:** allow writing to overlap analysis in universal research workflows ([ff0d722](https://github.com/nicsuzor/academicOps/commit/ff0d7224ab1c951e794e23dac328b47e0605ccf7))
+
+## [1.17.0](https://github.com/nicsuzor/academicOps/compare/v1.16.0...v1.17.0) (2026-12-01)
+
+### Features
+
+- **crew,ida:** delegates settle their remit; no agent certifies its own work ([#3813](https://github.com/nicsuzor/academicOps/issues/3813)) ([9430f8b](https://github.com/nicsuzor/academicOps/commit/9430f8b6519f5ac2636829ed47857ebdeee0290e))
+- **ida,ida-telegram:** sync user-facing and delegation rules + fix hearsay gate test ([9bf1a62](https://github.com/nicsuzor/academicOps/commit/9bf1a628f40552c080d340b61c48f3c70ed315e3))
+- **ida,ida-telegram:** sync user-facing and delegation rules into plugins ([c8167e4](https://github.com/nicsuzor/academicOps/commit/c8167e4486974668089dcda880781cc45f44a351))
+- **ida:** restore the Ida twin system and the rule against hearsay (tested as v1.16.1-beta.8) ([b7da839](https://github.com/nicsuzor/academicOps/commit/b7da8396911283ce738a05c044cd7005ec647035))
+
+### Bug Fixes
+
+- **ida-telegram:** use plugin-prefixed agent name ida-telegram:telegram-ida in CORE.md ([c7522a2](https://github.com/nicsuzor/academicOps/commit/c7522a28d6a7f534d9664f1f771459fa02cf6268))
+- **ida,ida-telegram:** apply PR [#3821](https://github.com/nicsuzor/academicOps/issues/3821) review fixes ([be76b8a](https://github.com/nicsuzor/academicOps/commit/be76b8a55c762223c0c601f7c94cf01677c2dc97))
+- **ida:** remove the outgoing review gate ([c05bb9a](https://github.com/nicsuzor/academicOps/commit/c05bb9a29f742f25ff307776f25793895ff12eb1))
+- **release:** never publish a pre-release distribution to main ([#3814](https://github.com/nicsuzor/academicOps/issues/3814)) ([743c213](https://github.com/nicsuzor/academicOps/commit/743c213bbe29fd964ebe768a409373161d45d084))
+
+### CI/CD
+
+- **release:** a manual publish run creates a missing pre-release tag ([#3810](https://github.com/nicsuzor/academicOps/issues/3810)) ([8429638](https://github.com/nicsuzor/academicOps/commit/8429638b9ab04571d2873f5a38c39d4ca7fe2a8b))
+
+### Tests
+
+- **ida:** drop hearthbot reply row; the gate no longer covers it after 9be95cff ([80084e1](https://github.com/nicsuzor/academicOps/commit/80084e138e82cd7e0db96a2320c6104dd8a748ec))
+- **ida:** remove stale post_message case from hearsay gate test ([9e4e3bf](https://github.com/nicsuzor/academicOps/commit/9e4e3bfdebf45ded152cc39e0a78ef4b0e22abbd))
+
+## [1.16.0](https://github.com/nicsuzor/academicOps/compare/v1.15.0...v1.16.0) (2026-11-30)
+
+### Features
+
+- **ida,ida-telegram:** carry generic and Telegram Ida rules into plugins ([#3803](https://github.com/nicsuzor/academicOps/issues/3803)) ([b323cca](https://github.com/nicsuzor/academicOps/commit/b323ccaf53b24dd509739522a301d14f1bb86e54))
+- **ida:** gate thread and coordinator traffic both ways; purpose-fit review test; assign framework filings ([#3808](https://github.com/nicsuzor/academicOps/issues/3808)) ([0a8a7b5](https://github.com/nicsuzor/academicOps/commit/0a8a7b53673f796881e99bf3a27ceaa742599bbf))
+
+### Bug Fixes
+
+- **argdown-toulmin:** validate with the installed argdown CLI, never install it in-session ([#3796](https://github.com/nicsuzor/academicOps/issues/3796)) ([67e16f2](https://github.com/nicsuzor/academicOps/commit/67e16f2e66c6ff794e4d976b9dd3eb77f9327f68))
+- carry the hearsay rule into handback writing and checking outside premise-check ([#3799](https://github.com/nicsuzor/academicOps/issues/3799)) ([6c82160](https://github.com/nicsuzor/academicOps/commit/6c8216018d88be0f3bd4d1a9525800968247e2c5))
+- five small fixes from the /learn backlog (labels, redaction, test isolation, review exemption, release_as) ([#3790](https://github.com/nicsuzor/academicOps/issues/3790)) ([b194cd9](https://github.com/nicsuzor/academicOps/commit/b194cd9ffbc89d73582b17e04dc8801bd7025334))
+- **ida:** premise-check verdict falls back to a local ledger when tracing is unconfigured ([#3807](https://github.com/nicsuzor/academicOps/issues/3807)) ([1f60c1d](https://github.com/nicsuzor/academicOps/commit/1f60c1d9adc78004b620013b1d1994ee71ba179b))
+- **tracer:** name the cause of an OTLP export failure on exporter 1.45 ([#3805](https://github.com/nicsuzor/academicOps/issues/3805)) ([dd10c6f](https://github.com/nicsuzor/academicOps/commit/dd10c6ff3e993cf36a7bfcce4bdd63897b751b50))
+
+### Code Refactoring
+
+- **ida:** one name for the gate (hearsay), report id instead of claim id, no [no claim] exemption ([#3795](https://github.com/nicsuzor/academicOps/issues/3795)) ([c7b71e2](https://github.com/nicsuzor/academicOps/commit/c7b71e2c4dd0d41195c3a51966d0d3d878499f53))
+
+### Documentation
+
+- **argdown:** unify Argdown grammar in argdown-toulmin and scope premise-check to hearsay and review ([#3806](https://github.com/nicsuzor/academicOps/issues/3806)) ([79bb1a9](https://github.com/nicsuzor/academicOps/commit/79bb1a9eb92955fbfa80ae71a033ce912d320a4d))
+- **crew:** /pull counts branch work as delivered only once origin shows the commit ([#3804](https://github.com/nicsuzor/academicOps/issues/3804)) ([66f65a2](https://github.com/nicsuzor/academicOps/commit/66f65a2e6fbfe18e1b14688312e08e105fa3c09d))
+- **ida:** a mid-level handback carries its basis, not its review procedure ([#3800](https://github.com/nicsuzor/academicOps/issues/3800)) ([bb6d25c](https://github.com/nicsuzor/academicOps/commit/bb6d25ccfefa0f091c5655b7354db50147f28507))
+- **ida:** adopt the names-then-record handback layout and typed verdict blocks ([#3802](https://github.com/nicsuzor/academicOps/issues/3802)) ([ea072cc](https://github.com/nicsuzor/academicOps/commit/ea072ccd4d0a31a609a99b954955a858215907c0))
+- **ida:** state the hearsay rule in the premise-check skill and the README ([#3798](https://github.com/nicsuzor/academicOps/issues/3798)) ([049d8ab](https://github.com/nicsuzor/academicOps/commit/049d8abcbd62a8750521e7ffc3080a8df856a0bb))
+
+## [1.15.0](https://github.com/nicsuzor/academicOps/compare/v1.14.0...v1.15.0) (2026-11-29)
+
+### Features
+
+- **ida:** add H1 pre-send reminder hook for surface-neutral user-facing tools ([#3781](https://github.com/nicsuzor/academicOps/issues/3781)) ([ee85a3c](https://github.com/nicsuzor/academicOps/commit/ee85a3c4685e997aed08b067e9686ebf821a7723))
+- **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([28e06fc](https://github.com/nicsuzor/academicOps/commit/28e06fca8232ded0877096910a9ba5bfeaaf8b39))
+- **observability:** migrate MCP prompt hydration to W3C baggage and retire session_id pointers ([c1e78c5](https://github.com/nicsuzor/academicOps/commit/c1e78c528df34c53dc72d18b0992edb0325cf36c))
+- **premise-check,review:** add AMENDED verifier status and review fix-in-place rule ([9d61341](https://github.com/nicsuzor/academicOps/commit/9d613411544051589979919ea767c9bf96f61b5b))
+- **premise-check,workflows,review:** combine [#3773](https://github.com/nicsuzor/academicOps/issues/3773)/[#3771](https://github.com/nicsuzor/academicOps/issues/3771)/[#3769](https://github.com/nicsuzor/academicOps/issues/3769), add AMENDED status, and authorize reviewer in-place fixes ([3d175fd](https://github.com/nicsuzor/academicOps/commit/3d175fd4fc93ceb51edaeb6228f257f31f5a1182))
+
+### Bug Fixes
+
+- **axioms:** no workaround, and the official route must end up working ([#3789](https://github.com/nicsuzor/academicOps/issues/3789)) ([0cac93f](https://github.com/nicsuzor/academicOps/commit/0cac93f3c288664054d070714960547f60e34b39))
+- **build:** ship auto-mode.json as a settings fragment a drop-in can load ([#3793](https://github.com/nicsuzor/academicOps/issues/3793)) ([994c88e](https://github.com/nicsuzor/academicOps/commit/994c88e65f5a6903d7f80186fe51a19ba7cd3c85))
+- **ida:** spawn subagents unnamed so their children can hand back ([#3794](https://github.com/nicsuzor/academicOps/issues/3794)) ([373d13d](https://github.com/nicsuzor/academicOps/commit/373d13d1ed56129c9fa23aeaaf8b3b91892a0b33))
+- **observability:** address compliance and strategic-fit review findings ([dab245d](https://github.com/nicsuzor/academicOps/commit/dab245d4ed419572108d0117e0f0329e2383e7d8))
+- **premise-check:** restore proportionality and bar substantive checking ([a7f5472](https://github.com/nicsuzor/academicOps/commit/a7f5472599389337cb78753ecf7faf6df29d1aab))
+- **premise-check:** say where --claim comes from, and that --no-claim still needs it ([#3792](https://github.com/nicsuzor/academicOps/issues/3792)) ([d17e8be](https://github.com/nicsuzor/academicOps/commit/d17e8beb9a9d388a6d1ffc3d50f61af41915da13))
+- **reify:** delivery and review scale with the risk of the repo and change ([#3791](https://github.com/nicsuzor/academicOps/issues/3791)) ([8fb6b53](https://github.com/nicsuzor/academicOps/commit/8fb6b5363560bc06605be2bfee448dc1f6b6ef10))
+- **review:** clarify proportionate axiom carve-out and improve scannability ([ef5129d](https://github.com/nicsuzor/academicOps/commit/ef5129d58cb34cab61869c6502456632e5e25b48))
+
+### Code Refactoring
+
+- **crew,sara:** drop Ida's verification machinery from shared workflows ([c4d4dc4](https://github.com/nicsuzor/academicOps/commit/c4d4dc42ceb8e706fe69129105f7713b10d00f5f))
+- **crew,sara:** drop Ida's verification machinery from shared workflows, skills and agents ([c5abc71](https://github.com/nicsuzor/academicOps/commit/c5abc71402ea16c718f3407e85f0d0a3773dace6))
+- **plugins:** remove hardcoded review and routing decisions ([#3779](https://github.com/nicsuzor/academicOps/issues/3779)) ([48ec915](https://github.com/nicsuzor/academicOps/commit/48ec9152f11c995e0a1aa3b5addeb18ce547ba2b))
+- **workflows:** slim workflow library; no review, test or delivery ceremony in work tasks ([0524457](https://github.com/nicsuzor/academicOps/commit/052445750d77d755c1f3693c6baee19820df9550))
+
+### Documentation
+
+- **polecat:** state the crew dev-ref test loop; drop stale image claims ([#3786](https://github.com/nicsuzor/academicOps/issues/3786)) ([1ab3ac1](https://github.com/nicsuzor/academicOps/commit/1ab3ac179f3d5f69ff121506e205d2ebb2806051))
+- **specs:** revise draft spec for in-session workflow execution ([#3778](https://github.com/nicsuzor/academicOps/issues/3778)) ([42c6f55](https://github.com/nicsuzor/academicOps/commit/42c6f5572396b3b69897fd975d61fdb43b8f6871))
+
+## [1.14.0](https://github.com/nicsuzor/academicOps/compare/v1.13.2...v1.14.0) (2026-11-28)
+
+### Features
+
+- **crew:** hard-deny SSH and use of the user's SSH keys in auto mode ([44238fc](https://github.com/nicsuzor/academicOps/commit/44238fca064021e3f7d53157c29f6e07e615b02c))
+- **wf-qa:** judge the real artifact, never a stand-in ([4003530](https://github.com/nicsuzor/academicOps/commit/40035302d40928eaa5a70c8f8de9ef1bf3ca3b1d))
+- **wf-qa:** judge the real artifact, never a stand-in ([92b78eb](https://github.com/nicsuzor/academicOps/commit/92b78eb8989e2a8ed59d0ddee47ab43d3fbccc52))
+- **workflows:** empirical performance reviews run only on observed traces ([116bb06](https://github.com/nicsuzor/academicOps/commit/116bb0640b87d8cbdbd2040ad82b341a9d1b943b))
+- **workflows:** empirical performance reviews run only on observed traces ([d6e39b6](https://github.com/nicsuzor/academicOps/commit/d6e39b6322f2436bdb6fcec8ad7684a9dd5c434a))
+
+### Bug Fixes
+
+- **hearsay:** arm the gate on thread reports arriving as wakes ([a0c2f97](https://github.com/nicsuzor/academicOps/commit/a0c2f975ceae526938e70211f98a6aa2d9c65d59))
+- **hearsay:** arm the gate on thread reports arriving as wakes ([9d251df](https://github.com/nicsuzor/academicOps/commit/9d251dffca9d31da877126b12be9ece4dfd6aea8))
+- **hooks:** defer root SubagentHandback gate arming until report delivery ([223e152](https://github.com/nicsuzor/academicOps/commit/223e1526ecfd42681c2b5a49f538b9b0347fd843))
+- **hooks:** defer root SubagentHandback gate arming until report delivery ([5a01f8e](https://github.com/nicsuzor/academicOps/commit/5a01f8ec3fbf693d416fe0198a9935663a193088))
+- **ida:** align dispatch skill with polecat server image default and AGY_MODEL ([bd93405](https://github.com/nicsuzor/academicOps/commit/bd934056057b03d21a528c9e3b8debcd35947045))
+- **ida:** align dispatch skill with polecat server image default and AGY_MODEL ([65a7465](https://github.com/nicsuzor/academicOps/commit/65a746506c9b3c598de0881d9bc415b4e38420b5))
+- **ida:** align subagent hearsay gate arming to single report delivery ([697a20b](https://github.com/nicsuzor/academicOps/commit/697a20b88c057458f5c7128e8e0474deea65fa42))
+- **ida:** align subagent hearsay gate arming to single report delivery ([459e8bb](https://github.com/nicsuzor/academicOps/commit/459e8bb7e719907c204a209ca1d1bac08fef1874))
+- **ida:** instruct custodian to re-parent notes found under tasks ([a02c709](https://github.com/nicsuzor/academicOps/commit/a02c709b083fa565fd65d29a3564f298f6a6d58e))
+- **ida:** instruct custodian to re-parent notes found under tasks ([73a6709](https://github.com/nicsuzor/academicOps/commit/73a6709462229a00f49be5ca9a8878105ef9a673))
+- **review:** align hydrate workflow finder spec with writing-specs and rules ([adfeb3c](https://github.com/nicsuzor/academicOps/commit/adfeb3ca2df135a26fb8a37165325a8dd0015544))
+- **review:** generalize dispatch container-launch contract ([d4bc38c](https://github.com/nicsuzor/academicOps/commit/d4bc38ce68ee5c470e10cf687e9b1d1a01fbdb60))
+- **review:** meet craft length limits and harmonize parent targets ([25ed7e8](https://github.com/nicsuzor/academicOps/commit/25ed7e8f99ce27a813cc6c2525cbbc2180196c75))
+- **sara:** prevent sara from forwarding dispatch briefs to peer ([50f4217](https://github.com/nicsuzor/academicOps/commit/50f4217c62b0d9b657d96e70f552c756174c04ab))
+- **sara:** prevent sara from forwarding dispatch briefs to peer ([1895458](https://github.com/nicsuzor/academicOps/commit/189545896f54005f798b2f06c406fe36eb4b0978))
+
+### Code Refactoring
+
+- **crew:** move shared startup rules to crew and repoint pull ([89c37c4](https://github.com/nicsuzor/academicOps/commit/89c37c4af3ea8569ea7ad8d1908f6c05fb966183))
+- **ida-telegram:** remove question hook, local socket and gateway ([13c85df](https://github.com/nicsuzor/academicOps/commit/13c85df89257e2deac331b01ea2691084e6208f9))
+- **otel:** make crew the sole owner of lifecycle tracing; move span pipeline to lib/ ([b729725](https://github.com/nicsuzor/academicOps/commit/b7297250c1be9b994a4a44e24cde953573df6401))
+- **plugins:** move agy to crew and argdown-toulmin to ida ([47dfe66](https://github.com/nicsuzor/academicOps/commit/47dfe6693b12304bdff0526bd10859db9ede905a))
+- **plugins:** restore argdown/hearsay hooks to ida and fix plugin build ([868fb45](https://github.com/nicsuzor/academicOps/commit/868fb45296f722036dbcd790e557773f6a7a4931))
+- **plugins:** split plugins into ida, crew, sara, tools ([73b913c](https://github.com/nicsuzor/academicOps/commit/73b913c56e74883f03c20b228075999fce52c720))
+- **review:** align handback, verification, and axioms on contextual judicial review ([ca32520](https://github.com/nicsuzor/academicOps/commit/ca3252076259417255c48d5b13235f8c84cf22e1))
+- **review:** align handback, verification, and axioms on contextual judicial review ([a9e7602](https://github.com/nicsuzor/academicOps/commit/a9e7602e4f4806643f0d891524ae01d1efafff74))
+- **split:** custodian reifies before dispatch; polecat service writes completions; sara and ida startup text ([11fa107](https://github.com/nicsuzor/academicOps/commit/11fa107fb9cdf31aa24a7a3b4643479c55895327))
+- **split:** polecats carry no plugins; reify before dispatch; drop surface detection and rbg references ([80ae066](https://github.com/nicsuzor/academicOps/commit/80ae0665bca24ce5bb021d57a60f0f0353b6241a))
+- **split:** sara is polecat dispatch only; routing moves to james; drop the agy skill ([53cbd30](https://github.com/nicsuzor/academicOps/commit/53cbd30a0b94d0c70c0dd7610823ec6f03fe9580))
+
+### Documentation
+
+- **specs:** add hydrate MCP workflow finder spec ([8b370a1](https://github.com/nicsuzor/academicOps/commit/8b370a1bfa04434348d3efc1ba933ac26a4d5eff))
+- **specs:** add hydrate MCP workflow finder spec ([749a74d](https://github.com/nicsuzor/academicOps/commit/749a74de18150f7898c3b79a899e951f7ad06ecf))
+
+### Tests
+
+- delete static-check and helper-unit test files ([8f3be6b](https://github.com/nicsuzor/academicOps/commit/8f3be6bc906b49c33cb3a03b812970c7d9b9ea86))
+- **split:** repoint tests at the plugins that now hold the behaviour ([af05eda](https://github.com/nicsuzor/academicOps/commit/af05eda37b831d5217efe5d1f765c84268f919d5))
+
+## [1.13.2](https://github.com/nicsuzor/academicOps/compare/v1.13.1...v1.13.2) (2026-11-25)
+
+### Bug Fixes
+
+- **ida-telegram:** default ask_user to Rich Message card without widget fallback ([8f0d1e9](https://github.com/nicsuzor/academicOps/commit/8f0d1e9a3039be979a8d37568e4ab712d576cdde))
+
+## [1.13.1](https://github.com/nicsuzor/academicOps/compare/v1.13.0...v1.13.1) (2026-11-24)
+
+### Bug Fixes
+
+- **hooks:** make premise-check gate notices agent-only and derive blocked action_desc ([25181b5](https://github.com/nicsuzor/academicOps/commit/25181b522d1a8c9d1a8f75581892c00642694c9a))
+- **ida:** dispatch polecats by task_id with /ida:pull only ([1a22cde](https://github.com/nicsuzor/academicOps/commit/1a22cde10f65f4e5de190cc35de35f77db5ef86e))
+- **review:** prioritize channel-reply action_desc over send_message lookup ([f37211c](https://github.com/nicsuzor/academicOps/commit/f37211ca9709450cd2535388bd493ccee8508b94))
+
+### Code Refactoring
+
+- **ida:** merge supervise into pull and add proportionate fan-out to james ([5b4d2ac](https://github.com/nicsuzor/academicOps/commit/5b4d2ac2405ce8ea42b598a60d357f476ed60115))
+
+### Documentation
+
+- **specs:** sync enforcement specs and map for agent-only gate notices ([e6532ef](https://github.com/nicsuzor/academicOps/commit/e6532efa65d89dfee4505ba73fcc848dc4d47339))
+
+## [1.13.0](https://github.com/nicsuzor/academicOps/compare/v1.12.0...v1.13.0) (2026-11-23)
+
+### Features
+
+- **ida:** stamp origin and pull unhandled completions on timer in /dispatch ([abdea3b](https://github.com/nicsuzor/academicOps/commit/abdea3b6ab98170e10a02749a346d9e70280e137))
+- **rbg:** add positive autoMode allow rules and hard_deny outbound email ban ([a46d929](https://github.com/nicsuzor/academicOps/commit/a46d92900069b9426f8b6f275904856fc5cd08d7))
+- **rbg:** curate Claude Code autoMode classifier ruleset and decouple from always-on axiom slogans ([e2a9fc3](https://github.com/nicsuzor/academicOps/commit/e2a9fc36f369f5db3cb80e199a6eea434e731f0b))
+- **rbg:** decouple Claude Code autoMode rules from always-on axiom slogans ([f9933fb](https://github.com/nicsuzor/academicOps/commit/f9933fb3fdb72364eb03d005666bb4f157411e1f))
+
+### Bug Fixes
+
+- **agy:** collapse to single headless-bare profile and fix PR [#3734](https://github.com/nicsuzor/academicOps/issues/3734) review bugs ([0279c53](https://github.com/nicsuzor/academicOps/commit/0279c53aed14d3baf4e313f9f1d2a0a97219cca9))
+- **agy:** collapse to single headless-bare profile and fix PR [#3734](https://github.com/nicsuzor/academicOps/issues/3734) review bugs ([68dbbb8](https://github.com/nicsuzor/academicOps/commit/68dbbb804f2b74ec2f9bc57815b2abe47d87209d))
+
+### Code Refactoring
+
+- **ida-telegram:** remove legacy text reply and entity formatting path ([d90215f](https://github.com/nicsuzor/academicOps/commit/d90215f935e718bd4538d4146616a20c7d70d992))
+- **ida-telegram:** remove legacy text reply and entity formatting path ([d5c5e16](https://github.com/nicsuzor/academicOps/commit/d5c5e16a0f7f8a20bf092bf1be4ae3bf801a3268))
+
+## [1.12.0](https://github.com/nicsuzor/academicOps/compare/v1.11.0...v1.12.0) (2026-11-23)
+
+### Features
+
+- **ida:** add low-context agy skill and hookless headless profiles ([0c3b94d](https://github.com/nicsuzor/academicOps/commit/0c3b94d68eed552b221a90a07fdc88bca5a023fd))
+- **ida:** add low-context headless agy skill and agent profiles ([ad72547](https://github.com/nicsuzor/academicOps/commit/ad7254739a36e230f8e84b6af4a134127efcc9e9))
+- **ida:** modularize headless argdown handback hook and add exploration profile ([d3fe65b](https://github.com/nicsuzor/academicOps/commit/d3fe65b7a3b86ff0508debc05dab7b5ef5c44858))
+- **phoenix:** overhaul query templates and remove legacy token-cost script ([026fe80](https://github.com/nicsuzor/academicOps/commit/026fe80bd0ff99270c9299f0a048879f601a0612))
+- **phoenix:** overhaul query templates and remove legacy token-cost script ([fc425fb](https://github.com/nicsuzor/academicOps/commit/fc425fbf639ae358daeb541b79c47daab224d5fb))
+
+### Bug Fixes
+
+- **ida,rbg:** drop agent-specific routing from CORE.md ([94de175](https://github.com/nicsuzor/academicOps/commit/94de175f57260e2df183932aaff0cb63bd2f775a))
+- **ida,rbg:** remove agent-specific routing from shared instruction text ([1bc1ad1](https://github.com/nicsuzor/academicOps/commit/1bc1ad122bf24c9032cb9d5f61850b296518ad0b))
+- **ida:** drop container-dispatch routing from worker-visible text ([a1379d5](https://github.com/nicsuzor/academicOps/commit/a1379d524ea8e0fe9362957e4c54c534fa0611a7))
+- **ida:** eliminate twin premise-gate claims and handback pointer false arms ([b210cc0](https://github.com/nicsuzor/academicOps/commit/b210cc07700c96d635b5e4e38849da4284528d08))
+- **ida:** prevent twin premise-gate claims and false pointer arming ([1dbffeb](https://github.com/nicsuzor/academicOps/commit/1dbffebe252f7968b86986e9129960069e219ce0))
+- **premise-check,agents:** break out embedded premises and restrict all agent-to-agent messages to Argdown blocks ([78585c0](https://github.com/nicsuzor/academicOps/commit/78585c0343d9c7b713971887596278be483f31f4))
+- **premise-check,skills:** break out embedded premises and restrict all agent-to-agent communication to Argdown blocks ([6ce191a](https://github.com/nicsuzor/academicOps/commit/6ce191a1a844b7b9166b5336a8d310e60c7cffb6))
+- **review:** address strategic-review findings on phoenix skill ([00e80aa](https://github.com/nicsuzor/academicOps/commit/00e80aabf5b14301221cf232228ec0ca78d4133a))
+- **review:** address three-lens review of premise-gate hotfix ([3af0c5a](https://github.com/nicsuzor/academicOps/commit/3af0c5ab86d62c5bdb5305df5373f859e2cba193))
+- **review:** split multi-hop relay exemplar, unpack dense skill bullets, restore task Durable Facts, and sync headings ([b1ff083](https://github.com/nicsuzor/academicOps/commit/b1ff083f12d67a6ee2dc1f15e4a786ed0ad614b4))
+- **skills,workflows:** remove confounding non-Argdown output instructions across peer skills and review workflows ([874cc1d](https://github.com/nicsuzor/academicOps/commit/874cc1d406829dbd8429805d2096d639bd3e3e57))
+
+### Code Refactoring
+
+- **agy-headless:** extract separate agy plugin with lib/ staging and unconditional hooks ([03f0227](https://github.com/nicsuzor/academicOps/commit/03f0227f392ee8b1526e0d80ef20467b0dccefc2))
+- **ida:** simplify low-context agy skill to hookless preloadSkills profiles ([9b84a46](https://github.com/nicsuzor/academicOps/commit/9b84a46d4677adfc30c3806cd3cddf6ff46cff4a))
+
+### Documentation
+
+- clarify child tasks are only direct separate steps; no non-task nodes under tasks ([fb0a053](https://github.com/nicsuzor/academicOps/commit/fb0a0531d0ecd3fd4c84359c1711cd1fff165971))
+- clarify child tasks are only direct separate steps; no non-task nodes under tasks ([7fcb30a](https://github.com/nicsuzor/academicOps/commit/7fcb30ab9405c4e69253fe90d3056c3e6ec7b262))
+- **specs:** sync evidence contract and enforcement scope with atomic premises and Argdown-only inter-agent communication ([17557ab](https://github.com/nicsuzor/academicOps/commit/17557ab0fa05fee615d5029c1675aed025a5fed8))
+
+### Tests
+
+- **premise-check:** load honesty.md dynamically instead of hardcoding retired prose literal ([f1ab9c0](https://github.com/nicsuzor/academicOps/commit/f1ab9c019510c0488aca4939de0c14b4c9639925))
+
+## [1.11.0](https://github.com/nicsuzor/academicOps/compare/v1.10.0...v1.11.0) (2026-11-20)
+
+### Features
+
+- **authority:** count user direction as approval outside invariant boundaries (from [#3685](https://github.com/nicsuzor/academicOps/issues/3685)) ([ab3e724](https://github.com/nicsuzor/academicOps/commit/ab3e72429acb8bb0171ca0241260e35800d3c820))
+- **hooks:** retire mechanical premise-check parser and preserve procedural gate ([6213359](https://github.com/nicsuzor/academicOps/commit/6213359bae9656127496c140b9c7a7c49ac99e91))
+- **ida-telegram:** add Bot API 10.1-10.4 Rich Messages and HTML Widgets ([9f49ed5](https://github.com/nicsuzor/academicOps/commit/9f49ed5e140cb247e15e1daae0800ffa263564ed))
+- **ida,specs:** enforce component weighting across custodian, planning, reconcile, and densify ([034a403](https://github.com/nicsuzor/academicOps/commit/034a403706b7351c123bb2a675a03407cb513cdf))
+- **ida,specs:** enforce component-weighted serves hierarchy across intake and supervision ([12d4a71](https://github.com/nicsuzor/academicOps/commit/12d4a719d51f1a6034b686caf37abb658b4480d0))
+- **ida:** require source preparation and obligation gating across intake and sweeps ([cd54acd](https://github.com/nicsuzor/academicOps/commit/cd54acdc5d7b3efa833992542e6b5be63aa62dc6))
+- **instructions:** adopt non-declining handed-work principle (from [#3723](https://github.com/nicsuzor/academicOps/issues/3723)) ([4ef7763](https://github.com/nicsuzor/academicOps/commit/4ef7763a5cea43a39f7b0ac66b54ebe150351944))
+- **phoenix:** add windowed cross-session prompt and reply query (from [#3730](https://github.com/nicsuzor/academicOps/issues/3730)) ([60100e9](https://github.com/nicsuzor/academicOps/commit/60100e96932b27593a57e559cc1d3a7671fdc337))
+- **rbg,workflows:** adopt compliance and review-lens principles (from [#3721](https://github.com/nicsuzor/academicOps/issues/3721)) ([b1757ac](https://github.com/nicsuzor/academicOps/commit/b1757ac05955eaff69599551cca9efa4430f6330))
+- **workflows,instructions:** consolidate PR lifecycle, post-release boundary, sweep obligation gating, component-weighted serves, and composite parent tasks ([43b0126](https://github.com/nicsuzor/academicOps/commit/43b012642bc01b5e8eb3a7b9f918d836a0cdf491))
+- **workflows:** establish consolidated feature-branch PR lifecycle and description check ([86a2719](https://github.com/nicsuzor/academicOps/commit/86a2719f26e2c5b5a56a12c33ca6170d823b81d7))
+
+### Bug Fixes
+
+- **review:** complete post-release user-act boundary across wf-code-task-base, wf-reconcile Step 7, pr-lifecycle, and workflow specs ([9bac9ee](https://github.com/nicsuzor/academicOps/commit/9bac9eee3642d31d25cae6c2ebc6887c3ab8c2b7))
+- **review:** reconcile compliance conflicts, QA prompt split, spec sync, and bullet readability ([6d7f5b7](https://github.com/nicsuzor/academicOps/commit/6d7f5b73a105ddcd4e69d5c78da674c0a5b0be31))
+- **review:** reconcile post-rebase direction-intake, capability tiers, persona decoupling, and readability ([8cd653b](https://github.com/nicsuzor/academicOps/commit/8cd653bc47b7e7f46e61859c59dd399667f48af5))
+- **review:** repair acceptance template grammar and prune out-of-context splices ([5423990](https://github.com/nicsuzor/academicOps/commit/54239908246bf1b9fa7356d8091a63d848ec8ef9))
+- **review:** replace unbounded adverb with concrete step bounds in pr-lifecycle spec ([be3c3d4](https://github.com/nicsuzor/academicOps/commit/be3c3d495feb181dfaa9f1a50eb8309ed57a0304))
+- **review:** resolve pronoun, routing, current-state, and enforcement-sync slips ([d4977a7](https://github.com/nicsuzor/academicOps/commit/d4977a7dcbca0588613df5e167b3b391cb44226d))
+- **review:** standardize pr-lifecycle spec status and bound donor closure in AC-3.2 ([cef196d](https://github.com/nicsuzor/academicOps/commit/cef196d5d4d82b60f890f151b66c4bdafe1d3670))
+- **review:** synchronize ADR-0002 index and intake terminology ([e760b79](https://github.com/nicsuzor/academicOps/commit/e760b798ca3c2fcc43c6cc7fb51256232b26b8f3))
+- **review:** synchronize edge-taxonomy rule with composite parent task terminology and fix grammar ([458e64c](https://github.com/nicsuzor/academicOps/commit/458e64cdeee6cfb4f72fc51bbe16fc0a9e96a5cf))
+- **review:** update task follow-up invariant description in enforcement map ([b9ee880](https://github.com/nicsuzor/academicOps/commit/b9ee880866bbc8224fddee18b30325ace0d42c08))
+- **skills:** prohibit task criteria or holds waiting on post-release user acts ([093105e](https://github.com/nicsuzor/academicOps/commit/093105e7b840ad0dae8c38c07a0c9e8b05605c1f))
+- **specs:** resolve remaining conflict markers in graph-valuation acceptance table ([c3c7307](https://github.com/nicsuzor/academicOps/commit/c3c73072caa524eeeb0fd0420e2b7d5569c26c18))
+- **workflows:** end agent responsibility once release is shipped and user is informed ([8213147](https://github.com/nicsuzor/academicOps/commit/8213147c2b24787ace92fff4aa01e10837e0965c))
+
+### Code Refactoring
+
+- **craft,voice:** preserve authorial public-law voice across craft, personas, axioms, and review workflows ([6e7bc52](https://github.com/nicsuzor/academicOps/commit/6e7bc52fb2c986edd6fa384630eea47e8802bccf))
+- **craft:** modularise craft skill and add model-agnostic quality gates ([4f53d93](https://github.com/nicsuzor/academicOps/commit/4f53d930ade66ad4348451c167b83a0d2e4d0189))
+- **ida:** deduplicate conceptual query distillation solely to hydrate (from [#3727](https://github.com/nicsuzor/academicOps/issues/3727)) ([70f43a6](https://github.com/nicsuzor/academicOps/commit/70f43a6f61e823561f0000737bf8aeb1fd2ffcb2))
+- **instructions:** align axioms, personas, skills, and workflows with administrative-law review ([c6e7ad2](https://github.com/nicsuzor/academicOps/commit/c6e7ad21a1fad11321eea47ec49a223b0bf0a097))
+- **instructions:** slim agent personas, CORE files, and project rules; retire non-universal workflows ([25e9b19](https://github.com/nicsuzor/academicOps/commit/25e9b19250d2e3e9bd7a7b44336ecb62e2ed0c8c))
+- **instructions:** slim, deduplicate, and generalise agent instructions and workflows ([8decf87](https://github.com/nicsuzor/academicOps/commit/8decf872d6a08b72d3e59419d1eaa97628c8150d))
+- **skills:** slim, deduplicate, and generalise plugin and project skills ([9e5350e](https://github.com/nicsuzor/academicOps/commit/9e5350e5f524188522f01bae9cdf21d6ba4ff110))
+- **workflows:** slim, deduplicate, and generalise universal workflow templates ([9ba0d3c](https://github.com/nicsuzor/academicOps/commit/9ba0d3cc5cb2769932a8f107ed4a8ab1c33c9e12))
+
+### Documentation
+
+- **diagram:** clarify that arrowheads determine edge direction (from [#3688](https://github.com/nicsuzor/academicOps/issues/3688)) ([19cbfe9](https://github.com/nicsuzor/academicOps/commit/19cbfe9b13922ec434ab399d430038c0a06e17a6))
+- **plugins:** remove epic as a node type from skills, agents, and workflow templates ([8be3f81](https://github.com/nicsuzor/academicOps/commit/8be3f81b437bdfbbef7eccb19b6dd024a5fb248a))
+- **rules,specs:** remove epic as a node type and describe composite work as parent tasks with children ([b73f737](https://github.com/nicsuzor/academicOps/commit/b73f737e1a522465f2e0f0b3e373f7a251c9a73f))
+- **specs,rules:** align ADR-0002, rules, and enforcement map with component-weighted serves hierarchy ([e035904](https://github.com/nicsuzor/academicOps/commit/e035904b86eadb85a6fef0ba9329803a14d3e0d0))
+- **specs:** adopt ADR-0003 and align specs and enforcement map ([8f18516](https://github.com/nicsuzor/academicOps/commit/8f18516734fa0447eb4b2e478c17fa35ee0fb22b))
+- **specs:** require source preparation and obligation gating in intake sweeps ([f239bd7](https://github.com/nicsuzor/academicOps/commit/f239bd7609ef326c7caa6b442eca2bdbfc9aab87))
+- **specs:** synchronise enforcement specs and indexes with instruction cleanup ([ab28ace](https://github.com/nicsuzor/academicOps/commit/ab28ace91105b1f785d27cc5288cfeef68e5ca31))
+
+## [1.10.0](https://github.com/nicsuzor/academicOps/compare/v1.9.0...v1.10.0) (2026-11-20)
+
+### Features
+
+- **axioms,ida,specs:** consolidate glossary axiom, PKB fact lifecycle, premise-check rival hypotheses, and Face-Ida delegation ([9154411](https://github.com/nicsuzor/academicOps/commit/915441105d4c983399851b8a5c97349234d971b2))
+- **glossary:** add framework glossary and universal axiom to honour glossaries ([5f88a74](https://github.com/nicsuzor/academicOps/commit/5f88a7484a931ebfd9cecf573ff1c6d9c0f265fa))
+- **ida-telegram:** list_threads tool showing which forum threads are open ([feb0331](https://github.com/nicsuzor/academicOps/commit/feb0331bc9ae8ff0c0913f7273c14d7b1d8617dc))
+- **ida-telegram:** list_threads tool showing which forum threads are open ([a4340bc](https://github.com/nicsuzor/academicOps/commit/a4340bcbb2d138a43030c0c0befdbff486174fd8))
+- **ida,specs:** implement offering, filing, and retiring PKB facts ([b71fc71](https://github.com/nicsuzor/academicOps/commit/b71fc71b8194a7d262802924a239fdde33c0a37d))
+- **ida:** add standing problem-level task consolidation and verbatim backup support ([d6d8e5b](https://github.com/nicsuzor/academicOps/commit/d6d8e5bf0fe14e3060a57dfd63e7ffb318ffe3bf))
+- **ida:** allow proposing an obvious next step once when answering a question ([4925999](https://github.com/nicsuzor/academicOps/commit/49259996f9f7a89db7aa360d7fe00f57ed6a9709))
+- **ida:** allow proposing an obvious next step once when answering a question ([c4ada02](https://github.com/nicsuzor/academicOps/commit/c4ada0256135c86339dc00d66ca4197cf982db7d))
+- **premise-check:** require rival hypothesis testing and versioned failure claims ([f19e844](https://github.com/nicsuzor/academicOps/commit/f19e8440a3146ae5472ba699b8493dee07ace09b))
+
+### Bug Fixes
+
+- **daily:** align /daily skill entrypoint with canonical tpl_daily ([4300a8a](https://github.com/nicsuzor/academicOps/commit/4300a8a513a5655a3f19e8674f1153a0c2bca8ce))
+- **daily:** align /daily skill entrypoint with canonical workflow template ([f32b819](https://github.com/nicsuzor/academicOps/commit/f32b8195ff532735749de10d6f63e8f2a80e07e1))
+- **daily:** trim parenthetical Step 5 summary from /daily skill ([6ea9799](https://github.com/nicsuzor/academicOps/commit/6ea97998439fccfaadee4bc061c791d480d48a14))
+- **hooks:** scope premise-check gate per agent slot and fix subagent handbacks ([#3686](https://github.com/nicsuzor/academicOps/issues/3686)) ([11efe6d](https://github.com/nicsuzor/academicOps/commit/11efe6da49e36010434eb489fb3a027a396f5771))
+- **ida-telegram:** bound reply and Bot API fetch calls within 30s deadline ([81d6615](https://github.com/nicsuzor/academicOps/commit/81d6615b0821ac67f3d4dd2ba97b18930077bf8b))
+- **ida-telegram:** drop invalid top-level isError on JSON-RPC responses and accept string/text buttons ([a2e1b9b](https://github.com/nicsuzor/academicOps/commit/a2e1b9b7cbc2124ded1ce18928ce433ee683af1e))
+- **ida-telegram:** list_threads review fixes ([ba25a28](https://github.com/nicsuzor/academicOps/commit/ba25a28e389cb7126fd130ac913a92bed6a9b86d))
+- **ida:** enforce worker-satisfiable task criteria across authoring and dispatch ([1e0d1cb](https://github.com/nicsuzor/academicOps/commit/1e0d1cbd964c7872002d71e0aec5a677e1be9ef0))
+- **ida:** reconcile face-Ida relay-only delegation lines and require re-review after REVISE ([5564815](https://github.com/nicsuzor/academicOps/commit/5564815f2dffbc15d314c161ea8e072e10bed07e))
+- **otel:** clean up hook span naming, attributes, and prompt origin ([2f6578f](https://github.com/nicsuzor/academicOps/commit/2f6578f6b51a32686d91f6ea1aebfb407ed8978c))
+- **otel:** clean up hook span naming, attributes, and prompt origin ([d920903](https://github.com/nicsuzor/academicOps/commit/d920903a022661a4cc43978d529e777c10cd41ea))
+- **review:** close dispatch composite-task seam and align reify/pauli/dump wording ([4b641b0](https://github.com/nicsuzor/academicOps/commit/4b641b08ff78084b9184906edb66d27722b0ef7c))
+- **review:** ensure US-4 user story subject is strictly a human person per process-not-actor ([8356818](https://github.com/nicsuzor/academicOps/commit/83568182b244ab20af468ad17f3bff955c775d08))
+- **review:** exclude sender=system from handback prompt classification ([f3aa86a](https://github.com/nicsuzor/academicOps/commit/f3aa86ac51b993f234f992b61c45f9a3f715141e))
+
+### Code Refactoring
+
+- **ida:** replace loose gate terminology across agents and skills ([f02d204](https://github.com/nicsuzor/academicOps/commit/f02d20468f26776e69959cd843374ca4b4f29291))
+- **workflows:** align workflow templates and enforcement spec to strict gate usage ([5a09e33](https://github.com/nicsuzor/academicOps/commit/5a09e33ac01b9982ed640ec21e5cef965dab5153))
+
+### Documentation
+
+- **deep-research:** document 10-file attachment limit for Gemini Deep Research ([62a09d0](https://github.com/nicsuzor/academicOps/commit/62a09d071161c3f8d4a349f45f3dd8bc4fb7ddc7))
+- **deep-research:** document 10-file attachment limit for Gemini Deep Research ([e8e05ec](https://github.com/nicsuzor/academicOps/commit/e8e05ec46bbb095f1eb6f5beb930abfbd430f274))
+- **enforcement:** register Honour Glossaries axiom and regulatory experiment ([0fe99dc](https://github.com/nicsuzor/academicOps/commit/0fe99dc7a51d070fede23a1693f506f7dedd3486))
+- **rules:** add project-local rule to name model tiers, not model names ([1c5b517](https://github.com/nicsuzor/academicOps/commit/1c5b51796662c726c366d0bc6912d6908f9a3e93))
+- **rules:** add project-local rule to name model tiers, not model names ([6fa7258](https://github.com/nicsuzor/academicOps/commit/6fa72584ea17cf00de88aed8efb805adf8503fa4))
+- **specs:** restore open-ended log worth scale in graph-valuation and wf-price-targets ([5361be7](https://github.com/nicsuzor/academicOps/commit/5361be7d7f17d2aab4bf9c2d7966c188daab5dc3))
+- **specs:** restore open-ended log worth scale in graph-valuation and wf-price-targets ([8fa6185](https://github.com/nicsuzor/academicOps/commit/8fa6185e17808d7c7fe953788047bea57c41928c))
+
+### Miscellaneous
+
+- publish v1.9.0 distribution to main [skip ci] ([c0b4930](https://github.com/nicsuzor/academicOps/commit/c0b4930cdc8ac93e226134e8d56ba2684f2d956d))
+
+## [1.9.0](https://github.com/nicsuzor/academicOps/compare/v1.8.2...v1.9.0) (2026-11-18)
+
+### Features
+
+- **ida,ida-telegram,specs:** consolidate /phoenix skill, SQLite allowlist, stateless MCP caller session, and dynamic Telegram menus ([#3671](https://github.com/nicsuzor/academicOps/issues/3671)) ([27a3084](https://github.com/nicsuzor/academicOps/commit/27a3084418d9828ef906410f784aec90af864bed))
+- **ida:** add phoenix_transcript --since scan and streamline /q delegation ([2567f37](https://github.com/nicsuzor/academicOps/commit/2567f375f12f4ced7e29f17a528d31f10560eca1))
+- **phoenix:** price Gemini models in phoenix_token_cost, with long-context tier ([#3676](https://github.com/nicsuzor/academicOps/issues/3676)) ([87ed944](https://github.com/nicsuzor/academicOps/commit/87ed944870d5c49f27dd16f168a7fb4a7c4ceb62))
+- **telegram:** add advanced formatting and raise formatted reply allowance to 4000 chars ([98d6f9f](https://github.com/nicsuzor/academicOps/commit/98d6f9f2b54c46d193332cf10a26daf8fc78f184))
+
+### Bug Fixes
+
+- **daily,reconcile:** bound sweep queries, use unprefixed subagents, and enforce single-pass drafting ([90ec573](https://github.com/nicsuzor/academicOps/commit/90ec573d6555ad598d75b6f6055ffdd1c7669071))
+- **daily,reconcile:** bound sweep queries, use unprefixed subagents, and enforce single-pass drafting ([caee1cc](https://github.com/nicsuzor/academicOps/commit/caee1cc93d1da24ef2a0f4a3a84477aee5f2d45b))
+- **ida-telegram:** 30s deadline for basically-instant MCP tools ([21da0ef](https://github.com/nicsuzor/academicOps/commit/21da0efa6ea1776095ef38e7f98c0125e48b9b6c))
+- **ida-telegram:** give basically-instant MCP tools a 30s deadline ([c34014d](https://github.com/nicsuzor/academicOps/commit/c34014dc625a457b1a6f8f46a13576bf9f982cca))
+- **ida:** read one Cloudflare Access pair for PKB/MCP and OTLP auth ([8d08333](https://github.com/nicsuzor/academicOps/commit/8d08333e748ed05b52f684e38515d954c784bab1))
+- **review:** drop constant-pinning test; README says exempt tools are excluded from the 30s rule ([2509e06](https://github.com/nicsuzor/academicOps/commit/2509e06a2aca0532df0f419513e104034d2c577b))
+- **review:** revert unneeded enforcement spec and map edits per rules ([0137945](https://github.com/nicsuzor/academicOps/commit/0137945c65ca9e49c8f1630d7d26d7a2e3697f54))
+- **review:** supervise: drop fixed lightweight tier for all reading ([470d216](https://github.com/nicsuzor/academicOps/commit/470d216b158044bb273f9972aef50ac7bd12f4fc))
+- **session-trace:** correct cache key and add week-wide harness/model cost rollup ([#3673](https://github.com/nicsuzor/academicOps/issues/3673)) ([456ab50](https://github.com/nicsuzor/academicOps/commit/456ab5014575de8e83a6945f2097f48bb08052b0))
+
+### Code Refactoring
+
+- **ci:** Actions secrets hold the Access pair under its runtime names ([38e5fdf](https://github.com/nicsuzor/academicOps/commit/38e5fdf0c191cd863a09d3227e76813bfdf6510e))
+- **ida:** read one Cloudflare Access pair for PKB/MCP and OTLP auth ([59ce199](https://github.com/nicsuzor/academicOps/commit/59ce19906aca082da6184c0a42f37188e46fddc6))
+
+### Miscellaneous
+
+- **session-trace:** merge dev and deduplicate fetch_session_spans SQL routing ([e602875](https://github.com/nicsuzor/academicOps/commit/e6028752527e43ba512fc3da0de0b69bbb446541))
+- **workflows:** name capability tiers instead of specific models ([d2f9d72](https://github.com/nicsuzor/academicOps/commit/d2f9d722ce7d1e0f4256fcc7c2da111873340cdc))
+- **workflows:** name capability tiers instead of specific models ([fc277fb](https://github.com/nicsuzor/academicOps/commit/fc277fbce3489e9e3f3c647e83e4ef1d147be3d8))
+
+## [1.8.2](https://github.com/nicsuzor/academicOps/compare/v1.8.0...v1.8.2) (2026-11-16)
+
+### Bug Fixes
+
+- **session-trace:** route session.id span queries via indexed joins ([#3642](https://github.com/nicsuzor/academicOps/issues/3642)) ([59438a4](https://github.com/nicsuzor/academicOps/commit/59438a4210bab5b9d80465559edd3acbbac90ec8))
+
+### Documentation
+
+- **workflows:** define default completion workflow with two-task review and single done release ([b169dd3](https://github.com/nicsuzor/academicOps/commit/b169dd3e8780e1eba65f01dfc84e410507987022))
+- **workflows:** define default completion workflow with two-task review and single done release ([aa7d8d9](https://github.com/nicsuzor/academicOps/commit/aa7d8d9b5d10d0c48a4f44f23e85065503ce6edf))
+
+## [1.8.0](https://github.com/nicsuzor/academicOps/compare/v1.7.0...v1.8.0) (2026-11-15)
+
+### Features
+
+- **ida,specs:** route related-work searches to Pauli with conceptual queries ([86f53eb](https://github.com/nicsuzor/academicOps/commit/86f53eb42d0f8caf911b5c2fa4addff689d8736a))
+- **ida,specs:** route related-work searches to Pauli with conceptual queries ([d2e892f](https://github.com/nicsuzor/academicOps/commit/d2e892fb443f49b4b02d3adfb55a91200d61de46))
+- **ida:** stateless MCP 2026-07-28 and top-level caller session_id ([e58d6cc](https://github.com/nicsuzor/academicOps/commit/e58d6cce385323b34ceb3c45c8c9b82941404636))
+- **telegram:** gate accept/decline buttons on binary_decision and document decision-fit reply buttons ([49cc6b3](https://github.com/nicsuzor/academicOps/commit/49cc6b30b30698640465e99d22287e345f8da3c3))
+- **telegram:** gate accept/decline buttons on binary_decision and document decision-fit reply buttons ([759186a](https://github.com/nicsuzor/academicOps/commit/759186a6277baee6f7b31a3677c92279d5f66b92))
+
+### Bug Fixes
+
+- **hooks:** remove debug spans from ida and cover all events in aops-debug ([0d95be6](https://github.com/nicsuzor/academicOps/commit/0d95be6c66525982b20d9aca584bb86589049909))
+- **hooks:** scope prompt hydration, guard agy hearsay turns, and centralize debug spans ([1b213df](https://github.com/nicsuzor/academicOps/commit/1b213df8e22783fa441ceca009a3f2dd2cf621c0))
+- **ida:** guard agy _agy_turn_start on invocationNum and fix multi-turn subagent detection ([7d97905](https://github.com/nicsuzor/academicOps/commit/7d97905f2e3107f9d1f9eed33da41e12d83ab428))
+- **ida:** scope prompt hydration to top-level ida user and channel prompts ([c0dcbd5](https://github.com/nicsuzor/academicOps/commit/c0dcbd550e9d09c3d7ff94ad0c0474980f50192c))
+
+### Code Refactoring
+
+- **hooks:** consolidate shared dispatch.py into lib/hooks and fix agy agent precedence ([de08ec4](https://github.com/nicsuzor/academicOps/commit/de08ec47b0cab165d1784125b0042d5a3b917e33))
+
+### Documentation
+
+- **rbg:** strengthen no-over-engineering axiom for hard tasks ([c5e3248](https://github.com/nicsuzor/academicOps/commit/c5e324877e65090c3a9ff74c8925e3412db7087f))
+- **rbg:** strengthen no-over-engineering axiom for hard tasks ([d7dcd20](https://github.com/nicsuzor/academicOps/commit/d7dcd201a9d8a512c800d102233bcb3161353457))
+
+### Miscellaneous
+
+- **hooks:** align ida and aops-debug dispatchers ([422811a](https://github.com/nicsuzor/academicOps/commit/422811ae1b8b3e12840812cf5ac4e5bf878db76a))
+- **hooks:** merge dev into fix/hook-bugs-hydration-hearsay-debug ([7177ccf](https://github.com/nicsuzor/academicOps/commit/7177ccf604a43c25837402c1f033b4e44ebf2b39))
+
+## [1.7.0](https://github.com/nicsuzor/academicOps/compare/v1.6.0...v1.7.0) (2026-11-13)
+
+### Features
+
+- **axioms:** gate external-audience items on user approval across all surfaces ([d3ebbdc](https://github.com/nicsuzor/academicOps/commit/d3ebbdc3c2d0eeb269cd29a133f2161570bf184b))
+- **ida,rules:** align agent personas and project rules with supervised epic dispatch ([33996ec](https://github.com/nicsuzor/academicOps/commit/33996ec478f4cdfe9dff3d60e7fbfb117544f608))
+- **ida:** move workflow reification into supervised polecat containers and streamline epic dispatch ([a054492](https://github.com/nicsuzor/academicOps/commit/a0544920967b6c3265df998dcbbe52d3a8a5f288))
+- **telegram:** add rich media, location, interactivity, draft, and poll send tools ([bb98054](https://github.com/nicsuzor/academicOps/commit/bb9805488167a82d14a65284619746301e27f584))
+- **telegram:** add rich media, location, interactivity, draft, and poll send tools ([52427f8](https://github.com/nicsuzor/academicOps/commit/52427f87fc247988a231109976f6c9ab9103494c))
+
+### Bug Fixes
+
+- **build:** remove duplicate premise-check report contract from agy adapter ([5c5a998](https://github.com/nicsuzor/academicOps/commit/5c5a9980a6667daa4569cfd31dcddcd7662c8915))
+- **ida-telegram:** restore Details tier storage and instance-aware Mini App routing ([2163c2d](https://github.com/nicsuzor/academicOps/commit/2163c2ddadd34f869fa2b6a05ac235a651c0b741))
+- **ida-telegram:** restore Details tier storage and instance-aware Mini App routing ([63d2cb0](https://github.com/nicsuzor/academicOps/commit/63d2cb003b17d08725efdb75424b3a092fdfc548))
+- **ida:** make user-run /dump an immediate emergency handover ([b31e123](https://github.com/nicsuzor/academicOps/commit/b31e1232a8911d4850394561ece76add670e326f))
+- **review:** align enforcement map pinpoints with actual target lines ([9a471e6](https://github.com/nicsuzor/academicOps/commit/9a471e6c1ffb2806e78fd64f081cbcd1ad44a1b5))
+- **review:** align Marsha role wording and require verdict.py in marsha and rbg ([9b9b8f7](https://github.com/nicsuzor/academicOps/commit/9b9b8f7a80e70eb0785ca07dcded533a3ad15973))
+- **review:** align q and dispatch trigger descriptions and add reify spec frontmatter ([5e1a5a7](https://github.com/nicsuzor/academicOps/commit/5e1a5a70b89de7ca32b58731165c28b97ec873be))
+- **review:** frame harness tool names as examples for cross-harness generality ([10283a1](https://github.com/nicsuzor/academicOps/commit/10283a189c679ee23ab2b76979e0cd5e09f9fcd8))
+- **review:** polish Mermaid layout, Mode 1 stop wording, and map pinpoints ([c07675d](https://github.com/nicsuzor/academicOps/commit/c07675dcf5a7d2a6904b2714b6ea8c64b2eeb622))
+- **review:** remove coordinator-delegation rule and move Ida delegation boundary into ida.md ([49ab98f](https://github.com/nicsuzor/academicOps/commit/49ab98fae0deb6adebd32a0fab1c358c7e6c1f2b))
+- **review:** require verdict.py invocation for all verification judgments in marsha and rbg ([d18e58b](https://github.com/nicsuzor/academicOps/commit/d18e58b7c3d82e8f511fece8fd0674f4a1b06254))
+- **review:** resolve sweep deadlock, spec compliance, and role attribution ([056b291](https://github.com/nicsuzor/academicOps/commit/056b291e4767517d54c11901f5a8f6b5e782e661))
+- **review:** scrub personal repo names, drop relative links, and clarify 3P scope ([6ed7f63](https://github.com/nicsuzor/academicOps/commit/6ed7f63ee82feb122f6abdc6fdb7e669358ce40b))
+- **review:** use harness-neutral return wording in marsha and rbg ([f09adc9](https://github.com/nicsuzor/academicOps/commit/f09adc926dcb4cde9fee393cd528546bbd384176))
+- **rules:** reference individual rule files in enforcement map instead of RULES.md ([279ca5f](https://github.com/nicsuzor/academicOps/commit/279ca5f6b2f971391c0c1102059bfcfdea9ecc09))
+
+### Documentation
+
+- **workflows,specs:** synchronize workflow templates, specs, and indexes with supervised epic dispatch ([3c0476f](https://github.com/nicsuzor/academicOps/commit/3c0476f3ac4b5fb2ad467993d7ef63c3316eae7b))
+- **workflows:** open worker PRs as draft until independent check passes ([3d31d93](https://github.com/nicsuzor/academicOps/commit/3d31d934c2fe801455cb52cee6a4cc6e656dac3f))
+
+### Miscellaneous
+
+- merge origin/dev (v1.6.0, tool-boundary SSoT) and resolve conflicts ([30175fe](https://github.com/nicsuzor/academicOps/commit/30175fec0776568263f879eae4093e804f9bd0b3))
+- merge origin/dev into fix/dump-user-emergency-handover ([424b9b8](https://github.com/nicsuzor/academicOps/commit/424b9b826db77f4aa466454ee536ffa04e7020fd))
+- **merge:** integrate origin/dev into feat/supervise-epic-dispatch ([9982031](https://github.com/nicsuzor/academicOps/commit/9982031b9d8913a65ad018c590fece65192d54a8))
+- **merge:** merge origin/dev and resolve conflicts in ida, enforcement spec, and enforcement map ([270ee03](https://github.com/nicsuzor/academicOps/commit/270ee0361decc0d6b71fa9537b34bf2b5136441f))
+- **merge:** merge origin/dev into feat/supervise-epic-dispatch ([2bb3099](https://github.com/nicsuzor/academicOps/commit/2bb30999f44eac993602e1464317ab05f6b2e908))
+- **merge:** resolve conflict in channel-core.ts with origin/dev ([d530ab9](https://github.com/nicsuzor/academicOps/commit/d530ab9aaa91f6838d0aa15712ff1257ba888052))
+
+## [1.6.0](https://github.com/nicsuzor/academicOps/compare/v1.5.1...v1.6.0) (2026-11-13)
+
+### Features
+
+- **ida-telegram:** expose message pinning, batch ops, and reply markup tools to MCP ([89343f1](https://github.com/nicsuzor/academicOps/commit/89343f19b96062d178e4a4850f6357c957a9d389))
+- **ida:** add container boundary halt-on-refusal rule to wf-task-base ([3de8293](https://github.com/nicsuzor/academicOps/commit/3de82936ff832baf853c935fde458af586fc0d79))
+- **ida:** add container boundary halt-on-refusal rule to wf-task-base ([25e82dd](https://github.com/nicsuzor/academicOps/commit/25e82dde5b0f32c3c852df89635aeb778a133402))
+- **instructions:** consolidate persona tool boundaries as SSoT and remove skill duplicates ([0a2d798](https://github.com/nicsuzor/academicOps/commit/0a2d79877b67cca6bda03266fcbc38e0d6283a18))
+- **instructions:** consolidate persona tool boundaries as SSoT and remove skill duplicates ([bd23356](https://github.com/nicsuzor/academicOps/commit/bd2335643a6bb5429a0381ee3296780bb153699a))
+- **instructions:** guide agents to choose subagent model tiers by task ([e843266](https://github.com/nicsuzor/academicOps/commit/e843266462cf9c01a5050d46e63e5e9f84dac375))
+
+### Bug Fixes
+
+- **cloud:** disable synced plugin copies in setup scripts to prevent duplicate skills ([0b16270](https://github.com/nicsuzor/academicOps/commit/0b1627040c47fe725e8f369e7ebb5eeed6d70c75))
+- **ida-telegram:** address strategic review findings on specs, skill, and mirror test ([efcdca1](https://github.com/nicsuzor/academicOps/commit/efcdca1f1f7b1f5f5cd353c9e7bc3b5f870035db))
+- **ida-telegram:** expose all Telegram forum-topic thread tools and routing parameters ([23c24a3](https://github.com/nicsuzor/academicOps/commit/23c24a32c012c923da1116ffcd7e5ba3a42fa6cf))
+- **ida-telegram:** expose all Telegram thread and message-management tools in MCP ([dfa6636](https://github.com/nicsuzor/academicOps/commit/dfa6636a51bc6cec0024fa6cf057e8454eb230c6))
+- **ida-telegram:** tighten thread-tool scope and align skill and specs after review ([9d7e973](https://github.com/nicsuzor/academicOps/commit/9d7e9733d3eb01d98b59a00536eff66221c2a81c))
+
+### Documentation
+
+- **polecat:** remove residual legacy polecat CLI and delivery guard references ([bb2f4ce](https://github.com/nicsuzor/academicOps/commit/bb2f4ce46a32d8369db53791fb53cde5fb364c75))
+- **polecat:** remove residual legacy polecat CLI and delivery guard references ([edf0078](https://github.com/nicsuzor/academicOps/commit/edf0078e169021a93bcb88a7c266abb1087b7688))
+
+## [1.5.1](https://github.com/nicsuzor/academicOps/compare/v1.5.0...v1.5.1) (2026-11-12)
+
+### Bug Fixes
+
+- **ida:** remove tools allowlist from pauli frontmatter to restore MCP tools ([53ffc6a](https://github.com/nicsuzor/academicOps/commit/53ffc6aaaebf9880f8ae7ab2675c3bd73ace0e92))
+- **ida:** remove tools allowlist from pauli frontmatter to restore MCP tools ([827efa4](https://github.com/nicsuzor/academicOps/commit/827efa430ccedb699aff1c75e03864974439277d))
+
+## [1.5.0](https://github.com/nicsuzor/academicOps/compare/v1.4.0...v1.5.0) (2026-11-12)
+
+### Features
+
+- **agents:** enforce coordinator delegation boundaries for code inspection and test execution ([a7ec0aa](https://github.com/nicsuzor/academicOps/commit/a7ec0aa3e8b5d9be99a55bf9060032f26a40a2ff))
+- **agents:** tighten quality reviewer filesystem boundaries and enforce turn-1 target prerequisite ([dbc3f64](https://github.com/nicsuzor/academicOps/commit/dbc3f646d83e5896efb045590966f4ebcaf9786d))
+- **enforcement:** consolidate checking-duties division, pre-handback review, and subagent hook enforcement ([7c7a807](https://github.com/nicsuzor/academicOps/commit/7c7a8071b293d40a5e4e1f1aef8422ec351682be))
+- **enforcement:** implement subagent hook enforcement and premise-check reforms ([ca56232](https://github.com/nicsuzor/academicOps/commit/ca56232cc42aa3db9d44b53ec7459ffb6a905749))
+- **graph:** align specs, workflows, rules, and skills to three-relation model ([70bdb11](https://github.com/nicsuzor/academicOps/commit/70bdb11369328098b2dd51aceee2daebf0e8ca07))
+- **helpers:** update bounded helpers to instruction encouragement per Nic voice ruling ([21b97df](https://github.com/nicsuzor/academicOps/commit/21b97dff5ca7e68da69f6a7424d8e3d35a4f7239))
+- **ida-telegram:** require telegram skill at startup and reactions on every message in CORE.md ([ceca5a1](https://github.com/nicsuzor/academicOps/commit/ceca5a1e854c01b1bbc0f8f766a4787f105f9bb4))
+- **ida:** build face-Ida triage and tracked-request workflow ([6a05684](https://github.com/nicsuzor/academicOps/commit/6a056844b77c1fcbbf2991d85d615625db01a004))
+- **ida:** build face-Ida triage and tracked-request workflow ([c289f14](https://github.com/nicsuzor/academicOps/commit/c289f149d52739ae1f15fde8c4f34b1895185400))
+- **ida:** consolidate /q-first intake, brief workflow, and task lifecycle gates ([7b0074c](https://github.com/nicsuzor/academicOps/commit/7b0074cb00641785ed44b5d4d642ef484e5b8fc5))
+- **ida:** mandate composed workflow assembly for non-trivial user directions ([cedcaf0](https://github.com/nicsuzor/academicOps/commit/cedcaf0d599ec6f3c2c6be0cb06c25a6f93e47a0))
+- **ida:** mandate interactive task tracking, topic threading, and PR bundling ([73a23d0](https://github.com/nicsuzor/academicOps/commit/73a23d0382e49b8cf933ccc0005db1d241f8b69c))
+- **ida:** state overall strategy prominently in strategize skill ([a808947](https://github.com/nicsuzor/academicOps/commit/a8089472a169885ecd196ff8941dad038ac52595))
+- **ida:** state overall strategy prominently in strategize skill ([5c87138](https://github.com/nicsuzor/academicOps/commit/5c871383eb09b97be77cd56ab28968a96dbb7cc9))
+- **instructions:** reconcile runtime discrepancies, mandate turn-1 brief verification, and prohibit local log scraping ([99dedc2](https://github.com/nicsuzor/academicOps/commit/99dedc2ce77f45dd93099f53c278ae33fd8c6d6e))
+- **learn:** mandate academicOps polecat dispatch and cross-repo task handover ([25c25d6](https://github.com/nicsuzor/academicOps/commit/25c25d6f0ac1eb9545a6a1d8185172dd372f988f))
+- **reify:** mandate reporting composed workflow list in output and task appendix ([5499988](https://github.com/nicsuzor/academicOps/commit/54999886c8450a4ee9cc2bba98b2f24f9dcaaade))
+- **reify:** mandate reporting composed workflow list in output and task appendix ([e803a92](https://github.com/nicsuzor/academicOps/commit/e803a9200f62210523fd47bdaeb2aa7c08344948))
+- **review:** establish checking-duties division and standard pre-handback review ([68f2bfa](https://github.com/nicsuzor/academicOps/commit/68f2bfa39c5265e7ae8858ce37f6b6f8e36ce031))
+- **rules:** add change-only recurring jobs and bounded helpers invariants ([fcdbaff](https://github.com/nicsuzor/academicOps/commit/fcdbaff96b29628e4d60e32052be534c625f607f))
+- **skills:** implement madr skill in tools core with minimal template and local rules ([eb7b713](https://github.com/nicsuzor/academicOps/commit/eb7b71316acbd06dd840ba27a0bdf7ee38768c3e))
+- **skills:** require task refetch and subtask checks in dump, and deduplication search in q ([08a87e6](https://github.com/nicsuzor/academicOps/commit/08a87e69e9335b53ad4af3d729e8abde0698b57c))
+- **spec:** distinguish pkb graph edge purposes, formalize hierarchy rules, and enforce edge parsimony ([c8173cd](https://github.com/nicsuzor/academicOps/commit/c8173cd3d8ae63f69f579ab103aee2d64e1e458f))
+- **spec:** distinguish PKB graph edge purposes, formalize hierarchy rules, and enforce edge parsimony ([a6561f9](https://github.com/nicsuzor/academicOps/commit/a6561f9726652a1bfa39bfe8110bcea5845ff59b))
+- **spec:** incorporate MADR architectural decision records into aops ([3b522b4](https://github.com/nicsuzor/academicOps/commit/3b522b4654b84f74242ee1b8dc6593ffe955d026))
+- **specs:** incorporate MADR architectural decision records into aops ([7ac88f1](https://github.com/nicsuzor/academicOps/commit/7ac88f15e670c879c7ebe2364cc26fae53876c84))
+- **telegram:** consolidate shared channel core, web mini app, and interaction rules ([a0c4ed0](https://github.com/nicsuzor/academicOps/commit/a0c4ed08eaa7dd9682be07d9baacaae901c866fb))
+- **telegram:** implement shared Telegram channel core and transport adapters ([7229390](https://github.com/nicsuzor/academicOps/commit/7229390aee8e8039efdf89be462c74a1f549e20f))
+- **telegram:** integrate web mini app transparent returns and interaction rules ([233ace8](https://github.com/nicsuzor/academicOps/commit/233ace82528e8ae6817a50a7b355b8c7bbc9736b))
+
+### Bug Fixes
+
+- **daily:** remove obsolete full-pass contract and align with change-only execution ([a5d8b79](https://github.com/nicsuzor/academicOps/commit/a5d8b7908cbfe63c233e59bcfb0cae7e89425c11))
+- **dispatch:** remove future-confirm promises and worker-start tracking ([129c61d](https://github.com/nicsuzor/academicOps/commit/129c61d74fa100d88eb5bc6d973766ebd9639fd9))
+- **governance:** resolve axiom review findings on bundle 4 consolidation ([9914c06](https://github.com/nicsuzor/academicOps/commit/9914c067e9b70c9a74aff1c882b16976dab898b0))
+- **hooks:** deduplicate premise-check pointer and inject workspace CORE.md in SessionStart ([8146b5b](https://github.com/nicsuzor/academicOps/commit/8146b5b378a96a75194d805eafffd78675390b73))
+- **hooks:** make search_the_pkb strictly advisory and suppress failure notifications ([af3aab6](https://github.com/nicsuzor/academicOps/commit/af3aab6738b313648a533c4f4e38496d6e5766fc))
+- **hooks:** remove hardcoded handler name check in hook dispatchers and deduplicate ADR index ([e2877a9](https://github.com/nicsuzor/academicOps/commit/e2877a9e62cdfea75e2f8d1f75d9ae333611bc23))
+- **hooks:** remove PKB prompt hydration error suppression mechanisms ([03c0692](https://github.com/nicsuzor/academicOps/commit/03c0692d0a0057e8c3882409a901fea3145d85e1))
+- **hooks:** update type ignore directive for suppress_errors to satisfy basedpyright ([08993fb](https://github.com/nicsuzor/academicOps/commit/08993fbad9a0d3133f1b6281a4d42651aa179b32))
+- **ida:** specify reader rewrites argument for format defects of exited workers ([112e85c](https://github.com/nicsuzor/academicOps/commit/112e85cbdd2225bea0eaf27772bdee880670d211))
+- **instructions:** trust error-free writes to framework MCP servers without read-back ([b1bfc13](https://github.com/nicsuzor/academicOps/commit/b1bfc13548e031802cb11b2cddf5e20b28c9aa97))
+- **instructions:** trust error-free writes to framework MCP servers without read-back ([aa19e22](https://github.com/nicsuzor/academicOps/commit/aa19e226a311bfd2fadede7b80af46f0fc72cc2c))
+- **learn,agents:** eliminate learn route conflict and restrict custodian tool access ([cc4736b](https://github.com/nicsuzor/academicOps/commit/cc4736b34400a61048380b609b449ac99a1e76be))
+- **madr:** align ADR-0001 with minimal template, eliminate rule duplication in RULES.md, and update doc-taxonomy ([0261b0c](https://github.com/nicsuzor/academicOps/commit/0261b0ca476e8cc682043fb6e3eae9c39ff11e7d))
+- **reify:** resolve strategic review findings on report contract and source categories ([db2ed4c](https://github.com/nicsuzor/academicOps/commit/db2ed4cc518d0fab68c0bc406c01f7e75de9ffc4))
+- **review:** align strategic review spec and skill with qualitative marsha role and deduplicate pauli definition ([fab413a](https://github.com/nicsuzor/academicOps/commit/fab413af6829e96c144ee36ffdc112b9ac8fba69))
+- **review:** harmonize session handover dump runner in face-ida spec with CORE.md and wf-interactive.md ([cfb0d33](https://github.com/nicsuzor/academicOps/commit/cfb0d3388306e85e59e0300f3ebf0f2701292da3))
+- **review:** remediate strategic review findings across specs, templates, and agent instructions ([4cf7e21](https://github.com/nicsuzor/academicOps/commit/4cf7e21d8b2aeb9d614c8b7fbef58b267dd5d0a2))
+- **review:** remove duplicate pauli entry and conflicting verdict schema in strategic-review spec ([ef001b0](https://github.com/nicsuzor/academicOps/commit/ef001b0755f996b63722853f617350d02220094e))
+- **review:** remove ephemeral plan tags from premise-check test docstrings ([19a66e9](https://github.com/nicsuzor/academicOps/commit/19a66e968df42e91e195de4a028dabc8873a4399))
+- **review:** scrub private PKB IDs, align with ADR-0002, and remove transition phrasing ([ff44706](https://github.com/nicsuzor/academicOps/commit/ff44706bc4f063677f49fce0dd82d445bcc50a56))
+- **spec:** correct verification coordinates for track-interactive-work rule in enforcement map ([785dea7](https://github.com/nicsuzor/academicOps/commit/785dea711231619d0f8982ebddcd7e4c1477209b))
+- **spec:** remediate review findings for MADR specification and reference tests ([4fc6f0a](https://github.com/nicsuzor/academicOps/commit/4fc6f0a9fa034f7c6e521968bc1f319008f0cf0a))
+- **spec:** remediate strategic review findings for MADR specification and taxonomy ([3c3d0de](https://github.com/nicsuzor/academicOps/commit/3c3d0de7fb5aa86885da9a4d1072c6e94cb6b222))
+- **spec:** scrub private identifiers, align decision representation, and remove transition phrasing ([856b3a8](https://github.com/nicsuzor/academicOps/commit/856b3a8148847f6ea52275b3937bed9bff5e85a0))
+- **specs:** decompose in-session lookup criterion and use process roles in face-ida triage spec ([1d60bdb](https://github.com/nicsuzor/academicOps/commit/1d60bdb1503bdcd9b8fad694aaf676871db42e74))
+- **spec:** trim MADR spec for length, remove 3P references, and humanize user stories ([6b7b9be](https://github.com/nicsuzor/academicOps/commit/6b7b9bed25d290592e1950ae0c62dfc5f8fe5cf8))
+- **telegram:** resolve strategic review findings on data boundaries, tool registry, and delegation ([f3d18c6](https://github.com/nicsuzor/academicOps/commit/f3d18c60e8531b7e799192cdebc0655bb2f58e91))
+- **workflows:** restrict interactive task creation to Face Ida and add ceremony-free lookup/dispatch workflows ([ab2ab10](https://github.com/nicsuzor/academicOps/commit/ab2ab101bd1fce7edd533f8fff3a9cbcaea7a12c))
+- **workflows:** restrict interactive task creation to Face Ida and add ceremony-free lookup/dispatch workflows ([427de5d](https://github.com/nicsuzor/academicOps/commit/427de5da6dc5d351611987cbca842e31fa13bad9))
+
+### Code Refactoring
+
+- **core:** consolidate framework instructions, coordinator delegation boundaries, and governance rules ([b2c1e05](https://github.com/nicsuzor/academicOps/commit/b2c1e0570f699a4fe87c41167b3fc4f81518c365))
+- **instructions:** consolidate universal AGENTS.md, remove CLAUDE.md, and strip [@references](https://github.com/references) ([7012748](https://github.com/nicsuzor/academicOps/commit/7012748b3c69ba68306594f3cb6672a9d2f7cada))
+- **instructions:** streamline task status release instructions in dump and wf-handover ([afa88ab](https://github.com/nicsuzor/academicOps/commit/afa88ab484a283badafa444e252074aaafc4401f))
+- **skills,workflows:** remove system bug explanations and prescriptive execution mechanics per craft ([496de0c](https://github.com/nicsuzor/academicOps/commit/496de0c3d88f2d56e361e01a34233cfce0189d6b))
+- **specs:** remove task status table from specs and retain only instruction updates ([54693f5](https://github.com/nicsuzor/academicOps/commit/54693f5942e4a196adebace5fe16983ff19cf350))
+
+### Documentation
+
+- **core:** establish asynchronous polecat execution and child task defaults ([3a0ce10](https://github.com/nicsuzor/academicOps/commit/3a0ce104a37c4106db54097c8608e28f19fb4200))
+- **enforcement:** align prompt hydration quiet failure description with silent error suppression ([bee80e8](https://github.com/nicsuzor/academicOps/commit/bee80e8c07b78ebc2bc5edd0d22fc1575df9506b))
+- **remember:** align quality standards with current-state-only ([efbdb6e](https://github.com/nicsuzor/academicOps/commit/efbdb6e944557f452ed7079eb698d43195853085))
+- **specs:** add draft specification for shared Telegram channel ([53d9608](https://github.com/nicsuzor/academicOps/commit/53d96087a9ced7490d03ec23479d30008acde1dc))
+- **specs:** align specification inventory and prune transient migration specs ([3eb2c0d](https://github.com/nicsuzor/academicOps/commit/3eb2c0df9e4f4bcb65e9a14837096291235432da))
+- **specs:** fix Mermaid edge syntax, remove unbounded terms, and align coordinator pinpoint ([92f5e43](https://github.com/nicsuzor/academicOps/commit/92f5e436daa20ac4bb920751fb1caa16b98136ac))
+- **specs:** remediate review findings for shared Telegram channel specification ([061e50c](https://github.com/nicsuzor/academicOps/commit/061e50c650eecf79b7188ac29811f78e46314871))
+
+### Tests
+
+- mark subprocess and slow integration tests with integration marker ([cf20970](https://github.com/nicsuzor/academicOps/commit/cf20970c7777ce0786639a3de7c59fb2bc4daa86))
+- mark subprocess and slow integration tests with integration marker ([3cec07a](https://github.com/nicsuzor/academicOps/commit/3cec07ab1b3eb1ea8f81efa70c0364b19be5518b))
+
+### Miscellaneous
+
+- **rulesets:** remove obsolete copilot review ruleset record ([18695f0](https://github.com/nicsuzor/academicOps/commit/18695f00c98208eeed6e6bef72533f711456b3d0))
+
+## [1.4.0](https://github.com/nicsuzor/academicOps/compare/v1.3.0...v1.4.0) (2026-11-07)
+
+### Features
+
+- **ida:** groundwork-first decision making on open design choices ([4432f8b](https://github.com/nicsuzor/academicOps/commit/4432f8bc85f23aa0fe9830c612cf3139474b52ce))
+- **ida:** groundwork-first decision making on open design choices ([4369edc](https://github.com/nicsuzor/academicOps/commit/4369edc38b154a7d299026cbe1891d7ad468d23f))
+- **ida:** route knowledge tasks to custodian and execution to polecats ([3a34ed6](https://github.com/nicsuzor/academicOps/commit/3a34ed6e34c990e09cf39cfe8ec56b291e8b7417))
+- **ida:** route knowledge tasks to custodian and execution to polecats ([b74f991](https://github.com/nicsuzor/academicOps/commit/b74f991c5c67efbae18c13c4bd737e74f7838813))
+- **observability:** surface telemetry failures across emitters and support configurable session gating ([1774a70](https://github.com/nicsuzor/academicOps/commit/1774a7063b083262f76fda826368f7e6d8abd134))
+- **review:** implement reviewer self-fixes for uncontroversial issues ([1d7794d](https://github.com/nicsuzor/academicOps/commit/1d7794dc9894c9f2814fcde801643ca88696f576))
+
+### Bug Fixes
+
+- **observability:** unify OTEL session.id threading across agy, Claude Code, subagents, and MCP calls ([6905763](https://github.com/nicsuzor/academicOps/commit/69057635dd1bc4c45d789cff35f67d3132419fee))
+- **observability:** unify OTEL session.id threading across agy, Claude Code, subagents, and MCP calls ([f74304d](https://github.com/nicsuzor/academicOps/commit/f74304da5bd9325be13a807188163ab91b450c73))
+
+## [1.3.0](https://github.com/nicsuzor/academicOps/compare/v1.2.0...v1.3.0) (2026-11-06)
+
+### Features
+
+- **ida:** port deployment delegation and knowledge persistence rules ([ec333db](https://github.com/nicsuzor/academicOps/commit/ec333db65c46cd627b50db226e1a4f702070306b))
+- **ida:** treat requested documents as durable PKB documents rather than emails ([b23b332](https://github.com/nicsuzor/academicOps/commit/b23b3325b9bd3947e6f11899a8b52e45d1c54128))
+- **ida:** treat requested documents as durable PKB documents rather than emails ([b5f5f51](https://github.com/nicsuzor/academicOps/commit/b5f5f51022d53b31b74f787613ec8e7f22406b53))
+- **learn:** propose workflow-first remedies and persist session transcripts ([bc31580](https://github.com/nicsuzor/academicOps/commit/bc315809f7fe9270f5d40f23228e639c0102031f))
+- **learn:** propose workflow-first remedies and persist session transcripts ([1b3eb06](https://github.com/nicsuzor/academicOps/commit/1b3eb0612c0262200959bfcdf4cea1b180797c51))
+- **rules:** land PKB write ruling and usage basics ([7272dd7](https://github.com/nicsuzor/academicOps/commit/7272dd72c4d3f557653b5e2c9f5baf7988ae6169))
+- **rules:** land PKB write ruling and usage basics in agent instructions ([af73094](https://github.com/nicsuzor/academicOps/commit/af73094b08d2353220bfd208b4eb35908e495d4c))
+- **workflows:** establish dialectical review as default review across templates and specs ([b545e23](https://github.com/nicsuzor/academicOps/commit/b545e231831275d23cbeb1a16e1418a461b94ebb))
+- **workflows:** make dialectical review the default review across templates and specs ([c508225](https://github.com/nicsuzor/academicOps/commit/c50822531fdd6de2d8bd10a17ae939332f9e9bd1))
+
+### Bug Fixes
+
+- **hooks:** resolve plugin version under agy plugin layout in SessionStart ([1a627e6](https://github.com/nicsuzor/academicOps/commit/1a627e6e377627c5db68a470990cf8d1c828c43a))
+- **hooks:** resolve plugin version under agy plugin layout in SessionStart ([fac4ac8](https://github.com/nicsuzor/academicOps/commit/fac4ac8cb1489e7088d13a9f6eeb00a99820585f))
+- **ida:** confine /decide to cold operational choices and preserve conversational pacing ([59cc723](https://github.com/nicsuzor/academicOps/commit/59cc72340b27960a66f12eafa4a3d83acee38bda))
+- **ida:** confine /decide to cold operational choices and preserve conversational pacing ([f69ed96](https://github.com/nicsuzor/academicOps/commit/f69ed9646d58ded415859ed33640e87fe622241e))
+- **ida:** resolve symlinked project path and session ID for premise-check verdict recording ([#3543](https://github.com/nicsuzor/academicOps/issues/3543), [#2798](https://github.com/nicsuzor/academicOps/issues/2798)) ([#3545](https://github.com/nicsuzor/academicOps/issues/3545)) ([932443d](https://github.com/nicsuzor/academicOps/commit/932443d35a33cbf442dc9c71cc1ccfb9c99a63b0))
+- **ida:** same-turn agy handback capture, idle notice filtering, and --judged-file verification ([#3546](https://github.com/nicsuzor/academicOps/issues/3546)) ([f845fca](https://github.com/nicsuzor/academicOps/commit/f845fcaeaa2c7d0c82eaec47668f5846e003cafa))
+- **ida:** use canonical DISPATCHER_MCP_TOKEN_ID and _SECRET across tracer and launchd ([58f33f7](https://github.com/nicsuzor/academicOps/commit/58f33f7ebec5f699dcb82d0dd1146bc85d8f0cf0))
+- **specs:** align enforcement map citations and prune redundant row ([af8351e](https://github.com/nicsuzor/academicOps/commit/af8351e62a1d360cec9b54552ebc509bb506fec2))
+
+## [1.2.0](https://github.com/nicsuzor/academicOps/compare/v1.1.0...v1.2.0) (2026-11-05)
+
+### Features
+
+- **agents:** add targeted external-state recheck and read-only gh authority to Pauli ([515acff](https://github.com/nicsuzor/academicOps/commit/515acff1d6fcff4df71eb2d0f53b7035cda72779))
+- **agents:** add targeted external-state recheck and read-only gh authority to Pauli ([f05cfea](https://github.com/nicsuzor/academicOps/commit/f05cfeac208326fe39cc6bb11c512504c991db92))
+- **core:** add scratch-directory rule and ignore scratch/ ([f1680d3](https://github.com/nicsuzor/academicOps/commit/f1680d354b5406b2e60a3c60ade573c494d47950))
+- **enforcement:** design enforcement moves for five coordinator failure classes ([5d09751](https://github.com/nicsuzor/academicOps/commit/5d09751462bc26f6d20cbf89f232b25450d4b514))
+- **enforcement:** specify premise-check instruction and refusal tuning for format error reduction ([4bba7be](https://github.com/nicsuzor/academicOps/commit/4bba7be3d8a89ea5a71850476395d9e4d2fb04a6))
+- **enforcement:** specify premise-check instruction and refusal tuning for format error reduction ([304eeff](https://github.com/nicsuzor/academicOps/commit/304eeff6ba5015402dc2fbfb8647fc8fed274618))
+- **ida-telegram:** implement topic and message management tools ([fea34fc](https://github.com/nicsuzor/academicOps/commit/fea34fc1fff92ff9204bb58bcc8a5de608dc4866))
+- **instructions:** require interactive agents to reify substantial in-session tasks ([b7575b6](https://github.com/nicsuzor/academicOps/commit/b7575b6f1b47e81a3d782fd747d6e983a08d2f7b))
+- **instructions:** require interactive agents to reify substantial in-session tasks ([f4017fd](https://github.com/nicsuzor/academicOps/commit/f4017fd3948960bf666abca44c00e916bb3c2171))
+- **learn:** add standard github issue template and instruct agents to follow it ([7aa772c](https://github.com/nicsuzor/academicOps/commit/7aa772c5368d327f68e9d6b7a4b790f6ee03b861))
+- **premise-check:** instruct sender to load skill on argument rejections and refusals ([6909fb7](https://github.com/nicsuzor/academicOps/commit/6909fb71b17711f0338815143f492def941032da))
+- **premise-check:** instruct sender to load skill on argument rejections and refusals ([2726da0](https://github.com/nicsuzor/academicOps/commit/2726da07edf8e9aa8d827e3e00971733e2b2f1e5))
+- **startup:** build per-plugin CORE.md startup injection hooks ([135b99a](https://github.com/nicsuzor/academicOps/commit/135b99a03a1c62ff1ad5d9ee22b0aa3d9048b7a0))
+- **startup:** build per-plugin CORE.md startup injection hooks ([d0ec3c6](https://github.com/nicsuzor/academicOps/commit/d0ec3c6ebac8182da7061c387c00668a6ec6d36d))
+- **telegram:** add create_thread tool to open forum topics ([44fd25f](https://github.com/nicsuzor/academicOps/commit/44fd25fcee0d9f49e342ad1284eb80bfae1a6c4f))
+- **workflows:** support sweep task queuing and move-along fan-out trial ([1ac85d9](https://github.com/nicsuzor/academicOps/commit/1ac85d99601627c0fe50a29607a1a855d091b636))
+
+### Bug Fixes
+
+- **enforcement:** redact private PKB note identifier from premise-check spec ([e26ddf8](https://github.com/nicsuzor/academicOps/commit/e26ddf8a995b66dfa13afaba66359986b779af09))
+- **enforcement:** remove workflow rows from enforcement map ([7210f00](https://github.com/nicsuzor/academicOps/commit/7210f00d0646abd50da38e8c82cca579c2737b0c))
+- **ida-telegram:** remove internal PKB identifiers from code comments and tests ([3d85391](https://github.com/nicsuzor/academicOps/commit/3d853919ffc9dad6401d848eb5ef7c4602d9ce55))
+- **ida:** separate fire-and-forget dispatch turns from completed-worker checks and keep lookups in-turn ([03950da](https://github.com/nicsuzor/academicOps/commit/03950da2338f0e7c7abf03254b6bc3e693600c37))
+- **ida:** separate fire-and-forget dispatch turns from completed-worker checks and keep lookups in-turn ([99ca701](https://github.com/nicsuzor/academicOps/commit/99ca70160c4d8392ceee92c41bd9e98c201a8217))
+- **instructions:** replace mutual-blocking modelling of options with alternative links ([2e01836](https://github.com/nicsuzor/academicOps/commit/2e01836f28b5aef06a88a19e1a07490d7b8d13b1))
+- **instructions:** separate forks into alternative option nodes only when decomposed further ([1b1a4ce](https://github.com/nicsuzor/academicOps/commit/1b1a4ce20780c21a46076d4c9120ec64c76d19e2))
+- **review:** resolve RBG compliance findings on test style and index fidelity ([805649c](https://github.com/nicsuzor/academicOps/commit/805649c7097d4281c1f78463401aa372b6797af0))
+- **session-trace:** remove non-existent spans.project_name from Recipe A0 and clarify turn limits ([e2719d3](https://github.com/nicsuzor/academicOps/commit/e2719d3e46930e3bb565c5225ec5dd6859763f19))
+- **session-trace:** remove non-existent spans.project_name from Recipe A0 and forbid ad-hoc SQL turn clustering ([4e4831a](https://github.com/nicsuzor/academicOps/commit/4e4831af9d3ff35a880b3e3ce56761800e6427ea))
+- **specs:** remove project-local scratch rule from global enforcement map ([1be522c](https://github.com/nicsuzor/academicOps/commit/1be522cd11b3e2b6718814a16ae2de5f95b29d57))
+- **workflows:** ensure publish script removes legacy workflows and upload steps from main ([70431ca](https://github.com/nicsuzor/academicOps/commit/70431ca0ce4731416de00473152be43126ceb318))
+- **workflows:** ensure publish script removes legacy workflows from main ([eb59a68](https://github.com/nicsuzor/academicOps/commit/eb59a68e3319c7a7890e5f9f93d975a049c3875c))
+
+### Code Refactoring
+
+- **learn:** move issue template to .github/ISSUE_TEMPLATE and revert enforcement map ([be3986a](https://github.com/nicsuzor/academicOps/commit/be3986a3bead13325dc868adb4b9250c6ac0ed45))
+
+### Documentation
+
+- **enforcement,specs:** restrict enforcement map to axiom-derived universal rules and require human user stories ([3b85997](https://github.com/nicsuzor/academicOps/commit/3b859978e21ba325ae9c9fc73c84dc750bdd5e5e))
+- **enforcement:** address review comments on coordinator failure spec ([0e120f3](https://github.com/nicsuzor/academicOps/commit/0e120f378b15d253b202e9c06a74f781fda52964))
+- **enforcement:** require full spec and filed escalation history for hooks and mechanical enforcement ([ea5adbf](https://github.com/nicsuzor/academicOps/commit/ea5adbfc5beac5730e2a4197c7cd75a1cb824085))
+- **enforcement:** require full spec and filed escalation history for hooks and mechanical enforcement ([1bcfc4d](https://github.com/nicsuzor/academicOps/commit/1bcfc4d568daaa9bf12d4445662c823528abfdb8))
+- **enforcement:** retire specs and map rows per framework-only enforcement design ([f1efe91](https://github.com/nicsuzor/academicOps/commit/f1efe91741be8a92a6112b2b6d3416d328898839))
+- **enforcement:** retire the specs and map rows listed in the framework-only enforcement design ([51fd4ac](https://github.com/nicsuzor/academicOps/commit/51fd4ac14f91e6fd6c10c90608586272fcedb7b7))
+- **enforcement:** specify PR review compliance and RBG verdict enforcement ([e84692d](https://github.com/nicsuzor/academicOps/commit/e84692dbf23d60dfc158e2861c3fb36f523c2eb3))
+- **spec:** align default planning workflow so specs reach dev with code ([fab2a70](https://github.com/nicsuzor/academicOps/commit/fab2a700ee74d5057f44bacf6656bbe3fbf12274))
+- **specs:** format AC-2.1 and AC-5.3 as Given/When/Then ([535ce72](https://github.com/nicsuzor/academicOps/commit/535ce72190d90940a995fee7ef1ddaa100426aca))
+- **specs:** refer to the user generically instead of personal name ([c49328a](https://github.com/nicsuzor/academicOps/commit/c49328a906800c4b3b1918a912fe87a4d6fc61cb))
+- **specs:** refer to the user generically instead of personal name ([f61efff](https://github.com/nicsuzor/academicOps/commit/f61effffd4c7f836c95dd22ac91c13643162167f))
+- **specs:** rewrite external-state-recheck user stories for the human user and align enforcement map extract ([844ad89](https://github.com/nicsuzor/academicOps/commit/844ad898ad3ce7a4306e292cdf3eb00b821addc7))
+- **specs:** shorten specification standard to one-read size and align Mini App spec ([2f316c5](https://github.com/nicsuzor/academicOps/commit/2f316c513751f308c99c0a550a783e8b5f98e774))
+- **specs:** specify decision-queue boundaries, pacing, and design exploration ([6c5ee32](https://github.com/nicsuzor/academicOps/commit/6c5ee324489cadbb84a8c5b7e75bb5aee036a36a))
+- **specs:** specify decision-queue boundaries, pacing, and design exploration ([c186a1b](https://github.com/nicsuzor/academicOps/commit/c186a1ba2882940325f6d0fbf6b344ba7c8366a3))
+- **specs:** specify targeted external-state recheck and read-only query authority in Pauli ([30c54d8](https://github.com/nicsuzor/academicOps/commit/30c54d8dfb20234c371addf17b16d4019c64b9a1))
+- **specs:** state the james.md and no-new-gates choices as plain spec, without user rulings ([571faae](https://github.com/nicsuzor/academicOps/commit/571faae2f5a5060dab1203818f87a03d296b79eb))
+- **workflows:** resolve dialectical review findings across planning spec and templates ([f89752c](https://github.com/nicsuzor/academicOps/commit/f89752c9ddc9852aab8a386db1693b428cc91bf8))
+
+### Miscellaneous
+
+- merge origin/dev and resolve workflow template conflicts ([524e0a6](https://github.com/nicsuzor/academicOps/commit/524e0a6a8c9b9314452b2f96a51236d94b2ba039))
+- merge origin/dev into feat/coordinator-enforcement-design ([1dd0c87](https://github.com/nicsuzor/academicOps/commit/1dd0c87605aa54104b7f1dc8fbb9a15e18f02827))
+- merge origin/dev into polecat/aops_08c442de and align enforcement map with axiom-only rule ([8e40be8](https://github.com/nicsuzor/academicOps/commit/8e40be815817836b8067bc02880fd68a59eb3b5a))
+- **session-trace:** merge origin/dev and resolve conflicts in SKILL.md and sql-recipes.md ([ba80d42](https://github.com/nicsuzor/academicOps/commit/ba80d42e146175bae2db12cc1a4546d564c96853))
+- **specs:** merge origin/dev () and retain both new agent spec index entries in specs/README.md ([30d7929](https://github.com/nicsuzor/academicOps/commit/30d7929290329699acdb10e31085e02e8946b5f1))
+
+## [1.1.0](https://github.com/nicsuzor/academicOps/compare/v1.0.1...v1.1.0) (2026-11-04)
+
+### Features
+
+- **ida:** add dump triggers for operational faults and major finds ([2592b09](https://github.com/nicsuzor/academicOps/commit/2592b09b78aec7282e719ae68b396f6c3af9efcd))
+- **ida:** specify and implement dump triggers for operational faults and major finds ([5763897](https://github.com/nicsuzor/academicOps/commit/5763897b61ddbe07d3fa0a22fbf03a46ca9e6094))
+- **startup:** design per-plugin CORE.md startup injection ([352dda0](https://github.com/nicsuzor/academicOps/commit/352dda0e064cb4eab6912789d64b66da86fdd7b6))
+
+### Bug Fixes
+
+- **ida-telegram:** ensure null sendReply result surfaces as explicit failure ([d8a0de0](https://github.com/nicsuzor/academicOps/commit/d8a0de09ed797be95653465430655e7b943c6862))
+- **ida-telegram:** route unthreaded replies to inbound message and verify outbound thread ([44e9bee](https://github.com/nicsuzor/academicOps/commit/44e9bee2d9141d3f02ea25a652e07d15bea37cbe))
+- **ida-telegram:** route unthreaded replies to inbound message and verify outbound thread ([c2a77a0](https://github.com/nicsuzor/academicOps/commit/c2a77a047e2ea4e35ca190ed834829ebc94049d6)), closes [#3462](https://github.com/nicsuzor/academicOps/issues/3462) [#3463](https://github.com/nicsuzor/academicOps/issues/3463)
+- **premise-check:** keep the orphan-conclusion refusal under a block waiver; read "So" only as a connective ([6fb6ab5](https://github.com/nicsuzor/academicOps/commit/6fb6ab5922324007c7d97594bd889861cf974633))
+- **premise-check:** refuse a PASS that relies on a conclusion no inference bar yields ([f1359c5](https://github.com/nicsuzor/academicOps/commit/f1359c52e93593b4397b4c70107245b8e2fea187))
+
+### Documentation
+
+- **specs:** add Ida deployment startup rules migration spec ([2784e64](https://github.com/nicsuzor/academicOps/commit/2784e64ebd3d51c4fc57572133c9dc3a27789686))
+- **specs:** extend knowledge base facts spec with archive, one-note, and learn filing rules ([109aca3](https://github.com/nicsuzor/academicOps/commit/109aca39e3b9b0349bc829688627c7721bb205f7))
+- **spec:** specify default planning workflow for repo specs and task-graph plans ([4088b42](https://github.com/nicsuzor/academicOps/commit/4088b42aaa512895b5d476a885a74007648d2bd2))
+- **specs:** redact private domain from dump triggers spec and polish custodian wording ([5655e5c](https://github.com/nicsuzor/academicOps/commit/5655e5c50388087aac059f7442e388d09accc5ce))
+- **specs:** resolve strategic review findings for dump triggers spec ([fa8d890](https://github.com/nicsuzor/academicOps/commit/fa8d89061468562106a90872f9d0d587bb69e01e))
+- **specs:** retarget release/v1.0-rc0 references to dev ([77d7df1](https://github.com/nicsuzor/academicOps/commit/77d7df157d9a9b1ee0670a3fa7c9a22847a54162))
+- **specs:** retarget release/v1.0-rc0 references to dev ([4f9020b](https://github.com/nicsuzor/academicOps/commit/4f9020bb9e5587c9bc0c93d2b0e4ecf12b62446e))
+- **specs:** specify dump skill triggers for operational faults and major finds ([a1016ad](https://github.com/nicsuzor/academicOps/commit/a1016ad44c54a9a101a0dfbdfd275c2c0494b8f8))
+- **specs:** specify premise-check load instructions in argument rejections ([3dec986](https://github.com/nicsuzor/academicOps/commit/3dec9868972f02ee92440bce728c7e652dffde5f))
+- **specs:** update default planning to treat draft to ready transition as approval ([526878e](https://github.com/nicsuzor/academicOps/commit/526878ef95d6b7777b3a6dde900f38b7e5f83d46))
+
+## [1.0.1](https://github.com/nicsuzor/academicOps/compare/v1.0.0...v1.0.1) (2026-11-04)
+
+### Bug Fixes
+
+- **premise-check:** let checkers record a format slip without calling it a reasoning flaw ([35583ea](https://github.com/nicsuzor/academicOps/commit/35583eac67bb658c888a18e863af369cab3c1fdb))
+- **premise-check:** let checkers record a format slip without calling it a reasoning flaw ([e18cc0a](https://github.com/nicsuzor/academicOps/commit/e18cc0a868ede719bf572be75c861d089383da5e))
+- **release:** drop the 1.0.0 version pin and target dev ([7f97bc4](https://github.com/nicsuzor/academicOps/commit/7f97bc44b3b9be10d22128b9679484e05893f7e7))
+- **release:** drop the 1.0.0 version pin and target dev ([e6ba0ac](https://github.com/nicsuzor/academicOps/commit/e6ba0acd79f50fcdf9af80f5eb3ecf5167e1c55b))
+
+### CI/CD
+
+- **release:** restrict release-please workflow trigger to dev ([aa47740](https://github.com/nicsuzor/academicOps/commit/aa477401a97628d575f676bd40c6acbeae32add2))
+- **release:** restrict release-please workflow trigger to dev ([8a8f16d](https://github.com/nicsuzor/academicOps/commit/8a8f16dcc8de2a626b3a619c2ad3079b98a44a59))
+
+## [1.0.0](https://github.com/nicsuzor/academicOps/compare/v1.0.0...v1.0.0) (2026-11-04)
+
+### Documentation
+
+- **specs:** specify loop-closing options and direct-webhook architecture in dashboard integration spec ([0fc5116](https://github.com/nicsuzor/academicOps/commit/0fc5116cf82ebe84638d495874375b8e4324f002))
+
+### Miscellaneous
+
+- **release:** merge release/v1.0-rc0 into dev ([91be947](https://github.com/nicsuzor/academicOps/commit/91be94710e3cb65f3e3beb818e60145a76379cbb))
+
+## [0.10.26](https://github.com/nicsuzor/academicOps/compare/v0.10.25...v0.10.26) (2026-10-23)
+
+### Features
+
+- **ida:** add proportionality check to Pauli queuing and Ida requests ([5f724a0](https://github.com/nicsuzor/academicOps/commit/5f724a0ee48e5fc6fa3f694e7c4d32013c78c859))
+- **ida:** add proportionality check to Pauli queuing and Ida requests ([14f6d37](https://github.com/nicsuzor/academicOps/commit/14f6d3716443d62098f8b074fd987699ad47793b))
+- **ida:** report-argument standard, Level B recorder, gate and telemetry ([#2975](https://github.com/nicsuzor/academicOps/issues/2975)) ([87e8375](https://github.com/nicsuzor/academicOps/commit/87e83757af57d89d91c629c7df52003ae1601c6a))
+- **instruction-text:** restate user words by meaning and distinctions, not verbatim ([d5a9dd0](https://github.com/nicsuzor/academicOps/commit/d5a9dd035c956773b4e84dfbe9d4e2a81998aa8d))
+- **instruction-text:** restate user words by meaning and distinctions, not verbatim ([20cd633](https://github.com/nicsuzor/academicOps/commit/20cd6336b1a515d039c58071a26cfff17b602528))
+- **reify:** reconcile task word limit with inlined composite steps ([defbe56](https://github.com/nicsuzor/academicOps/commit/defbe563108d525c36855462a55f192fa7835bbe))
+- **reify:** reconcile task word limit with inlined composite steps ([84308fd](https://github.com/nicsuzor/academicOps/commit/84308fd2f388e7edb000fbbde1fdb393a5219b20))
+- **release:** reject unparseable Python package versions before tagging or publishing ([#3061](https://github.com/nicsuzor/academicOps/issues/3061)) ([0f3a528](https://github.com/nicsuzor/academicOps/commit/0f3a528f886ab3c163df32911d2a131eae8c39c9))
+- **session-trace:** read Phoenix URL and project from PHOENIX_MCP_URL and PHOENIX_MCP_PROJECT ([1d21ef0](https://github.com/nicsuzor/academicOps/commit/1d21ef0c63c4ced16fdb1bce662b4593243d30cb))
+- **session-trace:** read Phoenix URL and project from PHOENIX_MCP_URL and PHOENIX_MCP_PROJECT ([763f88c](https://github.com/nicsuzor/academicOps/commit/763f88c870dd3010c163b7f00a6acf6d9c568f19))
+- **workflow-library:** wf-keep-analysis-data -- keep intermediate data of long-running analyses temporarily when costly to collect ([29cddbd](https://github.com/nicsuzor/academicOps/commit/29cddbd1b252023a26f2e40fcd40317888cac142))
+- **workflow-library:** wf-keep-analysis-data for long-running analyses ([88cf67f](https://github.com/nicsuzor/academicOps/commit/88cf67fcdcc6688960c7cb9ee2f1d7c79f5990e5))
+
+### Bug Fixes
+
+- **ida-telegram:** resolve six verification defects ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
+- **ida:** close [#2811](https://github.com/nicsuzor/academicOps/issues/2811) QA defects in ida/sara split and verdict gate ([#2981](https://github.com/nicsuzor/academicOps/issues/2981)) ([b46e004](https://github.com/nicsuzor/academicOps/commit/b46e0049360c1e66981f1cba49c77e52324fecbc))
+- **ida:** fire the hearsay reminder only on a completed subagent result, and guard the gate against spawns ([e1ddd3f](https://github.com/nicsuzor/academicOps/commit/e1ddd3f0954bdaee062a20eea5142fcc1e6d9424))
+- **ida:** key foreground dispatch on a completed result, not tool_input ([c1a1a2b](https://github.com/nicsuzor/academicOps/commit/c1a1a2bc66999233538d939f260e9d3f80eb6f8b))
+- **ida:** one report channel from launched subagents ([f0172ef](https://github.com/nicsuzor/academicOps/commit/f0172ef1b48e9a32b7398fca020db98433ef38f0))
+- **ida:** one report channel from launched subagents ([13d26c7](https://github.com/nicsuzor/academicOps/commit/13d26c7cd8c74a2c6cde2d96dea00632fa5d8046))
+- **specs:** deduplicate Pauli proportionality check in ENFORCEMENT-MAP ([0f228a0](https://github.com/nicsuzor/academicOps/commit/0f228a02c56afda70047d07c0f040bd2d4665562))
+
+### Documentation
+
+- state what academicOps is in the README and package description ([c9344f9](https://github.com/nicsuzor/academicOps/commit/c9344f940beb9aedb39134e1c60eb54bd2a56c4c))
+- state what academicOps is in the README and package description ([27023ea](https://github.com/nicsuzor/academicOps/commit/27023eabf24dc13ed040ecd29a027b77980d9948))
+
+### Tests
+
+- **ida:** a spawn acknowledgement fires no hearsay reminder ([e3e7e84](https://github.com/nicsuzor/academicOps/commit/e3e7e84b9b8497b6dd9d2cba4634c6e42a0d9c0b))
+- **ida:** guard the premise-check gate against arming on spawns and wakes ([0083e4e](https://github.com/nicsuzor/academicOps/commit/0083e4e0a5ef42ea5d6891119da372dee6b4d091))
+
+## [1.0.0](https://github.com/nicsuzor/academicOps/compare/v1.0.0...v1.0.0) (2026-11-03)
+
+### Features
+
+- **argument-map:** render argument maps from Argdown source through skill and general tools ([bbe50a2](https://github.com/nicsuzor/academicOps/commit/bbe50a22fda9a9ec113d806c81dd157badd10e54))
+- **axioms:** clarify decision-request standard across axioms and downstream instructions ([c514498](https://github.com/nicsuzor/academicOps/commit/c514498e49a3b9025f3019648594ed09f09f82ef))
+- **axioms:** clarify exercise-authority axiom to prevent over-engineered builds ([5b5e834](https://github.com/nicsuzor/academicOps/commit/5b5e8344a86100b048f89360143530a349c205fc))
+- **checker:** apply single rule for when a checker reads a source ([445096d](https://github.com/nicsuzor/academicOps/commit/445096d920517aab06e3edba386c120518fa22d2))
+- **ci:** retarget stray PRs to dev and lock main to release pipeline only ([890e3eb](https://github.com/nicsuzor/academicOps/commit/890e3ebce89a6bb4c523caec70aa6508ab7d8d0a))
+- **ci:** retarget stray PRs to dev and lock main to release pipeline only ([57e1df8](https://github.com/nicsuzor/academicOps/commit/57e1df826a838be68afd22b4a466dd4157c80a04))
+- **craft:** update instruction standards for personas, budgets, and density ([a7c550e](https://github.com/nicsuzor/academicOps/commit/a7c550e793b0a0c28437082b0f63aded00a1714c))
+- **daily:** add daily note enrichment, verbatim request elevation, and dense prompt trawling workflows ([dc297e8](https://github.com/nicsuzor/academicOps/commit/dc297e86a4a5d96056467c801e3518bb58fb36e9))
+- **daily:** add daily note enrichment, verbatim request elevation, and dense prompt trawling workflows ([191e7fd](https://github.com/nicsuzor/academicOps/commit/191e7fd504a76ad456676569c4db91d23077815b))
+- **daily:** implement mobile capture triage in daily run and update enforcement map ([0cb59e9](https://github.com/nicsuzor/academicOps/commit/0cb59e903cb9fd30000ca68aa6f3cf4bba3c5829))
+- **enforcement:** build class-spec review, runtime composition, and enforcement map discipline ([33118b8](https://github.com/nicsuzor/academicOps/commit/33118b820237e3ccaf528535b31f6623aa1cc4bd))
+- **enforcement:** build class-standard check into Marsha's review instructions ([4992d10](https://github.com/nicsuzor/academicOps/commit/4992d10b3fcf1b83b5324643b6203cf11a317a6d))
+- **enforcement:** design reviewer class-standard verification across changed files ([8c373dc](https://github.com/nicsuzor/academicOps/commit/8c373dcbb64a93bc897ab51de0670030b49ede3f))
+- **enforcement:** design reviewer class-standard verification across changed files ([f9b7cf2](https://github.com/nicsuzor/academicOps/commit/f9b7cf2c2da24750dcca3ec813aafe3f889d37ef))
+- **enforcement:** enforce brief satisfiability and reachable report demands ([73b1e8c](https://github.com/nicsuzor/academicOps/commit/73b1e8c046f38e73ab7672eae2050874c8684100))
+- **enforcement:** implement decision steps on design research and follow-up structural placement ([8e0382a](https://github.com/nicsuzor/academicOps/commit/8e0382a0f3d1aefe78beff0602b60479c10dc9e8))
+- **enforcement:** implement framework fix to prevent over-engineered builds ([a058c06](https://github.com/nicsuzor/academicOps/commit/a058c060d5d0696bfe58b30127ffa7c5b7bbc7d4))
+- **enforcement:** implement human readability first universal axiom ([d972d3b](https://github.com/nicsuzor/academicOps/commit/d972d3bbf4735ad78df1835e04f7f6917be300a9))
+- **enforcement:** implement premise-check handback format with inline citations ([80c4f89](https://github.com/nicsuzor/academicOps/commit/80c4f8988302f977b2e29b6e169617832c0d3e7d))
+- **enforcement:** implement premise-check handback format with inline citations ([ad9322b](https://github.com/nicsuzor/academicOps/commit/ad9322baf0e7202b958d1d42edad38504dea90a2))
+- **enforcement:** implement release-as-done lifecycle across instructions, dispatch, and reconcile ([a430d3d](https://github.com/nicsuzor/academicOps/commit/a430d3d9ee88c6a04000046b93dd3c5a08699617))
+- **enforcement:** implement the four rule-handling and escalation fixes ([fa2157a](https://github.com/nicsuzor/academicOps/commit/fa2157a385f8462ab26bfb76c61b899f53e6f0c9))
+- **hooks:** launch hooks via uv run python and bundle pyproject.toml ([c6c7a32](https://github.com/nicsuzor/academicOps/commit/c6c7a32f2f132d58bbc46775338d0c224e1bd70b))
+- **hooks:** launch hooks via uv run python and bundle pyproject.toml ([d49245e](https://github.com/nicsuzor/academicOps/commit/d49245e08d14c755cbc227af0787abc8c97cbeff))
+- **ida-telegram:** add accept and decline recommendation buttons to Telegram replies ([1ecb82a](https://github.com/nicsuzor/academicOps/commit/1ecb82ad6b05e6d93d5dd5d9e3ab401c19ec0e52))
+- **ida-telegram:** add accept and decline recommendation buttons to Telegram replies ([c9f9085](https://github.com/nicsuzor/academicOps/commit/c9f90852b36ecd1009487e90bdad57163de305e3))
+- **ida-telegram:** add Reasons button and multi-level argument chain response ([d2e4bba](https://github.com/nicsuzor/academicOps/commit/d2e4bbaf07e33517b8a02fc72f5b80d21e3a842b))
+- **ida-telegram:** add Reasons button and multi-level argument chain response ([829d9b3](https://github.com/nicsuzor/academicOps/commit/829d9b3d3c02f8873ee0104fe5b868a90bb0b350))
+- **ida-telegram:** add refresh-questions skill in telegram plugin ([c988028](https://github.com/nicsuzor/academicOps/commit/c988028eeb586c38ac1882822fd325c55b70c454))
+- **ida-telegram:** add refresh-questions skill in telegram plugin ([#3201](https://github.com/nicsuzor/academicOps/issues/3201)) ([7fee84c](https://github.com/nicsuzor/academicOps/commit/7fee84ccdd3c222e0daa5f88d5f8028aec1bb006))
+- **ida-telegram:** add rename_thread tool for Telegram forum topics ([0d3a494](https://github.com/nicsuzor/academicOps/commit/0d3a494986c7a54552182e8e7774be196639287a))
+- **ida-telegram:** build menu-proposal skill and dynamic command synchronization ([d419740](https://github.com/nicsuzor/academicOps/commit/d419740569f21dd489e87dc3f849e606772e140b))
+- **ida-telegram:** customisable reply button layout and consolidated predefined row ([c54566d](https://github.com/nicsuzor/academicOps/commit/c54566db71f85ad286a0b2da357cbead14696f5b))
+- **ida-telegram:** dynamically build single shared command menu from installed skills ([df850ef](https://github.com/nicsuzor/academicOps/commit/df850ef2cc0ff39eabebc88164e36ebd97daa385))
+- **ida-telegram:** dynamically build single shared command menu from installed skills ([e1f03ad](https://github.com/nicsuzor/academicOps/commit/e1f03ad9f491c84c80facd0afa5045f1e4f591b2))
+- **ida-telegram:** implement Telegram-authoritative reaction handling and shared legend ([1d7ee2b](https://github.com/nicsuzor/academicOps/commit/1d7ee2bc89e4c72394a896ffe0d8934b09f11a8c))
+- **ida-telegram:** implement Telegram-authoritative reaction handling and shared legend ([08cd9c7](https://github.com/nicsuzor/academicOps/commit/08cd9c77bf9382fd45d4c4273147476d1f7b5214))
+- **ida-telegram:** normalize hyphenated commands and enforce interactive session boundaries ([4abf6b6](https://github.com/nicsuzor/academicOps/commit/4abf6b60578d403a3dd9782dfff62b187bda832b))
+- **ida-telegram:** specify Telegram menu proposal workflow and add menu-proposal skill ([a6cd383](https://github.com/nicsuzor/academicOps/commit/a6cd383720b8f864354e92488725efb42501d263))
+- **ida-telegram:** update Prime and Strategic command menus and add /daily ([37aba54](https://github.com/nicsuzor/academicOps/commit/37aba54aaeda4165ab6f503b155b69f923bd48bc))
+- **ida:learn:** sharpen root-cause framework failure and active-voice rules ([d8d584c](https://github.com/nicsuzor/academicOps/commit/d8d584c39d57c1fc574a434a3f2f015379439bca))
+- **ida:workflow-library:** add wf-refresh-questions template ([c237cbe](https://github.com/nicsuzor/academicOps/commit/c237cbe0a426f87f12569f7a66385ba59fc88511))
+- **ida:** add dispatch-queue workflow -- ranked ready list, user choice, dispatch via the dispatcher ([26a7da2](https://github.com/nicsuzor/academicOps/commit/26a7da2f121089ad199ed9fa6f995ff322670aee))
+- **ida:** add plan view generation and redrawing step to decompose skill ([c15b8ed](https://github.com/nicsuzor/academicOps/commit/c15b8edff0bcaf42769e1bc075e3b70791561d62))
+- **ida:** bind task creation to user authority and route faults to learn ([fbb82ad](https://github.com/nicsuzor/academicOps/commit/fbb82adc038d2a2ff560305a54db646689523305))
+- **ida:** dispatch-queue workflow -- Pauli finds ready tasks, Ida shows a ranked list, Sara dispatches ([a13e457](https://github.com/nicsuzor/academicOps/commit/a13e457cc5b9e1762fcb8ee671c28a486ed09153))
+- **ida:** draw the planning skills by object and give them to Pauli ([f38cdf7](https://github.com/nicsuzor/academicOps/commit/f38cdf72a0b4bc02f1877269c8b1644b116064c4))
+- **ida:** draw the planning skills by object and give them to Pauli ([50ca77d](https://github.com/nicsuzor/academicOps/commit/50ca77d38775aede18d4b07f411bfd19a0ce5195))
+- **ida:** integrate review feedback on agent personas, unified verdicts, and review boundaries ([bddd0ee](https://github.com/nicsuzor/academicOps/commit/bddd0eefed9e609c81a69dd852fc1a34c0b46903))
+- **ida:** make user task reports authoritative over task state in pauli ([e4ded37](https://github.com/nicsuzor/academicOps/commit/e4ded37143a8aeedb659ef4b9f2ac0b77451e123))
+- **ida:** make user task reports authoritative over task state in pauli ([24ab647](https://github.com/nicsuzor/academicOps/commit/24ab64709ae31df9b37e00224d1a6d6b7581b4c5))
+- **ida:** refine dialectical review roles, supervisor proportionality, and Pauli PKB guidance ([d172260](https://github.com/nicsuzor/academicOps/commit/d17226017f399544e5362b89218217f8e034eb29))
+- **ida:** refine dialectical review roles, supervisor proportionality, and Pauli PKB guidance ([6630f4f](https://github.com/nicsuzor/academicOps/commit/6630f4f095c1026813681ff481dc5f94754b25f0))
+- **ida:** replace argdown cli pre-sanitisation with tolerant native parser ([e230099](https://github.com/nicsuzor/academicOps/commit/e230099775d1799359eb010c599dd0c8df545a31))
+- **ida:** report exact defects and actionable remediation on argdown block refusals ([de73ae8](https://github.com/nicsuzor/academicOps/commit/de73ae8061536336a2aa81b9a5eb467f738726e2))
+- **ida:** report exact defects and remediation guidance on argdown refusals ([15f0d47](https://github.com/nicsuzor/academicOps/commit/15f0d479147c21b19b70f086d788d8cb158e3241))
+- **ida:** revise dump skill for routine end-of-session wrap-up and synchronized graph handovers ([d0c14b8](https://github.com/nicsuzor/academicOps/commit/d0c14b8e04ca4b0dcd09bc204ccc77ca18c833de))
+- **ida:** revise dump skill for routine end-of-session wrapup and update enforcement map ([6e18568](https://github.com/nicsuzor/academicOps/commit/6e185685a0797e8db894389a38f41004ad594472))
+- **ida:** strike baseless doubts and find out by doing ([664756f](https://github.com/nicsuzor/academicOps/commit/664756f89495e8fb84bd47416b30d39da912c43b))
+- **ida:** strike baseless doubts and find out by doing ([9b2719e](https://github.com/nicsuzor/academicOps/commit/9b2719e4465a7d16f94b2e2b7516cc81b0927770))
+- **instructions:** carry out direct user instructions without merit re-ruling ([93a68ae](https://github.com/nicsuzor/academicOps/commit/93a68aed1eddc97be320e667acea4a54bcad1952))
+- **instructions:** carry out direct user instructions without merit re-ruling ([a7c847c](https://github.com/nicsuzor/academicOps/commit/a7c847c589f7e6e92e777581ec657bf65288943d))
+- **instructions:** retire polecat socket push and enforce non-PR QA child rule ([52bcbe3](https://github.com/nicsuzor/academicOps/commit/52bcbe3d9ade93f8f2c901962e71993af7fe6a95))
+- **instructions:** retire polecat socket push and enforce non-PR QA child rule ([3b04da6](https://github.com/nicsuzor/academicOps/commit/3b04da620555b0e5172dce509bf7646724c19a78))
+- **learn:** summarise evidence into bump comments on existing issues ([2a8b22e](https://github.com/nicsuzor/academicOps/commit/2a8b22e755fd48bc7558c8226c78887518fad717))
+- **learn:** summarise evidence into bump comments on existing issues ([f2492b8](https://github.com/nicsuzor/academicOps/commit/f2492b82df1c091d552d52a622e0daa02b2d096d))
+- **learn:** treat login and authentication failures as configuration failures ([#3393](https://github.com/nicsuzor/academicOps/issues/3393)) ([e147947](https://github.com/nicsuzor/academicOps/commit/e14794763c1e3e484238941f7026e444e6d1aa89))
+- **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([1b4f17a](https://github.com/nicsuzor/academicOps/commit/1b4f17a5de7734036ac6c6051a7ec178f7cbc1a5))
+- **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([33a0483](https://github.com/nicsuzor/academicOps/commit/33a0483310111524d806d1f169e6c41f364c5af0))
+- **observability:** align session ID and conversation ID terminology and hook resolution ([cc35d65](https://github.com/nicsuzor/academicOps/commit/cc35d6501b1d4cdc5eda823892262f1a97ef4ef5))
+- **observability:** align session ID and conversation ID terminology and hook resolution ([d8aabd4](https://github.com/nicsuzor/academicOps/commit/d8aabd4d58728741a735f118049b5536d2c8f801))
+- **observability:** eliminate duplicate hook.raw_payload from aops-debug spans ([41eb4de](https://github.com/nicsuzor/academicOps/commit/41eb4de6015431285cb9d47ea7f79af4ec8f6e8c))
+- **observability:** link subagents and hand-backs into one Phoenix session ([775cc57](https://github.com/nicsuzor/academicOps/commit/775cc579255eccbda9c75ddf3017d9e4bd49064e))
+- **observability:** link subagents and hand-backs into one Phoenix session ([7d05c65](https://github.com/nicsuzor/academicOps/commit/7d05c6563344be752a4078da9fc293de198ce31c))
+- **observability:** link subagents and hand-backs into one Phoenix session ([#3301](https://github.com/nicsuzor/academicOps/issues/3301)) ([623f06e](https://github.com/nicsuzor/academicOps/commit/623f06e4450d395e49a509b5c3744c2f2d9bba64))
+- **observability:** strip hook payload content from debug OTel spans ([a5688d2](https://github.com/nicsuzor/academicOps/commit/a5688d25f3f83f48bd6982bed00567a50205fa1b))
+- **observability:** strip hook payload content from debug OTel spans ([78cf146](https://github.com/nicsuzor/academicOps/commit/78cf146aa307693ad980df34e38b0a970906bb2e))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([b50ec96](https://github.com/nicsuzor/academicOps/commit/b50ec96bfea805fc7a3c01d265359d5c2887507f))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([378fc3d](https://github.com/nicsuzor/academicOps/commit/378fc3d3f9da6bdae4017dcbff23db477cf2df00))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([1928aeb](https://github.com/nicsuzor/academicOps/commit/1928aeb786326cd5b7e69802689ddfd02e620bd6))
+- **rbg:** implement single source of truth for user-scoped rules via COPE_USER_RULES_DIR ([b1560f7](https://github.com/nicsuzor/academicOps/commit/b1560f70e89f56b9ec07d3bdd5db9b40482679c6)), closes [#3133](https://github.com/nicsuzor/academicOps/issues/3133) [#3134](https://github.com/nicsuzor/academicOps/issues/3134)
+- **reify:** build outcome-oriented task contracts and full-context file inspection ([3fe6361](https://github.com/nicsuzor/academicOps/commit/3fe6361effed00b7ee44d14e3859d0a9c1e35cdb)), closes [#3157](https://github.com/nicsuzor/academicOps/issues/3157)
+- **reify:** outcome-oriented task reification and full-context file inspection ([eb42a43](https://github.com/nicsuzor/academicOps/commit/eb42a439322416896a701ac17a7c317daa250992))
+- **review:** match standards to artifact genre, gate primary-material audits by risk, and enforce warrant/authority checks ([8964f33](https://github.com/nicsuzor/academicOps/commit/8964f332afa271fab56f6f9844c77305b3445c58))
+- **review:** refine review lane boundaries, Gate 0 early stopping, and PKB batch projection ([bcac7bc](https://github.com/nicsuzor/academicOps/commit/bcac7bc6c0524e2803ed0247a8e2dbcef0cc457b))
+- **review:** refine review lane boundaries, Gate 0 early stopping, and PKB batch projection ([4cb97c5](https://github.com/nicsuzor/academicOps/commit/4cb97c524357c98569346413e30429e4152b1617))
+- **rules:** carry framework-failure root cause and delivery-based dropped rule into instructions ([5d068d6](https://github.com/nicsuzor/academicOps/commit/5d068d640c05453b58e15c7fcdae8f898ed4de4f))
+- **rules:** carry framework-failure root cause and delivery-based dropped rule into instructions ([d0e1bcb](https://github.com/nicsuzor/academicOps/commit/d0e1bcbe8ddd302604755fb3929aeea777c26bb5))
+- **rules:** implement current-state-only project-local rules ([e4368f9](https://github.com/nicsuzor/academicOps/commit/e4368f991a5a97a65d0fe8d2e0fbb7df5b7fdb65))
+- **session-trace:** link each transcript turn to its Phoenix span and session ([5303644](https://github.com/nicsuzor/academicOps/commit/5303644338758fc955485989c08d775659cc813f))
+- **session-trace:** link each transcript turn to its Phoenix span and session ([8c26810](https://github.com/nicsuzor/academicOps/commit/8c268102c1167e96e6214981e1f0adacb3df37af))
+- **session-trace:** unify transcript durability and multi-harness instructions ([94d7e5a](https://github.com/nicsuzor/academicOps/commit/94d7e5a2b3573fd3ab63c4c98b687089dd15de90))
+- **session-trace:** unify transcript durability and multi-harness instructions ([846ca54](https://github.com/nicsuzor/academicOps/commit/846ca54dab0fd9d18021fe11007873b0d65c9545))
+- **skills:** tighten logical sufficiency, inference bars, and durable PKB deliverables ([836d05f](https://github.com/nicsuzor/academicOps/commit/836d05f70c433b35732387a028d32b11573452f9))
+- **skills:** tighten logical sufficiency, inference bars, and durable PKB deliverables ([66f5848](https://github.com/nicsuzor/academicOps/commit/66f58485a6bdb2f1450877e31995da0e351c5b5a))
+- **specs:** specify authoritative user task reports in pauli ([69b4516](https://github.com/nicsuzor/academicOps/commit/69b4516281517b2183fc909fe0086de192018efb))
+- **telegram:** cut Mini App over to Overwhelm Dashboard and retire standalone static serving ([76146a3](https://github.com/nicsuzor/academicOps/commit/76146a3474650e326354ed6666119bf9bd908016))
+- **telegram:** cut Mini App over to Overwhelm Dashboard and retire standalone static serving ([ba4c1ff](https://github.com/nicsuzor/academicOps/commit/ba4c1ff07ebef98ab045ec84092ff7aca379c9d5))
+- **telemetry:** extract tool.summary span attribute and require toolSummary on portal codemode calls ([9890ba0](https://github.com/nicsuzor/academicOps/commit/9890ba002e034d0fb79270a4664b15ece4910e94))
+- **telemetry:** extract tool.summary span attribute and require toolSummary on portal codemode calls ([22dace1](https://github.com/nicsuzor/academicOps/commit/22dace1de8362db813f7c6341d65d88d41b750f1))
+- **testing:** enforce outputs-not-contents in testing rule, TDD workflow, and enforcement map ([807269f](https://github.com/nicsuzor/academicOps/commit/807269f3b41ca838d30c6c84e4e8d4ed4cbb22e6))
+- **workflows:** add project-local and universal PR move-along and sweep workflows ([6f8a943](https://github.com/nicsuzor/academicOps/commit/6f8a943727fc004c83035449025021e919a600c2))
+- **workflows:** design daily-run mobile capture triage in capture-intake spec ([f915084](https://github.com/nicsuzor/academicOps/commit/f91508441c6741f546cd047797582b3cbec2cbac))
+- **workflows:** design daily-run mobile capture triage in capture-intake spec ([1496794](https://github.com/nicsuzor/academicOps/commit/14967943819737f8a8a0b570b15bbdf554669700))
+- **workflows:** enforce proportionate review before pull request approval ([aacc931](https://github.com/nicsuzor/academicOps/commit/aacc931cb489403fd95a45f238728981715647d9))
+- **workflows:** implement dialectical review template and retire wf-review ([5adc4d6](https://github.com/nicsuzor/academicOps/commit/5adc4d6d87cd03183f4029107fb7b3bf8c422681))
+- **workflows:** make PR creation instructions modular and focus descriptions on approach ([b08a6d9](https://github.com/nicsuzor/academicOps/commit/b08a6d98ed620e7c91693194ce1736c82efbc198))
+- **workflows:** make PRs require only green checks and review before approval ([f3e34f8](https://github.com/nicsuzor/academicOps/commit/f3e34f88a2787d0ac6fdd7a00f5574c2615ef28a))
+- **workflows:** make PRs require only green checks and review before approval ([59f6d9f](https://github.com/nicsuzor/academicOps/commit/59f6d9fbc87ef6cd66f48d61d35012f9ba518c20))
+- **workflows:** mark draft PRs ready for review on code step completion ([bdd21ea](https://github.com/nicsuzor/academicOps/commit/bdd21ea99dd4a465444aaa44fdf99e03f165c870))
+- **workflows:** mark draft PRs ready for review on code step completion ([0844744](https://github.com/nicsuzor/academicOps/commit/0844744ab17c487f265b7b3cbe8359aef39abbbd))
+- **workflows:** modularize e2e certification and emphasize live trace evaluation ([a1bee25](https://github.com/nicsuzor/academicOps/commit/a1bee25918f6ba21b9969772dfe870400d27ae36))
+- **workflows:** specify dialectical review as default review workflow ([76c972c](https://github.com/nicsuzor/academicOps/commit/76c972c538b428e6c6c7db27e6d24e875f336938))
+- **workflows:** specify dialectical review as default review workflow ([efccfa8](https://github.com/nicsuzor/academicOps/commit/efccfa8f52b419859c9b6d4506644b3ef483debe))
+- **workflows:** support single-worker parallel fan-out mode in PR sweep and move-along workflows ([e318a55](https://github.com/nicsuzor/academicOps/commit/e318a55037ec93fc64de0e1c9d19fe25c912d365))
+- **workflows:** unify spec-then-build lifecycle on one draft-then-ready PR ([bd25f01](https://github.com/nicsuzor/academicOps/commit/bd25f01427ece53820a019784eb573b49d861b03))
+- **workflows:** unify spec-then-build lifecycle on one draft-then-ready PR ([141d5fa](https://github.com/nicsuzor/academicOps/commit/141d5faae62fd0f2eee52ee7edc15100f88c89b1))
+
+### Bug Fixes
+
+- **daily:** make PKB tpl_daily the only daily note template ([6eed20d](https://github.com/nicsuzor/academicOps/commit/6eed20d1fafc0f52727b0ce987e6cfd2c6187ca0))
+- **daily:** remove daily skill in favor of PKB template ([5ba2ea3](https://github.com/nicsuzor/academicOps/commit/5ba2ea334a0926a0579b97b6c7965d20817bc248))
+- **daily:** stop daily workflow from reading traces or trace store ([4d61f5a](https://github.com/nicsuzor/academicOps/commit/4d61f5a75a6bff523a74fe6df1459a82d778f7b8))
+- **daily:** update daily note workflow and template per approved design ([e9cca28](https://github.com/nicsuzor/academicOps/commit/e9cca288c15f94a0ecf307240ad4d63e13b8c5cf))
+- **enforcement:** correct relative link to governing spec and tighten positive phrasing ([bfbbbb0](https://github.com/nicsuzor/academicOps/commit/bfbbbb04ea449cf77c3b3c60c0c56786fee849fc))
+- **enforcement:** hotfix enforcement map into concise rule-to-enforcement-kind cross-reference table ([f8bc57e](https://github.com/nicsuzor/academicOps/commit/f8bc57e95734c3528954229bfb3d304773c440a7))
+- **fault-reporting:** disable mechanical hook and move fault reporting to CORE.md ([0c4ca16](https://github.com/nicsuzor/academicOps/commit/0c4ca16bd0890727676cd6ecf73b0f07ea311bb6))
+- **hooks:** enable agy SessionStart hook and render startup systemMessage ([9f0947b](https://github.com/nicsuzor/academicOps/commit/9f0947b60aef88d0b8248c902516080a4963c439))
+- **hooks:** enable agy SessionStart hook and render startup systemMessage ([3e12ecf](https://github.com/nicsuzor/academicOps/commit/3e12ecf746ab9b910503624ed7f1e5ae9e508fcd))
+- **hooks:** narrow relation target types before adding to connected statements ([7be80df](https://github.com/nicsuzor/academicOps/commit/7be80dfad3b812c6e7c03af6fa3a35d752c26fb1))
+- **hooks:** record premise verdicts on task-record handbacks and enforce consistency ([ca46c48](https://github.com/nicsuzor/academicOps/commit/ca46c482c1ff5229dab4472a1a011751b4cab846))
+- **hooks:** record premise verdicts on task-record handbacks and enforce consistency ([56765ff](https://github.com/nicsuzor/academicOps/commit/56765ff958f32022784ec3439194eb1b46ec319e))
+- **hooks:** separate SubagentStart honesty from PostToolBatch and UserPromptSubmit hearsay ([fc676ea](https://github.com/nicsuzor/academicOps/commit/fc676ea3d386d64e5cc9fd6a638e9ae259c67933))
+- **hooks:** separate SubagentStart honesty from PostToolBatch and UserPromptSubmit hearsay ([87cd59e](https://github.com/nicsuzor/academicOps/commit/87cd59ed9530855d8adab932c6a54b412dbd2049))
+- **hooks:** use uv run python in hearsay_gate and phoenix_transcript ([374e586](https://github.com/nicsuzor/academicOps/commit/374e586c2d2a5a04ad886cfb095c2d019c22c3bb))
+- **hydration:** authenticate crew/local sessions and handle AGY session-start hooks ([#3218](https://github.com/nicsuzor/academicOps/issues/3218)) ([18f3fdc](https://github.com/nicsuzor/academicOps/commit/18f3fdcdf3c5ad7c0b8c4b86d5ff2bd7db91bb8d))
+- **hydration:** pass snippet detail and limit 5 to eliminate prompt truncation ([115783a](https://github.com/nicsuzor/academicOps/commit/115783a4a1e27beeb88785cdebe041d09958c7da))
+- **hydration:** pass snippet detail and limit 5 to eliminate prompt truncation ([448aaa1](https://github.com/nicsuzor/academicOps/commit/448aaa11fd1db8348d05f12f774cceabca5756dc))
+- **hydration:** skip AGY session-start hooks and handle session expiry ([#3218](https://github.com/nicsuzor/academicOps/issues/3218)) ([c6d5800](https://github.com/nicsuzor/academicOps/commit/c6d58001a4245b63d0bb8a20851059535f5b9d7b))
+- **ida-telegram:** acknowledge taps on caller-supplied reply buttons immediately ([625c5e7](https://github.com/nicsuzor/academicOps/commit/625c5e7f9d49c435fdfc2fbb4186306c6a48ad71)), closes [#3339](https://github.com/nicsuzor/academicOps/issues/3339) [#3340](https://github.com/nicsuzor/academicOps/issues/3340)
+- **ida-telegram:** allow multi-request sessions and enforce issuer check in Cloudflare Access JWT verification ([d355e53](https://github.com/nicsuzor/academicOps/commit/d355e53e7efc421edc868b0ec74c95b20d70dfd2))
+- **ida-telegram:** allow multi-request sessions and enforce issuer check in Cloudflare Access JWT verification ([783485d](https://github.com/nicsuzor/academicOps/commit/783485d15532f4d9c4bfaedb97abe2ab01b34a9a))
+- **ida-telegram:** default to threaded conversations in forum topics ([bd0d428](https://github.com/nicsuzor/academicOps/commit/bd0d428c5b4f9066fb4a13bcb0e2a83e8652c773))
+- **ida-telegram:** default to threaded conversations in forum topics ([2bd094a](https://github.com/nicsuzor/academicOps/commit/2bd094a1470dd6f0988a737b197399bb0b4a29ee))
+- **ida-telegram:** detect and surface failed question deliveries ([#3415](https://github.com/nicsuzor/academicOps/issues/3415)) ([5e575e1](https://github.com/nicsuzor/academicOps/commit/5e575e122c2e571b4e156741197a3817a7464e14))
+- **ida-telegram:** detect and surface failed question deliveries ([#3415](https://github.com/nicsuzor/academicOps/issues/3415)) ([2dc330e](https://github.com/nicsuzor/academicOps/commit/2dc330e39ef0930fbc1e076ca48321d11f795a8c)), closes [#3414](https://github.com/nicsuzor/academicOps/issues/3414)
+- **ida-telegram:** fail fast on bridge socket parse errors, scrub private domain, and update spec ([e8ab188](https://github.com/nicsuzor/academicOps/commit/e8ab1880c5ce9c2310cbe39dbb109d038d7a9213))
+- **ida-telegram:** guarantee question card delivery with buttons over Telegram ([e156744](https://github.com/nicsuzor/academicOps/commit/e1567446812147d1fb3456c4a0d8ee5e35c52bf9))
+- **ida-telegram:** guarantee question card delivery with buttons over Telegram ([a7a6f53](https://github.com/nicsuzor/academicOps/commit/a7a6f538c8d8a8bb9eb53bc790dc7ac75eb05f82)), closes [#3414](https://github.com/nicsuzor/academicOps/issues/3414)
+- **ida-telegram:** halt on hook infrastructure errors and signal MCP tool failure ([6705044](https://github.com/nicsuzor/academicOps/commit/6705044d7c17f3c745ea8f312cdd6a1ef342b10c))
+- **ida-telegram:** remediate review findings on unified command menu ([955317c](https://github.com/nicsuzor/academicOps/commit/955317c30c145f89e61f028ea3c7ed62e66d16c8))
+- **ida-telegram:** replace invalid cat reaction with whale for polecat dispatch ([#3402](https://github.com/nicsuzor/academicOps/issues/3402)) ([0ffdcad](https://github.com/nicsuzor/academicOps/commit/0ffdcad38ab844882d1318f932bb13b11752d518))
+- **ida-telegram:** resolve voice command candidate search for speak.sh and transcribe.sh ([016376a](https://github.com/nicsuzor/academicOps/commit/016376a007e7998eb625236477e37b97271baed8))
+- **ida-telegram:** verify Cloudflare Access JWT assertions on web API ([a0c1966](https://github.com/nicsuzor/academicOps/commit/a0c1966bcd85d56edc80376fbdc4be7c5ea00a05))
+- **ida-telegram:** verify Cloudflare Access JWT assertions on web API ([966b7b8](https://github.com/nicsuzor/academicOps/commit/966b7b8dd484133a93ba834a4f491db5273db555)), closes [#3119](https://github.com/nicsuzor/academicOps/issues/3119)
+- **ida:** address review remediations for MCP caller session injection ([d05c226](https://github.com/nicsuzor/academicOps/commit/d05c226d15fdc90a5ea4bc3fe1079cb9d1ded9bf))
+- **ida:** adopt gender-neutral phrasing in planning skills and specs ([510f1f0](https://github.com/nicsuzor/academicOps/commit/510f1f07ca17480b2e2d9d1fb4fe8c92bce2e4a5))
+- **ida:** adopt gender-neutral phrasing in planning skills and specs ([0022f05](https://github.com/nicsuzor/academicOps/commit/0022f05bd9e2560006e4a58e7775e8a7bbfb2d12))
+- **ida:** inject _session only into MCP servers that consume it ([8e8db70](https://github.com/nicsuzor/academicOps/commit/8e8db701f339e305dd522468ceb12d43fe4f4deb))
+- **ida:** inject _session only into MCP servers that consume it ([846e371](https://github.com/nicsuzor/academicOps/commit/846e371e4cddbee9f36d88a5e9b4d2e2c3b6896f))
+- **ida:** premise-check reminders call its form a restricted subset of Argdown, not 'not public Argdown' (hotfix, [#3228](https://github.com/nicsuzor/academicOps/issues/3228)) ([#3410](https://github.com/nicsuzor/academicOps/issues/3410)) ([230ba55](https://github.com/nicsuzor/academicOps/commit/230ba5545c6a21c8cdfb70954e8b35dc05accd24))
+- **ida:** remediate PR [#3156](https://github.com/nicsuzor/academicOps/issues/3156) review comments and unify argdown format (aops_ac6c4b14) ([f8848b6](https://github.com/nicsuzor/academicOps/commit/f8848b684f7a2dbc230ecb97981c075f5b80c8ab))
+- **ida:** reminders tell agents to load premise-check before writing or checking ([#3228](https://github.com/nicsuzor/academicOps/issues/3228)) ([#3409](https://github.com/nicsuzor/academicOps/issues/3409)) ([a77a54d](https://github.com/nicsuzor/academicOps/commit/a77a54db0588962cb6681f13d5a937d4adc66bbd))
+- **ida:** strengthen evidence contract boundaries and fix hearsay and verdict parser defects at source (aops_4db4eb3d) ([0e0eaee](https://github.com/nicsuzor/academicOps/commit/0e0eaeecf53a69ff3caee1f552018a08b741f566))
+- **ida:** support glued result closing fences and unwrap task notifications ([99473bb](https://github.com/nicsuzor/academicOps/commit/99473bbda30344a681dffaee36ff732cf973fe7a))
+- **ida:** support glued result closing fences and unwrap task notifications ([77f4a47](https://github.com/nicsuzor/academicOps/commit/77f4a475cea64dd6a8b6fcb5208e0d78490c4f99))
+- **ida:** support multiple inference line validation and parsing in premise check ([400c73e](https://github.com/nicsuzor/academicOps/commit/400c73e3ebffff87dae7ba733dac1d3543d1576d))
+- **instructions:** strip external system implementation details from sara and dispatch ([aac1eb4](https://github.com/nicsuzor/academicOps/commit/aac1eb462da89b5feedf26873a3a94536be87161))
+- **observability:** route /session-trace through MCP proxy & emit full aops-debug OTel traces ([f0d8669](https://github.com/nicsuzor/academicOps/commit/f0d86691b6f67418b2e08db9faa76388a76547e2))
+- **observability:** route session-trace through MCP proxy and emit full aops-debug OTel traces ([42f451b](https://github.com/nicsuzor/academicOps/commit/42f451bdbd9a78e09855009d5e4efda3ea073b72))
+- **premise-check:** dedent indented hand-backs and refuse unparsable blocks ([b288269](https://github.com/nicsuzor/academicOps/commit/b2882696faf611613b02fc5e47148f13dc978453))
+- **premise-check:** dedent indented hand-backs and refuse unparsable blocks ([a9b2dd6](https://github.com/nicsuzor/academicOps/commit/a9b2dd62628280bd83fe3a8ec73dadb3323e247c))
+- **premise-check:** handle indented premise continuation lines and scrub test comment ([3545009](https://github.com/nicsuzor/academicOps/commit/3545009dead464344d87acdfcd705a1a55132869))
+- **premise-check:** support unified block shape, transport decoding, and named refusal defects ([#3401](https://github.com/nicsuzor/academicOps/issues/3401)) ([779b9f7](https://github.com/nicsuzor/academicOps/commit/779b9f703cb7179fa6bab667eaaa4cdab2315f76))
+- **premise-check:** tolerate meaning-free whitespace in report argument readers ([169a43d](https://github.com/nicsuzor/academicOps/commit/169a43ddd3c37ca2b1d5b7e1bec547b7aaac2043))
+- **premise-check:** tolerate meaning-free whitespace in report argument readers ([9fe3f20](https://github.com/nicsuzor/academicOps/commit/9fe3f20d0c1a165d2c61e332319ee0194b9e39c9))
+- **rbg:** generate and verify axioms README index to prevent drift ([0a3a85b](https://github.com/nicsuzor/academicOps/commit/0a3a85b3e0a07a4dfa676fd882758602d4a7e8e7))
+- **rbg:** generate and verify axioms README index to prevent drift ([bf934ca](https://github.com/nicsuzor/academicOps/commit/bf934ca104b5c80241e866aa4c438def97038b84)), closes [#3136](https://github.com/nicsuzor/academicOps/issues/3136)
+- **reify:** excise inlined QA follow-up rules, Non-PR QA child rule, and invalid spec anchor ([2f1bb70](https://github.com/nicsuzor/academicOps/commit/2f1bb70b28bd63430e6158214394fe3b0ff3df7b))
+- **reify:** restore task-writing requirements, Non-PR QA child rule, and pinpoints ([824322c](https://github.com/nicsuzor/academicOps/commit/824322c808a34b84ad46c5ce7c0bca1ef06f4bca))
+- **reify:** restore worker-task-writing rules and align enforcement map pinpoints ([c71edeb](https://github.com/nicsuzor/academicOps/commit/c71edeba6ae9199665391066dcf5dee08212f960))
+- **release:** authenticate publish to main under GITHUB_TOKEN integration and address review findings ([44af95b](https://github.com/nicsuzor/academicOps/commit/44af95b1e329af689b5c7568a39044b197585b16))
+- **release:** carry stray main merges into release/v1.0-rc0 ([37676fe](https://github.com/nicsuzor/academicOps/commit/37676fe5352e98d046f09cb53bdca8338a58f9f7))
+- **review:** make expert reviewer fail fail combined verdict ([#3217](https://github.com/nicsuzor/academicOps/issues/3217)) ([#3222](https://github.com/nicsuzor/academicOps/issues/3222)) ([e09cda9](https://github.com/nicsuzor/academicOps/commit/e09cda9a2049ee457b5c3263cde34af05d76e11e))
+- **rules:** move daily dropped-rule changes to PKB tpl_daily ([58fbd73](https://github.com/nicsuzor/academicOps/commit/58fbd73b45d396f7f912204c44d04298bd6cf7e9))
+- **rules:** replace mechanical index checks with general project rule to maintain indexes ([8fbeda5](https://github.com/nicsuzor/academicOps/commit/8fbeda535ad9316e9a035e5705446d8e4bf6e025))
+- **session-trace:** correct stale Phoenix SQL recipes; add file-first cross-session search ([#3221](https://github.com/nicsuzor/academicOps/issues/3221)) ([c78ae0b](https://github.com/nicsuzor/academicOps/commit/c78ae0b0bd8a5d131286beb2890c1fe86f1d835b))
+- **specs:** align enforcement map extract with inclusion filter ([f348314](https://github.com/nicsuzor/academicOps/commit/f34831460ada9714ea9c1848ba358991272962c9))
+- **specs:** align enforcement map rows with map inclusion and concision spec ([53445f2](https://github.com/nicsuzor/academicOps/commit/53445f2e8ffb60f7924e1bbf15fa76deb5cf1637))
+- **specs:** align enforcement map rows with map inclusion and concision spec ([45e785e](https://github.com/nicsuzor/academicOps/commit/45e785e9893ab135fa8b43e21bc3daed75f15332))
+- **telegram:** remove backward-compatibility fallback routing and silent resolution defaults ([0eee68d](https://github.com/nicsuzor/academicOps/commit/0eee68d80c9e1e8558ca210d832dadb294b76a2c))
+- **templates:** preserve specification approval requirement before implementation ([e3ecfc0](https://github.com/nicsuzor/academicOps/commit/e3ecfc056200c74a9d65e2b37d59cbc3bf63af47))
+- **tests:** scrub internal tracking ID from test header comment ([4f1c856](https://github.com/nicsuzor/academicOps/commit/4f1c856714646bbb063d32cabdfaeb7d968d1d27))
+- **tracer:** close hook tracer model call coverage gaps against native OTel ([323a085](https://github.com/nicsuzor/academicOps/commit/323a085285fa2018688dbe22c1cf5cb24fdf5f70))
+- **tracer:** close hook tracer model call coverage gaps against native OTel ([86a9a8d](https://github.com/nicsuzor/academicOps/commit/86a9a8d7f8df6fc623697860aa3731ba3b2051c7))
+- **tracer:** narrow transcript path type check in start_turn ([5cf8144](https://github.com/nicsuzor/academicOps/commit/5cf8144f0f9a8e27548a92f7a5517dee176201a6))
+- **tracer:** stop turn roots repeating an earlier prompt on unprompted turns ([689b501](https://github.com/nicsuzor/academicOps/commit/689b501de48efbfd69814e5ddb80bb92d50e0585))
+- **tracer:** stop turn roots repeating an earlier prompt on unprompted turns ([de02711](https://github.com/nicsuzor/academicOps/commit/de027119e44f06f8b3dbdf8e395ad0371f43dea2))
+- **workflow-library:** route plans and designs to PKB in workflow templates ([135e85a](https://github.com/nicsuzor/academicOps/commit/135e85ac9035fc115cb22c3d65300ef7e8de5999))
+- **workflow-library:** route plans and designs to PKB instead of repo markdown files ([f9eac36](https://github.com/nicsuzor/academicOps/commit/f9eac36a943bdb2dd8ccf44c1656eafec39fa922))
+- **workflow:** remove worker review release instructions and update enforcement citation ([2e34042](https://github.com/nicsuzor/academicOps/commit/2e3404206a4d3819026c91ad551a602f19d12b68))
+- **workflows:** configuration is not code that executes; it owes no test ([ffef475](https://github.com/nicsuzor/academicOps/commit/ffef47584537df05a75466bbdc0677b4e69d3cbd))
+- **workflows:** configuration owes no test ([9c82f62](https://github.com/nicsuzor/academicOps/commit/9c82f626480b87296265246096f3c3b84f210bb0))
+- **workflows:** restore canonical enforcement files from release/v1.0-rc0 ([c3e3c31](https://github.com/nicsuzor/academicOps/commit/c3e3c31790bbdb7949358f46dd6fef35bfb12aac))
+
+### Code Refactoring
+
+- **agents:** route to CORE.md through startup files only and clean agent definitions ([a44b99f](https://github.com/nicsuzor/academicOps/commit/a44b99fdacb32a4ae41e72a4357157dbc55e3ab2))
+- **argument-map:** remove deprecation notes and delete deprecated scripts ([9581850](https://github.com/nicsuzor/academicOps/commit/958185028c47219c7c1d0bafee7d5bd749bb0983))
+- **axioms:** delete content test and remove axiom cross-references ([7828639](https://github.com/nicsuzor/academicOps/commit/782863980cb00f75b360c84a79d43cac8733ecc3))
+- **ida-telegram:** move question sweep to refresh-questions skill in telegram plugin ([0d4d1f2](https://github.com/nicsuzor/academicOps/commit/0d4d1f2db6ac426a1454e5a9d19c1d68ea79c5c2))
+- **ida-telegram:** replace proposal engine with agent workflow and align spec ([a82ef1c](https://github.com/nicsuzor/academicOps/commit/a82ef1c3f9e5b1b3d7743c2f68fbdf6a1456c1b7))
+- **ida:** remove PKB_MCP_HEADERS and standardize on canonical token pairs ([875a871](https://github.com/nicsuzor/academicOps/commit/875a871d91744c686e65ad98dea472dbca0e1ba1))
+- **ida:** remove PKB_MCP_HEADERS and standardize on canonical token pairs ([a4d8fc4](https://github.com/nicsuzor/academicOps/commit/a4d8fc4dbc0ed2efb1bf94aa42d64e780393b552))
+- **ida:** standardize prompt hydration on single canonical token pair ([9f42720](https://github.com/nicsuzor/academicOps/commit/9f4272075d7f2d2d4a4ef768d8bb68cbc68f2949))
+- **instructions:** generalize over-specific rules and enforce craft quality gates ([14f55f9](https://github.com/nicsuzor/academicOps/commit/14f55f956142bd344ce709c86607f636367159c4))
+- **instructions:** generalize over-specific rules and enforce craft quality gates ([c975ad8](https://github.com/nicsuzor/academicOps/commit/c975ad80a2a559e62cfd7c0465a527dd82c4af62))
+- **pkb:** incorporate remaining skill and workflow cleanups from [#3177](https://github.com/nicsuzor/academicOps/issues/3177) ([2a7c4ff](https://github.com/nicsuzor/academicOps/commit/2a7c4ff20aaf387072c225dfc8c040a53e1a5556))
+- **reify:** rewrite reify skill to compose modular workflows and clean enforcement map ([8288702](https://github.com/nicsuzor/academicOps/commit/8288702200de811027ce4037c887a81e75d97da3))
+- **specs:** align capture-intake spec with spec genre standard ([54e3f74](https://github.com/nicsuzor/academicOps/commit/54e3f74e35caf2f1002e52cddb2e3970674037f2))
+- **templates:** add directive that issues belong in comments not specs ([84edaad](https://github.com/nicsuzor/academicOps/commit/84edaadc2c3b18c90968638685b0f25f028dc4bb))
+- **templates:** revise PR template for clarity and concision ([cecea63](https://github.com/nicsuzor/academicOps/commit/cecea6374dca575faf37611e5038e56f06e0750f))
+- **templates:** revise PR template for clarity and concision ([e7f2416](https://github.com/nicsuzor/academicOps/commit/e7f24169a8c6d289525cb5dbf9f1622cd46ae845))
+- **workflows:** abstract integration base branch to CORE.md and clean enforcement map ([1cb4193](https://github.com/nicsuzor/academicOps/commit/1cb41931f646a024854e6d64bce3d7b89791dd0a))
+- **workflows:** place review process in workflow templates and strip from skills ([6a5559d](https://github.com/nicsuzor/academicOps/commit/6a5559d72c533d0b5a6e2964bbc4dce593e55cda))
+- **workflows:** reframe sweep to parallel fan-out and decouple triage from execution ([86f644b](https://github.com/nicsuzor/academicOps/commit/86f644bf9affea054abb9d02b0c14bbf9312d554))
+- **workflows:** remove enforcement map edits and strip workflow cross-references ([39e7251](https://github.com/nicsuzor/academicOps/commit/39e7251c3aec8bf5cd64a722ebfc6708eddbb400))
+- **workflows:** simplify review requirement to proportionate selection in major workflows ([23c38e1](https://github.com/nicsuzor/academicOps/commit/23c38e1b554f2b3a81b4cad6902b94f9f53a1f20))
+- **workflows:** streamline default review spec and update enforcement spec ([7f34b6b](https://github.com/nicsuzor/academicOps/commit/7f34b6b4c6ca162c282cd8e75724f0fdba3b63b0))
+
+### Documentation
+
+- **craft:** incorporate PR review feedback for references, descriptions, and intro ([53a0905](https://github.com/nicsuzor/academicOps/commit/53a09056b86350cfce07b7951c2bdf3da66e1601))
+- **dump:** conform description to affirmative-first 75% budget and add contrastive redirect ([fce6002](https://github.com/nicsuzor/academicOps/commit/fce600226209f0bf90ad1df19097795883838490))
+- **enforcement:** address review findings on handback format design ([f92d4f6](https://github.com/nicsuzor/academicOps/commit/f92d4f65ef2e1a0cd91527f1daa008bd4446266a))
+- **enforcement:** align enforcement.md and ENFORCEMENT-MAP pinpoints with modular reify ([4359fe4](https://github.com/nicsuzor/academicOps/commit/4359fe48722993331445d9a5f699635c3c89bed1))
+- **enforcement:** align spec and tests with writing and testing standards ([e040a3b](https://github.com/nicsuzor/academicOps/commit/e040a3b1fca02b193c0dd71f9cbffb44213f567e))
+- **enforcement:** align with companion specs, scrub provenance, and refine invariants ([6256ca8](https://github.com/nicsuzor/academicOps/commit/6256ca8a7c72a20425de9f6be611430ebe6aed95))
+- **enforcement:** cut double handback decision to decision and reason only ([18e92c5](https://github.com/nicsuzor/academicOps/commit/18e92c5e14d07d8a7fa04fab9580eb15c45fa21f))
+- **enforcement:** design brief satisfiability and report demand boundaries ([88ea3bd](https://github.com/nicsuzor/academicOps/commit/88ea3bd1ffd31201c7183c1e98f2aa712cbd2455))
+- **enforcement:** design brief satisfiability and report demand boundaries ([2bb3b64](https://github.com/nicsuzor/academicOps/commit/2bb3b64952790d0e5125ea7ea27c10065e4d4c79))
+- **enforcement:** design class-spec review, runtime composition, and enforcement map discipline ([2f1f8e6](https://github.com/nicsuzor/academicOps/commit/2f1f8e697e1099fea4abeb59eeb5adfa1b1823dd))
+- **enforcement:** design complete daily run step execution enforcement ([#3290](https://github.com/nicsuzor/academicOps/issues/3290)) ([a2f5891](https://github.com/nicsuzor/academicOps/commit/a2f58911ff52d6c86fec5928eaabd384682cd05a))
+- **enforcement:** design decision steps on design research and follow-up placement ([5186077](https://github.com/nicsuzor/academicOps/commit/5186077e38c9a00a4f2aae805e9e09ba19734c2b))
+- **enforcement:** design decision steps on design research and follow-up placement ([d0dbc1b](https://github.com/nicsuzor/academicOps/commit/d0dbc1bfc3a0863934efe68a7c082f5361248ce0))
+- **enforcement:** design direct user instruction execution and authority boundary ([ca4b66d](https://github.com/nicsuzor/academicOps/commit/ca4b66d04f152d8fc159f05588bb2a09d41dafc5))
+- **enforcement:** design framework-only enforcement line and removal inventory ([031acaa](https://github.com/nicsuzor/academicOps/commit/031acaabd8e5866b8c27041de6f2f556cb179d61))
+- **enforcement:** design framework-only enforcement line and removal inventory ([10ff47d](https://github.com/nicsuzor/academicOps/commit/10ff47deeb8b7e45bd68b0b940ca4931d80c7a21))
+- **enforcement:** design human readability first universal axiom ([1784478](https://github.com/nicsuzor/academicOps/commit/1784478b2e232d108b34479b284c1a2c70d39ddb))
+- **enforcement:** design outcome-oriented task reification and full-context file inspection ([b3df8aa](https://github.com/nicsuzor/academicOps/commit/b3df8aae7b144adb97d1222bf82847753976704b)), closes [#3157](https://github.com/nicsuzor/academicOps/issues/3157)
+- **enforcement:** design outputs-not-contents testing rule and workflow integration ([f5f676b](https://github.com/nicsuzor/academicOps/commit/f5f676bbc2806224c95be6ab4bcaf1accbb20316))
+- **enforcement:** design outputs-not-contents testing rule and workflow integration ([ddfc88c](https://github.com/nicsuzor/academicOps/commit/ddfc88c2c4181f53f503af8c4755fdec4f28c8d5))
+- **enforcement:** design release-as-done lifecycle and retirement of agent review status ([7404c29](https://github.com/nicsuzor/academicOps/commit/7404c297dcdea28253874f6480fefec553dabb3b))
+- **enforcement:** design release-as-done task lifecycle and retirement of agent review status ([562caa0](https://github.com/nicsuzor/academicOps/commit/562caa0a87d8eb0911d90c025e64f05b339c9038))
+- **enforcement:** design review of premise-check handback format ([77cb7b0](https://github.com/nicsuzor/academicOps/commit/77cb7b0ea75761376691f3b9be6aa49f01578250))
+- **enforcement:** design the four rule-handling and escalation fixes ([546002f](https://github.com/nicsuzor/academicOps/commit/546002f50c9797eea9f542f1ede5f8c6f91296d6))
+- **enforcement:** hotfix enforcement map into concise rule-to-enforcement-kind cross-reference table ([8ca03d9](https://github.com/nicsuzor/academicOps/commit/8ca03d901adeac8f61dc8b609eb25dc17656ee32))
+- **enforcement:** record decision against optimising double handback delivery ([55686fa](https://github.com/nicsuzor/academicOps/commit/55686fac806369ef35b55191336f1e9cbaf35e26))
+- **enforcement:** record decision against optimising double handback delivery ([a3f8c3b](https://github.com/nicsuzor/academicOps/commit/a3f8c3bb4a19719055851f504a5a5c719bb865c0))
+- **enforcement:** record dialectical review results and defect resolution ([273f89f](https://github.com/nicsuzor/academicOps/commit/273f89f313fdb1c43d24a303c01944d9fc9d0c96))
+- **enforcement:** refer to principal as the user under process-not-actor and data-boundaries ([f136704](https://github.com/nicsuzor/academicOps/commit/f13670459263e369fc0006d1b5a161f402f87056))
+- **enforcement:** refine release-as-done spec based on strategic review feedback ([387502a](https://github.com/nicsuzor/academicOps/commit/387502a3c14c01765fd7986246f3bd68c3741ff2))
+- **enforcement:** refine rule-handling and escalation spec per strategic review ([873d4c6](https://github.com/nicsuzor/academicOps/commit/873d4c6b5401cd7ba0127e66c21eaba4a0288ca0))
+- **enforcement:** refine user-scoped rules spec per review feedback ([c33ad69](https://github.com/nicsuzor/academicOps/commit/c33ad6945f3061aad261070a68cf5bfbf973f040))
+- **enforcement:** remediate review findings in class spec review design ([13bf46b](https://github.com/nicsuzor/academicOps/commit/13bf46b2d16929cdcbf36ed5bb12ea99c3636a1e))
+- **enforcement:** remove personal and persona provenance from double handback decision ([9b3ba69](https://github.com/nicsuzor/academicOps/commit/9b3ba69c0e79919d513956054344025475f9d769))
+- **enforcement:** rewrite enforcement map to comply with revised spec schema and inclusion boundaries ([255a422](https://github.com/nicsuzor/academicOps/commit/255a4228a844571eb6a55d7703775b0215cf3a2b))
+- **enforcement:** sanitize observation note id in enforcement map ([ebf9b56](https://github.com/nicsuzor/academicOps/commit/ebf9b567a9ec5ecb5ba73af5b2144a2cf1106fd6))
+- **enforcement:** source rbg user rules from pkb and distinguish from cope evaluator ([a14ccab](https://github.com/nicsuzor/academicOps/commit/a14ccab649ed1742c429212c3f29014a93da6ec6))
+- **enforcement:** specify enforcement map schema and closed inclusion boundary ([8011d70](https://github.com/nicsuzor/academicOps/commit/8011d7087e31b86a1b820117eec359275616b698))
+- **enforcement:** specify enforcement map schema and closed inclusion boundary ([c30279b](https://github.com/nicsuzor/academicOps/commit/c30279bcc4014531294017e7209f0f5709f34bbf))
+- **enforcement:** specify single source for user-scoped rules ([d1cbc55](https://github.com/nicsuzor/academicOps/commit/d1cbc5596f1948961646a887910dca4edcc74918))
+- **enforcement:** strip in-spec provenance block per spec standard ([aeae92a](https://github.com/nicsuzor/academicOps/commit/aeae92a5bd6323b5cda34a420ab27e87f217b3f9))
+- **enforcement:** update line pinpoints for maintain-indexes project rule ([f48d5a0](https://github.com/nicsuzor/academicOps/commit/f48d5a0aa21f672b990c4e32eee9272768e40f3b))
+- **enforcement:** update line pinpoints for maintain-indexes project rule after merge ([4ea5b11](https://github.com/nicsuzor/academicOps/commit/4ea5b112915a6b6c123bed04981425a94fec2692))
+- **ida:** align caller delegation boundaries and receiver interference refusal ([d4179e2](https://github.com/nicsuzor/academicOps/commit/d4179e2325466f96804e656ccaf5d9b693ea5945))
+- **ida:** clarify canonical token naming for client sessions vs worker containers ([dcac00d](https://github.com/nicsuzor/academicOps/commit/dcac00d42e80d838bf0a6cd12c5f459d61c96aa3))
+- **ida:** inline premise-check report skeleton, basis phrases, and reason grammar ([5809865](https://github.com/nicsuzor/academicOps/commit/58098651cc269f64911356ddc5249a2795df28e9))
+- **observability:** add telemetry failure surfacing and session gating spec ([db054da](https://github.com/nicsuzor/academicOps/commit/db054da23133f1391947bfebf5cf5f3b9a85316c))
+- **observability:** add telemetry failure surfacing and session gating spec ([05ca0a0](https://github.com/nicsuzor/academicOps/commit/05ca0a003aafbdd82bbaf7c2a2c0e9f019f40807))
+- **observability:** address review feedback on telemetry failure spec ([7016403](https://github.com/nicsuzor/academicOps/commit/70164031deb326260490eba045453636569b3d3b))
+- **observability:** eliminate stateful connection binding and prioritize explicit session arguments ([d5be300](https://github.com/nicsuzor/academicOps/commit/d5be300a218eef767662cb57f584ee7226b3cfd4))
+- **observability:** excise historical comparisons and defect backlog from normative contract ([3c1a781](https://github.com/nicsuzor/academicOps/commit/3c1a7818d190db075b2b3f3578ed00be491dbd3f))
+- **observability:** specify caller-session tracing contract for custom MCP servers ([d01657c](https://github.com/nicsuzor/academicOps/commit/d01657cb95ae17b44a474a7626246f55c64a353c))
+- **observability:** specify caller-session tracing contract for custom MCP servers ([f88f878](https://github.com/nicsuzor/academicOps/commit/f88f878904740a596433d68d048faccb04f241cc))
+- **observability:** specify non-rewriting client handling and option simplicity evaluation ([8b1b96f](https://github.com/nicsuzor/academicOps/commit/8b1b96f45778ab56c0b21378b85af02fa3757bdc))
+- **specs:** add aggregated evidence contract flow diagram ([e861293](https://github.com/nicsuzor/academicOps/commit/e861293c9bfb188d6f7737dabac526623c3c3857))
+- **specs:** add aggregated evidence contract flow diagram ([49881cb](https://github.com/nicsuzor/academicOps/commit/49881cb2aa2af406e17fbc92369b569a749d94c5))
+- **specs:** add PR lifecycle specification and update enforcement map ([f070b6b](https://github.com/nicsuzor/academicOps/commit/f070b6b1e146f310e0bdaa50d093615b5666e3a3))
+- **specs:** add spec for offering, filing, and retiring knowledge base facts ([e340d4a](https://github.com/nicsuzor/academicOps/commit/e340d4acd4f685589b789d458539b8de8daf5c8e))
+- **specs:** address review comments on startup core routing ([46cf3e2](https://github.com/nicsuzor/academicOps/commit/46cf3e20e1d346bfbb47286466f003d3441dbb12))
+- **specs:** align reactions spec with writing-specs and process-not-actor standards ([3bc60ea](https://github.com/nicsuzor/academicOps/commit/3bc60ea7ff80a69c6c37bb72429aadcfe3853fc1))
+- **specs:** consolidate current-state-only rule to single canonical carrier ([0342d4d](https://github.com/nicsuzor/academicOps/commit/0342d4d647f076be82110c11a0a692338015bfc3))
+- **specs:** correct plan-view step line citations in enforcement map and spec ([5615b90](https://github.com/nicsuzor/academicOps/commit/5615b9028c2af80708d8a38041328d4db34ca7a2))
+- **specs:** deduplicate reviewer-class-standard-check index entry in specs/README.md ([c626161](https://github.com/nicsuzor/academicOps/commit/c6261611a88296bc717bfa99c618fe384aaa2c26))
+- **specs:** design argument-map rendering as a skill and general tools ([4ef018d](https://github.com/nicsuzor/academicOps/commit/4ef018d19728cab00c49a6370f30d1f0cae64f01))
+- **specs:** design argument-map rendering as a skill and general tools ([d1fed46](https://github.com/nicsuzor/academicOps/commit/d1fed464be97c26648b9f83984504e5065088fb2))
+- **specs:** design current-state-only project-local rules ([ffd2e20](https://github.com/nicsuzor/academicOps/commit/ffd2e202e298cdffe4ae11f5295626e16e398505))
+- **specs:** design current-state-only project-local rules ([4893924](https://github.com/nicsuzor/academicOps/commit/4893924576b2aa11205420ebd049aef6c4945932))
+- **specs:** design decision-request axiom clarification ([92cbf68](https://github.com/nicsuzor/academicOps/commit/92cbf682e2a56880ac4104eb4c47ffb364d8a370))
+- **specs:** design decision-request axiom clarification ([55324f6](https://github.com/nicsuzor/academicOps/commit/55324f6d33f9ffedfb7c4f664d95aa9d83bc4258))
+- **specs:** design enforcement move for ban on related sections in PKB bodies ([cd34d75](https://github.com/nicsuzor/academicOps/commit/cd34d75738758cf4164f069f96f056846b16b2e2))
+- **specs:** design enforcement move for ban on related sections in PKB bodies ([7bb64a8](https://github.com/nicsuzor/academicOps/commit/7bb64a86743eed12a560e1ddb2f6ebb549327406))
+- **specs:** design face-Ida triage and tracked-request workflow ([863d0fb](https://github.com/nicsuzor/academicOps/commit/863d0fb07f0326b218d7b217b1f03939850cbdcb))
+- **specs:** design fault reporting via learn and user-authority task creation rules ([5a09daa](https://github.com/nicsuzor/academicOps/commit/5a09daacef1b8581908d5f3cfe9627c499f56f14))
+- **specs:** design framework fix for over-engineered builds ([d05eea8](https://github.com/nicsuzor/academicOps/commit/d05eea8935e988fb2207e9937eaf102b5e637855))
+- **specs:** design plan view generation for decomposition ([004c67d](https://github.com/nicsuzor/academicOps/commit/004c67d7e50548ed125b7d779a02f64f77338130))
+- **specs:** design plan view generation for decomposition ([84165c5](https://github.com/nicsuzor/academicOps/commit/84165c52246d50fb70a44671cb1f01b5dea9de24))
+- **specs:** design proportionate PR review before user approval ([30b4e0b](https://github.com/nicsuzor/academicOps/commit/30b4e0b861dce3d7f9a0331d27749ed4070cc3c0))
+- **specs:** design removal of volunteered compliance consequences ([ae0f57d](https://github.com/nicsuzor/academicOps/commit/ae0f57dcf525995c80c9a4c2f199cc7ef9edeef0))
+- **specs:** design removal of volunteered compliance consequences ([0b09090](https://github.com/nicsuzor/academicOps/commit/0b09090e6b896af174b706bea42821cb37c74c4e))
+- **specs:** design single rule for when a checker reads a source ([321e05b](https://github.com/nicsuzor/academicOps/commit/321e05b6c1feb0799e6ff09e29eb1840c3e6c941))
+- **specs:** design single rule for when a checker reads a source ([b66e8a8](https://github.com/nicsuzor/academicOps/commit/b66e8a864c9164f8ecc174d5ae2fdaf2ed325500))
+- **specs:** design startup file routing to CORE.md and clean agent definitions ([a8cb4dd](https://github.com/nicsuzor/academicOps/commit/a8cb4ddcc0b14b7b2f87b7253605bf8b930780a2))
+- **specs:** design startup file routing to CORE.md and clean agent definitions ([798bb59](https://github.com/nicsuzor/academicOps/commit/798bb59eabc8c85e0020a1063a966dd7680e89d5))
+- **specs:** design Telegram reaction handling and shared legend ([6b4b37e](https://github.com/nicsuzor/academicOps/commit/6b4b37ea4488fab464e15fe75d8534b2ac15c972))
+- **specs:** index authoritative user task reports in specs/README.md ([4eb363e](https://github.com/nicsuzor/academicOps/commit/4eb363e5dee67c5e7390e51dd0126cb15e07c159))
+- **specs:** make durable facts spec generic across agents per review feedback ([eac9a89](https://github.com/nicsuzor/academicOps/commit/eac9a8912726286733cf09787bc4f34c0114450e))
+- **specs:** refine argument-map rendering spec to standard and update enforcement map ([d96506f](https://github.com/nicsuzor/academicOps/commit/d96506fe7597dfadf342f5c2cb7f3f38f09237b1))
+- **specs:** refine BC-5 build criteria per compliance review ([2524cf4](https://github.com/nicsuzor/academicOps/commit/2524cf47bd28b491d466f17a36d4fc8f05e009b2))
+- **specs:** refine design spec and index registration per review feedback ([a735168](https://github.com/nicsuzor/academicOps/commit/a7351682793deb2b34a6e5cb99ba65d64734ae31))
+- **specs:** refine evidence contract per review feedback ([eac3ffc](https://github.com/nicsuzor/academicOps/commit/eac3ffcfc61850fccf599cfc8a38097895c2f9fa))
+- **specs:** refine menu-proposal design with dynamic sync and spec genre standards ([6a7dfef](https://github.com/nicsuzor/academicOps/commit/6a7dfeffc42c15643024fd5e5f4bdc9cb9d5989f))
+- **specs:** refine menu-proposal specification to align with genre standards and API invariants ([38eab2c](https://github.com/nicsuzor/academicOps/commit/38eab2cb7f99803aff8dac8f869cc373679817a7))
+- **specs:** refine plan view specification per review feedback ([436f148](https://github.com/nicsuzor/academicOps/commit/436f148c3eb1d3a02a80150ea442f1890c0aef58))
+- **specs:** refine specification per writing-specs genre standard ([2656413](https://github.com/nicsuzor/academicOps/commit/2656413f230ce2797c0ebca36d08f78e428bdb48))
+- **specs:** refine startup core routing spec per review ([2af7677](https://github.com/nicsuzor/academicOps/commit/2af76779059f27247bcc3888d1504e64bc21ab40))
+- **specs:** remove startup core routing from enforcement map per review ([9b10296](https://github.com/nicsuzor/academicOps/commit/9b10296a91f04f4bdfaeb42077924e8c44c29ce6))
+- **specs:** remove supervisor tick references and migration logs from specs ([9fd941d](https://github.com/nicsuzor/academicOps/commit/9fd941d9b09e8c4a1c6f387a96dff4404a947408))
+- **specs:** resolve merge conflicts and align menu-proposal design with release/v1.0-rc0 ([50756b5](https://github.com/nicsuzor/academicOps/commit/50756b58471716dfab14fa8aae44b84b7f0e8480))
+- **specs:** resolve strategic review findings on enforcement extract and worker channels ([46d7e07](https://github.com/nicsuzor/academicOps/commit/46d7e07993564e2141bc06c3eabb5a1bf44d31a6))
+- **specs:** restore ida_session and IDA_BRIDGE_TOKEN names in mini app dashboard spec ([bc4c6d6](https://github.com/nicsuzor/academicOps/commit/bc4c6d61bec4160c01ef8ff747388dfeefe204d2))
+- **specs:** restore ida_session and IDA_BRIDGE_TOKEN names in mini app dashboard spec ([291214f](https://github.com/nicsuzor/academicOps/commit/291214f6643a9b051cc0d99d7ba03244a7ae7eb2))
+- **specs:** specify polecat completion reporting, non-PR QA child rule, and dashboard event waking ([bb9cd89](https://github.com/nicsuzor/academicOps/commit/bb9cd89d7986656ee33a2630e2e374d49a6d72a7))
+- **specs:** specify telegram menu-proposal skill and build acceptance criteria ([bcc3808](https://github.com/nicsuzor/academicOps/commit/bcc380805975fa50819d484435823ef317bb07d9))
+- **specs:** specify telegram mini app dashboard integration and standalone hosting retirement ([7afc77e](https://github.com/nicsuzor/academicOps/commit/7afc77e59bc9ef4156bd37ca9c1aed12fa51a247))
+- **specs:** specify telegram mini app dashboard integration and standalone hosting retirement ([27df47f](https://github.com/nicsuzor/academicOps/commit/27df47fc3232d2b50ffe691b65a3ae3f4f5487c4))
+- **specs:** Stage 1 spec for offering, filing, and retiring knowledge base facts ([944b15b](https://github.com/nicsuzor/academicOps/commit/944b15b92a330ce6f3fc6902d0250edeff217dfd))
+- **specs:** trim enforcement map extract to satisfy concision invariant ([d7422b2](https://github.com/nicsuzor/academicOps/commit/d7422b2664fb532733ce5b19d63269fb58f27e34))
+- **specs:** update evidence contract enforcement spec and fix hook imports and argdown whitespace ([420ef54](https://github.com/nicsuzor/academicOps/commit/420ef543a3df29ef00f808ce9c12ea114c1cc805))
+- **telegram:** address review findings on shunt handover spec ([faf95bc](https://github.com/nicsuzor/academicOps/commit/faf95bc378ddaa66c9126b7b5c537e26214a5cb7))
+- **telegram:** design four added reaction meanings for shared legend ([9038b35](https://github.com/nicsuzor/academicOps/commit/9038b351b14f41cc1322cba375661b76df88a412))
+- **telegram:** design four added reaction meanings for shared legend ([cf8b1dc](https://github.com/nicsuzor/academicOps/commit/cf8b1dc36319cd7956318a6e1f27c74bea701612))
+- **telegram:** replace personal name with generic role in reply-button-layout spec ([c69effa](https://github.com/nicsuzor/academicOps/commit/c69effa002b94e9653b54f1d61e7ed0477fc6fdc))
+- **telegram:** specify multi-instance discovery and bidirectional action routing for overwhelm dashboard ([f6216f2](https://github.com/nicsuzor/academicOps/commit/f6216f2a34fa84ff607e8cea320201c3ffc9b35f))
+- **telegram:** specify multi-instance discovery and bidirectional action routing for overwhelm dashboard ([eafc693](https://github.com/nicsuzor/academicOps/commit/eafc693539254928d41b66b1d70108be2be37f15))
+- **telegram:** specify single-command shunt conversation handover ([f246019](https://github.com/nicsuzor/academicOps/commit/f2460195762afc90493b471ae7d99e88b76393db))
+- **telegram:** specify single-command shunt conversation handover ([cd9bdba](https://github.com/nicsuzor/academicOps/commit/cd9bdba80aa4b62e6519d4deda3c15a23009960d))
+- **telegram:** specify unified pending decisions and owed items view ([9e61a14](https://github.com/nicsuzor/academicOps/commit/9e61a14eabbc3aa834267780c0dc76a3cb3c5f49))
+- **telegram:** specify unified pending decisions and owed items view ([f45b9cd](https://github.com/nicsuzor/academicOps/commit/f45b9cd097799f68a7b48a29307d0823b3a58e58))
+
+### CI/CD
+
+- publish every release, candidates included, to main ([2512e14](https://github.com/nicsuzor/academicOps/commit/2512e14697002c3fd7683a1a684afbc37fa771f6))
+- publish every release, candidates included, to main ([79387fe](https://github.com/nicsuzor/academicOps/commit/79387fe44741e31b9d9e3b6b135e9d8cfb796102))
+- reinstate auto-retargeting of PRs from main to dev ([2b99090](https://github.com/nicsuzor/academicOps/commit/2b9909086dd44f1eb39e9da84b27be6d32646216))
+- run the main publish script from the workflow's own commit ([002d22a](https://github.com/nicsuzor/academicOps/commit/002d22ae938d83587bdf8e0fe6b30341954c856c))
+- run the main publish script from the workflow's own commit ([da2c59b](https://github.com/nicsuzor/academicOps/commit/da2c59b112e5f24374a9034e20414075687c15d4))
+
+### Tests
+
+- **ida:** add reproducing test for glued result closing fence in premise-check gate ([8b5337d](https://github.com/nicsuzor/academicOps/commit/8b5337d8ba7c799fce0e043802cc48fc6b9bd6ed))
+
+### Miscellaneous
+
+- eliminate duplicate release-as entry in release-please config ([332269a](https://github.com/nicsuzor/academicOps/commit/332269a27fd806635258f9b25bd2913ada418b7e))
+- **main:** release 0.10.26 ([57c46e1](https://github.com/nicsuzor/academicOps/commit/57c46e12111ecb2f5bffc8bffca2f8a1197e9082))
+- **main:** release 0.10.26 ([ce879d8](https://github.com/nicsuzor/academicOps/commit/ce879d8c9a7f08e72f9bb2a7cdc943db91a7aaa7))
+- merge release/v1.0-rc0 into polecat/aops_b88a7d46 ([8700efd](https://github.com/nicsuzor/academicOps/commit/8700efd6a55272016c3a15de03244e8434c38e58))
+- merge release/v1.0-rc0 into PR branch ([7934b75](https://github.com/nicsuzor/academicOps/commit/7934b75d8cfdc1f0c0596743dbf59522f8c54a39))
+- merge release/v1.0-rc0 into PR branch ([de433db](https://github.com/nicsuzor/academicOps/commit/de433db1b38d38c0541046238c20e987ca12e30b))
+- merge release/v1.0-rc0 into PR branch ([c0f369f](https://github.com/nicsuzor/academicOps/commit/c0f369f68df8bdcf652a9d3d0deebf6820f97224))
+- merge release/v1.0-rc0 into PR branch ([51926b2](https://github.com/nicsuzor/academicOps/commit/51926b242867a5ff84bb4df25ab4dd8cf9e82350))
+- pin next release-please version to 1.0.0 ([e94a8ec](https://github.com/nicsuzor/academicOps/commit/e94a8ecc2c0633485f4250494a0753a035bb6d28))
+- pin next release-please version to 1.0.0 ([dfcb554](https://github.com/nicsuzor/academicOps/commit/dfcb554996a008193ea31c3857b977804629a335))
+- publish v0.10.26+g18f3fdcd distribution to main [skip ci] ([1a0e85f](https://github.com/nicsuzor/academicOps/commit/1a0e85f9e8b06191bdb6ac1aa14413049939649b))
+- publish v0.10.26+g378fc3d3 distribution to main [skip ci] ([70efe33](https://github.com/nicsuzor/academicOps/commit/70efe33567c58eff101a08571717298f1f8f327b))
+- publish v0.10.26+g57c46e12 distribution to main [skip ci] ([649b7c2](https://github.com/nicsuzor/academicOps/commit/649b7c22e3a4745da7f588d54a5dbca8992964fa))
+- publish v0.10.26+g775cc579 distribution to main [skip ci] ([c9004c9](https://github.com/nicsuzor/academicOps/commit/c9004c93afd70254fefffb2dbb6f344dd87a7b91))
+- publish v0.10.26+gc988028e distribution to main [skip ci] ([edf74ed](https://github.com/nicsuzor/academicOps/commit/edf74edd3dfc55730ad0ee9dce702602d7458a1c))
+- publish v0.10.26+geafb50e2 distribution to main [skip ci] ([41a92c3](https://github.com/nicsuzor/academicOps/commit/41a92c3ec634a2ca1d51047d96d3ef056a3b9e52))
+- publish v1.0-rc14 distribution to main [skip ci] ([76f7386](https://github.com/nicsuzor/academicOps/commit/76f73867af08a9db69101c6065d09f1e903de027))
+- publish v1.0-rc15 distribution to main [skip ci] ([bd8dfd1](https://github.com/nicsuzor/academicOps/commit/bd8dfd1f463179db80d0d71ffefc35ade548b540))
+- publish v1.0-rc16 distribution to main [skip ci] ([22a4e46](https://github.com/nicsuzor/academicOps/commit/22a4e466ac352d09f636273685845a312ee07a15))
+- publish v1.0-rc17 distribution to main [skip ci] ([102a3be](https://github.com/nicsuzor/academicOps/commit/102a3bea8124bca7d3ca362c4b2d33839119d548))
+- publish v1.0-rc18 distribution to main [skip ci] ([1514f43](https://github.com/nicsuzor/academicOps/commit/1514f43fa152740b04e129b3166a4c4b07e90b0f))
+- **release/v1.0-rc0:** release 0.10.26 ([cecc4a2](https://github.com/nicsuzor/academicOps/commit/cecc4a2ee15d2770308c08ffb28f3c49ce52ee6c))
+- **release/v1.0-rc0:** release 0.10.26 ([cf32fe4](https://github.com/nicsuzor/academicOps/commit/cf32fe42f1df6f214a7ab3d5e5ca16d2fb9c11cf))
+- **release/v1.0-rc0:** release 0.10.26 ([eafb50e](https://github.com/nicsuzor/academicOps/commit/eafb50e2a590a528909e342fb24099b0cc9e3b0d))
+- **release/v1.0-rc0:** release 0.10.26 ([be3a1a8](https://github.com/nicsuzor/academicOps/commit/be3a1a8867d35f6acee656039aca04585ba84b0e))
+- **release/v1.0-rc0:** release 1.0.0 ([36b19c1](https://github.com/nicsuzor/academicOps/commit/36b19c1ba013d56590c758d93a3ba3394cb1bb73))
+- **release/v1.0-rc0:** release 1.0.0 ([533bc1b](https://github.com/nicsuzor/academicOps/commit/533bc1b9c7441d8a1afc6a0b77b0e63d6d6512ea))
+- **templates:** replace Gemini pro model reference with flagship model wording ([ba4e515](https://github.com/nicsuzor/academicOps/commit/ba4e515be2c61ef6166ec3e4dbd08badc6f4ebc8))
+- **templates:** replace Gemini pro model reference with flagship model wording ([603f8b0](https://github.com/nicsuzor/academicOps/commit/603f8b0d7b04788457949e0f1806a8b5d5158378))
+- update uv.lock for release ([497a960](https://github.com/nicsuzor/academicOps/commit/497a960a9fd174617c6612a4605f378ad007b72c))
+- update uv.lock for release ([c46d5b9](https://github.com/nicsuzor/academicOps/commit/c46d5b93450bcc771a259e2aa6385a5a1f97dbb2))
+- update uv.lock for release ([121e060](https://github.com/nicsuzor/academicOps/commit/121e060e3d20b2ab369fd2facfafba4265fcf2a0))
+- **workflow-library:** require pricers to inspect node links in wf-price-targets ([66dfa1e](https://github.com/nicsuzor/academicOps/commit/66dfa1e16d1713ff80e2bf28e6e08ac3663005eb))
+- **workflow-library:** require pricers to inspect node links in wf-price-targets ([c15a797](https://github.com/nicsuzor/academicOps/commit/c15a7975f593c5139002d9489561ad02e16fbd29))
+
+## [1.0.0](https://github.com/nicsuzor/academicOps/compare/v0.10.26...v1.0.0) (2026-11-02)
+
+### Features
+
+- **argument-map:** render argument maps from Argdown source through skill and general tools ([bbe50a2](https://github.com/nicsuzor/academicOps/commit/bbe50a22fda9a9ec113d806c81dd157badd10e54))
+- **axioms:** clarify decision-request standard across axioms and downstream instructions ([c514498](https://github.com/nicsuzor/academicOps/commit/c514498e49a3b9025f3019648594ed09f09f82ef))
+- **axioms:** clarify exercise-authority axiom to prevent over-engineered builds ([5b5e834](https://github.com/nicsuzor/academicOps/commit/5b5e8344a86100b048f89360143530a349c205fc))
+- **checker:** apply single rule for when a checker reads a source ([445096d](https://github.com/nicsuzor/academicOps/commit/445096d920517aab06e3edba386c120518fa22d2))
+- **ci:** retarget stray PRs to dev and lock main to release pipeline only ([890e3eb](https://github.com/nicsuzor/academicOps/commit/890e3ebce89a6bb4c523caec70aa6508ab7d8d0a))
+- **ci:** retarget stray PRs to dev and lock main to release pipeline only ([57e1df8](https://github.com/nicsuzor/academicOps/commit/57e1df826a838be68afd22b4a466dd4157c80a04))
+- **craft:** update instruction standards for personas, budgets, and density ([a7c550e](https://github.com/nicsuzor/academicOps/commit/a7c550e793b0a0c28437082b0f63aded00a1714c))
+- **daily:** implement mobile capture triage in daily run and update enforcement map ([0cb59e9](https://github.com/nicsuzor/academicOps/commit/0cb59e903cb9fd30000ca68aa6f3cf4bba3c5829))
+- **enforcement:** build class-spec review, runtime composition, and enforcement map discipline ([33118b8](https://github.com/nicsuzor/academicOps/commit/33118b820237e3ccaf528535b31f6623aa1cc4bd))
+- **enforcement:** build class-standard check into Marsha's review instructions ([4992d10](https://github.com/nicsuzor/academicOps/commit/4992d10b3fcf1b83b5324643b6203cf11a317a6d))
+- **enforcement:** design reviewer class-standard verification across changed files ([8c373dc](https://github.com/nicsuzor/academicOps/commit/8c373dcbb64a93bc897ab51de0670030b49ede3f))
+- **enforcement:** design reviewer class-standard verification across changed files ([f9b7cf2](https://github.com/nicsuzor/academicOps/commit/f9b7cf2c2da24750dcca3ec813aafe3f889d37ef))
+- **enforcement:** enforce brief satisfiability and reachable report demands ([73b1e8c](https://github.com/nicsuzor/academicOps/commit/73b1e8c046f38e73ab7672eae2050874c8684100))
+- **enforcement:** implement decision steps on design research and follow-up structural placement ([8e0382a](https://github.com/nicsuzor/academicOps/commit/8e0382a0f3d1aefe78beff0602b60479c10dc9e8))
+- **enforcement:** implement framework fix to prevent over-engineered builds ([a058c06](https://github.com/nicsuzor/academicOps/commit/a058c060d5d0696bfe58b30127ffa7c5b7bbc7d4))
+- **enforcement:** implement human readability first universal axiom ([d972d3b](https://github.com/nicsuzor/academicOps/commit/d972d3bbf4735ad78df1835e04f7f6917be300a9))
+- **enforcement:** implement premise-check handback format with inline citations ([80c4f89](https://github.com/nicsuzor/academicOps/commit/80c4f8988302f977b2e29b6e169617832c0d3e7d))
+- **enforcement:** implement premise-check handback format with inline citations ([ad9322b](https://github.com/nicsuzor/academicOps/commit/ad9322baf0e7202b958d1d42edad38504dea90a2))
+- **enforcement:** implement release-as-done lifecycle across instructions, dispatch, and reconcile ([a430d3d](https://github.com/nicsuzor/academicOps/commit/a430d3d9ee88c6a04000046b93dd3c5a08699617))
+- **enforcement:** implement the four rule-handling and escalation fixes ([fa2157a](https://github.com/nicsuzor/academicOps/commit/fa2157a385f8462ab26bfb76c61b899f53e6f0c9))
+- **ida-telegram:** add accept and decline recommendation buttons to Telegram replies ([1ecb82a](https://github.com/nicsuzor/academicOps/commit/1ecb82ad6b05e6d93d5dd5d9e3ab401c19ec0e52))
+- **ida-telegram:** add accept and decline recommendation buttons to Telegram replies ([c9f9085](https://github.com/nicsuzor/academicOps/commit/c9f90852b36ecd1009487e90bdad57163de305e3))
+- **ida-telegram:** add Reasons button and multi-level argument chain response ([d2e4bba](https://github.com/nicsuzor/academicOps/commit/d2e4bbaf07e33517b8a02fc72f5b80d21e3a842b))
+- **ida-telegram:** add Reasons button and multi-level argument chain response ([829d9b3](https://github.com/nicsuzor/academicOps/commit/829d9b3d3c02f8873ee0104fe5b868a90bb0b350))
+- **ida-telegram:** add refresh-questions skill in telegram plugin ([c988028](https://github.com/nicsuzor/academicOps/commit/c988028eeb586c38ac1882822fd325c55b70c454))
+- **ida-telegram:** add refresh-questions skill in telegram plugin ([#3201](https://github.com/nicsuzor/academicOps/issues/3201)) ([7fee84c](https://github.com/nicsuzor/academicOps/commit/7fee84ccdd3c222e0daa5f88d5f8028aec1bb006))
+- **ida-telegram:** add rename_thread tool for Telegram forum topics ([0d3a494](https://github.com/nicsuzor/academicOps/commit/0d3a494986c7a54552182e8e7774be196639287a))
+- **ida-telegram:** build menu-proposal skill and dynamic command synchronization ([d419740](https://github.com/nicsuzor/academicOps/commit/d419740569f21dd489e87dc3f849e606772e140b))
+- **ida-telegram:** customisable reply button layout and consolidated predefined row ([c54566d](https://github.com/nicsuzor/academicOps/commit/c54566db71f85ad286a0b2da357cbead14696f5b))
+- **ida-telegram:** dynamically build single shared command menu from installed skills ([df850ef](https://github.com/nicsuzor/academicOps/commit/df850ef2cc0ff39eabebc88164e36ebd97daa385))
+- **ida-telegram:** dynamically build single shared command menu from installed skills ([e1f03ad](https://github.com/nicsuzor/academicOps/commit/e1f03ad9f491c84c80facd0afa5045f1e4f591b2))
+- **ida-telegram:** implement Telegram-authoritative reaction handling and shared legend ([1d7ee2b](https://github.com/nicsuzor/academicOps/commit/1d7ee2bc89e4c72394a896ffe0d8934b09f11a8c))
+- **ida-telegram:** implement Telegram-authoritative reaction handling and shared legend ([08cd9c7](https://github.com/nicsuzor/academicOps/commit/08cd9c77bf9382fd45d4c4273147476d1f7b5214))
+- **ida-telegram:** normalize hyphenated commands and enforce interactive session boundaries ([4abf6b6](https://github.com/nicsuzor/academicOps/commit/4abf6b60578d403a3dd9782dfff62b187bda832b))
+- **ida-telegram:** specify Telegram menu proposal workflow and add menu-proposal skill ([a6cd383](https://github.com/nicsuzor/academicOps/commit/a6cd383720b8f864354e92488725efb42501d263))
+- **ida-telegram:** update Prime and Strategic command menus and add /daily ([37aba54](https://github.com/nicsuzor/academicOps/commit/37aba54aaeda4165ab6f503b155b69f923bd48bc))
+- **ida:learn:** sharpen root-cause framework failure and active-voice rules ([d8d584c](https://github.com/nicsuzor/academicOps/commit/d8d584c39d57c1fc574a434a3f2f015379439bca))
+- **ida:workflow-library:** add wf-refresh-questions template ([c237cbe](https://github.com/nicsuzor/academicOps/commit/c237cbe0a426f87f12569f7a66385ba59fc88511))
+- **ida:** add dispatch-queue workflow -- ranked ready list, user choice, dispatch via the dispatcher ([26a7da2](https://github.com/nicsuzor/academicOps/commit/26a7da2f121089ad199ed9fa6f995ff322670aee))
+- **ida:** add plan view generation and redrawing step to decompose skill ([c15b8ed](https://github.com/nicsuzor/academicOps/commit/c15b8edff0bcaf42769e1bc075e3b70791561d62))
+- **ida:** bind task creation to user authority and route faults to learn ([fbb82ad](https://github.com/nicsuzor/academicOps/commit/fbb82adc038d2a2ff560305a54db646689523305))
+- **ida:** dispatch-queue workflow -- Pauli finds ready tasks, Ida shows a ranked list, Sara dispatches ([a13e457](https://github.com/nicsuzor/academicOps/commit/a13e457cc5b9e1762fcb8ee671c28a486ed09153))
+- **ida:** draw the planning skills by object and give them to Pauli ([f38cdf7](https://github.com/nicsuzor/academicOps/commit/f38cdf72a0b4bc02f1877269c8b1644b116064c4))
+- **ida:** draw the planning skills by object and give them to Pauli ([50ca77d](https://github.com/nicsuzor/academicOps/commit/50ca77d38775aede18d4b07f411bfd19a0ce5195))
+- **ida:** refine dialectical review roles, supervisor proportionality, and Pauli PKB guidance ([d172260](https://github.com/nicsuzor/academicOps/commit/d17226017f399544e5362b89218217f8e034eb29))
+- **ida:** strike baseless doubts and find out by doing ([664756f](https://github.com/nicsuzor/academicOps/commit/664756f89495e8fb84bd47416b30d39da912c43b))
+- **ida:** strike baseless doubts and find out by doing ([9b2719e](https://github.com/nicsuzor/academicOps/commit/9b2719e4465a7d16f94b2e2b7516cc81b0927770))
+- **instructions:** carry out direct user instructions without merit re-ruling ([93a68ae](https://github.com/nicsuzor/academicOps/commit/93a68aed1eddc97be320e667acea4a54bcad1952))
+- **instructions:** carry out direct user instructions without merit re-ruling ([a7c847c](https://github.com/nicsuzor/academicOps/commit/a7c847c589f7e6e92e777581ec657bf65288943d))
+- **instructions:** retire polecat socket push and enforce non-PR QA child rule ([52bcbe3](https://github.com/nicsuzor/academicOps/commit/52bcbe3d9ade93f8f2c901962e71993af7fe6a95))
+- **instructions:** retire polecat socket push and enforce non-PR QA child rule ([3b04da6](https://github.com/nicsuzor/academicOps/commit/3b04da620555b0e5172dce509bf7646724c19a78))
+- **learn:** treat login and authentication failures as configuration failures ([#3393](https://github.com/nicsuzor/academicOps/issues/3393)) ([e147947](https://github.com/nicsuzor/academicOps/commit/e14794763c1e3e484238941f7026e444e6d1aa89))
+- **observability:** align session ID and conversation ID terminology and hook resolution ([cc35d65](https://github.com/nicsuzor/academicOps/commit/cc35d6501b1d4cdc5eda823892262f1a97ef4ef5))
+- **observability:** eliminate duplicate hook.raw_payload from aops-debug spans ([41eb4de](https://github.com/nicsuzor/academicOps/commit/41eb4de6015431285cb9d47ea7f79af4ec8f6e8c))
+- **observability:** link subagents and hand-backs into one Phoenix session ([775cc57](https://github.com/nicsuzor/academicOps/commit/775cc579255eccbda9c75ddf3017d9e4bd49064e))
+- **observability:** link subagents and hand-backs into one Phoenix session ([7d05c65](https://github.com/nicsuzor/academicOps/commit/7d05c6563344be752a4078da9fc293de198ce31c))
+- **observability:** link subagents and hand-backs into one Phoenix session ([#3301](https://github.com/nicsuzor/academicOps/issues/3301)) ([623f06e](https://github.com/nicsuzor/academicOps/commit/623f06e4450d395e49a509b5c3744c2f2d9bba64))
+- **observability:** strip hook payload content from debug OTel spans ([a5688d2](https://github.com/nicsuzor/academicOps/commit/a5688d25f3f83f48bd6982bed00567a50205fa1b))
+- **observability:** strip hook payload content from debug OTel spans ([78cf146](https://github.com/nicsuzor/academicOps/commit/78cf146aa307693ad980df34e38b0a970906bb2e))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([b50ec96](https://github.com/nicsuzor/academicOps/commit/b50ec96bfea805fc7a3c01d265359d5c2887507f))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([378fc3d](https://github.com/nicsuzor/academicOps/commit/378fc3d3f9da6bdae4017dcbff23db477cf2df00))
+- **premise-check:** add fidelity procedure and departures pairing for specified constructs ([1928aeb](https://github.com/nicsuzor/academicOps/commit/1928aeb786326cd5b7e69802689ddfd02e620bd6))
+- **rbg:** implement single source of truth for user-scoped rules via COPE_USER_RULES_DIR ([b1560f7](https://github.com/nicsuzor/academicOps/commit/b1560f70e89f56b9ec07d3bdd5db9b40482679c6)), closes [#3133](https://github.com/nicsuzor/academicOps/issues/3133) [#3134](https://github.com/nicsuzor/academicOps/issues/3134)
+- **reify:** build outcome-oriented task contracts and full-context file inspection ([3fe6361](https://github.com/nicsuzor/academicOps/commit/3fe6361effed00b7ee44d14e3859d0a9c1e35cdb)), closes [#3157](https://github.com/nicsuzor/academicOps/issues/3157)
+- **reify:** outcome-oriented task reification and full-context file inspection ([eb42a43](https://github.com/nicsuzor/academicOps/commit/eb42a439322416896a701ac17a7c317daa250992))
+- **rules:** carry framework-failure root cause and delivery-based dropped rule into instructions ([5d068d6](https://github.com/nicsuzor/academicOps/commit/5d068d640c05453b58e15c7fcdae8f898ed4de4f))
+- **rules:** carry framework-failure root cause and delivery-based dropped rule into instructions ([d0e1bcb](https://github.com/nicsuzor/academicOps/commit/d0e1bcbe8ddd302604755fb3929aeea777c26bb5))
+- **rules:** implement current-state-only project-local rules ([e4368f9](https://github.com/nicsuzor/academicOps/commit/e4368f991a5a97a65d0fe8d2e0fbb7df5b7fdb65))
+- **session-trace:** link each transcript turn to its Phoenix span and session ([5303644](https://github.com/nicsuzor/academicOps/commit/5303644338758fc955485989c08d775659cc813f))
+- **session-trace:** link each transcript turn to its Phoenix span and session ([8c26810](https://github.com/nicsuzor/academicOps/commit/8c268102c1167e96e6214981e1f0adacb3df37af))
+- **telegram:** cut Mini App over to Overwhelm Dashboard and retire standalone static serving ([76146a3](https://github.com/nicsuzor/academicOps/commit/76146a3474650e326354ed6666119bf9bd908016))
+- **telegram:** cut Mini App over to Overwhelm Dashboard and retire standalone static serving ([ba4c1ff](https://github.com/nicsuzor/academicOps/commit/ba4c1ff07ebef98ab045ec84092ff7aca379c9d5))
+- **testing:** enforce outputs-not-contents in testing rule, TDD workflow, and enforcement map ([807269f](https://github.com/nicsuzor/academicOps/commit/807269f3b41ca838d30c6c84e4e8d4ed4cbb22e6))
+- **workflows:** add project-local and universal PR move-along and sweep workflows ([6f8a943](https://github.com/nicsuzor/academicOps/commit/6f8a943727fc004c83035449025021e919a600c2))
+- **workflows:** design daily-run mobile capture triage in capture-intake spec ([f915084](https://github.com/nicsuzor/academicOps/commit/f91508441c6741f546cd047797582b3cbec2cbac))
+- **workflows:** design daily-run mobile capture triage in capture-intake spec ([1496794](https://github.com/nicsuzor/academicOps/commit/14967943819737f8a8a0b570b15bbdf554669700))
+- **workflows:** enforce proportionate review before pull request approval ([aacc931](https://github.com/nicsuzor/academicOps/commit/aacc931cb489403fd95a45f238728981715647d9))
+- **workflows:** implement dialectical review template and retire wf-review ([5adc4d6](https://github.com/nicsuzor/academicOps/commit/5adc4d6d87cd03183f4029107fb7b3bf8c422681))
+- **workflows:** make PR creation instructions modular and focus descriptions on approach ([b08a6d9](https://github.com/nicsuzor/academicOps/commit/b08a6d98ed620e7c91693194ce1736c82efbc198))
+- **workflows:** make PRs require only green checks and review before approval ([f3e34f8](https://github.com/nicsuzor/academicOps/commit/f3e34f88a2787d0ac6fdd7a00f5574c2615ef28a))
+- **workflows:** make PRs require only green checks and review before approval ([59f6d9f](https://github.com/nicsuzor/academicOps/commit/59f6d9fbc87ef6cd66f48d61d35012f9ba518c20))
+- **workflows:** mark draft PRs ready for review on code step completion ([bdd21ea](https://github.com/nicsuzor/academicOps/commit/bdd21ea99dd4a465444aaa44fdf99e03f165c870))
+- **workflows:** mark draft PRs ready for review on code step completion ([0844744](https://github.com/nicsuzor/academicOps/commit/0844744ab17c487f265b7b3cbe8359aef39abbbd))
+- **workflows:** specify dialectical review as default review workflow ([76c972c](https://github.com/nicsuzor/academicOps/commit/76c972c538b428e6c6c7db27e6d24e875f336938))
+- **workflows:** specify dialectical review as default review workflow ([efccfa8](https://github.com/nicsuzor/academicOps/commit/efccfa8f52b419859c9b6d4506644b3ef483debe))
+- **workflows:** support single-worker parallel fan-out mode in PR sweep and move-along workflows ([e318a55](https://github.com/nicsuzor/academicOps/commit/e318a55037ec93fc64de0e1c9d19fe25c912d365))
+- **workflows:** unify spec-then-build lifecycle on one draft-then-ready PR ([bd25f01](https://github.com/nicsuzor/academicOps/commit/bd25f01427ece53820a019784eb573b49d861b03))
+- **workflows:** unify spec-then-build lifecycle on one draft-then-ready PR ([141d5fa](https://github.com/nicsuzor/academicOps/commit/141d5faae62fd0f2eee52ee7edc15100f88c89b1))
+
+### Bug Fixes
+
+- **daily:** make PKB tpl_daily the only daily note template ([6eed20d](https://github.com/nicsuzor/academicOps/commit/6eed20d1fafc0f52727b0ce987e6cfd2c6187ca0))
+- **daily:** remove daily skill in favor of PKB template ([5ba2ea3](https://github.com/nicsuzor/academicOps/commit/5ba2ea334a0926a0579b97b6c7965d20817bc248))
+- **daily:** stop daily workflow from reading traces or trace store ([4d61f5a](https://github.com/nicsuzor/academicOps/commit/4d61f5a75a6bff523a74fe6df1459a82d778f7b8))
+- **enforcement:** correct relative link to governing spec and tighten positive phrasing ([bfbbbb0](https://github.com/nicsuzor/academicOps/commit/bfbbbb04ea449cf77c3b3c60c0c56786fee849fc))
+- **enforcement:** hotfix enforcement map into concise rule-to-enforcement-kind cross-reference table ([f8bc57e](https://github.com/nicsuzor/academicOps/commit/f8bc57e95734c3528954229bfb3d304773c440a7))
+- **fault-reporting:** disable mechanical hook and move fault reporting to CORE.md ([0c4ca16](https://github.com/nicsuzor/academicOps/commit/0c4ca16bd0890727676cd6ecf73b0f07ea311bb6))
+- **hydration:** authenticate crew/local sessions and handle AGY session-start hooks ([#3218](https://github.com/nicsuzor/academicOps/issues/3218)) ([18f3fdc](https://github.com/nicsuzor/academicOps/commit/18f3fdcdf3c5ad7c0b8c4b86d5ff2bd7db91bb8d))
+- **hydration:** skip AGY session-start hooks and handle session expiry ([#3218](https://github.com/nicsuzor/academicOps/issues/3218)) ([c6d5800](https://github.com/nicsuzor/academicOps/commit/c6d58001a4245b63d0bb8a20851059535f5b9d7b))
+- **ida-telegram:** acknowledge taps on caller-supplied reply buttons immediately ([625c5e7](https://github.com/nicsuzor/academicOps/commit/625c5e7f9d49c435fdfc2fbb4186306c6a48ad71)), closes [#3339](https://github.com/nicsuzor/academicOps/issues/3339) [#3340](https://github.com/nicsuzor/academicOps/issues/3340)
+- **ida-telegram:** allow multi-request sessions and enforce issuer check in Cloudflare Access JWT verification ([d355e53](https://github.com/nicsuzor/academicOps/commit/d355e53e7efc421edc868b0ec74c95b20d70dfd2))
+- **ida-telegram:** allow multi-request sessions and enforce issuer check in Cloudflare Access JWT verification ([783485d](https://github.com/nicsuzor/academicOps/commit/783485d15532f4d9c4bfaedb97abe2ab01b34a9a))
+- **ida-telegram:** default to threaded conversations in forum topics ([bd0d428](https://github.com/nicsuzor/academicOps/commit/bd0d428c5b4f9066fb4a13bcb0e2a83e8652c773))
+- **ida-telegram:** default to threaded conversations in forum topics ([2bd094a](https://github.com/nicsuzor/academicOps/commit/2bd094a1470dd6f0988a737b197399bb0b4a29ee))
+- **ida-telegram:** remediate review findings on unified command menu ([955317c](https://github.com/nicsuzor/academicOps/commit/955317c30c145f89e61f028ea3c7ed62e66d16c8))
+- **ida-telegram:** replace invalid cat reaction with whale for polecat dispatch ([#3402](https://github.com/nicsuzor/academicOps/issues/3402)) ([0ffdcad](https://github.com/nicsuzor/academicOps/commit/0ffdcad38ab844882d1318f932bb13b11752d518))
+- **ida-telegram:** resolve voice command candidate search for speak.sh and transcribe.sh ([016376a](https://github.com/nicsuzor/academicOps/commit/016376a007e7998eb625236477e37b97271baed8))
+- **ida-telegram:** verify Cloudflare Access JWT assertions on web API ([a0c1966](https://github.com/nicsuzor/academicOps/commit/a0c1966bcd85d56edc80376fbdc4be7c5ea00a05))
+- **ida-telegram:** verify Cloudflare Access JWT assertions on web API ([966b7b8](https://github.com/nicsuzor/academicOps/commit/966b7b8dd484133a93ba834a4f491db5273db555)), closes [#3119](https://github.com/nicsuzor/academicOps/issues/3119)
+- **ida:** address review remediations for MCP caller session injection ([d05c226](https://github.com/nicsuzor/academicOps/commit/d05c226d15fdc90a5ea4bc3fe1079cb9d1ded9bf))
+- **ida:** adopt gender-neutral phrasing in planning skills and specs ([510f1f0](https://github.com/nicsuzor/academicOps/commit/510f1f07ca17480b2e2d9d1fb4fe8c92bce2e4a5))
+- **ida:** adopt gender-neutral phrasing in planning skills and specs ([0022f05](https://github.com/nicsuzor/academicOps/commit/0022f05bd9e2560006e4a58e7775e8a7bbfb2d12))
+- **ida:** inject _session only into MCP servers that consume it ([8e8db70](https://github.com/nicsuzor/academicOps/commit/8e8db701f339e305dd522468ceb12d43fe4f4deb))
+- **ida:** inject _session only into MCP servers that consume it ([846e371](https://github.com/nicsuzor/academicOps/commit/846e371e4cddbee9f36d88a5e9b4d2e2c3b6896f))
+- **ida:** premise-check reminders call its form a restricted subset of Argdown, not 'not public Argdown' (hotfix, [#3228](https://github.com/nicsuzor/academicOps/issues/3228)) ([#3410](https://github.com/nicsuzor/academicOps/issues/3410)) ([230ba55](https://github.com/nicsuzor/academicOps/commit/230ba5545c6a21c8cdfb70954e8b35dc05accd24))
+- **ida:** reminders tell agents to load premise-check before writing or checking ([#3228](https://github.com/nicsuzor/academicOps/issues/3228)) ([#3409](https://github.com/nicsuzor/academicOps/issues/3409)) ([a77a54d](https://github.com/nicsuzor/academicOps/commit/a77a54db0588962cb6681f13d5a937d4adc66bbd))
+- **instructions:** strip external system implementation details from sara and dispatch ([aac1eb4](https://github.com/nicsuzor/academicOps/commit/aac1eb462da89b5feedf26873a3a94536be87161))
+- **premise-check:** dedent indented hand-backs and refuse unparsable blocks ([b288269](https://github.com/nicsuzor/academicOps/commit/b2882696faf611613b02fc5e47148f13dc978453))
+- **premise-check:** dedent indented hand-backs and refuse unparsable blocks ([a9b2dd6](https://github.com/nicsuzor/academicOps/commit/a9b2dd62628280bd83fe3a8ec73dadb3323e247c))
+- **premise-check:** handle indented premise continuation lines and scrub test comment ([3545009](https://github.com/nicsuzor/academicOps/commit/3545009dead464344d87acdfcd705a1a55132869))
+- **premise-check:** support unified block shape, transport decoding, and named refusal defects ([#3401](https://github.com/nicsuzor/academicOps/issues/3401)) ([779b9f7](https://github.com/nicsuzor/academicOps/commit/779b9f703cb7179fa6bab667eaaa4cdab2315f76))
+- **premise-check:** tolerate meaning-free whitespace in report argument readers ([169a43d](https://github.com/nicsuzor/academicOps/commit/169a43ddd3c37ca2b1d5b7e1bec547b7aaac2043))
+- **premise-check:** tolerate meaning-free whitespace in report argument readers ([9fe3f20](https://github.com/nicsuzor/academicOps/commit/9fe3f20d0c1a165d2c61e332319ee0194b9e39c9))
+- **rbg:** generate and verify axioms README index to prevent drift ([0a3a85b](https://github.com/nicsuzor/academicOps/commit/0a3a85b3e0a07a4dfa676fd882758602d4a7e8e7))
+- **rbg:** generate and verify axioms README index to prevent drift ([bf934ca](https://github.com/nicsuzor/academicOps/commit/bf934ca104b5c80241e866aa4c438def97038b84)), closes [#3136](https://github.com/nicsuzor/academicOps/issues/3136)
+- **reify:** excise inlined QA follow-up rules, Non-PR QA child rule, and invalid spec anchor ([2f1bb70](https://github.com/nicsuzor/academicOps/commit/2f1bb70b28bd63430e6158214394fe3b0ff3df7b))
+- **reify:** restore task-writing requirements, Non-PR QA child rule, and pinpoints ([824322c](https://github.com/nicsuzor/academicOps/commit/824322c808a34b84ad46c5ce7c0bca1ef06f4bca))
+- **reify:** restore worker-task-writing rules and align enforcement map pinpoints ([c71edeb](https://github.com/nicsuzor/academicOps/commit/c71edeba6ae9199665391066dcf5dee08212f960))
+- **release:** authenticate publish to main under GITHUB_TOKEN integration and address review findings ([44af95b](https://github.com/nicsuzor/academicOps/commit/44af95b1e329af689b5c7568a39044b197585b16))
+- **release:** carry stray main merges into release/v1.0-rc0 ([37676fe](https://github.com/nicsuzor/academicOps/commit/37676fe5352e98d046f09cb53bdca8338a58f9f7))
+- **review:** make expert reviewer fail fail combined verdict ([#3217](https://github.com/nicsuzor/academicOps/issues/3217)) ([#3222](https://github.com/nicsuzor/academicOps/issues/3222)) ([e09cda9](https://github.com/nicsuzor/academicOps/commit/e09cda9a2049ee457b5c3263cde34af05d76e11e))
+- **rules:** move daily dropped-rule changes to PKB tpl_daily ([58fbd73](https://github.com/nicsuzor/academicOps/commit/58fbd73b45d396f7f912204c44d04298bd6cf7e9))
+- **rules:** replace mechanical index checks with general project rule to maintain indexes ([8fbeda5](https://github.com/nicsuzor/academicOps/commit/8fbeda535ad9316e9a035e5705446d8e4bf6e025))
+- **session-trace:** correct stale Phoenix SQL recipes; add file-first cross-session search ([#3221](https://github.com/nicsuzor/academicOps/issues/3221)) ([c78ae0b](https://github.com/nicsuzor/academicOps/commit/c78ae0b0bd8a5d131286beb2890c1fe86f1d835b))
+- **specs:** align enforcement map rows with map inclusion and concision spec ([53445f2](https://github.com/nicsuzor/academicOps/commit/53445f2e8ffb60f7924e1bbf15fa76deb5cf1637))
+- **specs:** align enforcement map rows with map inclusion and concision spec ([45e785e](https://github.com/nicsuzor/academicOps/commit/45e785e9893ab135fa8b43e21bc3daed75f15332))
+- **telegram:** remove backward-compatibility fallback routing and silent resolution defaults ([0eee68d](https://github.com/nicsuzor/academicOps/commit/0eee68d80c9e1e8558ca210d832dadb294b76a2c))
+- **templates:** preserve specification approval requirement before implementation ([e3ecfc0](https://github.com/nicsuzor/academicOps/commit/e3ecfc056200c74a9d65e2b37d59cbc3bf63af47))
+- **tests:** scrub internal tracking ID from test header comment ([4f1c856](https://github.com/nicsuzor/academicOps/commit/4f1c856714646bbb063d32cabdfaeb7d968d1d27))
+- **tracer:** stop turn roots repeating an earlier prompt on unprompted turns ([689b501](https://github.com/nicsuzor/academicOps/commit/689b501de48efbfd69814e5ddb80bb92d50e0585))
+- **tracer:** stop turn roots repeating an earlier prompt on unprompted turns ([de02711](https://github.com/nicsuzor/academicOps/commit/de027119e44f06f8b3dbdf8e395ad0371f43dea2))
+- **workflow-library:** route plans and designs to PKB in workflow templates ([135e85a](https://github.com/nicsuzor/academicOps/commit/135e85ac9035fc115cb22c3d65300ef7e8de5999))
+- **workflow-library:** route plans and designs to PKB instead of repo markdown files ([f9eac36](https://github.com/nicsuzor/academicOps/commit/f9eac36a943bdb2dd8ccf44c1656eafec39fa922))
+- **workflow:** remove worker review release instructions and update enforcement citation ([2e34042](https://github.com/nicsuzor/academicOps/commit/2e3404206a4d3819026c91ad551a602f19d12b68))
+- **workflows:** configuration is not code that executes; it owes no test ([ffef475](https://github.com/nicsuzor/academicOps/commit/ffef47584537df05a75466bbdc0677b4e69d3cbd))
+- **workflows:** configuration owes no test ([9c82f62](https://github.com/nicsuzor/academicOps/commit/9c82f626480b87296265246096f3c3b84f210bb0))
+- **workflows:** restore canonical enforcement files from release/v1.0-rc0 ([c3e3c31](https://github.com/nicsuzor/academicOps/commit/c3e3c31790bbdb7949358f46dd6fef35bfb12aac))
+
+### Code Refactoring
+
+- **agents:** route to CORE.md through startup files only and clean agent definitions ([a44b99f](https://github.com/nicsuzor/academicOps/commit/a44b99fdacb32a4ae41e72a4357157dbc55e3ab2))
+- **argument-map:** remove deprecation notes and delete deprecated scripts ([9581850](https://github.com/nicsuzor/academicOps/commit/958185028c47219c7c1d0bafee7d5bd749bb0983))
+- **axioms:** delete content test and remove axiom cross-references ([7828639](https://github.com/nicsuzor/academicOps/commit/782863980cb00f75b360c84a79d43cac8733ecc3))
+- **ida-telegram:** move question sweep to refresh-questions skill in telegram plugin ([0d4d1f2](https://github.com/nicsuzor/academicOps/commit/0d4d1f2db6ac426a1454e5a9d19c1d68ea79c5c2))
+- **ida-telegram:** replace proposal engine with agent workflow and align spec ([a82ef1c](https://github.com/nicsuzor/academicOps/commit/a82ef1c3f9e5b1b3d7743c2f68fbdf6a1456c1b7))
+- **ida:** remove PKB_MCP_HEADERS and standardize on canonical token pairs ([875a871](https://github.com/nicsuzor/academicOps/commit/875a871d91744c686e65ad98dea472dbca0e1ba1))
+- **ida:** remove PKB_MCP_HEADERS and standardize on canonical token pairs ([a4d8fc4](https://github.com/nicsuzor/academicOps/commit/a4d8fc4dbc0ed2efb1bf94aa42d64e780393b552))
+- **ida:** standardize prompt hydration on single canonical token pair ([9f42720](https://github.com/nicsuzor/academicOps/commit/9f4272075d7f2d2d4a4ef768d8bb68cbc68f2949))
+- **reify:** rewrite reify skill to compose modular workflows and clean enforcement map ([8288702](https://github.com/nicsuzor/academicOps/commit/8288702200de811027ce4037c887a81e75d97da3))
+- **specs:** align capture-intake spec with spec genre standard ([54e3f74](https://github.com/nicsuzor/academicOps/commit/54e3f74e35caf2f1002e52cddb2e3970674037f2))
+- **templates:** add directive that issues belong in comments not specs ([84edaad](https://github.com/nicsuzor/academicOps/commit/84edaadc2c3b18c90968638685b0f25f028dc4bb))
+- **templates:** revise PR template for clarity and concision ([cecea63](https://github.com/nicsuzor/academicOps/commit/cecea6374dca575faf37611e5038e56f06e0750f))
+- **templates:** revise PR template for clarity and concision ([e7f2416](https://github.com/nicsuzor/academicOps/commit/e7f24169a8c6d289525cb5dbf9f1622cd46ae845))
+- **workflows:** abstract integration base branch to CORE.md and clean enforcement map ([1cb4193](https://github.com/nicsuzor/academicOps/commit/1cb41931f646a024854e6d64bce3d7b89791dd0a))
+- **workflows:** place review process in workflow templates and strip from skills ([6a5559d](https://github.com/nicsuzor/academicOps/commit/6a5559d72c533d0b5a6e2964bbc4dce593e55cda))
+- **workflows:** reframe sweep to parallel fan-out and decouple triage from execution ([86f644b](https://github.com/nicsuzor/academicOps/commit/86f644bf9affea054abb9d02b0c14bbf9312d554))
+- **workflows:** remove enforcement map edits and strip workflow cross-references ([39e7251](https://github.com/nicsuzor/academicOps/commit/39e7251c3aec8bf5cd64a722ebfc6708eddbb400))
+- **workflows:** simplify review requirement to proportionate selection in major workflows ([23c38e1](https://github.com/nicsuzor/academicOps/commit/23c38e1b554f2b3a81b4cad6902b94f9f53a1f20))
+- **workflows:** streamline default review spec and update enforcement spec ([7f34b6b](https://github.com/nicsuzor/academicOps/commit/7f34b6b4c6ca162c282cd8e75724f0fdba3b63b0))
+
+### Documentation
+
+- **craft:** incorporate PR review feedback for references, descriptions, and intro ([53a0905](https://github.com/nicsuzor/academicOps/commit/53a09056b86350cfce07b7951c2bdf3da66e1601))
+- **dump:** conform description to affirmative-first 75% budget and add contrastive redirect ([fce6002](https://github.com/nicsuzor/academicOps/commit/fce600226209f0bf90ad1df19097795883838490))
+- **enforcement:** address review findings on handback format design ([f92d4f6](https://github.com/nicsuzor/academicOps/commit/f92d4f65ef2e1a0cd91527f1daa008bd4446266a))
+- **enforcement:** align enforcement.md and ENFORCEMENT-MAP pinpoints with modular reify ([4359fe4](https://github.com/nicsuzor/academicOps/commit/4359fe48722993331445d9a5f699635c3c89bed1))
+- **enforcement:** align spec and tests with writing and testing standards ([e040a3b](https://github.com/nicsuzor/academicOps/commit/e040a3b1fca02b193c0dd71f9cbffb44213f567e))
+- **enforcement:** align with companion specs, scrub provenance, and refine invariants ([6256ca8](https://github.com/nicsuzor/academicOps/commit/6256ca8a7c72a20425de9f6be611430ebe6aed95))
+- **enforcement:** cut double handback decision to decision and reason only ([18e92c5](https://github.com/nicsuzor/academicOps/commit/18e92c5e14d07d8a7fa04fab9580eb15c45fa21f))
+- **enforcement:** design brief satisfiability and report demand boundaries ([88ea3bd](https://github.com/nicsuzor/academicOps/commit/88ea3bd1ffd31201c7183c1e98f2aa712cbd2455))
+- **enforcement:** design brief satisfiability and report demand boundaries ([2bb3b64](https://github.com/nicsuzor/academicOps/commit/2bb3b64952790d0e5125ea7ea27c10065e4d4c79))
+- **enforcement:** design class-spec review, runtime composition, and enforcement map discipline ([2f1f8e6](https://github.com/nicsuzor/academicOps/commit/2f1f8e697e1099fea4abeb59eeb5adfa1b1823dd))
+- **enforcement:** design complete daily run step execution enforcement ([#3290](https://github.com/nicsuzor/academicOps/issues/3290)) ([a2f5891](https://github.com/nicsuzor/academicOps/commit/a2f58911ff52d6c86fec5928eaabd384682cd05a))
+- **enforcement:** design decision steps on design research and follow-up placement ([5186077](https://github.com/nicsuzor/academicOps/commit/5186077e38c9a00a4f2aae805e9e09ba19734c2b))
+- **enforcement:** design decision steps on design research and follow-up placement ([d0dbc1b](https://github.com/nicsuzor/academicOps/commit/d0dbc1bfc3a0863934efe68a7c082f5361248ce0))
+- **enforcement:** design direct user instruction execution and authority boundary ([ca4b66d](https://github.com/nicsuzor/academicOps/commit/ca4b66d04f152d8fc159f05588bb2a09d41dafc5))
+- **enforcement:** design framework-only enforcement line and removal inventory ([031acaa](https://github.com/nicsuzor/academicOps/commit/031acaabd8e5866b8c27041de6f2f556cb179d61))
+- **enforcement:** design framework-only enforcement line and removal inventory ([10ff47d](https://github.com/nicsuzor/academicOps/commit/10ff47deeb8b7e45bd68b0b940ca4931d80c7a21))
+- **enforcement:** design human readability first universal axiom ([1784478](https://github.com/nicsuzor/academicOps/commit/1784478b2e232d108b34479b284c1a2c70d39ddb))
+- **enforcement:** design outcome-oriented task reification and full-context file inspection ([b3df8aa](https://github.com/nicsuzor/academicOps/commit/b3df8aae7b144adb97d1222bf82847753976704b)), closes [#3157](https://github.com/nicsuzor/academicOps/issues/3157)
+- **enforcement:** design outputs-not-contents testing rule and workflow integration ([f5f676b](https://github.com/nicsuzor/academicOps/commit/f5f676bbc2806224c95be6ab4bcaf1accbb20316))
+- **enforcement:** design outputs-not-contents testing rule and workflow integration ([ddfc88c](https://github.com/nicsuzor/academicOps/commit/ddfc88c2c4181f53f503af8c4755fdec4f28c8d5))
+- **enforcement:** design release-as-done lifecycle and retirement of agent review status ([7404c29](https://github.com/nicsuzor/academicOps/commit/7404c297dcdea28253874f6480fefec553dabb3b))
+- **enforcement:** design release-as-done task lifecycle and retirement of agent review status ([562caa0](https://github.com/nicsuzor/academicOps/commit/562caa0a87d8eb0911d90c025e64f05b339c9038))
+- **enforcement:** design review of premise-check handback format ([77cb7b0](https://github.com/nicsuzor/academicOps/commit/77cb7b0ea75761376691f3b9be6aa49f01578250))
+- **enforcement:** design the four rule-handling and escalation fixes ([546002f](https://github.com/nicsuzor/academicOps/commit/546002f50c9797eea9f542f1ede5f8c6f91296d6))
+- **enforcement:** hotfix enforcement map into concise rule-to-enforcement-kind cross-reference table ([8ca03d9](https://github.com/nicsuzor/academicOps/commit/8ca03d901adeac8f61dc8b609eb25dc17656ee32))
+- **enforcement:** record decision against optimising double handback delivery ([55686fa](https://github.com/nicsuzor/academicOps/commit/55686fac806369ef35b55191336f1e9cbaf35e26))
+- **enforcement:** record decision against optimising double handback delivery ([a3f8c3b](https://github.com/nicsuzor/academicOps/commit/a3f8c3bb4a19719055851f504a5a5c719bb865c0))
+- **enforcement:** record dialectical review results and defect resolution ([273f89f](https://github.com/nicsuzor/academicOps/commit/273f89f313fdb1c43d24a303c01944d9fc9d0c96))
+- **enforcement:** refer to principal as the user under process-not-actor and data-boundaries ([f136704](https://github.com/nicsuzor/academicOps/commit/f13670459263e369fc0006d1b5a161f402f87056))
+- **enforcement:** refine release-as-done spec based on strategic review feedback ([387502a](https://github.com/nicsuzor/academicOps/commit/387502a3c14c01765fd7986246f3bd68c3741ff2))
+- **enforcement:** refine rule-handling and escalation spec per strategic review ([873d4c6](https://github.com/nicsuzor/academicOps/commit/873d4c6b5401cd7ba0127e66c21eaba4a0288ca0))
+- **enforcement:** refine user-scoped rules spec per review feedback ([c33ad69](https://github.com/nicsuzor/academicOps/commit/c33ad6945f3061aad261070a68cf5bfbf973f040))
+- **enforcement:** remediate review findings in class spec review design ([13bf46b](https://github.com/nicsuzor/academicOps/commit/13bf46b2d16929cdcbf36ed5bb12ea99c3636a1e))
+- **enforcement:** remove personal and persona provenance from double handback decision ([9b3ba69](https://github.com/nicsuzor/academicOps/commit/9b3ba69c0e79919d513956054344025475f9d769))
+- **enforcement:** rewrite enforcement map to comply with revised spec schema and inclusion boundaries ([255a422](https://github.com/nicsuzor/academicOps/commit/255a4228a844571eb6a55d7703775b0215cf3a2b))
+- **enforcement:** sanitize observation note id in enforcement map ([ebf9b56](https://github.com/nicsuzor/academicOps/commit/ebf9b567a9ec5ecb5ba73af5b2144a2cf1106fd6))
+- **enforcement:** source rbg user rules from pkb and distinguish from cope evaluator ([a14ccab](https://github.com/nicsuzor/academicOps/commit/a14ccab649ed1742c429212c3f29014a93da6ec6))
+- **enforcement:** specify enforcement map schema and closed inclusion boundary ([8011d70](https://github.com/nicsuzor/academicOps/commit/8011d7087e31b86a1b820117eec359275616b698))
+- **enforcement:** specify enforcement map schema and closed inclusion boundary ([c30279b](https://github.com/nicsuzor/academicOps/commit/c30279bcc4014531294017e7209f0f5709f34bbf))
+- **enforcement:** specify single source for user-scoped rules ([d1cbc55](https://github.com/nicsuzor/academicOps/commit/d1cbc5596f1948961646a887910dca4edcc74918))
+- **enforcement:** strip in-spec provenance block per spec standard ([aeae92a](https://github.com/nicsuzor/academicOps/commit/aeae92a5bd6323b5cda34a420ab27e87f217b3f9))
+- **enforcement:** update line pinpoints for maintain-indexes project rule ([f48d5a0](https://github.com/nicsuzor/academicOps/commit/f48d5a0aa21f672b990c4e32eee9272768e40f3b))
+- **enforcement:** update line pinpoints for maintain-indexes project rule after merge ([4ea5b11](https://github.com/nicsuzor/academicOps/commit/4ea5b112915a6b6c123bed04981425a94fec2692))
+- **ida:** clarify canonical token naming for client sessions vs worker containers ([dcac00d](https://github.com/nicsuzor/academicOps/commit/dcac00d42e80d838bf0a6cd12c5f459d61c96aa3))
+- **observability:** add telemetry failure surfacing and session gating spec ([db054da](https://github.com/nicsuzor/academicOps/commit/db054da23133f1391947bfebf5cf5f3b9a85316c))
+- **observability:** add telemetry failure surfacing and session gating spec ([05ca0a0](https://github.com/nicsuzor/academicOps/commit/05ca0a003aafbdd82bbaf7c2a2c0e9f019f40807))
+- **observability:** address review feedback on telemetry failure spec ([7016403](https://github.com/nicsuzor/academicOps/commit/70164031deb326260490eba045453636569b3d3b))
+- **observability:** eliminate stateful connection binding and prioritize explicit session arguments ([d5be300](https://github.com/nicsuzor/academicOps/commit/d5be300a218eef767662cb57f584ee7226b3cfd4))
+- **observability:** excise historical comparisons and defect backlog from normative contract ([3c1a781](https://github.com/nicsuzor/academicOps/commit/3c1a7818d190db075b2b3f3578ed00be491dbd3f))
+- **observability:** specify caller-session tracing contract for custom MCP servers ([d01657c](https://github.com/nicsuzor/academicOps/commit/d01657cb95ae17b44a474a7626246f55c64a353c))
+- **observability:** specify caller-session tracing contract for custom MCP servers ([f88f878](https://github.com/nicsuzor/academicOps/commit/f88f878904740a596433d68d048faccb04f241cc))
+- **observability:** specify non-rewriting client handling and option simplicity evaluation ([8b1b96f](https://github.com/nicsuzor/academicOps/commit/8b1b96f45778ab56c0b21378b85af02fa3757bdc))
+- **specs:** add aggregated evidence contract flow diagram ([e861293](https://github.com/nicsuzor/academicOps/commit/e861293c9bfb188d6f7737dabac526623c3c3857))
+- **specs:** add aggregated evidence contract flow diagram ([49881cb](https://github.com/nicsuzor/academicOps/commit/49881cb2aa2af406e17fbc92369b569a749d94c5))
+- **specs:** add PR lifecycle specification and update enforcement map ([f070b6b](https://github.com/nicsuzor/academicOps/commit/f070b6b1e146f310e0bdaa50d093615b5666e3a3))
+- **specs:** address review comments on startup core routing ([46cf3e2](https://github.com/nicsuzor/academicOps/commit/46cf3e20e1d346bfbb47286466f003d3441dbb12))
+- **specs:** align reactions spec with writing-specs and process-not-actor standards ([3bc60ea](https://github.com/nicsuzor/academicOps/commit/3bc60ea7ff80a69c6c37bb72429aadcfe3853fc1))
+- **specs:** consolidate current-state-only rule to single canonical carrier ([0342d4d](https://github.com/nicsuzor/academicOps/commit/0342d4d647f076be82110c11a0a692338015bfc3))
+- **specs:** correct plan-view step line citations in enforcement map and spec ([5615b90](https://github.com/nicsuzor/academicOps/commit/5615b9028c2af80708d8a38041328d4db34ca7a2))
+- **specs:** deduplicate reviewer-class-standard-check index entry in specs/README.md ([c626161](https://github.com/nicsuzor/academicOps/commit/c6261611a88296bc717bfa99c618fe384aaa2c26))
+- **specs:** design argument-map rendering as a skill and general tools ([4ef018d](https://github.com/nicsuzor/academicOps/commit/4ef018d19728cab00c49a6370f30d1f0cae64f01))
+- **specs:** design argument-map rendering as a skill and general tools ([d1fed46](https://github.com/nicsuzor/academicOps/commit/d1fed464be97c26648b9f83984504e5065088fb2))
+- **specs:** design current-state-only project-local rules ([ffd2e20](https://github.com/nicsuzor/academicOps/commit/ffd2e202e298cdffe4ae11f5295626e16e398505))
+- **specs:** design current-state-only project-local rules ([4893924](https://github.com/nicsuzor/academicOps/commit/4893924576b2aa11205420ebd049aef6c4945932))
+- **specs:** design decision-request axiom clarification ([92cbf68](https://github.com/nicsuzor/academicOps/commit/92cbf682e2a56880ac4104eb4c47ffb364d8a370))
+- **specs:** design decision-request axiom clarification ([55324f6](https://github.com/nicsuzor/academicOps/commit/55324f6d33f9ffedfb7c4f664d95aa9d83bc4258))
+- **specs:** design enforcement move for ban on related sections in PKB bodies ([cd34d75](https://github.com/nicsuzor/academicOps/commit/cd34d75738758cf4164f069f96f056846b16b2e2))
+- **specs:** design enforcement move for ban on related sections in PKB bodies ([7bb64a8](https://github.com/nicsuzor/academicOps/commit/7bb64a86743eed12a560e1ddb2f6ebb549327406))
+- **specs:** design face-Ida triage and tracked-request workflow ([863d0fb](https://github.com/nicsuzor/academicOps/commit/863d0fb07f0326b218d7b217b1f03939850cbdcb))
+- **specs:** design fault reporting via learn and user-authority task creation rules ([5a09daa](https://github.com/nicsuzor/academicOps/commit/5a09daacef1b8581908d5f3cfe9627c499f56f14))
+- **specs:** design framework fix for over-engineered builds ([d05eea8](https://github.com/nicsuzor/academicOps/commit/d05eea8935e988fb2207e9937eaf102b5e637855))
+- **specs:** design plan view generation for decomposition ([004c67d](https://github.com/nicsuzor/academicOps/commit/004c67d7e50548ed125b7d779a02f64f77338130))
+- **specs:** design plan view generation for decomposition ([84165c5](https://github.com/nicsuzor/academicOps/commit/84165c52246d50fb70a44671cb1f01b5dea9de24))
+- **specs:** design proportionate PR review before user approval ([30b4e0b](https://github.com/nicsuzor/academicOps/commit/30b4e0b861dce3d7f9a0331d27749ed4070cc3c0))
+- **specs:** design removal of volunteered compliance consequences ([ae0f57d](https://github.com/nicsuzor/academicOps/commit/ae0f57dcf525995c80c9a4c2f199cc7ef9edeef0))
+- **specs:** design removal of volunteered compliance consequences ([0b09090](https://github.com/nicsuzor/academicOps/commit/0b09090e6b896af174b706bea42821cb37c74c4e))
+- **specs:** design single rule for when a checker reads a source ([321e05b](https://github.com/nicsuzor/academicOps/commit/321e05b6c1feb0799e6ff09e29eb1840c3e6c941))
+- **specs:** design single rule for when a checker reads a source ([b66e8a8](https://github.com/nicsuzor/academicOps/commit/b66e8a864c9164f8ecc174d5ae2fdaf2ed325500))
+- **specs:** design startup file routing to CORE.md and clean agent definitions ([a8cb4dd](https://github.com/nicsuzor/academicOps/commit/a8cb4ddcc0b14b7b2f87b7253605bf8b930780a2))
+- **specs:** design startup file routing to CORE.md and clean agent definitions ([798bb59](https://github.com/nicsuzor/academicOps/commit/798bb59eabc8c85e0020a1063a966dd7680e89d5))
+- **specs:** design Telegram reaction handling and shared legend ([6b4b37e](https://github.com/nicsuzor/academicOps/commit/6b4b37ea4488fab464e15fe75d8534b2ac15c972))
+- **specs:** refine argument-map rendering spec to standard and update enforcement map ([d96506f](https://github.com/nicsuzor/academicOps/commit/d96506fe7597dfadf342f5c2cb7f3f38f09237b1))
+- **specs:** refine BC-5 build criteria per compliance review ([2524cf4](https://github.com/nicsuzor/academicOps/commit/2524cf47bd28b491d466f17a36d4fc8f05e009b2))
+- **specs:** refine design spec and index registration per review feedback ([a735168](https://github.com/nicsuzor/academicOps/commit/a7351682793deb2b34a6e5cb99ba65d64734ae31))
+- **specs:** refine evidence contract per review feedback ([eac3ffc](https://github.com/nicsuzor/academicOps/commit/eac3ffcfc61850fccf599cfc8a38097895c2f9fa))
+- **specs:** refine menu-proposal design with dynamic sync and spec genre standards ([6a7dfef](https://github.com/nicsuzor/academicOps/commit/6a7dfeffc42c15643024fd5e5f4bdc9cb9d5989f))
+- **specs:** refine menu-proposal specification to align with genre standards and API invariants ([38eab2c](https://github.com/nicsuzor/academicOps/commit/38eab2cb7f99803aff8dac8f869cc373679817a7))
+- **specs:** refine plan view specification per review feedback ([436f148](https://github.com/nicsuzor/academicOps/commit/436f148c3eb1d3a02a80150ea442f1890c0aef58))
+- **specs:** refine specification per writing-specs genre standard ([2656413](https://github.com/nicsuzor/academicOps/commit/2656413f230ce2797c0ebca36d08f78e428bdb48))
+- **specs:** refine startup core routing spec per review ([2af7677](https://github.com/nicsuzor/academicOps/commit/2af76779059f27247bcc3888d1504e64bc21ab40))
+- **specs:** remove startup core routing from enforcement map per review ([9b10296](https://github.com/nicsuzor/academicOps/commit/9b10296a91f04f4bdfaeb42077924e8c44c29ce6))
+- **specs:** remove supervisor tick references and migration logs from specs ([9fd941d](https://github.com/nicsuzor/academicOps/commit/9fd941d9b09e8c4a1c6f387a96dff4404a947408))
+- **specs:** resolve merge conflicts and align menu-proposal design with release/v1.0-rc0 ([50756b5](https://github.com/nicsuzor/academicOps/commit/50756b58471716dfab14fa8aae44b84b7f0e8480))
+- **specs:** restore ida_session and IDA_BRIDGE_TOKEN names in mini app dashboard spec ([bc4c6d6](https://github.com/nicsuzor/academicOps/commit/bc4c6d61bec4160c01ef8ff747388dfeefe204d2))
+- **specs:** restore ida_session and IDA_BRIDGE_TOKEN names in mini app dashboard spec ([291214f](https://github.com/nicsuzor/academicOps/commit/291214f6643a9b051cc0d99d7ba03244a7ae7eb2))
+- **specs:** specify polecat completion reporting, non-PR QA child rule, and dashboard event waking ([bb9cd89](https://github.com/nicsuzor/academicOps/commit/bb9cd89d7986656ee33a2630e2e374d49a6d72a7))
+- **specs:** specify telegram menu-proposal skill and build acceptance criteria ([bcc3808](https://github.com/nicsuzor/academicOps/commit/bcc380805975fa50819d484435823ef317bb07d9))
+- **specs:** trim enforcement map extract to satisfy concision invariant ([d7422b2](https://github.com/nicsuzor/academicOps/commit/d7422b2664fb532733ce5b19d63269fb58f27e34))
+- **telegram:** address review findings on shunt handover spec ([faf95bc](https://github.com/nicsuzor/academicOps/commit/faf95bc378ddaa66c9126b7b5c537e26214a5cb7))
+- **telegram:** replace personal name with generic role in reply-button-layout spec ([c69effa](https://github.com/nicsuzor/academicOps/commit/c69effa002b94e9653b54f1d61e7ed0477fc6fdc))
+- **telegram:** specify multi-instance discovery and bidirectional action routing for overwhelm dashboard ([f6216f2](https://github.com/nicsuzor/academicOps/commit/f6216f2a34fa84ff607e8cea320201c3ffc9b35f))
+- **telegram:** specify multi-instance discovery and bidirectional action routing for overwhelm dashboard ([eafc693](https://github.com/nicsuzor/academicOps/commit/eafc693539254928d41b66b1d70108be2be37f15))
+- **telegram:** specify single-command shunt conversation handover ([f246019](https://github.com/nicsuzor/academicOps/commit/f2460195762afc90493b471ae7d99e88b76393db))
+- **telegram:** specify single-command shunt conversation handover ([cd9bdba](https://github.com/nicsuzor/academicOps/commit/cd9bdba80aa4b62e6519d4deda3c15a23009960d))
+- **telegram:** specify unified pending decisions and owed items view ([9e61a14](https://github.com/nicsuzor/academicOps/commit/9e61a14eabbc3aa834267780c0dc76a3cb3c5f49))
+- **telegram:** specify unified pending decisions and owed items view ([f45b9cd](https://github.com/nicsuzor/academicOps/commit/f45b9cd097799f68a7b48a29307d0823b3a58e58))
+
+### CI/CD
+
+- publish every release, candidates included, to main ([2512e14](https://github.com/nicsuzor/academicOps/commit/2512e14697002c3fd7683a1a684afbc37fa771f6))
+- publish every release, candidates included, to main ([79387fe](https://github.com/nicsuzor/academicOps/commit/79387fe44741e31b9d9e3b6b135e9d8cfb796102))
+- reinstate auto-retargeting of PRs from main to dev ([2b99090](https://github.com/nicsuzor/academicOps/commit/2b9909086dd44f1eb39e9da84b27be6d32646216))
+- run the main publish script from the workflow's own commit ([002d22a](https://github.com/nicsuzor/academicOps/commit/002d22ae938d83587bdf8e0fe6b30341954c856c))
+- run the main publish script from the workflow's own commit ([da2c59b](https://github.com/nicsuzor/academicOps/commit/da2c59b112e5f24374a9034e20414075687c15d4))
+
+### Miscellaneous
+
+- eliminate duplicate release-as entry in release-please config ([332269a](https://github.com/nicsuzor/academicOps/commit/332269a27fd806635258f9b25bd2913ada418b7e))
+- **main:** release 0.10.26 ([57c46e1](https://github.com/nicsuzor/academicOps/commit/57c46e12111ecb2f5bffc8bffca2f8a1197e9082))
+- **main:** release 0.10.26 ([ce879d8](https://github.com/nicsuzor/academicOps/commit/ce879d8c9a7f08e72f9bb2a7cdc943db91a7aaa7))
+- merge release/v1.0-rc0 into polecat/aops_b88a7d46 ([8700efd](https://github.com/nicsuzor/academicOps/commit/8700efd6a55272016c3a15de03244e8434c38e58))
+- merge release/v1.0-rc0 into PR branch ([7934b75](https://github.com/nicsuzor/academicOps/commit/7934b75d8cfdc1f0c0596743dbf59522f8c54a39))
+- merge release/v1.0-rc0 into PR branch ([de433db](https://github.com/nicsuzor/academicOps/commit/de433db1b38d38c0541046238c20e987ca12e30b))
+- merge release/v1.0-rc0 into PR branch ([c0f369f](https://github.com/nicsuzor/academicOps/commit/c0f369f68df8bdcf652a9d3d0deebf6820f97224))
+- merge release/v1.0-rc0 into PR branch ([51926b2](https://github.com/nicsuzor/academicOps/commit/51926b242867a5ff84bb4df25ab4dd8cf9e82350))
+- pin next release-please version to 1.0.0 ([e94a8ec](https://github.com/nicsuzor/academicOps/commit/e94a8ecc2c0633485f4250494a0753a035bb6d28))
+- pin next release-please version to 1.0.0 ([dfcb554](https://github.com/nicsuzor/academicOps/commit/dfcb554996a008193ea31c3857b977804629a335))
+- publish v0.10.26+g18f3fdcd distribution to main [skip ci] ([1a0e85f](https://github.com/nicsuzor/academicOps/commit/1a0e85f9e8b06191bdb6ac1aa14413049939649b))
+- publish v0.10.26+g378fc3d3 distribution to main [skip ci] ([70efe33](https://github.com/nicsuzor/academicOps/commit/70efe33567c58eff101a08571717298f1f8f327b))
+- publish v0.10.26+g57c46e12 distribution to main [skip ci] ([649b7c2](https://github.com/nicsuzor/academicOps/commit/649b7c22e3a4745da7f588d54a5dbca8992964fa))
+- publish v0.10.26+g775cc579 distribution to main [skip ci] ([c9004c9](https://github.com/nicsuzor/academicOps/commit/c9004c93afd70254fefffb2dbb6f344dd87a7b91))
+- publish v0.10.26+gc988028e distribution to main [skip ci] ([edf74ed](https://github.com/nicsuzor/academicOps/commit/edf74edd3dfc55730ad0ee9dce702602d7458a1c))
+- publish v0.10.26+geafb50e2 distribution to main [skip ci] ([41a92c3](https://github.com/nicsuzor/academicOps/commit/41a92c3ec634a2ca1d51047d96d3ef056a3b9e52))
+- publish v1.0-rc14 distribution to main [skip ci] ([76f7386](https://github.com/nicsuzor/academicOps/commit/76f73867af08a9db69101c6065d09f1e903de027))
+- publish v1.0-rc15 distribution to main [skip ci] ([bd8dfd1](https://github.com/nicsuzor/academicOps/commit/bd8dfd1f463179db80d0d71ffefc35ade548b540))
+- publish v1.0-rc16 distribution to main [skip ci] ([22a4e46](https://github.com/nicsuzor/academicOps/commit/22a4e466ac352d09f636273685845a312ee07a15))
+- publish v1.0-rc17 distribution to main [skip ci] ([102a3be](https://github.com/nicsuzor/academicOps/commit/102a3bea8124bca7d3ca362c4b2d33839119d548))
+- publish v1.0-rc18 distribution to main [skip ci] ([1514f43](https://github.com/nicsuzor/academicOps/commit/1514f43fa152740b04e129b3166a4c4b07e90b0f))
+- **release/v1.0-rc0:** release 0.10.26 ([cecc4a2](https://github.com/nicsuzor/academicOps/commit/cecc4a2ee15d2770308c08ffb28f3c49ce52ee6c))
+- **release/v1.0-rc0:** release 0.10.26 ([cf32fe4](https://github.com/nicsuzor/academicOps/commit/cf32fe42f1df6f214a7ab3d5e5ca16d2fb9c11cf))
+- update uv.lock for release ([c46d5b9](https://github.com/nicsuzor/academicOps/commit/c46d5b93450bcc771a259e2aa6385a5a1f97dbb2))
+- **workflow-library:** require pricers to inspect node links in wf-price-targets ([66dfa1e](https://github.com/nicsuzor/academicOps/commit/66dfa1e16d1713ff80e2bf28e6e08ac3663005eb))
+- **workflow-library:** require pricers to inspect node links in wf-price-targets ([c15a797](https://github.com/nicsuzor/academicOps/commit/c15a7975f593c5139002d9489561ad02e16fbd29))
+
 ## [0.10.26](https://github.com/nicsuzor/academicOps/compare/v0.10.25...v0.10.26) (2026-10-27)
 
 ### Features
@@ -49,12 +1654,18 @@
 - **ida:** consolidate strategic persona and skills ([41208c8](https://github.com/nicsuzor/academicOps/commit/41208c804f2773a3dfe572d058a3675ec657266e))
 - **ida:** gate peer messages on parsed Argdown argument ([7e388f4](https://github.com/nicsuzor/academicOps/commit/7e388f45e09ac80f99eb54e8e457bd5750b1a039))
 - **ida:** gate peer messages on parsed Argdown argument ([ad1ac6b](https://github.com/nicsuzor/academicOps/commit/ad1ac6b77f2c662fabd1ae4f03301463995679e9))
+- **ida:** integrate review feedback on agent personas, unified verdicts, and review boundaries ([bddd0ee](https://github.com/nicsuzor/academicOps/commit/bddd0eefed9e609c81a69dd852fc1a34c0b46903))
 - **ida:** make PKB curation Pauli's first priority ([c2cf1de](https://github.com/nicsuzor/academicOps/commit/c2cf1de7d36126617cf554235a9a293c2720b9c2))
 - **ida:** make PKB curation Pauli's first priority ([f056ced](https://github.com/nicsuzor/academicOps/commit/f056cedb7b89ec809aa23a1760436705520768a8))
 - **ida:** move source-of-record check to relay and dispatch ([2407107](https://github.com/nicsuzor/academicOps/commit/24071072fa5257b8c5f09fab6f70bfeaaa78233d))
 - **ida:** move source-of-record check to relay and dispatch ([726daef](https://github.com/nicsuzor/academicOps/commit/726daef954d7095774aa4f32ea1f631f55d7c4d2))
 - **ida:** prompt hydration whole prompts, filler gating, and session attribution ([4c80805](https://github.com/nicsuzor/academicOps/commit/4c80805f5c14db5c8e41720d87d13d3bfc0816b6))
 - **ida:** prompt hydration whole prompts, filler gating, and session attribution ([d47056c](https://github.com/nicsuzor/academicOps/commit/d47056caae16e1f3a73994c3a540e65c15a9bae6))
+- **ida:** refine dialectical review roles, supervisor proportionality, and Pauli PKB guidance ([d172260](https://github.com/nicsuzor/academicOps/commit/d17226017f399544e5362b89218217f8e034eb29))
+- **ida:** refine dialectical review roles, supervisor proportionality, and Pauli PKB guidance ([6630f4f](https://github.com/nicsuzor/academicOps/commit/6630f4f095c1026813681ff481dc5f94754b25f0))
+- **ida:** replace argdown cli pre-sanitisation with tolerant native parser ([e230099](https://github.com/nicsuzor/academicOps/commit/e230099775d1799359eb010c599dd0c8df545a31))
+- **ida:** report exact defects and actionable remediation on argdown block refusals ([de73ae8](https://github.com/nicsuzor/academicOps/commit/de73ae8061536336a2aa81b9a5eb467f738726e2))
+- **ida:** report exact defects and remediation guidance on argdown refusals ([15f0d47](https://github.com/nicsuzor/academicOps/commit/15f0d479147c21b19b70f086d788d8cb158e3241))
 - **ida:** replace argdown cli pre-sanitisation with tolerant native parser ([e230099](https://github.com/nicsuzor/academicOps/commit/e230099775d1799359eb010c599dd0c8df545a31))
 - **ida:** report-argument standard, Level B recorder, gate and telemetry ([#2975](https://github.com/nicsuzor/academicOps/issues/2975)) ([87e8375](https://github.com/nicsuzor/academicOps/commit/87e83757af57d89d91c629c7df52003ae1601c6a))
 - **ida:** separate dispatch from capture in agent definitions ([4c5631e](https://github.com/nicsuzor/academicOps/commit/4c5631ed3800c2c18bd16c619247edb52038db70))
@@ -70,6 +1681,12 @@
 - **instructions:** refuse unfitting directions, require verdict on upward relay, fix learn ([9c3160b](https://github.com/nicsuzor/academicOps/commit/9c3160b70d7f8c916c951b1e47b4de226adcf115))
 - **learn:** file one issue for handled failures, two when unhandled ([2173646](https://github.com/nicsuzor/academicOps/commit/21736466ad219725d8a20dc81a6216ccfa430296))
 - **learn:** file one issue for handled failures, two when unhandled ([42c5619](https://github.com/nicsuzor/academicOps/commit/42c5619f701319cceb1064eba4d412b7fddf08a6))
+- **learn:** summarise evidence into bump comments on existing issues ([2a8b22e](https://github.com/nicsuzor/academicOps/commit/2a8b22e755fd48bc7558c8226c78887518fad717))
+- **learn:** summarise evidence into bump comments on existing issues ([f2492b8](https://github.com/nicsuzor/academicOps/commit/f2492b82df1c091d552d52a622e0daa02b2d096d))
+- **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([1b4f17a](https://github.com/nicsuzor/academicOps/commit/1b4f17a5de7734036ac6c6051a7ec178f7cbc1a5))
+- **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([33a0483](https://github.com/nicsuzor/academicOps/commit/33a0483310111524d806d1f169e6c41f364c5af0))
+- **observability:** align session ID and conversation ID terminology and hook resolution ([cc35d65](https://github.com/nicsuzor/academicOps/commit/cc35d6501b1d4cdc5eda823892262f1a97ef4ef5))
+- **observability:** align session ID and conversation ID terminology and hook resolution ([d8aabd4](https://github.com/nicsuzor/academicOps/commit/d8aabd4d58728741a735f118049b5536d2c8f801))
 - **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([1b4f17a](https://github.com/nicsuzor/academicOps/commit/1b4f17a5de7734036ac6c6051a7ec178f7cbc1a5))
 - **new-project:** add markdownlint-cli2 configuration and rules to project stubs ([33a0483](https://github.com/nicsuzor/academicOps/commit/33a0483310111524d806d1f169e6c41f364c5af0))
 - **premise-check:** qualify premise-check so a PKB node is not authority ([b3f0fc1](https://github.com/nicsuzor/academicOps/commit/b3f0fc12807f41e33e5bf561eedfd5b05e1b3f36))
@@ -86,6 +1703,7 @@
 - **research-pipeline:** build research pipeline template and integrity layer ([6983132](https://github.com/nicsuzor/academicOps/commit/6983132d039c92f79b97478de986826bbb6784c1))
 - **review:** brief all three reviewers from one shared workflow ([441af88](https://github.com/nicsuzor/academicOps/commit/441af885d08a79f542339096471ad00327bf1934))
 - **review:** brief all three reviewers from one shared workflow ([117fea0](https://github.com/nicsuzor/academicOps/commit/117fea05661eea1589b1699f6c89dc9eae40ae6a))
+- **review:** match standards to artifact genre, gate primary-material audits by risk, and enforce warrant/authority checks ([8964f33](https://github.com/nicsuzor/academicOps/commit/8964f332afa271fab56f6f9844c77305b3445c58))
 - **review:** refine review lane boundaries, Gate 0 early stopping, and PKB batch projection ([bcac7bc](https://github.com/nicsuzor/academicOps/commit/bcac7bc6c0524e2803ed0247a8e2dbcef0cc457b))
 - **review:** refine review lane boundaries, Gate 0 early stopping, and PKB batch projection ([4cb97c5](https://github.com/nicsuzor/academicOps/commit/4cb97c524357c98569346413e30429e4152b1617))
 - **review:** separate three review roles into modular workflow chunks ([5b45e7e](https://github.com/nicsuzor/academicOps/commit/5b45e7e600ac50ff940c4458050a9af6b46dc855))
@@ -94,6 +1712,8 @@
 - **routing:** route questions directly and pipeline for code changes only ([80b6d44](https://github.com/nicsuzor/academicOps/commit/80b6d44fd25c7bab6d89bfa7fdfdadd2594f32bd))
 - **session-trace:** read Phoenix URL and project from PHOENIX_MCP_URL and PHOENIX_MCP_PROJECT ([1d21ef0](https://github.com/nicsuzor/academicOps/commit/1d21ef0c63c4ced16fdb1bce662b4593243d30cb))
 - **session-trace:** read Phoenix URL and project from PHOENIX_MCP_URL and PHOENIX_MCP_PROJECT ([763f88c](https://github.com/nicsuzor/academicOps/commit/763f88c870dd3010c163b7f00a6acf6d9c568f19))
+- **session-trace:** unify transcript durability and multi-harness instructions ([94d7e5a](https://github.com/nicsuzor/academicOps/commit/94d7e5a2b3573fd3ab63c4c98b687089dd15de90))
+- **session-trace:** unify transcript durability and multi-harness instructions ([846ca54](https://github.com/nicsuzor/academicOps/commit/846ca54dab0fd9d18021fe11007873b0d65c9545))
 - **skills:** tighten logical sufficiency, inference bars, and durable PKB deliverables ([836d05f](https://github.com/nicsuzor/academicOps/commit/836d05f70c433b35732387a028d32b11573452f9))
 - **skills:** tighten logical sufficiency, inference bars, and durable PKB deliverables ([66f5848](https://github.com/nicsuzor/academicOps/commit/66f58485a6bdb2f1450877e31995da0e351c5b5a))
 - **strategic-review:** pass published surface and repo visibility to reviewers ([b04a822](https://github.com/nicsuzor/academicOps/commit/b04a8226e15c873c0e9697643c8e0e17587bc5fd))
@@ -125,13 +1745,15 @@
 - **hooks:** separate SubagentStart honesty from PostToolBatch and UserPromptSubmit hearsay ([fc676ea](https://github.com/nicsuzor/academicOps/commit/fc676ea3d386d64e5cc9fd6a638e9ae259c67933))
 - **hooks:** separate SubagentStart honesty from PostToolBatch and UserPromptSubmit hearsay ([87cd59e](https://github.com/nicsuzor/academicOps/commit/87cd59ed9530855d8adab932c6a54b412dbd2049))
 - **hooks:** use uv run python in hearsay_gate and phoenix_transcript ([374e586](https://github.com/nicsuzor/academicOps/commit/374e586c2d2a5a04ad886cfb095c2d019c22c3bb))
+- **hydration:** pass snippet detail and limit 5 to eliminate prompt truncation ([115783a](https://github.com/nicsuzor/academicOps/commit/115783a4a1e27beeb88785cdebe041d09958c7da))
+- **hydration:** pass snippet detail and limit 5 to eliminate prompt truncation ([448aaa1](https://github.com/nicsuzor/academicOps/commit/448aaa11fd1db8348d05f12f774cceabca5756dc))
 - **ida-telegram:** address PR review requirements for feedback callbacks ([ed677fa](https://github.com/nicsuzor/academicOps/commit/ed677faa8abfc6167af65179f3db061aa24d0da3))
 - **ida-telegram:** address review requirements by removing heuristics and using explicit fields ([12be827](https://github.com/nicsuzor/academicOps/commit/12be827efc064a354daec681a39cba51e88f5310))
 - **ida-telegram:** eliminate candidate path probing and fallback env per review ([4ed8173](https://github.com/nicsuzor/academicOps/commit/4ed81733241611dad0790995967c8f9f80a966a0))
 - **ida-telegram:** fix voice in and out ([5d3d056](https://github.com/nicsuzor/academicOps/commit/5d3d056cac0c04792d0282b1ba414f86e5e5d87f))
 - **ida-telegram:** fix voice-in cwd/env inheritance and implement Gemini 3.8 Flash TTS voice-out ([2ad3bbc](https://github.com/nicsuzor/academicOps/commit/2ad3bbc52f5372bfa8d598673f954534c91f7c39))
 - **ida-telegram:** require explicit reason when closing questions ([563c4fc](https://github.com/nicsuzor/academicOps/commit/563c4fc8e67bb70f4bd1359d17b79d5ad623aa24))
-- **ida-telegram:** resolve six verification defects in spec_7a9caca5 ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
+- **ida-telegram:** resolve six verification defects ([#2932](https://github.com/nicsuzor/academicOps/issues/2932)) ([bb6ebf8](https://github.com/nicsuzor/academicOps/commit/bb6ebf8a963937ec4c5c8be8ad593161d33350a6))
 - **ida-telegram:** serve details capability endpoints without session auth ([4e112cf](https://github.com/nicsuzor/academicOps/commit/4e112cf67d5fb151341a6522f8d00a990099e6db))
 - **ida-telegram:** serve details capability endpoints without session auth ([6fedc1b](https://github.com/nicsuzor/academicOps/commit/6fedc1b71fe88e5d7cb7c49a17fe51f0f9882990))
 - **ida-telegram:** support mini_app_only in socket server and harden details handling ([ffc15dc](https://github.com/nicsuzor/academicOps/commit/ffc15dc67baa18f508413caa1477fbbb339d6f41))
@@ -197,6 +1819,7 @@
 - **ida:** unify hearsay triggers, deduplicate activation logic, and rename premise-check gate ([cb745e2](https://github.com/nicsuzor/academicOps/commit/cb745e2715849796ef1716464399a2c0a5ee5cd4))
 - **instructions:** generalize over-specific rules and enforce craft quality gates ([14f55f9](https://github.com/nicsuzor/academicOps/commit/14f55f956142bd344ce709c86607f636367159c4))
 - **instructions:** generalize over-specific rules and enforce craft quality gates ([c975ad8](https://github.com/nicsuzor/academicOps/commit/c975ad80a2a559e62cfd7c0465a527dd82c4af62))
+- **pkb:** incorporate remaining skill and workflow cleanups from [#3177](https://github.com/nicsuzor/academicOps/issues/3177) ([2a7c4ff](https://github.com/nicsuzor/academicOps/commit/2a7c4ff20aaf387072c225dfc8c040a53e1a5556))
 
 ### Documentation
 
@@ -245,6 +1868,8 @@
 
 - **axioms:** drop reference clause from single-source-of-truth axiom ([931d4e6](https://github.com/nicsuzor/academicOps/commit/931d4e6c7f7cf6c4a2f7f19d3ab6e5ec4b0976b9))
 - **axioms:** drop reference clause from single-source-of-truth axiom ([5fcbd0a](https://github.com/nicsuzor/academicOps/commit/5fcbd0a3ed6be79aabb6a5aa9517ed95d8f4110f))
+- **templates:** replace Gemini pro model reference with flagship model wording ([ba4e515](https://github.com/nicsuzor/academicOps/commit/ba4e515be2c61ef6166ec3e4dbd08badc6f4ebc8))
+- **templates:** replace Gemini pro model reference with flagship model wording ([603f8b0](https://github.com/nicsuzor/academicOps/commit/603f8b0d7b04788457949e0f1806a8b5d5158378))
 - publish v0.10.25+g638d8aa9 distribution to main [skip ci] ([4e58059](https://github.com/nicsuzor/academicOps/commit/4e58059e1fdd526b7af4d8379c99ebafc6d036ab))
 - publish v0.10.25+gd82333aa distribution to main [skip ci] ([b889379](https://github.com/nicsuzor/academicOps/commit/b889379a07528634a9d0dbf341f7e7b1fd33ec9f))
 - **release/v1.0-rc0:** release 0.10.26 ([eafb50e](https://github.com/nicsuzor/academicOps/commit/eafb50e2a590a528909e342fb24099b0cc9e3b0d))
@@ -275,7 +1900,7 @@
 - **ida:** make SessionStart startup line fields meaningful ([4b452c0](https://github.com/nicsuzor/academicOps/commit/4b452c02ce2f1261cbe26357a482ded546a3e0c9))
 - **ida:** make SessionStart startup line fields meaningful ([057da51](https://github.com/nicsuzor/academicOps/commit/057da51e19bf2afd685a2c4dacd05610a435458c))
 - **ida:** remove fallbacks and comply with review requirements on PR [#3015](https://github.com/nicsuzor/academicOps/issues/3015) ([45fe612](https://github.com/nicsuzor/academicOps/commit/45fe612b6c3f25d58baf9253c1b4d93697b871be))
-- **rbg:** axioms bind artifacts — evaluate mechanisms by effect and consequence ([#3017](https://github.com/nicsuzor/academicOps/issues/3017)) ([d3bf20b](https://github.com/nicsuzor/academicOps/commit/d3bf20bb83732a240c847ea8b009b8203ccd53da))
+- **rbg:** axioms bind artifacts -- evaluate mechanisms by effect and consequence ([#3017](https://github.com/nicsuzor/academicOps/issues/3017)) ([d3bf20b](https://github.com/nicsuzor/academicOps/commit/d3bf20bb83732a240c847ea8b009b8203ccd53da))
 - **reconcile:** enforce single-flight, protect claimed tasks, and clarify escalation ([#2969](https://github.com/nicsuzor/academicOps/issues/2969)) ([73eb586](https://github.com/nicsuzor/academicOps/commit/73eb586e22f561eeba0ee7abb4b62a3aa4a30b17))
 - **skills:** update PKB code-mode interface and clarify handover Argdown requirements ([#3007](https://github.com/nicsuzor/academicOps/issues/3007)) ([affdea5](https://github.com/nicsuzor/academicOps/commit/affdea55cba8281d507054391573b764fda8635f))
 - **tests:** a test must catch a nameable defect; stop workflows requiring tests for unchanged code ([0a5bcef](https://github.com/nicsuzor/academicOps/commit/0a5bcefafa773c2bce818feb520f033cbe4d2fa2))
@@ -407,8 +2032,8 @@
 ### Bug Fixes
 
 - **ida-telegram:** bot runtime feedback row preservation, cancel handler, and FR-6.1/FR-9 verification ([20ee146](https://github.com/nicsuzor/academicOps/commit/20ee1466d5de34182b950f4091573e81a7fcdb1f))
-- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs per spec_7a9caca5 ([47c784f](https://github.com/nicsuzor/academicOps/commit/47c784f1584bfe9d1787305106a581e6af75555c))
-- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs per spec_7a9caca5 ([d1bbce2](https://github.com/nicsuzor/academicOps/commit/d1bbce239fd368e9e3689f086d56eebfb1ac4f45))
+- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs ([47c784f](https://github.com/nicsuzor/academicOps/commit/47c784f1584bfe9d1787305106a581e6af75555c))
+- **ida-telegram:** implement Mini App Details, Review, Questions, and Anchor tabs ([d1bbce2](https://github.com/nicsuzor/academicOps/commit/d1bbce239fd368e9e3689f086d56eebfb1ac4f45))
 - **ida-telegram:** implement sendVoice delivery and FR-7 voice reply outcomes ([824e3b4](https://github.com/nicsuzor/academicOps/commit/824e3b4a7a522c0a6d6adbd3354a308f9b08c164))
 - **ida-telegram:** implement sendVoice delivery and FR-7 voice reply outcomes ([aec63ac](https://github.com/nicsuzor/academicOps/commit/aec63acc150935d0620af999b435af1b4c72b847))
 - **ida-telegram:** preserve non-feedback buttons on feedback callbacks, add fb:up toast and fb:cancel handler, and test FR-6.1/FR-9 ([8fa6ed7](https://github.com/nicsuzor/academicOps/commit/8fa6ed7513b55948ae52c3f5a35e9818791faf9c))
@@ -419,7 +2044,7 @@
 
 ### Documentation
 
-- **ida-telegram:** document Mini App tab behaviours per spec_7a9caca5 FR-4.3 to FR-4.7 ([14d2cf8](https://github.com/nicsuzor/academicOps/commit/14d2cf8c9642c7869e9186d5421492097487363b))
+- **ida-telegram:** document Mini App tab behaviours ([14d2cf8](https://github.com/nicsuzor/academicOps/commit/14d2cf8c9642c7869e9186d5421492097487363b))
 - **specs:** add Stop last_assistant_message fallback and agy tracer parity to otel-tracing spec ([dafd4bc](https://github.com/nicsuzor/academicOps/commit/dafd4bc22940ce703d89128dce9b2aa86a9b67ad))
 - **specs:** add Stop last_assistant_message fallback and agy tracer parity to otel-tracing spec ([6223ae7](https://github.com/nicsuzor/academicOps/commit/6223ae7ea0555443401d4b7e3379a244b3b6e316))
 

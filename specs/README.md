@@ -2,63 +2,34 @@
 
 ## Architecture
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) -- repository layout, plugin boundaries, hook set, build stages.
-- [build-and-install.md](build-and-install.md) -- local install and release pipeline.
-- [transcript-pipeline.md](transcript-pipeline.md) -- session-transcript ingestion, normalization, and output.
-- [observability/observability.md](observability/observability.md) -- cross-surface observability and correlation across the task graph, trace store, container runtime, and session log archive.
-- [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the five document kinds and where each lives.
-- [meta/writing-specs.md](meta/writing-specs.md) -- the spec template and the rules every spec follows.
-- [meta/naming-and-decisions.md](meta/naming-and-decisions.md) -- task naming, filename standards, and graph-relationship decision representation.
+- [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
+- [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
+- [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
+- [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR replacing the client-side hook engine with thin adapters that check user-facing replies against an external service.
+- [decisions/0002-telegram-group-channel.md](decisions/0002-telegram-group-channel.md) -- MADR for adding a dedicated minimal Telegram-group channel plugin for MCP event push.
+- [decisions/0003-claude-code-native-otel-correlated-tracing.md](decisions/0003-claude-code-native-otel-correlated-tracing.md) -- MADR enabling collector-routed, full-text correlated Claude Code native OTel tracing.
+- [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md) -- MADR retiring PR diversion and built-output publishing ahead of a single `main` trunk.
+- [decisions/0005-biodynamic-minimal-instructions.md](decisions/0005-biodynamic-minimal-instructions.md) -- MADR setting size budgets for startup instructions and always-on axioms.
 
 ## Agents
 
-- [agents/sara.md](agents/sara.md) -- the supervisor: delegate-and-verify orchestration process.
-- [agents/reify.md](agents/reify.md) -- hydrating a task node with intent, workflow, execution steps, and guardrails.
-- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- prompt hydration.
-- [agents/sleep-cycle.md](agents/sleep-cycle.md) -- the periodic consolidation agent.
-- [agents/ida-supervision-migration.md](agents/ida-supervision-migration.md) -- which supervision capabilities move to ida, the checkpoints that gate each increment of autonomy, and what never moves.
+- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
+- [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 
 ## Enforcement
 
-- [ENFORCEMENT-MAP.md](ENFORCEMENT-MAP.md) -- single source of truth mapping axioms, agent instructions, work-unit, escalated delivery, and workflow contracts, and the evidence contract to their live enforcement mechanisms.
-- [enforcement/enforcement.md](enforcement/enforcement.md) -- governing principle, regulatory tools, mechanism categories, and proportional intervention.
-- [enforcement/task-contract.md](enforcement/task-contract.md) -- the work-unit contract (claim → release).
-- [enforcement/escalated-delivery-contract.md](enforcement/escalated-delivery-contract.md) -- in-session escalated delivery contract (`ida_held`, `/mine` surfacing pass, and the Workers-Append rule).
-- [enforcement/workflow.md](enforcement/workflow.md) -- the four-step workflow shape and review-depth call.
-- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- the universal claim-evidence shape.
-- [enforcement/evidence-contract-enforcement.md](enforcement/evidence-contract-enforcement.md) -- the reminders, gate, and proportional interventions that hold agents to the evidence contract.
-- [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier design and cost model.
+- [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, and claim checks at user-facing boundaries.
+- [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
+- [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
 
 ## Polecat
 
-- [polecat/polecat-system.md](polecat/polecat-system.md) -- one isolated container + isolated clone per `polecat run` invocation.
-- [polecat/tmux-interactive-driving.md](polecat/tmux-interactive-driving.md) -- driving a polecat container interactively via tmux.
-- [polecat/spec-partial-work-tight-loop-delivery.md](polecat/spec-partial-work-tight-loop-delivery.md) -- the `partial` terminal state and partial-work doctrine.
-- [polecat/spec-base-ref-resolution.md](polecat/spec-base-ref-resolution.md) -- how `resolve_isolated_workspace()` picks the commit a worker's isolated clone diverges from.
-- [polecat/spec-image-staleness-detection.md](polecat/spec-image-staleness-detection.md) -- detecting and surfacing a stale baked plugin payload against a bind-mounted workspace.
-- [polecat/spec-observability.md](polecat/spec-observability.md) -- real-time monitoring across MCP and host-launcher dispatch surfaces.
-- [polecat/spec-silent-failure-detection.md](polecat/spec-silent-failure-detection.md) -- launch preflight, exit-time task guard, durable `run.json` harvest, and immediate orphan detection for polecat workers.
+- [polecat/polecat-system.md](polecat/polecat-system.md) -- disposable worker containers, baked read-only plugin build, `dispatch`/`debug` boundary, and image staleness contract.
+- [polecat/spec-partial-work-tight-loop-delivery.md](polecat/spec-partial-work-tight-loop-delivery.md) -- the five-clause `partial` discriminator and draft-PR tight-loop delivery contract.
 
 ## Telegram
 
-- [telegram/mini-app-dashboard-integration.md](telegram/mini-app-dashboard-integration.md) -- integration plan and interface specification for serving the Telegram Mini App from the overwhelm dashboard with dynamic state and bi-directional communication.
-
-## Tools
-
-- [tools/diagram-pkb-graphs.md](tools/diagram-pkb-graphs.md) -- how an agent using `tools:diagram` draws a PKB graph selection as a layered Excalidraw map: procedure, layout, kind and state encoding, weight-to-width scale, gap badges.
-
-## Workflows
-
-- [workflows/workflow.md](workflows/workflow.md) -- the four-stage pipeline and where workflow components come from.
-- [workflows/conceptual-review-workflow.md](workflows/conceptual-review-workflow.md) -- composable-lens multi-agent review of intellectual artifacts.
-- [workflows/research-decomposition.md](workflows/research-decomposition.md) -- research-specific decomposition primitives and sequencing.
-- [workflows/reconcile.md](workflows/reconcile.md) -- GitHub ↔ PKB task-graph reconciliation.
-- [workflows/strategic-review.md](workflows/strategic-review.md) -- design intent for the parallel-review-and-reconcile quality gate.
-- [workflows/graph-valuation.md](workflows/graph-valuation.md) -- how agents capture, value and maintain the graph under the flow rule: placement, densify batches, pricing, deadline classes, ripeness, and the budget for asking the user.
-
-## Future
-
-Unbuilt designs -- see each file for what would need to exist before it ships.
-
-- [future/session-insights-prompt.md](future/session-insights-prompt.md) -- the session-insights extraction contract.
-- [future/session-insights-metrics-schema.md](future/session-insights-metrics-schema.md) -- the session-insights pipeline metrics definition.
+- [telegram/mini-app-dashboard-integration.md](telegram/mini-app-dashboard-integration.md) -- operator bridge contract over `/api/app/*`: auth perimeter, monotonic SSE stream, 300s fail-closed permission gate, and session steering.
+- [telegram/shared-telegram-channel.md](telegram/shared-telegram-channel.md) -- unified Telegram transport: single-consumer polling, Rich Messages, HTML Widgets, voice mirroring, confirmed async `ask_user` delivery, and timeout invariants.
+- [telegram/threaded-conversations.md](telegram/threaded-conversations.md) -- four-step forum-topic routing, restart persistence, General `#1` protection, and `threads.json`-backed `list_threads`.
+- [telegram/telegram-group-channel.md](telegram/telegram-group-channel.md) -- lightweight shared-group Telegram channel plugin for pushing MCP server events into local sessions.

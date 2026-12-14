@@ -1,66 +1,10 @@
 # Working on academicOps
 
-This repository contains the `academicOps` (`aops`) framework—an agentic workflow harness designed to support high-integrity academic and technical research.
+This repository holds the `academicOps` (`aops`) framework.
 
-## Where things are
-
-[`specs/ARCHITECTURE.md`](../specs/ARCHITECTURE.md) is authoritative for the
-repository layout, the plugin set, the hook set, the build stages, and the
-binding constraints on all of them. Read it before scoping any change. Do not
-restate it anywhere.
-
-Design intent for anything else: [`specs/README.md`](../specs/README.md).
-
-## Binding constraints
-
-The axioms in [`plugins/rbg/skills/axioms/`](../plugins/rbg/skills/axioms/) apply here as they do everywhere.
-On top of them:
-
-- **No duplication.** Anything two plugins need lives in `lib/` and is injected
-  at build time. A second copy is a build failure.
-- **No defaults.** No endpoint, URL, host, path, token, or credential appears in
-  a shipped artifact. Every such value comes from the environment or client
-  `userConfig`.
-- **Instructions are operative.** Agent, skill, and command files say what to do
-  now — no history, rationale, changelogs, deprecation notices, backwards-compat
-  notes, or decision logs. Explanation goes in `specs/`.
-- **A plugin never reads another plugin's files.** It may read `lib/`.
-- **Installed runtime plugins are strictly read-only.** Never write to or edit `~/.gemini/config/plugins/` or `~/.claude/plugins/`. All modifications belong in the source repository.
-- **Never edit a tracked file through a shell.** No heredoc, `python3 -c`,
-  `sed -i`, or `awk`. Use Read/Write/Edit. If they cannot do it, stop and report.
-- **Commit immediately, and push.** After any change, commit with a short,
-  descriptive message — this container is ephemeral and uncommitted work
-  disappears with it. Never write `.bak`/`.orig`/copy-suffixed files; git
-  already keeps every version.
-- **Fail fast.** A documented path that does not exist, a tool that does not
-  behave as documented, an acceptance criterion you cannot meet as written — stop
-  and report. Do not substitute an adjacent action you can perform.
-- **The user already knows.** They wrote this. Do not explain their own system
-  back to them, restate what they just said, or re-justify a decision they have
-  made. Report what they do not already have: what you found, what is false, what
-  you changed.
-- **Don't be so eager: answer what was asked, then stop.** In conversation
-  or task execution, do not pre-empt the next question or task, propose
-  next steps, offer unasked recommendations, or open a design fork they
-  have not reached. They set the pace. One thing at a time, and hold.
-- **Intake contract.** On receiving a direction or work brief, the receiving agent must record its own summary stating deliverables as a frozen `## Acceptance` checklist on a PKB task before work starts.
-
-Project-local rules: [`rules/RULES.md`](rules/RULES.md) and [`rules/*.md`](rules/).
-
-## Build and test
-
-```bash
-make build          # assemble dist/ for every plugin, both clients
-make install-dev    # build, then install dist/ as the local 'aops' marketplace
-make uninstall-dev  # restore the released marketplace
-make test           # uv run pytest tests/
-make lint           # ruff check + documented-reference check + basedpyright
-make format         # ruff format + dprint fmt
-```
-
-Run `make format` before committing. Pre-commit runs `dprint fmt` over markdown,
-JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for Python files.
-
-## Workspaces and worktrees
-
-- NEVER create git worktrees, clones, or scratch directories inside the repository or under `.agents/`. Use `$POLECAT_HOME/worktrees` instead.
+- **Read first**: design principles in [`specs/VISION.md`](../specs/VISION.md), specifications in [`specs/README.md`](../specs/README.md), and project rules in [`.agents/rules/`](rules/), which apply on top of [`plugins/crew/skills/axioms/`](../plugins/crew/skills/axioms/).
+- **Framework changes**: Route any change to a rule, instruction, or mechanism through [`.agents/rules/enforcement-changes.md`](rules/enforcement-changes.md), and fix owned framework faults at their cause.
+- **One trunk**: Branch from and open pull requests against the dispatched or task base branch when one is set (such as `$POLECAT_BASE`), otherwise `main`.
+- **Shared code**: Put code shared across plugins in `lib/` (injected at build time; duplicates fail the build). A plugin never reads another plugin's files.
+- **No hardcoded defaults**: Read endpoints, URLs, hosts, paths, tokens, and credentials from the environment or client `userConfig`; never hardcode them in shipped files.
+- **Installed plugins are read-only**: Edit only this source repository, never `~/.gemini/config/plugins/` or `~/.claude/plugins/`.

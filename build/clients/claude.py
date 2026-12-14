@@ -1,14 +1,18 @@
 """Claude Code client adapter.
 
-- manifest/plugin.json  -> .claude-plugin/plugin.json
-- manifest/hooks.json   -> hooks/hooks.json (the ONLY path Claude Code reads —
+- manifest/plugin.json    -> .claude-plugin/plugin.json
+- manifest/hooks.json     -> hooks/hooks.json (the ONLY path Claude Code reads —
   a root-level hooks.json is silently ignored)
-- manifest/mcp.json     -> .mcp.json
-- axioms with `trigger: always_on` -> axioms.jsonl, one JSON object per line
+- manifest/mcp.json       -> .mcp.json
+- manifest/auto-mode.json -> auto-mode.json (curated autoMode classifier rules,
+  as a settings fragment Claude Code reads as-is from a managed-settings.d
+  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
+- axioms with `trigger: always_on` -> axioms.jsonl and rules/*.md
 """
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import yaml
@@ -44,6 +48,14 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         mcp_str = json.dumps(manifests["mcp"]).replace("${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}")
         _write_json(build_dir / ".mcp.json", json.loads(mcp_str))
 
+    if manifests.get("auto-mode"):
+        # "$defaults" first in every section: a section written without it
+        # replaces Claude Code's built-in rules instead of adding to them.
+        auto_mode = {
+            section: ["$defaults", *rules] for section, rules in manifests["auto-mode"].items()
+        }
+        _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
+
     _adapt_agents(build_dir)
 
     always_on = load_always_on_axioms(build_dir / AXIOMS_SUBDIR)
@@ -52,6 +64,12 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         with jsonl_path.open("w", encoding="utf-8") as f:
             for axiom in always_on:
                 f.write(json.dumps(axiom) + "\n")
+        rules_dir = build_dir / "rules"
+        rules_dir.mkdir(parents=True, exist_ok=True)
+        for axiom in always_on:
+            shutil.copy2(
+                build_dir / AXIOMS_SUBDIR / axiom["source_file"], rules_dir / axiom["source_file"]
+            )
 
 
 def _adapt_agents(build_dir: Path) -> None:

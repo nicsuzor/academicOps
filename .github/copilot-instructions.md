@@ -27,23 +27,22 @@ uv run basedpyright
 
 ## Project Structure
 
-```
+```text
 academicOps/
-├── .agents/           # Rules for agents working ON this repo (READ-ONLY reference)
-│   ├── rules/        # RULES.md (project-specific rules; axioms live in plugins/rbg/skills/axioms/)
-│   └── skills/       # Meta skills for this repo's own dev workflow
+├── .agents/                 # Project-local rules and skills for working ON this repo
+│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/crew/skills/axioms/)
+│   └── skills/              # Meta skills for this repo's own dev workflow
 ├── .github/
-│   ├── agents/       # Agent prompts (enforcer, mechanic, qa, pre-admission-responder)
-│   └── workflows/    # GitHub Actions
-├── lib/               # Shared source, injected into plugins at build time
-│   ├── polecat/       # Container launcher and runtime
-│   ├── hooks/         # Shared hook runtime
-│   └── py/            # Shared Python helpers
-├── build/              # Build system (build.py, install.py, client adapters)
-├── plugins/            # Plugin sources: aops, pkb, ida, rbg, ts, tools
-│   └── rbg/skills/axioms/  # The axioms (single source of truth)
-├── tests/              # Test suite, mirroring the source structure
-└── specs/              # Design specifications
+│   └── workflows/           # GitHub Actions (PR pipeline, lint, pytest, typecheck)
+├── lib/                     # Shared source, injected into plugins at build time
+│   ├── polecat/             # Container launcher and runtime
+│   ├── hooks/               # Shared hook runtime
+│   └── py/                  # Shared Python helpers
+├── build/                   # Build system (build.py, install.py, client adapters)
+├── plugins/                 # Plugin sources: crew, tools, ida-telegram
+│   └── crew/skills/axioms/  # Universal axioms (single source of truth)
+├── tests/                   # Test suite, mirroring the source structure
+└── specs/                   # Design specifications
 ```
 
 ## Coding Conventions
@@ -59,15 +58,9 @@ academicOps/
 
 ### Commit Messages
 
-Use descriptive messages. Include task ID if working on a tracked task:
+Use descriptive messages that say what changed and why.
 
-```
-<descriptive summary>
-
-Closes: <task-id>
-```
-
-### Key Principles (from `plugins/rbg/skills/axioms/`)
+### Key Principles (from `plugins/crew/skills/axioms/`)
 
 - **`do-one-thing`**: Complete the assigned task, nothing more. No scope creep.
 - **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.
@@ -77,21 +70,20 @@ Closes: <task-id>
 
 ### What NOT to Do
 
-- Do NOT modify files under `.agents/rules/` -- these are inviolable.
+- Do NOT modify files under `.agents/rules/` without following `.agents/rules/enforcement-changes.md`.
 - Do NOT add tests inside `plugins/` -- tests go in the root `tests/` directory.
 - Do NOT create backup or archive files -- git is the backup system.
 - Do NOT disable pre-commit hooks or CI checks.
 - Do NOT modify `.github/workflows/` without explicit justification.
 
-## Pre-commit Hooks
+## Pre-commit & CI Checks
 
-This project uses pre-commit hooks: dprint (markdown/json/toml) only -- see
-`.pre-commit-config.yaml`. Run `uv run pre-commit run --all-files` to check before committing.
-Ruff and basedpyright are enforced separately, by `make lint` / CI, not by pre-commit.
+This repo uses pre-commit hooks (`gitleaks`, `ruff`, `no-em-dashes`, `markdownlint-cli2`,
+`dprint`, and orphan-markdown checks -- see `.pre-commit-config.yaml`). Run `make lint`
+(`ruff check`, `scripts/check_refs.py`, `basedpyright`, `gitleaks`) and `make format`
+before committing.
 
-## PR Review Pipeline
+## PR Pipeline
 
-PRs are reviewed by automated agents (enforcer/rbg + qa/marsha in Stage 1, mechanic in
-Stage 2 after the human Environment-gate approval). The pipeline runs on PR open/push.
-Write clear PR descriptions explaining what changed and why -- the agents use this to
-evaluate scope compliance.
+Open PRs against `main`, the single trunk; they run `.github/workflows/pr-pipeline.yml` (Lint, Type Check, Pytest).
+Write clear PR descriptions explaining what changed and why.
