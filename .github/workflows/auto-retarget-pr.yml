@@ -1,0 +1,121 @@
+name: Divert stray PRs from main to dev
+
+# `main` is the published distribution branch -- only the release pipeline writes
+# to it, and non-release PRs must never target it. PRs should target `dev`
+# (or the explicit dispatched integration base).
+#
+# Hybrid trigger (replacing `pull_request_target`, which fails with
+# `startup_failure` under GitHub's Dec 2, 2026 public-repo Actions policy):
+# - `pull_request` (`branches: [main]`) immediately diverts non-conflicting
+#   same-repo PRs and fails closed on fork PRs before accessing secrets.
+# - `schedule` (`cron: '*/15 * * * *'`) and `workflow_dispatch` run on default
+#   branch `main` using metadata-only GitHub API calls (without checking out
+#   PR code) to sweep open non-`release-please*` PRs targeting `main`,
+#   including conflicting `dev` -> `main` PRs where GitHub skips
+#   `refs/pull/<n>/merge`.
+#
+# Sync & CI notes:
+# - `scripts/publish-dist-to-main.sh` syncs this file onto `main` on release
+#   builds; live `main` runs the updated scheduled/manual sweep once synced.
+# - `.github/workflows/pr-pipeline.yml` omits `edited` from its `pull_request`
+#   event types, so diverted PRs run `dev` CI on their next `synchronize`
+#   push or manual dispatch.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, edited, synchronize]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  divert:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
+      !startsWith(github.event.pull_request.head.ref, 'release-please')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed on cross-repo fork PR before secret access
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          TARGET_BASE: dev
+        run: |
+          set -euo pipefail
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::PR #${PR} from fork '${HEAD_REPO}' targets main (published distribution branch) and cannot be auto-diverted in a fork pull_request run. Reopen or retarget against ${TARGET_BASE}." >&2
+            exit 1
+          fi
+
+      - name: Divert same-repo PR from main to dev
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BOT_TOKEN: ${{ secrets.AOPS_BOT_GH_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+          TARGET_BASE: dev
+        run: |
+          set -euo pipefail
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "::error::secrets.AOPS_BOT_GH_TOKEN is unset; cannot divert PR #${PR} from main to ${TARGET_BASE}." >&2
+            exit 1
+          fi
+          export GH_TOKEN="$BOT_TOKEN"
+          if [ "$HEAD_REF" = "$TARGET_BASE" ]; then
+            gh pr close "$PR" --repo "$REPO" --comment \
+              "Closed automatically: cannot divert \`${TARGET_BASE}\` onto itself. \`main\` is the published distribution branch written only by the release pipeline."
+          else
+            gh pr edit "$PR" --repo "$REPO" --base "$TARGET_BASE"
+            gh pr comment "$PR" --repo "$REPO" --body \
+              "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)."
+          fi
+
+  sweep:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sweep open stray PRs targeting main
+        env:
+          BOT_TOKEN: ${{ secrets.AOPS_BOT_GH_TOKEN }}
+          REPO: ${{ github.repository }}
+          TARGET_BASE: dev
+        run: |
+          set -euo pipefail
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "::error::secrets.AOPS_BOT_GH_TOKEN is unset; cannot sweep open PRs targeting main." >&2
+            exit 1
+          fi
+          export GH_TOKEN="$BOT_TOKEN"
+          PR_ROWS="$(gh pr list --repo "$REPO" --base main --state open --limit 100 --json number,headRefName,isCrossRepository --jq '.[] | select(.headRefName | startswith("release-please") | not) | "\(.number)\t\(.isCrossRepository)\t\(.headRefName)"')"
+          if [ -z "$PR_ROWS" ]; then
+            echo "No open non-release PRs targeting main."
+            exit 0
+          fi
+          failed=0
+          while IFS=$'\t' read -r pr is_cross_repo head_ref; do
+            [ -n "$pr" ] || continue
+            if [ "$is_cross_repo" = "false" ] && [ "$head_ref" = "$TARGET_BASE" ]; then
+              echo "Closing same-repo PR #${pr} (${head_ref} -> main); cannot divert ${TARGET_BASE} onto itself..."
+              if ! gh pr close "$pr" --repo "$REPO" --comment \
+                "Closed automatically: cannot divert \`${TARGET_BASE}\` onto itself. \`main\` is the published distribution branch written only by the release pipeline." < /dev/null; then
+                echo "::error::Failed to close same-repo PR #${pr} (${head_ref} -> main)." >&2
+                failed=1
+              fi
+            else
+              echo "Diverting PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}..."
+              if ! gh pr edit "$pr" --repo "$REPO" --base "$TARGET_BASE" < /dev/null || \
+                 ! gh pr comment "$pr" --repo "$REPO" --body \
+                   "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)." < /dev/null; then
+                echo "::error::Failed to divert PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}." >&2
+                failed=1
+              fi
+            fi
+          done <<< "$PR_ROWS"
+          exit "$failed"

@@ -7,7 +7,7 @@ on:
 
   push:
     branches:
-      - main
+      - dev
 
 permissions:
   contents: write
@@ -83,5 +83,5 @@ jobs:
             git push origin HEAD:${{ fromJson(steps.release.outputs.pr).headBranchName }}
           fi
 
-      # publish-release.yml runs on the tag push that AOPS_DIST_PAT makes above,
-      # then builds the plugin archives and uploads them to the GitHub Release.
+      # build-extension.yml triggers automatically via push:tags and release:published
+      # events when AOPS_DIST_PAT creates the tag/release above.
