@@ -1,6 +1,6 @@
 ---
 description: Meet the request with the least code, prose, or mechanism needed; spend on a risk in proportion to its likelihood and consequence.
-trigger: always_on
+trigger: off
 ---
 
 ## Proportion

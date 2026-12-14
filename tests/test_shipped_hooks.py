@@ -284,6 +284,7 @@ def _run_shipped_hook(
         "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
         "PHOENIX_PROJECT_NAME",
         "OTEL_SERVICE_NAME",
+        "HEARSAY_URL",
     ):
         env.pop(k, None)
     for key, value in (env_overrides or {}).items():
@@ -872,20 +873,38 @@ def _is_artifact(name: str) -> bool:
     return name in EXCLUDE_NAMES or name.endswith((".pyc", ".pyo"))
 
 
-def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monkeypatch):
-    """Every axiom file reaches builders: the client rule channels and cope.
+def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, monkeypatch):
+    """The axioms marked `trigger: always_on` reach every client's rule channel
+    and cope, the rest ship as files only, and the always-on set stays small.
 
-    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. A file
-    marked anything else ships as reading material that no session is given, so
-    a misspelt marker silently drops the axiom.
+    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. Every
+    session pays for those files at startup, so their combined size is capped by
+    `[axioms] always_on_max_bytes`; an axiom with any other marker still ships in
+    full under `skills/axioms/` for agents to load when a decision turns on it.
+    The README index must state each file's real trigger, so a misspelt marker
+    that silently drops an axiom from the rule channel fails here.
     """
     source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
-    slugs = {p.stem for p in source.glob("*.md")} - {"README", "SKILL"}
-    assert "proportionate" in slugs
+    files = {p.stem: p for p in source.glob("*.md") if p.stem not in {"README", "SKILL"}}
+    triggers = {
+        slug: re.search(r"^trigger: (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
+        for slug, path in files.items()
+    }
+    assert all(triggers.values()), "every axiom file declares a trigger"
+    triggers = {slug: m.group(1) for slug, m in triggers.items() if m}
+    assert set(triggers.values()) <= {"always_on", "off"}
+    always_on = {slug for slug, trigger in triggers.items() if trigger == "always_on"}
+    assert always_on, "at least one axiom is always on"
+
+    ceiling = _policy["axioms"]["always_on_max_bytes"]
+    total = sum(files[slug].stat().st_size for slug in always_on)
+    assert total < ceiling, f"always_on axioms total {total} bytes; the ceiling is {ceiling}"
 
     jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
-    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == slugs
-    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == slugs
+    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == always_on
+    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == always_on
+    shipped = pristine_dist / "crew-claude" / "skills" / "axioms"
+    assert {p.stem for p in shipped.glob("*.md")} - {"README", "SKILL"} == set(files)
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
@@ -897,11 +916,11 @@ def test_every_axiom_is_live_in_the_built_clients(pristine_dist, tmp_path, monke
     spec.loader.exec_module(rules)
 
     loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
-    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == slugs
+    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == always_on
 
     readme = (source / "README.md").read_text(encoding="utf-8")
     rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| (\S+) +\|$", readme, re.MULTILINE))
-    assert rows == dict.fromkeys(slugs, "always_on")
+    assert rows == triggers
 
 
 def test_no_build_artifacts_in_dist_tree(pristine_dist):

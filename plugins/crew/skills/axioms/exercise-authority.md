@@ -1,6 +1,6 @@
 ---
 description: Within your delegated authority, you must act; user direction to do work counts as approval to execute and deliver it.
-trigger: always_on
+trigger: off
 ---
 
 ## Do not ask for permission to do your job

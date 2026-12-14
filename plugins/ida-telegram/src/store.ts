@@ -65,6 +65,8 @@ export class PluginStore {
   private detailsDir: string;
   private anchorFile: string;
   private turnsFile: string;
+  /** Latest inbound user prompt in full; the turn log below keeps only 240 characters. */
+  public lastInboundPrompt = "";
   private reviewsFile: string;
   private contextFile: string;
   private chatStateFile: string;
@@ -381,6 +383,7 @@ export class PluginStore {
 
   public recordTurn(direction: "in" | "out", text: string, maxTurns = 10) {
     this.initDirs();
+    if (direction === "in") this.lastInboundPrompt = text;
     const turns = this.getRecentTurns(maxTurns);
     turns.push({
       direction,

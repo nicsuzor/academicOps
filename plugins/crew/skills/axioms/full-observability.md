@@ -1,6 +1,6 @@
 ---
 description: Record material actions with clear rationale where the composed workflow directs for complete auditability.
-trigger: always_on
+trigger: off
 ---
 
 ## Full Observability

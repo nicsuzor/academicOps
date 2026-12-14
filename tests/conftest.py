@@ -101,6 +101,7 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
     # explicitly via `monkeypatch.setenv("POLECAT_HOME", str(tmp_path))`;
     # that setenv still wins after this fixture runs.
     scrub_keys = {
+        "HEARSAY_URL",
         "AOPS_HOOK_LOG_PATH",
         "CLAUDE_PROJECT_DIR",
         "AOPS_SESSION_ID",

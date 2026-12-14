@@ -28,8 +28,6 @@ for p in (str(SCRIPTS_DIR), str(IDA_HOOKS)):
 import ci_otel_hooks
 import claude_code_tracer
 import dispatch
-import hearsay_gate
-import hearsay_verdict
 
 # ida owns session setup and the telemetry diagnostic handler.
 _handlers_spec = importlib.util.spec_from_file_location(
@@ -47,7 +45,6 @@ def clean_env(monkeypatch, tmp_path):
     monkeypatch.setenv("AOPS_STATE_DIR", str(tmp_path / "aops_state"))
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer_state"))
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "pointer_dir"))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate_state"))
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000/mcp")
     for var in (
         "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -334,83 +331,6 @@ def test_export_timeout_bounding():
         kwargs = mock_post.call_args[1]
         assert "timeout" in kwargs
         assert kwargs["timeout"] <= 2.0
-
-
-# ==============================================================================
-# 4. Premise-Check Verdict Tracing Policy (Required Fail-Closed)
-# ==============================================================================
-
-
-def test_verdict_tracing_unconfigured_records_untraced_and_disarms(monkeypatch, capsys, tmp_path):
-    """AC-4.2: When unconfigured, the verdict goes to a local ledger, flagged untraced, and the gate disarms."""
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path))
-    session_id = "sess-verdict-req"
-    report_id = "report-test-01"
-
-    hearsay_gate.arm(
-        session_id,
-        report_id=report_id,
-        judged_text="Sample judged text",
-        judged_ref=report_id,
-    )
-    assert hearsay_gate.is_armed(session_id)
-
-    result = hearsay_verdict.record_verdict(
-        session_id=session_id,
-        report_id=report_id,
-        verdict="FAIL",
-        reason=f"FAIL {report_id}: the conclusion relies on an unverified assumption.",
-    )
-
-    assert result["untraced"] is True
-    assert result["span_emitted"] is False
-    assert not hearsay_gate.is_armed(session_id)
-    assert (tmp_path / "untraced_verdicts.jsonl").is_file()
-    assert "UNTRACED" in capsys.readouterr().err
-
-
-def test_verdict_tracing_export_failure_fails_closed(monkeypatch, capsys):
-    """AC-4.2: When span export fails, recording verdict raises RuntimeError and leaves gate armed."""
-    session_id = "sess-verdict-fail"
-    report_id = "report-test-02"
-
-    hearsay_gate.arm(
-        session_id,
-        report_id=report_id,
-        judged_text="Sample judged text",
-        judged_ref=report_id,
-    )
-    assert hearsay_gate.is_armed(session_id)
-
-    reason = (
-        f"FAIL {report_id}: the cited run does not cover the stated scope; "
-        "evidence does not support the claim."
-    )
-
-    with (
-        patch("claude_code_tracer._build_and_export_spans", return_value=False),
-        patch(
-            "claude_code_tracer.discover_config",
-            return_value={"endpoint": "https://collector.example.com"},
-        ),
-    ):
-        with pytest.raises(RuntimeError) as exc:
-            hearsay_verdict.record_verdict(
-                session_id=session_id,
-                report_id=report_id,
-                verdict="FAIL",
-                reason=reason,
-            )
-
-    assert "OTel span export failed" in str(exc.value)
-    assert hearsay_gate.is_armed(session_id)
-
-    captured = capsys.readouterr()
-    assert (
-        "ERROR: Hearsay verdict cannot be recorded: OpenTelemetry span export was not acknowledged"
-        in captured.err
-    )
-    assert "Gate remains armed" in captured.err
 
 
 class _FakeClientResult:

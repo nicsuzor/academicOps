@@ -1,11 +1,10 @@
-"""Tests for ida hooks (hearsay, honesty, session metadata, PKB prompt grounding, and agent-name matching)."""
+"""Tests for ida hooks (session metadata, PKB prompt grounding, and agent-name matching)."""
 
 from __future__ import annotations
 
 import json
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -25,7 +24,7 @@ assert handlers_spec is not None and handlers_spec.loader is not None
 handlers = importlib.util.module_from_spec(handlers_spec)
 handlers_spec.loader.exec_module(handlers)
 
-from dispatch import HookContext, Kind, load_message_pair  # type: ignore[import-not-found]
+from dispatch import HookContext, Kind  # type: ignore[import-not-found]
 
 
 @pytest.fixture
@@ -38,109 +37,7 @@ def staged_hooks(tmp_path: Path) -> Path:
 
 
 # ---------------------------------------------------------------------------
-# 1. Hearsay hook on UserPromptSubmit for Ida
-# ---------------------------------------------------------------------------
-
-
-_PEER_REPORT = '<cross-session-message from="twin-a">PR #12 merged</cross-session-message>'
-_USER_MESSAGE = '<channel source="plugin:telegram:telegram" user="tester">ship it</channel>'
-
-
-@pytest.mark.parametrize("agent", ["crew:ida", "ida"])
-def test_hearsay_fires_on_a_peer_report(agent):
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        agent_type=agent,
-        session_id="s-ida-1",
-        hooks_dir=IDA_HOOKS,
-        raw={"prompt": _PEER_REPORT},
-    )
-    res = handlers.rule_against_hearsay(ctx)
-    assert res is not None
-    assert res.kind is Kind.ADVISE
-    expected_inject, expected_user = load_message_pair(IDA_HOOKS, "hearsay")
-    assert res.inject_text == expected_inject
-    assert res.user_text == expected_user
-
-
-@pytest.mark.parametrize("agent", ["crew:ida", "ida", "plugin:ida"])
-@pytest.mark.parametrize("bg_val", [None, False, "false"])
-def test_hearsay_fires_on_foreground_subagent_post_tool_use(agent, bg_val):
-    tool_input = {"description": "foreground subagent"}
-    if bg_val is not None:
-        tool_input["run_in_background"] = bg_val
-    ctx = HookContext(
-        client="claude",
-        event="PostToolUse",
-        tool="Agent",
-        agent_type=agent,
-        session_id="s-ida-fg",
-        hooks_dir=IDA_HOOKS,
-        raw={
-            "tool_input": tool_input,
-            "tool_response": {"status": "completed", "content": [{"type": "text", "text": "X"}]},
-        },
-    )
-    res = handlers.rule_against_hearsay(ctx)
-    assert res is not None
-    assert res.kind is Kind.ADVISE
-    expected_inject, expected_user = load_message_pair(IDA_HOOKS, "hearsay")
-    assert res.inject_text == expected_inject
-    assert res.user_text == expected_user
-
-
-@pytest.mark.parametrize("bg_val", [None, True, "true", "1", "yes"])
-def test_hearsay_does_not_fire_on_background_subagent_post_tool_use(bg_val):
-    tool_input = {"description": "bg subagent"}
-    if bg_val is not None:
-        tool_input["run_in_background"] = bg_val
-    ctx = HookContext(
-        client="claude",
-        event="PostToolUse",
-        tool="Agent",
-        agent_type="crew:ida",
-        session_id="s-ida-bg",
-        hooks_dir=IDA_HOOKS,
-        raw={
-            "tool_input": tool_input,
-            "tool_response": {"isAsync": True, "status": "async_launched", "agentId": "a1"},
-        },
-    )
-    assert handlers.rule_against_hearsay(ctx) is None
-
-
-@pytest.mark.parametrize("prompt", [_USER_MESSAGE, "what's next?"])
-def test_hearsay_does_not_fire_on_the_users_own_messages(prompt):
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        agent_type="crew:ida",
-        session_id="s-ida-2",
-        hooks_dir=IDA_HOOKS,
-        raw={"prompt": prompt},
-    )
-    assert handlers.rule_against_hearsay(ctx) is None
-
-
-def test_hearsay_fires_for_all_agents():
-    """Hearsay fires uniformly on peer reports across all agents without persona distinction."""
-    for agent in ("crew:james", "james", "worker", "pauli", "bayard"):
-        ctx = HookContext(
-            client="claude",
-            event="UserPromptSubmit",
-            agent_type=agent,
-            session_id=f"s-other-{agent}",
-            hooks_dir=IDA_HOOKS,
-            raw={"prompt": _PEER_REPORT},
-        )
-        res = handlers.rule_against_hearsay(ctx)
-        assert res is not None, f"hearsay should fire for agent {agent}"
-        assert res.kind is Kind.ADVISE
-
-
-# ---------------------------------------------------------------------------
-# 2. Honesty hook on Stop for all agents (blocking once)
+# Agent-name matching
 # ---------------------------------------------------------------------------
 
 
@@ -307,7 +204,7 @@ def test_normalize_agy_ancestor_flag_overrides_ambient_aops_agent_name(
 
 
 def test_merge_combines_multiple_refusals():
-    from dispatch import Kind, Result, _merge
+    from dispatch import Result, _merge
 
     r1 = Result("first reason", "user 1", Kind.REFUSE)
     r2 = Result("second reason", "user 2", Kind.REFUSE)
@@ -319,7 +216,7 @@ def test_merge_combines_multiple_refusals():
 
 
 def test_merge_combines_multiple_advisories():
-    from dispatch import Kind, Result, _merge
+    from dispatch import Result, _merge
 
     r1 = Result("first note", "user 1", Kind.ADVISE)
     r2 = Result("second note", "user 2", Kind.ADVISE)
@@ -337,11 +234,8 @@ def test_merge_combines_multiple_advisories():
         ('<channel source="plugin:telegram:telegram" user="tester">ship it</channel>', "ship it"),
     ],
 )
-def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected_query):
-    import hearsay_gate as hg
-
+def test_user_messages_get_pkb_hydration(prompt, expected_query):
     session_id = f"s-test-user-{abs(hash(prompt))}"
-    hg.clear_state(session_id)
 
     ctx = HookContext(
         client="claude",
@@ -354,20 +248,10 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
     )
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. Match in pkb") as mock_search:
-        # 1. PKB search runs with the unwrapped query
         search_res = handlers.hydrate(ctx)
         mock_search.assert_called_once_with(expected_query, cwd="/workspace", session_id=session_id)
         assert search_res is not None
         assert "<academicOps PKB search results>" in search_res.inject_text
-
-        # 2. Honesty and Hearsay do not fire on user messages
-        assert handlers.honesty_on_peer_message(ctx) is None
-        hearsay_res = handlers.rule_against_hearsay(ctx)
-        assert hearsay_res is None
-
-        # 3. Gate is not armed
-        handlers.hearsay_arm(ctx)
-        assert hg.is_armed(session_id) is False
 
 
 @pytest.mark.parametrize(
@@ -380,11 +264,8 @@ def test_user_messages_get_pkb_hydration_and_no_hearsay_or_gate(prompt, expected
         '<subagent-handback from="worker">handback finished\n```argdown\n(1) p -- fact\n-- w --\n(2) c\n```\n</subagent-handback>',
     ],
 )
-def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
-    import hearsay_gate as hg
-
+def test_agent_messages_get_no_pkb_hydration(peer_prompt):
     session_id = f"s-test-peer-{abs(hash(peer_prompt))}"
-    hg.clear_state(session_id)
 
     ctx = HookContext(
         client="claude",
@@ -397,367 +278,10 @@ def test_agent_messages_get_hearsay_and_arm_gate_without_hydration(peer_prompt):
     )
 
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
-        # 1. Hydration skips peer/agent/handback/task envelopes
+        # Hydration skips peer/agent/handback/task envelopes
         search_res = handlers.hydrate(ctx)
         mock_search.assert_not_called()
         assert search_res is None
-
-        # 2. Honesty does not fire on receiving a peer report (it fires on SubagentStart)
-        assert handlers.honest_output(ctx) is None
-
-        # 3. Hearsay fires on receiving a peer report
-        hearsay_res = handlers.rule_against_hearsay(ctx)
-        assert hearsay_res is not None
-        expected_hearsay, _ = load_message_pair(IDA_HOOKS, "hearsay")
-        assert hearsay_res.inject_text == expected_hearsay
-
-        # 4. Gate arms
-        handlers.hearsay_arm(ctx)
-        assert hg.is_armed(session_id) is True
-
-
-@pytest.mark.parametrize(
-    "agent", ["crew:ida", "ida", "crew:james", "worker", "pauli", "marsha", "bayard", ""]
-)
-def test_honest_output_fires_on_subagent_start_for_all_agents(agent: str):
-    """When a subagent starts on SubagentStart, honesty.md fires for all agents."""
-    ctx = HookContext(
-        client="claude",
-        event="SubagentStart",
-        agent_type=agent,
-        hooks_dir=IDA_HOOKS,
-        raw={"agent_id": "sub-1", "agent_type": agent},
-    )
-    res = handlers.honest_output(ctx)
-    assert res is not None
-    expected_inject, expected_user = load_message_pair(IDA_HOOKS, "honesty")
-    assert res.inject_text == expected_inject
-    assert res.user_text == expected_user
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize("agent", ["crew:ida", "crew:james", "worker"])
-def test_dispatch_honesty_reaches_all_agents_on_subagent_start(staged_hooks: Path, agent: str):
-    """End-to-end dispatch confirms honesty.md is returned on SubagentStart."""
-    payload = {
-        "hook_event_name": "SubagentStart",
-        "agent_type": agent,
-        "agent_id": f"sub-{agent}",
-        "session_id": f"s-sub-{agent}",
-    }
-    proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "SubagentStart"],
-        input=json.dumps(payload),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-    )
-    assert proc.returncode == 0
-    data = json.loads(proc.stdout)
-    expected_honesty, _ = load_message_pair(staged_hooks, "honesty")
-    assert expected_honesty in data["hookSpecificOutput"]["additionalContext"]
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize(
-    ("client", "wire_event", "agent"),
-    [("claude", "UserPromptSubmit", "crew:ida"), ("agy", "PreInvocation", "ida")],
-)
-def test_dispatch_peer_report_carries_hearsay_reminder(
-    staged_hooks: Path, tmp_path: Path, client: str, wire_event: str, agent: str
-):
-    """End-to-end dispatch: a peer report reaches the agent with the hearsay reminder."""
-    env = dict(os.environ)
-    env["AOPS_HEARSAY_DIR"] = str(tmp_path / "gate")
-    env["AOPS_SESSION_POINTER_DIR"] = str(tmp_path / "ptr")
-    proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), client, wire_event],
-        input=json.dumps(
-            {
-                "hook_event_name": wire_event,
-                "agent_type": agent,
-                "prompt": '<cross-session-message from="twin-a">survey release</cross-session-message>',
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert proc.returncode == 0, proc.stderr
-    data = json.loads(proc.stdout)
-    hearsay_reminder, _ = load_message_pair(staged_hooks, "hearsay")
-    assert hearsay_reminder
-    if client == "claude":
-        specific = data["hookSpecificOutput"]
-        assert specific["hookEventName"] == "UserPromptSubmit"
-        ctx_text = specific["additionalContext"]
-        assert "Hearsay gate armed by" in ctx_text
-        assert "crew:premise-check" in ctx_text
-        assert hearsay_reminder not in ctx_text
-    else:
-        steps = data["injectSteps"]
-        ephemerals = [step.get("ephemeralMessage", "") for step in steps]
-        assert any(
-            "Hearsay gate armed by" in msg and "crew:premise-check" in msg for msg in ephemerals
-        )
-        assert all(hearsay_reminder not in msg for msg in ephemerals)
-
-
-@pytest.mark.integration
-def test_peer_message_prompt_yields_single_user_prompt_submit_output(
-    staged_hooks: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
-    """Replaying a peer-message prompt yields one UserPromptSubmit output carrying both the reminder and the gate notice, and no empty output."""
-    import os
-
-    gate_dir = tmp_path / "gate"
-    gate_dir.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ)
-    env["AOPS_HEARSAY_DIR"] = str(gate_dir)
-
-    sara_checkin_prompt = (
-        '<cross-session-message from="uds:/tmp/cc-socks/118.sock" from-name="sara-1015-1338" from-mode="prompting">\n'
-        "Check-in ~22:0xZ: both reviews of the observability spec PR approve it. https://github.com/nicsuzor/academicOps/pull/2938 (to dev) now waits only on merge.\n\n"
-        "- **Alignment, aops_01ea867b (done):** PASS. US-1 at `specs/observability/observability.md:12-20` (AC-1.1–1.5) covers tonight's thread: how /reify composed tasks, how workers ran them, how supervisors received reports and caught mistakes, and pivots from session.id and verdict.id.\n"
-        "- **Rules, aops_0bd385f0 (done):** APPROVE, posted on the PR at https://github.com/nicsuzor/academicOps/pull/2938#issuecomment-6202742967. The PR adds 109 lines and deletes 430, a net cut of 321. The spec has no links, implementation names or personal names. All 3 CI checks pass.\n"
-        "- **Still running, 8 polecats:** dotfiles_c782766f, aops_59789df6, dotfiles_f2046116, aops_5c58fe03, aops_4e8bf75c, dotfiles_4ef13887, aops_3ffd32e4, aops_40ad3d18. None has released.\n"
-        "- **Unacknowledged requests:** none. Pauli answered all six of tonight's reify requests.\n\n"
-        "```argdown\n"
-        "===\n"
-        "title: Sara check-in ~22:00Z\n"
-        "author: sara\n"
-        "date: 2026-10-15\n"
-        "abstract: Both reviews of PR #2938 pass; eight polecats running; no unacknowledged requests.\n"
-        "granularity:\n"
-        "  level: micro\n"
-        '  floor: "Accept task-record verdicts with pointers and container listings as leaf nodes."\n'
-        "model:\n"
-        "  mode: strict\n"
-        "===\n\n"
-        "[Outcome]: PR academicOps#2938 has passed its alignment and rules reviews and awaits merge; eight tasks are still running; no peer request is unacknowledged.\n\n"
-        "<Checkin>: Released review records and the container list establish the state.\n\n"
-        '(1) [Alignment]: aops_01ea867b `status: done`, "Verdict: PASS (APPROVE) on PR #2938", US-1 at `observability.md:12-20`. {basis: "reported-by", pointer: "pkb aops_01ea867b released 2026-10-15T21:39:35Z"}\n'
-        '(2) [Rules]: aops_0bd385f0 `status: done`, review posted `issuecomment-6202742967`, "APPROVE", CI `Lint/Type Check/Pytest: SUCCESS`. {basis: "reported-by", pointer: "pkb aops_0bd385f0 released 2026-10-15T21:35:43Z"}\n'
-        '-- Form check: each verdict cites PR lines and acceptance items, so both reviews pass and the PR awaits merge only {uses: [1, 2], basis: "theory", pointer: "premise-check"} --\n'
-        "(3) [PR ready]\n"
-        '(4) [Running]: polecat_list_containers shows 8 task containers `running`, and every matching task is `in_progress`. {basis: "observed", pointer: "polecat_list_containers all:true"}\n'
-        '-- Roll-up {uses: [3, 4], basis: "theory", pointer: "Sara: Status"} --\n'
-        "(5) [Outcome]\n"
-        "```\n"
-        "</cross-session-message>"
-    )
-    payload = {
-        "hook_event_name": "UserPromptSubmit",
-        "agent_type": "crew:ida",
-        "session_id": "ff3bf890-046e-4d33-bc94-a4e33ac70e43",
-        "prompt": sara_checkin_prompt,
-    }
-    proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "UserPromptSubmit"],
-        input=json.dumps(payload),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert proc.returncode == 0, proc.stderr
-    data = json.loads(proc.stdout)
-    assert "systemMessage" not in data
-    additional_context = data.get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "Hearsay gate armed by report-59204fc6" in additional_context
-
-
-@pytest.mark.integration
-def test_premise_gate_outputs_match_hydration_agent_only_format_on_claude_and_agy(
-    staged_hooks: Path, tmp_path: Path
-):
-    """Hearsay gate emits agent-only JSON without user-facing systemMessage across Claude Code and agy."""
-    import os
-
-    gate_dir = tmp_path / "gate"
-    ptr_dir = tmp_path / "ptr"
-    tracer_dir = tmp_path / "tracer"
-    gate_dir.mkdir(parents=True, exist_ok=True)
-    ptr_dir.mkdir(parents=True, exist_ok=True)
-    tracer_dir.mkdir(parents=True, exist_ok=True)
-
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(("OTEL_", "GENAI_", "BETA_TRACING_")) and k != "PKB_MCP_URL"
-    }
-    env.update(
-        {
-            "HOME": str(tmp_path),
-            "AOPS_HEARSAY_DIR": str(gate_dir),
-            "AOPS_SESSION_POINTER_DIR": str(ptr_dir),
-            "AOPS_TRACER_STATE_DIR": str(tracer_dir),
-        }
-    )
-
-    # 1. Claude Code UserPromptSubmit (arm) -> matches hydrate shape (hookSpecificOutput, no systemMessage)
-    claude_sid = "sess-parity-claude"
-    peer_prompt = '<cross-session-message from="twin-a" id="report-parity-1">Checked.\n```argdown\n(1) p -- src\n-- w --\n(2) c\n```\n</cross-session-message>'
-    arm_proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "UserPromptSubmit"],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
-                "session_id": claude_sid,
-                "prompt": peer_prompt,
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert arm_proc.returncode == 0, arm_proc.stderr
-    arm_data = json.loads(arm_proc.stdout)
-    assert "systemMessage" not in arm_data
-    assert arm_data["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
-    assert "report-parity-1" in arm_data["hookSpecificOutput"]["additionalContext"]
-
-    # 2. Claude Code PreToolUse (refuse Dump) -> permissionDecision deny, no systemMessage, tool-specific action_desc
-    refuse_proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "PreToolUse"],
-        input=json.dumps(
-            {
-                "hook_event_name": "PreToolUse",
-                "agent_type": "crew:ida",
-                "session_id": claude_sid,
-                "tool_name": "Dump",
-                "tool_input": {},
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert refuse_proc.returncode == 0, refuse_proc.stderr
-    refuse_data = json.loads(refuse_proc.stdout)
-    assert "systemMessage" not in refuse_data
-    assert refuse_data["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert (
-        "blocks handing over the session;"
-        in refuse_data["hookSpecificOutput"]["permissionDecisionReason"]
-    )
-
-    # 3. Claude Code Stop (block) -> decision block, no systemMessage
-    stop_proc = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "claude", "Stop"],
-        input=json.dumps(
-            {
-                "hook_event_name": "Stop",
-                "agent_type": "crew:ida",
-                "session_id": claude_sid,
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert stop_proc.returncode == 0, stop_proc.stderr
-    stop_data = json.loads(stop_proc.stdout)
-    assert "systemMessage" not in stop_data
-    assert stop_data["decision"] == "block"
-    assert "blocks finishing the task or contacting the user/teammates;" in stop_data["reason"]
-
-    # 4. agy PreInvocation (arm) -> injectSteps ephemeralMessage only, zero systemMessage
-    agy_sid = "sess-parity-agy"
-    transcript = tmp_path / "agy_transcript.jsonl"
-    transcript.write_text(
-        json.dumps(
-            {
-                "step_index": 0,
-                "type": "SYSTEM_MESSAGE",
-                "content": (
-                    "[Message] timestamp=2026-11-23T00:00:00Z sender=peer-uuid-parity "
-                    "priority=MESSAGE_PRIORITY_HIGH content=Report ready."
-                ),
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    agy_arm = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "agy", "PreInvocation"],
-        input=json.dumps(
-            {
-                "conversationId": agy_sid,
-                "invocationNum": 0,
-                "transcriptPath": str(transcript),
-                "workspacePaths": [str(tmp_path)],
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert agy_arm.returncode == 0, agy_arm.stderr
-    agy_arm_data = json.loads(agy_arm.stdout)
-    steps = agy_arm_data.get("injectSteps", [])
-    assert steps and all("systemMessage" not in step for step in steps)
-    assert any("Hearsay gate armed by" in step.get("ephemeralMessage", "") for step in steps)
-
-    # 5. agy PreToolUse (refuse AskUserQuestion) -> decision deny, zero systemMessage
-    agy_refuse = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "agy", "PreToolUse"],
-        input=json.dumps(
-            {
-                "conversationId": agy_sid,
-                "toolCall": {"name": "AskUserQuestion", "args": {}},
-                "workspacePaths": [str(tmp_path)],
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert agy_refuse.returncode == 0, agy_refuse.stderr
-    agy_refuse_data = json.loads(agy_refuse.stdout)
-    assert "systemMessage" not in agy_refuse_data
-    assert agy_refuse_data["decision"] == "deny"
-    assert "blocks asking the user a question;" in agy_refuse_data["reason"]
-
-    # 6. agy Stop (block degrades to advisory) -> ephemeralMessage only, zero systemMessage
-    agy_stop = subprocess.run(
-        [sys.executable, str(staged_hooks / "dispatch.py"), "agy", "Stop"],
-        input=json.dumps(
-            {
-                "conversationId": agy_sid,
-                "workspacePaths": [str(tmp_path)],
-            }
-        ),
-        text=True,
-        capture_output=True,
-        timeout=15,
-        cwd=str(staged_hooks),
-        env=env,
-    )
-    assert agy_stop.returncode == 0, agy_stop.stderr
-    agy_stop_data = json.loads(agy_stop.stdout)
-    stop_steps = agy_stop_data.get("injectSteps", [])
-    assert stop_steps and all("systemMessage" not in step for step in stop_steps)
-    assert any(
-        "blocks finishing the task or contacting the user/teammates;"
-        in step.get("ephemeralMessage", "")
-        for step in stop_steps
-    )
 
 
 def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
@@ -835,60 +359,6 @@ def pointer_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     state = tmp_path / "session_pointer"
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(state))
     return state
-
-
-def test_agy_first_pre_invocation_delivers_the_session_start_pointer_once(
-    pointer_state: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
-    from dispatch import normalize
-
-    parts = _session_start_parts(monkeypatch)
-    assert any("crew:premise-check" in p and "crew:argdown-toulmin" in p for p in parts)
-    assert not hasattr(handlers, "PREMISE_CHECK_POINTER")
-
-    transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(
-        json.dumps(
-            {
-                "step_index": 0,
-                "type": "USER_INPUT",
-                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
-            }
-        )
-        + "\n"
-    )
-
-    payload = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
-    first = handlers.user_prompt_submit(normalize("agy", "UserPromptSubmit", payload, IDA_HOOKS))
-    assert first is not None
-    expected_honesty, _ = load_message_pair(IDA_HOOKS, "honesty")
-    assert expected_honesty in first.inject_text
-
-    for later in ("pre_invocation_later", "pre_invocation_next_turn"):
-        payload_later = dict(_AGY_PAYLOADS[later], transcriptPath=str(transcript))
-        ctx = normalize("agy", "UserPromptSubmit", payload_later, IDA_HOOKS)
-        assert handlers.user_prompt_submit(ctx) is None
-
-
-def test_agy_pointer_is_per_conversation(pointer_state: Path, tmp_path: Path):
-    from dispatch import normalize
-
-    transcript = tmp_path / "transcript.jsonl"
-    transcript.write_text(
-        json.dumps(
-            {
-                "step_index": 0,
-                "type": "USER_INPUT",
-                "content": "<USER_REQUEST>\n<subagent_reminder>invoked by a caller agent</subagent_reminder>\n</USER_REQUEST>",
-            }
-        )
-        + "\n"
-    )
-
-    one = dict(_AGY_PAYLOADS["pre_invocation_first"], transcriptPath=str(transcript))
-    other = dict(one, conversationId="agy-conv-2")
-    assert handlers.user_prompt_submit(normalize("agy", "UserPromptSubmit", one, IDA_HOOKS))
-    assert handlers.user_prompt_submit(normalize("agy", "UserPromptSubmit", other, IDA_HOOKS))
 
 
 def test_claude_user_prompt_submit_carries_no_session_start_pointer(
@@ -1000,7 +470,7 @@ def test_session_start_startup_line_carries_plugin_version_from_manifest(
 
 def test_render_agy_formats_system_message_and_ephemeral_message():
     """_render_agy handles user_text as systemMessage and inject_text as ephemeralMessage."""
-    from dispatch import Kind, Result, render
+    from dispatch import Result, render
 
     # 1. Refusal
     refuse_res = Result(inject_text="Access denied", kind=Kind.REFUSE)
@@ -1050,7 +520,7 @@ def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
     start_ctx = normalize("agy", "SessionStart", start_payload, IDA_HOOKS)
     start_res = handlers.session_start(start_ctx)
     assert start_res is not None
-    assert "crew:premise-check" in start_res.inject_text
+    assert "# Ida Core" in start_res.inject_text
 
     transcript = tmp_path / "transcript.jsonl"
     transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
@@ -1147,18 +617,17 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
     assert normalize("agy", "PreToolUse", agy_raw, IDA_HOOKS).session_id == "stdin-agy"
 
 
-def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_honesty_and_caller_session(
+def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_caller_session_once(
     pointer_state: Path,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """agy SessionStart (.ida.delivered) must not suppress subagent honesty.md + caller_session on first PreInvocation."""
+    """agy SessionStart (.ida.delivered) must not suppress the subagent caller_session line on first PreInvocation."""
     from dispatch import normalize
 
     tracer_dir = tmp_path / "tracer_state"
     tracer_dir.mkdir(parents=True)
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tracer_dir))
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
     monkeypatch.setenv("PKB_MCP_URL", "http://localhost:8000")
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
 
@@ -1185,7 +654,7 @@ def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_hone
     assert start_res is not None
     assert (pointer_state / f"{sub_sess}.ida.delivered").is_file()
 
-    # 2. First PreInvocation / UserPromptSubmit on the subagent STILL delivers honesty.md + caller_session
+    # 2. First PreInvocation / UserPromptSubmit on the subagent STILL delivers caller_session
     transcript = tmp_path / "sub_transcript.jsonl"
     transcript.write_text(
         json.dumps(
@@ -1210,12 +679,10 @@ def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_hone
     )
     first_res = handlers.user_prompt_submit(first_ctx)
     assert first_res is not None
-    expected_honesty, _ = load_message_pair(IDA_HOOKS, "honesty")
-    assert expected_honesty in first_res.inject_text
     assert f"caller_session: {parent_sess} | agent_id: {sub_sess}" in first_res.inject_text
     assert (pointer_state / f"{sub_sess}.agy_subagent.delivered").is_file()
 
-    # 3. Subsequent invocation on the same subagent does not repeat honesty.md
+    # 3. Subsequent invocation on the same subagent does not repeat it
     later_ctx = normalize(
         "agy",
         "UserPromptSubmit",
@@ -1227,23 +694,6 @@ def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_hone
         IDA_HOOKS,
     )
     assert handlers.user_prompt_submit(later_ctx) is None
-
-
-def test_subagent_stop_returns_none_without_arming(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """subagent_stop traces completion and returns None without invoking dead hearsay_arm."""
-    import hearsay_gate as hg
-
-    monkeypatch.setenv("AOPS_HEARSAY_DIR", str(tmp_path / "gate"))
-    ctx = HookContext(
-        client="claude",
-        event="SubagentStop",
-        session_id="s-sub-stop-noop",
-        agent_id="sub-1",
-        hooks_dir=IDA_HOOKS,
-    )
-    assert handlers.subagent_stop(ctx) is None
-    assert hg.is_armed("s-sub-stop-noop") is False
-    assert hg.is_armed("s-sub-stop-noop", agent_id="sub-1") is False
 
 
 def _clear_polecat_session_env(monkeypatch: pytest.MonkeyPatch) -> None:
