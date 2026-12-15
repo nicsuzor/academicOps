@@ -75,7 +75,7 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 ## What it depends on
 
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
-- **PKB / `services` MCP server**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `remember`, `decompose`).
+- **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `remember`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
 - **Optional claim-checking service**: An HTTP service at `HEARSAY_URL` (and its MCP `verify_claims` tool) that judges whether a user-facing reply is supported.
 - **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.
