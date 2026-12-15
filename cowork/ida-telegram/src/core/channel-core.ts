@@ -1267,7 +1267,6 @@ export class SharedTelegramChannelCore {
       body: JSON.stringify({
         ask: this.store.lastInboundPrompt,
         claims: draft,
-        provider_override: "http_api",
       }),
     });
     const body = await res.text();

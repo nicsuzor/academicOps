@@ -10,7 +10,7 @@ def main() -> int:
     base = os.environ.get("HEARSAY_URL", "").strip().rstrip("/")
     if not base:
         return 0
-    body = {**json.load(sys.stdin), "provider_override": "http_api"}
+    body = json.load(sys.stdin)
     request = urllib.request.Request(
         f"{base}/hooks/claude-stop",
         data=json.dumps(body).encode(),
