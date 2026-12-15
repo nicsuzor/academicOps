@@ -90,7 +90,6 @@ describe("send_rich_message pre-send claim check", () => {
     expect(service.requests[0].body).toEqual({
       ask: longPrompt,
       claims: "The build passed.",
-      provider_override: "http_api",
     });
     expect(JSON.parse(out.text).success).toBe(true);
     expect(sent).toContain("sendRichMessage");

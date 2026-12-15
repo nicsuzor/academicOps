@@ -52,7 +52,6 @@ hydrate_enabled = true
 # the service, not in the hook.
 stop_wrapper_max_lines = 25
 stop_path = "/hooks/claude-stop"
-provider_override = "http_api"
 
 [axioms]
 # Combined on-disk size of the axiom files marked `trigger: always_on`, which

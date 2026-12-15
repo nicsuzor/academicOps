@@ -100,7 +100,8 @@ def test_forwards_the_payload_without_a_wait_field(service: _Service, suffix: st
     assert len(service.requests) == 1
     path, body = service.requests[0]
     assert path == POLICY["stop_path"]
-    assert body == {**PAYLOAD, "provider_override": POLICY["provider_override"]}
+    assert body == PAYLOAD
+    assert "provider_override" not in body
     assert "wait" not in body
 
 
