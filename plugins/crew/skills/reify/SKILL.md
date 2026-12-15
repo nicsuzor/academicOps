@@ -14,7 +14,7 @@ For an ask running now that is not a tracked task: for a trivial ask or 1-line l
 ## 0. Verify Placement & Search Graph
 
 - **Placement**: Before composing for a tracked task, situate unplaced tasks via the graph-custodian role per `crew:q`.
-- **Search first**: Search open and completed tasks before composing and cite findings: update matching open tasks rather than duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
+- **Search first**: Unless the caller already claimed an existing situated task strictly for workflow stamping, search open and completed tasks before composing and cite findings: update matching open tasks rather than duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
 
 ## 1. Compose Workflows
 
