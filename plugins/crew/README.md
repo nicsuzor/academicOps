@@ -35,7 +35,7 @@ flowchart TD
 | Skill | `dispatch` | Launches isolated worker containers on queued tasks. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
-| Skill | `premise-check` | Hearsay rule and closed-record judicial review for inter-agent messages. |
+| Skill | `premise-check` | Hearsay rule for inter-agent messages: what a message carries to pass the check made as it is sent, and sending back what does not hold up. |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
 | Skill | `q` | Captures natural-language asks onto the PKB task graph. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
