@@ -14,6 +14,8 @@
 #   - every built directory in <dist-dir> except `plugins` (the Antigravity
 #     multi-plugin bundle) at the branch root, replaced whole: <plugin>-claude,
 #     <plugin>-agy, and the rest;
+#   - the old source-tree `plugins/` directory removed (`main` is distribution
+#     only; nothing installs from it);
 #   - <dist-dir>/marketplace-production.json as .claude-plugin/marketplace.json;
 #   - <dist-dir>/.aops-image-metadata.json, when the build wrote one;
 #   - this checkout's auto-retarget-pr.yml, which fires only from the default
@@ -36,6 +38,8 @@ trap 'git -C "$SRC" worktree remove --force "$WT"' EXIT
 cd "$WT"
 
 paths=()
+rm -rf plugins
+paths+=(plugins)
 for d in "$DIST"/*/; do
     name="$(basename "$d")"
     [ "$name" = plugins ] && continue
