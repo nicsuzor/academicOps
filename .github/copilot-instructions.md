@@ -85,5 +85,5 @@ before committing.
 
 ## PR Pipeline
 
-Open PRs against `main`, the single trunk; they run `.github/workflows/pr-pipeline.yml` (Lint, Type Check, Pytest).
+Open PRs against `dev` (the source branch; `main` is distribution only); they run `.github/workflows/pr-pipeline.yml` (Lint, Type Check, Pytest).
 Write clear PR descriptions explaining what changed and why.

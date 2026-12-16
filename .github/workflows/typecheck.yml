@@ -9,7 +9,7 @@ on:
   push:
     # Release lines by pattern, mirroring pytest.yml — see its `on:` block.
     branches:
-      - main
+      - dev
       - 'v[0-9]*'
       - 'release/**'
 

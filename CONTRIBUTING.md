@@ -32,7 +32,7 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `main`, the single trunk. Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline). Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
-Releases are cut by release-please on `main`: merging its release pull request tags the version, and the tag builds every plugin and uploads the `<plugin>-claude.tar.gz` and `<plugin>-agy.tar.gz` archives to the GitHub Release. No branch holds built output. `CHANGELOG.md` is generated, never
+Releases are cut by release-please on `dev`: merging its release pull request tags the version, and the tag builds every plugin and uploads the `<plugin>-claude.tar.gz` and `<plugin>-agy.tar.gz` archives to the GitHub Release. The release pipeline publishes the built plugins to `main`; no other branch holds built output. `CHANGELOG.md` is generated, never
 hand-edited.
