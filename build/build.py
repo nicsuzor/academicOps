@@ -125,7 +125,8 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     for hook_name in ("claude_code_tracer.py", "dispatch.py", "otel_headers_helper.py"):
         shared_hook = repo_root / "lib" / "hooks" / hook_name
         staged_hook = staged_hooks_dir / hook_name
-        if staged_hooks_dir.is_dir() and shared_hook.is_file() and not staged_hook.exists():
+        uses_dispatch = (staged_hooks_dir / "handlers.py").is_file()
+        if uses_dispatch and shared_hook.is_file() and not staged_hook.exists():
             shutil.copy2(shared_hook, staged_hook)
 
     if plugin_pyproject.exists():

@@ -114,7 +114,7 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "survey release",
             }
         ),
@@ -139,7 +139,7 @@ def test_dispatch_claude_userpromptsubmit_end_to_end(staged_hooks: Path, tmp_pat
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "session_id": "s-e2e-claude-peer",
                 "prompt": '<cross-session-message from="twin-a">survey release</cross-session-message>',
             }
@@ -234,7 +234,7 @@ def test_hydrate_skips_peer_reports(peer_prompt):
         raw={"prompt": peer_prompt},
         hooks_dir=PKB_HOOKS,
         cwd="/workspace",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
         res = handlers.hydrate(ctx)
@@ -322,7 +322,7 @@ def test_http_failure_surfaces_as_hook_failure_naming_the_error():
         event="UserPromptSubmit",
         raw={"prompt": "what is the plan?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with (
         patch.dict("os.environ", {"PKB_MCP_URL": "https://pkb.example.com"}),
@@ -357,7 +357,7 @@ def test_dispatch_http_failure_surfaces_error_in_hook_output(staged_hooks: Path)
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "check status",
             }
         ),
@@ -418,7 +418,7 @@ def _agy_transcript(tmp_path: Path, *entries: dict) -> Path:
 def _agy_ctx(
     transcript: Path,
     invocation_num: int | None = 0,
-    agent_type: str = "crew:ida",
+    agent_type: str = "ida:ida",
     agent_id: str = "",
 ) -> HookContext:
     raw: dict = {"conversationId": "c1", "transcriptPath": str(transcript), "initialNumSteps": 1}
@@ -740,7 +740,7 @@ def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_p
         session_id="s123",
         raw={"prompt": "what are the axioms?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is not None
@@ -788,7 +788,7 @@ def test_hydrate_passes_limit_and_detail_defaults(http_mcp_server, monkeypatch, 
         session_id="s789",
         raw={"prompt": "check pkb search default limit and detail"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is not None
@@ -812,7 +812,7 @@ def test_hydrate_tool_prefix_env_override(http_mcp_server, monkeypatch, tmp_path
         session_id="s123",
         raw={"prompt": "what are the axioms?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is not None
@@ -838,7 +838,7 @@ def test_hydrate_unauthenticated_when_credentials_unset(http_mcp_server, monkeyp
         session_id="s456",
         raw={"prompt": "prompt query"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     handlers.hydrate(ctx)
     assert len(http_mcp_server.requests) == 1
@@ -871,7 +871,7 @@ def test_hydrate_injected_message_on_401(staged_hooks: Path, http_mcp_server):
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "check status",
             }
         ),
@@ -912,7 +912,7 @@ def test_hydrate_injected_message_on_403(staged_hooks: Path, http_mcp_server):
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "check status",
             }
         ),
@@ -951,7 +951,7 @@ def test_hydrate_injected_message_on_unreachable(staged_hooks: Path):
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "check status",
             }
         ),
@@ -988,7 +988,7 @@ def test_hydrate_ignores_legacy_headers_and_authenticates_with_canonical_pair(
         session_id="s1",
         raw={"prompt": "prompt 1"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     handlers.hydrate(ctx1)
     assert len(http_mcp_server.requests) == 1
@@ -1005,7 +1005,7 @@ def test_hydrate_ignores_legacy_headers_and_authenticates_with_canonical_pair(
         session_id="s2",
         raw={"prompt": "prompt 2"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     handlers.hydrate(ctx2)
     assert len(http_mcp_server.requests) == 2
@@ -1062,7 +1062,7 @@ def test_hydrate_uses_stateless_mcp_without_initialize(monkeypatch, tmp_path):
             session_id="s1",
             raw={"prompt": "find notes"},
             hooks_dir=PKB_HOOKS,
-            agent_type="crew:ida",
+            agent_type="ida:ida",
         )
         res = handlers.hydrate(ctx)
         assert res is not None
@@ -1138,7 +1138,7 @@ def test_argumentless_slash_commands_make_no_pkb_call(cmd_prompt):
         event="UserPromptSubmit",
         raw={"prompt": cmd_prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search") as mock_search:
         res = handlers.hydrate(ctx)
@@ -1172,7 +1172,7 @@ def test_peer_and_system_envelopes_are_not_hydrated(prompt):
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
         res = handlers.hydrate(ctx)
@@ -1189,7 +1189,7 @@ def test_channel_wrapped_human_prompts_send_full_text_up_to_8kb():
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
         res = handlers.hydrate(ctx)
@@ -1208,7 +1208,7 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
         event="UserPromptSubmit",
         raw={"prompt": prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
         res = handlers.hydrate(ctx)
@@ -1229,7 +1229,7 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
             event="UserPromptSubmit",
             raw={"prompt": pull_prompt},
             hooks_dir=PKB_HOOKS,
-            agent_type="crew:ida",
+            agent_type="ida:ida",
         )
         with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
             res = handlers.hydrate(ctx_pull)
@@ -1245,7 +1245,7 @@ def test_prompt_exceeding_8kb_is_capped_at_8192():
         event="UserPromptSubmit",
         raw={"prompt": huge_prompt},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="hit") as mock_search:
         handlers.hydrate(ctx)
@@ -1260,7 +1260,7 @@ def test_pkb_hydrate_zero_env_var_is_ignored():
         event="UserPromptSubmit",
         raw={"prompt": "should we hydrate?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with (
         patch.dict("os.environ", {"PKB_HYDRATE": "0"}),
@@ -1301,7 +1301,7 @@ def test_hydrate_sends_session_with_matching_prompt_id(http_mcp_server, monkeypa
         prompt_id="prompt-trace-match-1",
         raw={"prompt": "what is the session contract?"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is not None
@@ -1349,7 +1349,7 @@ def test_hydrate_generates_matching_prompt_id_when_absent(http_mcp_server, monke
         session_id="s-no-prompt-id",
         raw={"prompt": "find notes without prompt_id"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is not None
@@ -1385,7 +1385,7 @@ def test_hydrate_injects_nothing_when_server_returns_empty_content(
         session_id="s-empty-1",
         raw={"prompt": "search nothing"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     res = handlers.hydrate(ctx)
     assert res is None
@@ -1413,7 +1413,7 @@ def test_dispatch_error_injects_single_failure_line(staged_hooks: Path):
         input=json.dumps(
             {
                 "hook_event_name": "UserPromptSubmit",
-                "agent_type": "crew:ida",
+                "agent_type": "ida:ida",
                 "prompt": "check status",
             }
         ),
@@ -1555,7 +1555,7 @@ def test_post_mcp_search_uses_root_phoenix_session_id_and_subagents_skip_hydrati
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
 
-    for agent_type, agent_id in (("crew:pauli", ""), ("crew:ida", "sub-1"), ("crew:ida", "")):
+    for agent_type, agent_id in (("crew:pauli", ""), ("ida:ida", "sub-1"), ("ida:ida", "")):
         ctx = HookContext(
             client="claude",
             event="UserPromptSubmit",
@@ -1669,7 +1669,7 @@ def test_hydrate_skips_subagents_across_claude_and_agy(tmp_path: Path):
         session_id="s-sub-1",
         raw={"prompt": "real user prompt", "agent_id": "subagent-abc"},
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         agent_id="subagent-abc",
     )
     transcript = _agy_transcript(
@@ -1680,7 +1680,7 @@ def test_hydrate_skips_subagents_across_claude_and_agy(tmp_path: Path):
             "content": "<USER_REQUEST>\n<subagent_reminder>brief</subagent_reminder>\n</USER_REQUEST>",
         },
     )
-    agy_sub_ctx = _agy_ctx(transcript, agent_type="crew:ida")
+    agy_sub_ctx = _agy_ctx(transcript, agent_type="ida:ida")
     raw_dir = tmp_path / "plain"
     raw_dir.mkdir()
     agy_sub_raw_ctx = HookContext(
@@ -1756,7 +1756,7 @@ def test_hydrate_hydrates_console_and_channel_prompts_for_ida(
         raw=raw_payload,
         hooks_dir=PKB_HOOKS,
         cwd="/workspace",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
         res = handlers.hydrate(ctx)
@@ -1798,7 +1798,7 @@ def test_hydrate_skips_automated_wakeups_and_nested_wrappers(raw_payload: dict):
         session_id="s-skip-1",
         raw=raw_payload,
         hooks_dir=PKB_HOOKS,
-        agent_type="crew:ida",
+        agent_type="ida:ida",
     )
     with patch.object(handlers, "_run_pkb_search", return_value="1. note") as mock_search:
         res = handlers.hydrate(ctx)

@@ -44,7 +44,7 @@ def staged_hooks(tmp_path: Path) -> Path:
 def test_is_ida_variants():
     from dispatch import HookContext
 
-    for valid_agent in ("ida", "crew:ida", "plugin:ida", "ida-prime", "ida_prime"):
+    for valid_agent in ("ida", "ida:ida", "plugin:ida", "ida-prime", "ida_prime"):
         ctx = HookContext(client="claude", event="Stop", agent_type=valid_agent)
         assert handlers._is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
@@ -95,9 +95,7 @@ def test_normalize_resolves_agent_from_aliases_and_env(
     # 1. From snake_case and camelCase keys
     assert normalize("claude", "Stop", {"agent_name": "ida"}, hooks_dir).agent_type == "ida"
     assert normalize("claude", "Stop", {"agent": "ida-prime"}, hooks_dir).agent_type == "ida-prime"
-    assert (
-        normalize("claude", "Stop", {"agentType": "crew:ida"}, hooks_dir).agent_type == "crew:ida"
-    )
+    assert normalize("claude", "Stop", {"agentType": "ida:ida"}, hooks_dir).agent_type == "ida:ida"
     assert normalize("claude", "Stop", {"agentName": "ida"}, hooks_dir).agent_type == "ida"
     assert (
         normalize("claude", "Stop", {"subagentType": "crew:pauli"}, hooks_dir).agent_type
@@ -240,7 +238,7 @@ def test_user_messages_get_pkb_hydration(prompt, expected_query):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -270,7 +268,7 @@ def test_agent_messages_get_no_pkb_hydration(peer_prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -869,7 +867,7 @@ def test_session_start_omits_ida_core_for_unnamed_polecat_task_env(
     ("agent_type", "polecat_role"),
     [
         ("ida", None),
-        ("crew:ida", None),
+        ("ida:ida", None),
         ("", "crew"),
         ("", None),
     ],

@@ -74,10 +74,6 @@
               {
                 "type": "command",
                 "command": "uv run --project \"${CLAUDE_PLUGIN_ROOT}\" python \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.py\" claude Stop"
-              },
-              {
-                "type": "command",
-                "command": "uv run --project \"${CLAUDE_PLUGIN_ROOT}\" python \"${CLAUDE_PLUGIN_ROOT}/hooks/claude_stop.py\""
               }
             ]
           }

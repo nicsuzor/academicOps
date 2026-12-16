@@ -1,0 +1,22 @@
+{
+  "manifestVersion": "1.0",
+  "name": "ida",
+  "clients": {
+    "__base__": {
+      "name": "ida",
+      "description": "Ida, the user's single point of contact: she never answers directly, passes each message to a sub-ida and relays its reply. Ships the user's accommodations and the hearsay hooks that check every message as its sender finishes it.",
+      "author": {
+        "name": "Nicolas Suzor"
+      },
+      "license": "MIT",
+      "keywords": [
+        "academicOps",
+        "aops",
+        "ida",
+        "hearsay",
+        "argdown"
+      ]
+    },
+    "claude": {}
+  }
+}

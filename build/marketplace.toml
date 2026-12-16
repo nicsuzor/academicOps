@@ -11,7 +11,7 @@ email = "nic@suzor.net"
 [[plugins]]
 directory = "crew"
 name = "crew"
-description = "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, claim checking before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing."
+description = "Core framework plugin: the crew (james, pauli, marsha, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing."
 category = "productivity"
 
 [[plugins]]
@@ -34,4 +34,12 @@ name = "telegram-group-channel"
 description = "Lightweight Telegram group channel plugin for pushing MCP server events into local Claude Code sessions."
 category = "productivity"
 # A Claude Code channel. agy has no channels, so there is nothing to build for it.
+clients = ["claude"]
+
+[[plugins]]
+directory = "ida"
+name = "ida"
+description = "Ida, the user's single point of contact: she never answers directly, passes each message to a sub-ida and relays its reply. Ships the user's accommodations and the hearsay hooks that check every message as its sender finishes it."
+category = "productivity"
+# The hearsay hooks are Claude Code hooks; agy keeps the crew ida agent for now.
 clients = ["claude"]

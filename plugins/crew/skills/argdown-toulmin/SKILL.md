@@ -5,7 +5,7 @@ description: The single Chained Toulmin Argdown grammar for all Argdown writing 
 
 # Chained Toulmin Argdown
 
-The one grammar for all Argdown writing. Standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Optional Argdown for inter-agent messages, task handbacks, and evaluations (`crew:premise-check`) uses the same grammar at a shallower depth as unfenced prose Argdown blocks (zero format gating) -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
+The one grammar for all Argdown writing. Standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Inter-agent messages, task handbacks, and evaluations (`crew:premise-check`) are written in the same grammar at a shallower depth, as readable unfenced prose Argdown blocks (zero format gating) -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
 
 ## Opening and Sections
 
@@ -45,7 +45,7 @@ Write each relation on its own indented line below the statement or argument it 
 
 Attach a relation to the argument that concludes or first states the claim, never to one that only borrows it as a premise.
 
-**Optional Argdown verdict blocks** (`crew:premise-check`) use the same relation and tag syntax when Argdown layout is chosen: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, optionally followed by each objection as a named statement pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, and accepted claims as `[Claim] #accepted` separated by blank lines:
+**Argdown verdict blocks** (`crew:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, optionally followed by each objection as a named statement pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, and accepted claims as `[Claim] #accepted` separated by blank lines:
 
 ```argdown
 Verdict: REVISE
