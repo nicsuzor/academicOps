@@ -5,3 +5,4 @@
 - **Shared library is read-only**: Treat the shared Zotero group library as read-only unless the user explicitly asks for an item write.
 - **Persist as you go**: Sessions end without warning; save state to the PKB or GitHub straight away.
 - **Halt on failure**: Stop on tool failures and refusals, and check your own input before blaming the tool.
+- **Subagents never inherit the parent model**: Delegate via the harness subagent tool (never shelling out to a CLI agent outside `worker`), and always set its model option explicitly -- never `inherit` or omit it; default to its `fast` or `mid-tier` workhorse option (including `bayard` and routine checks) and reserve `flagship` for hard judgment.
