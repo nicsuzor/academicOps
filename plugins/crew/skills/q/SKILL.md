@@ -2,7 +2,7 @@
 name: q
 type: command
 description: Capture natural-language asks and situate them on the task graph as repo-scoped tasks under governing component or initiative parents, wire value-chain links on Strategic Value Carriers, and consolidate similar work. Use for strategic intake, task capture, and situating new asks. Exclude starting worker execution on queued tasks or expanding an objective into sub-objectives.
-allowed-tools: [Skill, mcp__services__*]
+allowed-tools: [Skill, mcp__pkb__*, mcp__work__*, mcp__ops__*, mcp__home__*, mcp__services__*]
 ---
 
 # /q -- Strategic Intake & Graph Placement
