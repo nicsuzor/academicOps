@@ -12,9 +12,11 @@ revises. Nothing is checked on receipt.
 - SubagentStop and PreToolUse(SubagentHandback): check a sub-agent's report.
   In auto mode only the handback is delivered, so only the handback is checked.
 
-The checker at $HEARSAY_URL answers in Claude Code's hook format. A first
-failure goes back to the sender; a revised message that still fails goes
-through with one visible line. Unset or unreachable: one visible line.
+The checker at $HEARSAY_URL answers in Claude Code's hook format, with its
+plain result under `hearsay` (verdict PASS, FAIL, UNAVAILABLE or SKIPPED). A
+first FAIL goes back to the sender; a revised message that still fails goes
+through with one visible line. Unset, unreachable or slower than 45 s: one
+visible line, never a block. The checker itself gives up at 40 s.
 """
 
 import json
@@ -45,10 +47,14 @@ def _accommodations(event: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
 
 
+def _unavailable(why: object) -> dict:
+    return {"systemMessage": f"Hearsay check unavailable: {why}. This reply was not checked."}
+
+
 def _check(message: str, revised: bool, ask: str | None = None) -> dict:
     base = os.environ.get("HEARSAY_URL", "").strip().rstrip("/")
     if not base:
-        return {"systemMessage": "Hearsay check off: HEARSAY_URL is not set."}
+        return _unavailable("HEARSAY_URL is not set")
     body = {"last_assistant_message": message, "stop_hook_active": revised}
     if ask:
         body["ask"] = ask
@@ -58,15 +64,16 @@ def _check(message: str, revised: bool, ask: str | None = None) -> dict:
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with urllib.request.urlopen(request, timeout=45) as response:
             reply = json.loads(response.read().decode() or "{}")
-        if not isinstance(reply, dict):
-            raise ValueError("reply is not a JSON object")
-    except (OSError, ValueError) as err:
-        return {"systemMessage": f"Hearsay check unavailable: {err}"}
-    if revised and reply.get("decision") == "block":  # never loop on a revision
-        reason = str(reply.get("reason", "")).strip().splitlines()[:1]
-        return {"systemMessage": "Hearsay check failed again: " + "".join(reason)}
+        result = reply.get("hearsay") or {}
+    except (OSError, ValueError, AttributeError) as err:
+        return _unavailable(err)
+    if revised and reply.get("decision") == "block":  # the checker says this itself; never loop
+        why = str(result.get("reason", "")).strip()
+        return {
+            "systemMessage": f"Hearsay: this reply still fails its check after one revision. {why}"
+        }
     return {k: reply[k] for k in ("decision", "reason", "systemMessage") if k in reply}
 
 
