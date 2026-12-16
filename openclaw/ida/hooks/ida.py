@@ -25,6 +25,7 @@ import re
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -47,8 +48,18 @@ def _accommodations(event: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
 
 
-def _unavailable(why: object) -> dict:
-    return {"systemMessage": f"Hearsay check unavailable: {why}. This reply was not checked."}
+def _unavailable(why: str) -> dict:
+    return {"systemMessage": f"Hearsay check unavailable ({why}). This reply was not checked."}
+
+
+def _why(err: Exception) -> str:
+    if isinstance(getattr(err, "reason", err), TimeoutError):
+        return "server timed out"
+    if isinstance(err, urllib.error.HTTPError):
+        return f"server error {err.code}"
+    if isinstance(err, ValueError):
+        return "unexpected reply from the server"
+    return "server not reachable"
 
 
 def _check(message: str, revised: bool, ask: str | None = None) -> dict:
@@ -68,7 +79,7 @@ def _check(message: str, revised: bool, ask: str | None = None) -> dict:
             reply = json.loads(response.read().decode() or "{}")
         result = reply.get("hearsay") or {}
     except (OSError, ValueError, AttributeError) as err:
-        return _unavailable(err)
+        return _unavailable(_why(err))
     if revised and reply.get("decision") == "block":  # the checker says this itself; never loop
         why = str(result.get("reason", "")).strip()
         return {
