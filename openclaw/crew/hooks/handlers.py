@@ -129,7 +129,7 @@ _TOKEN_SECRET_VAR = "CF_ACCESS_CLIENT_SECRET"
 def is_agent(ctx: HookContext | str | None, *targets: str) -> bool:
     """Check if the context or agent string matches any target agent names.
 
-    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'crew:ida',
+    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'ida:ida',
     'aops:james', 'plugin:ida'), prime variants (e.g. 'ida-prime',
     'ida_prime'), and colon-delimited components.
     """

@@ -1,6 +1,6 @@
 {
   "name": "crew",
-  "description": "Core framework plugin: the strategic face and crew (ida, james, pauli, marsha, bayard, worker, headless-bare), universal axioms, workflow orchestration and review skills, claim checking before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing.",
+  "description": "Core framework plugin: the crew (james, pauli, marsha, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -15,5 +15,5 @@
     "premise-check",
     "hearsay"
   ],
-  "version": "2.0.0-beta.4"
+  "version": "2.0.0-beta.5"
 }

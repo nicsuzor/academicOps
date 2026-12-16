@@ -1,6 +1,6 @@
 # crew
 
-Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, a claim check before user-facing replies, PKB prompt grounding, and OpenTelemetry session tracing.
+Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing. Ida herself, and the claim check on every message, live in the [`ida`](../ida) plugin (Claude Code).
 
 ## How it works
 
@@ -14,17 +14,13 @@ flowchart TD
     PTU["PreToolUse"] --> TR2["Record tool start"]
     PST["PostToolUse"] --> TR3["Export tool span and surface telemetry errors"]
     STP["Stop"] --> TR4["Flush turn LLM/CHAIN spans and diagnostics"]
-    STP --> URL{"Claude Code with HEARSAY_URL set?"}
-    URL -- "Yes" --> POST["claude_stop.py posts the payload to HEARSAY_URL/hooks/claude-stop"]
-    POST --> DEC["Service reply decides: allow the stop or block with a reason"]
-    URL -- "No" --> DONE["Allow turn stop"]
 ```
 
 ## What it provides
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `ida` | Strategic user-facing coordinator directing subagents and reporting to the user. |
+| Agent | `ida` | Antigravity only: user-facing coordinator. On Claude Code, Ida ships in the `ida` plugin. |
 | Agent | `james` | Lead executor coordinating in-session work and dialectical reviews. |
 | Agent | `pauli` | Knowledge base custodian, task creator, and strategy/rule reviewer. |
 | Agent | `marsha` | Qualitative quality and excellence reviewer. |
@@ -39,7 +35,7 @@ flowchart TD
 | Skill | `dispatch` | Launches isolated worker containers on queued tasks. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
-| Skill | `premise-check` | Hearsay rule and closed-record judicial review for inter-agent messages. |
+| Skill | `premise-check` | Hearsay rule for inter-agent messages: what a message carries to pass the check made as it is sent, and sending back what does not hold up. |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
 | Skill | `q` | Captures natural-language asks onto the PKB task graph. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
@@ -47,7 +43,7 @@ flowchart TD
 | Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
 | Skill | `strategize` | Graph-wide strategic reasoning and hypothesis structuring. |
 | Skill | `verify` | Qualitative verification across live rendered outputs. |
-| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, OpenTelemetry span tracing, and (Claude Code `Stop` only) the claim check in `hooks/claude_stop.py`. |
+| Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, and OpenTelemetry span tracing. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
 
 ## How it is configured
@@ -65,7 +61,6 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_TELEMETRY_FAILURE_MODE` | Controls unconfigured/failed telemetry handling (`block` refuses; otherwise warns). |
 | `AOPS_TRACER_STATE_DIR`, `TRACER_STATE_DIR`, `AOPS_TRACER_DIR` | Override directory for per-session tracer state JSON files. |
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
-| `HEARSAY_URL` | Base URL of the claim-checking service. When set, the Claude Code `Stop` hook posts each stop to `${HEARSAY_URL}/hooks/claude-stop` and applies the reply; when unset the hook does nothing. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |
 | `AOPS_GIT_CONFIG_GLOBAL`, `CLAUDE_ENV_FILE` | Shell environment file and git config path isolated into `CLAUDE_ENV_FILE` at `SessionStart`. |
@@ -77,5 +72,4 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
 - **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `remember`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
-- **Optional claim-checking service**: An HTTP service at `HEARSAY_URL` (and its MCP `verify_claims` tool) that judges whether a user-facing reply is supported.
 - **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.
