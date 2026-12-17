@@ -149,10 +149,10 @@ def dist_root(build_once) -> Path:
 
     This is the tree the execution tests run hooks out of, and ida's cope
     hook has nothing to do unless at least one rule is live —
-    `test_every_axiom_is_live_in_the_built_clients` holds that the shipped
-    axioms are. Assertions about what the build EMITS use `pristine_dist`,
-    because executing hooks dirties this tree. Built once per run and shared
-    by every worker, so each plugin's `.venv/` is created once, not per worker.
+    `test_always_on_rules_are_live` holds that the shipped rules are. Assertions
+    about what the build EMITS use `pristine_dist`, because executing hooks
+    dirties this tree. Built once per run and shared by every worker, so each
+    plugin's `.venv/` is created once, not per worker.
     """
     return build_once("shipped-dist", _build_real_plugins)
 
@@ -873,35 +873,56 @@ def _is_artifact(name: str) -> bool:
     return name in EXCLUDE_NAMES or name.endswith((".pyc", ".pyo"))
 
 
-def test_always_on_axioms_are_live(pristine_dist, tmp_path, monkeypatch):
-    """The axioms marked `trigger: always_on` reach every client's rule channel
-    and cope, and the rest ship as files only.
-
-    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. Every
-    session pays for those files at startup, while an axiom marked `off` still
-    ships in full under `skills/axioms/` for agents to load when a decision
-    turns on it. The README index must state each file's real trigger, so a
-    misspelt marker that silently drops an axiom from the rule channel fails
-    here.
+def test_always_on_rules_are_live(pristine_dist, tmp_path, monkeypatch):
+    """Plugin rules in `plugins/crew/rules/*.md` ship directly to every client's
+    `rules/` channel with `trigger: always_on` frontmatter (for agy validation
+    and cope's `rules.py`), while on-demand reference axioms ship frontmatter-free
+    under `skills/axioms/` without `axioms.jsonl` or build filtering.
     """
-    source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
-    files = {p.stem: p for p in source.glob("*.md") if p.stem not in {"README", "SKILL"}}
-    triggers = {
-        slug: re.search(r"^trigger: (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-        for slug, path in files.items()
-    }
-    assert all(triggers.values()), "every axiom file declares a trigger"
-    triggers = {slug: m.group(1) for slug, m in triggers.items() if m}
-    assert set(triggers.values()) <= {"always_on", "off"}
-    always_on = {slug for slug, trigger in triggers.items() if trigger == "always_on"}
-    assert always_on, "at least one axiom is always on"
+    rules_source = _REPO_ROOT / "plugins" / "crew" / "rules"
+    axioms_source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
 
-    jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
-    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == always_on
-    assert {p.stem for p in (pristine_dist / "crew-claude" / "rules").glob("*.md")} == always_on
-    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == always_on
-    shipped = pristine_dist / "crew-claude" / "skills" / "axioms"
-    assert {p.stem for p in shipped.glob("*.md")} - {"README", "SKILL"} == set(files)
+    rule_files = {p.stem: p for p in rules_source.glob("*.md")}
+    assert rule_files, "at least one crew rule exists in plugins/crew/rules/"
+    for slug, path in rule_files.items():
+        text = path.read_text(encoding="utf-8")
+        assert re.search(r"^trigger: always_on$", text, re.MULTILINE), (
+            f"{slug}: expected trigger: always_on frontmatter in plugins/crew/rules/"
+        )
+
+    axiom_files = {
+        p.stem: p for p in axioms_source.glob("*.md") if p.stem not in {"README", "SKILL"}
+    }
+    assert axiom_files, "reference axioms exist in plugins/crew/skills/axioms/"
+    assert set(rule_files).isdisjoint(axiom_files), "rules and skills/axioms must not duplicate"
+    for slug, path in axiom_files.items():
+        text = path.read_text(encoding="utf-8")
+        assert not text.startswith("---\n"), (
+            f"{slug}: reference axiom in skills/axioms/ should have YAML frontmatter stripped"
+        )
+
+    skill_text = (axioms_source / "SKILL.md").read_text(encoding="utf-8")
+    assert skill_text.startswith("---\n") and "name: axioms" in skill_text
+
+    assert not (pristine_dist / "crew-claude" / "axioms.jsonl").exists()
+    assert not (pristine_dist / "crew-agy" / "axioms.jsonl").exists()
+
+    for client in _CLIENTS:
+        shipped_rules = {
+            p.stem: p for p in (pristine_dist / f"crew-{client}" / "rules").glob("*.md")
+        }
+        assert set(shipped_rules) == set(rule_files)
+        for slug, src_path in rule_files.items():
+            assert shipped_rules[slug].read_bytes() == src_path.read_bytes()
+
+        shipped_axioms = {
+            p.stem: p
+            for p in (pristine_dist / f"crew-{client}" / "skills" / "axioms").glob("*.md")
+            if p.stem not in {"README", "SKILL"}
+        }
+        assert set(shipped_axioms) == set(axiom_files)
+        for slug, src_path in axiom_files.items():
+            assert shipped_axioms[slug].read_bytes() == src_path.read_bytes()
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
@@ -913,11 +934,15 @@ def test_always_on_axioms_are_live(pristine_dist, tmp_path, monkeypatch):
     spec.loader.exec_module(rules)
 
     loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
-    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == always_on
+    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == set(rule_files)
 
-    readme = (source / "README.md").read_text(encoding="utf-8")
-    rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| (\S+) +\|$", readme, re.MULTILINE))
-    assert rows == triggers
+    readme = (axioms_source / "README.md").read_text(encoding="utf-8")
+    rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| `([^`]+)` +\|$", readme, re.MULTILINE))
+    expected_locations = {
+        **dict.fromkeys(rule_files, "plugins/crew/rules/"),
+        **dict.fromkeys(axiom_files, "plugins/crew/skills/axioms/"),
+    }
+    assert rows == expected_locations
 
 
 def test_no_build_artifacts_in_dist_tree(pristine_dist):

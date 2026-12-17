@@ -1,8 +1,3 @@
----
-description: Attribute every non-trivial claim to a named source.
-trigger: off
----
-
 ## No plagiarism. Ever
 
 Attribute every non-trivial claim to an explicit source.

@@ -11,7 +11,7 @@ email = "test@example.com"
 [[plugins]]
 directory = "alpha"
 name = "fixture-alpha"
-description = "Fixture plugin alpha — shared injection, includes, all manifest types, always-on axioms."
+description = "Fixture plugin alpha — shared injection, includes, all manifest types, direct rules and axioms."
 category = "productivity"
 
 [[plugins]]

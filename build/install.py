@@ -1,12 +1,24 @@
-"""Installer for the aops-owned slice of Claude Code's `autoMode` settings.
+"""Installer for aops-owned Claude Code settings (`autoMode`) and user rules.
 
-Installation is the only stage permitted to touch a client installation, and it touches only what it declares. Claude Code applies classifier rules through `autoMode` in
-~/.claude/settings.json, read only from that file (and managed settings).
-The build emits one `auto-mode.json` per plugin that declares Claude Code
-classifier rules in `manifest/auto-mode.json` (see build/clients/claude.py);
-this merges them in. Always-on axioms are delivered separately as agent
-instructions (`rules/*.md` and `axioms.jsonl`), never dumped wholesale into
-the per-tool-call classifier (see specs/enforcement/auto-mode-classifier.md).
+Installation is the only stage permitted to touch a client installation, and it
+touches only what it declares.
+
+1. **Claude Code `autoMode`**: Claude Code applies classifier rules through
+   `autoMode` in `~/.claude/settings.json`, read only from that file (and managed
+   settings). The build emits one `auto-mode.json` per plugin that declares
+   Claude Code classifier rules in `manifest/auto-mode.json` (see
+   `build/clients/claude.py`); `install_automode` merges them in.
+2. **Plugin `rules/*.md` across Claude Code vs `agy`**:
+   - `agy` natively discovers and loads `rules/*.md` directly from each
+     installed plugin directory (`~/.gemini/config/plugins/<plugin>/rules/*.md`,
+     installed by `make install-dev` / `agy plugin install`), so `build/install.py`
+     does not copy rules for `agy`.
+   - Claude Code plugins ignore `<plugin>/rules/*.md` inside plugin directories;
+     Claude Code loads user-scope rules from `~/.claude/rules/`. `install_rules`
+     syncs `dist/*-claude/rules/**/*.md` into `~/.claude/rules/aops/<plugin>/`,
+     tracked in `~/.claude/.aops-rules-state.json` so re-install retracts stale
+     entries and `uninstall_rules` removes only aops-managed files without
+     touching user-authored rules or `~/.claude/settings.json`.
 
 Setting any `autoMode` section array (`allow`, `soft_deny`, `hard_deny`,
 `environment`) replaces Claude Code's built-in list for that section
@@ -17,10 +29,10 @@ stay live across releases.
 
 The merge is scoped, idempotent, and reversible:
 
-- it touches only sections declared in shipped `auto-mode.json` files (plus
-  any section recorded in the sidecar state file from a prior install), and
-  only entries it owns -- tracked in the state file, never guessed from
-  content. Sections the installer never writes (such as user-configured
+- `install_automode` touches only sections declared in shipped `auto-mode.json`
+  files (plus any section recorded in `.aops-automode-state.json` from a prior
+  install), and only entries it owns -- tracked in the state file, never guessed
+  from content. Sections the installer never writes (such as user-configured
   `environment` or `hard_deny`) are untouched
 - the sentinel is never recorded as owned and never retracted while user
   entries remain; it is placed once, first, and left wherever the user
@@ -29,28 +41,32 @@ The merge is scoped, idempotent, and reversible:
   section (including legacy `soft_deny`-only axiom entries from older
   installs), then adds the current set, so a renamed or removed rule never
   lingers
-- uninstall removes exactly what the state file says was added across all
-  owned sections, then deletes the state file -- idempotent if run twice.
-  A section left holding nothing but the sentinel is dropped with it
+- uninstall removes exactly what the state files say was added across
+  `autoMode` and `~/.claude/rules/aops/`, then deletes the state files --
+  idempotent if run twice. A section left holding nothing but the sentinel is
+  dropped with it
 
-`autoMode` is advisory, one of two overlapping mechanisms (the other is `cope`), never the real gate -- this module only keeps its data in sync, it does not evaluate or enforce anything.
+`autoMode` is advisory, never a blocking gate -- this module only keeps its
+data and rules in sync, it does not evaluate or enforce anything.
 
 Any real failure (unreadable/malformed settings.json, state file, or
-auto-mode.json; unwritable settings.json; unknown section key) is a hard,
-non-zero failure -- never swallowed into a print. Finding zero
-auto-mode.json files under dist/ is not a failure: there is legitimately
-nothing to merge, and that is reported as such.
+auto-mode.json; unwritable settings.json or rules dir; unknown section key) is
+a hard, non-zero failure -- never swallowed into a print. Finding zero
+auto-mode.json or rules/*.md files under dist/ is not a failure: there is
+legitimately nothing to install, and that is reported as such.
 """
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
 DEFAULT_SETTINGS_PATH = Path.home() / ".claude" / "settings.json"
 DEFAULT_STATE_PATH = Path.home() / ".claude" / ".aops-automode-state.json"
-DEFAULT_GEMINI_PLUGINS_DIR = Path.home() / ".gemini" / "config" / "plugins"
+DEFAULT_CLAUDE_RULES_DIR = Path.home() / ".claude" / "rules"
+DEFAULT_RULES_STATE_PATH = Path.home() / ".claude" / ".aops-rules-state.json"
 
 # The splice point at which Claude Code inserts its own built-in rules for a
 # section. An array written without it discards those built-ins entirely.
@@ -271,8 +287,139 @@ def uninstall_automode(
     return f"removed {total} aops autoMode rule(s) from {settings_path} ({section_summary})"
 
 
+def _collect_claude_rules(dist_root: Path) -> dict[str, Path]:
+    """Gather `dist/<plugin>-claude/rules/**/*.md` mapped to relative target
+    paths `aops/<plugin>/<relpath>` under Claude's user rules directory."""
+    collected: dict[str, Path] = {}
+    for plugin_dir in sorted(dist_root.glob("*-claude")):
+        if not plugin_dir.is_dir():
+            continue
+        rules_src = plugin_dir / "rules"
+        if not rules_src.is_dir():
+            continue
+        plugin_name = plugin_dir.name[: -len("-claude")]
+        for rule_file in sorted(rules_src.rglob("*.md")):
+            if not rule_file.is_file():
+                continue
+            rel = rule_file.relative_to(rules_src)
+            rel_dst = (Path("aops") / plugin_name / rel).as_posix()
+            collected[rel_dst] = rule_file
+    return collected
+
+
+def _prune_empty_dirs(start: Path, stop_at: Path) -> None:
+    current = start
+    stop_resolved = stop_at.resolve()
+    while (
+        current.resolve().is_relative_to(stop_resolved)
+        and current.resolve() != stop_resolved
+        and current.is_dir()
+    ):
+        if any(current.iterdir()):
+            break
+        try:
+            current.rmdir()
+        except OSError:
+            break
+        current = current.parent
+
+
+def install_rules(
+    dist_root: Path,
+    rules_dir: Path | None = None,
+    state_path: Path | None = None,
+) -> str:
+    """Sync `dist/*-claude/rules/**/*.md` into `~/.claude/rules/aops/<plugin>/`,
+    tracked in a sidecar state file so stale/removed rules are retracted cleanly
+    and user-authored rules are never touched."""
+    rules_dir = rules_dir or DEFAULT_CLAUDE_RULES_DIR
+    state_path = state_path or DEFAULT_RULES_STATE_PATH
+
+    desired = _collect_claude_rules(dist_root)
+    state = _load_json(state_path, what="aops rules install state")
+    previously_owned = state.get("rules", [])
+    if not isinstance(previously_owned, list) or any(
+        not isinstance(entry, str) for entry in previously_owned
+    ):
+        raise InstallError(f"cannot read aops rules install state at {state_path}: expected list")
+
+    rules_root = rules_dir.resolve()
+    for rel_dst in previously_owned:
+        if rel_dst not in desired:
+            stale = (rules_dir / rel_dst).resolve()
+            if stale.is_relative_to(rules_root) and stale.is_file():
+                try:
+                    stale.unlink()
+                    _prune_empty_dirs(stale.parent, rules_dir)
+                except OSError as e:
+                    raise InstallError(f"cannot remove stale rule {stale}: {e}") from e
+
+    for rel_dst, src_file in desired.items():
+        dst = (rules_dir / rel_dst).resolve()
+        if not dst.is_relative_to(rules_root):
+            raise InstallError(f"refusing to write outside {rules_dir}: {rel_dst}")
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst)
+        except OSError as e:
+            raise InstallError(f"cannot install rule {dst}: {e}") from e
+
+    installed_list = sorted(desired)
+    if installed_list:
+        _write_json(state_path, {"rules": installed_list})
+    elif state_path.exists():
+        try:
+            state_path.unlink()
+        except OSError as e:
+            raise InstallError(f"cannot remove {state_path}: {e}") from e
+
+    if not installed_list:
+        return (
+            f"found no Claude rules under {dist_root} -- nothing to sync (0 rules in {rules_dir})"
+        )
+    return f"synced {len(installed_list)} aops rule(s) into {rules_dir / 'aops'}"
+
+
+def uninstall_rules(
+    rules_dir: Path | None = None,
+    state_path: Path | None = None,
+) -> str:
+    """Remove only the rule files recorded in the rules install state file."""
+    rules_dir = rules_dir or DEFAULT_CLAUDE_RULES_DIR
+    state_path = state_path or DEFAULT_RULES_STATE_PATH
+
+    if not state_path.exists():
+        return f"no aops rules install state at {state_path} -- nothing to remove"
+
+    state = _load_json(state_path, what="aops rules install state")
+    owned = state.get("rules", [])
+    if not isinstance(owned, list) or any(not isinstance(entry, str) for entry in owned):
+        raise InstallError(f"cannot read aops rules install state at {state_path}: expected list")
+
+    rules_root = rules_dir.resolve()
+    removed = 0
+    for rel_dst in owned:
+        target = (rules_dir / rel_dst).resolve()
+        if target.is_relative_to(rules_root) and target.is_file():
+            try:
+                target.unlink()
+                _prune_empty_dirs(target.parent, rules_dir)
+                removed += 1
+            except OSError as e:
+                raise InstallError(f"cannot remove rule {target}: {e}") from e
+
+    try:
+        state_path.unlink()
+    except OSError as e:
+        raise InstallError(f"cannot remove {state_path}: {e}") from e
+
+    return f"removed {removed} aops rule(s) from {rules_dir}"
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Merge/remove aops-owned autoMode entries")
+    parser = argparse.ArgumentParser(
+        description="Install/remove aops-owned autoMode settings and Claude user rules"
+    )
     parser.add_argument("action", choices=["install", "uninstall"])
     parser.add_argument(
         "--dist-root",
@@ -283,19 +430,40 @@ def main() -> int:
     parser.add_argument("--settings-path", type=Path, default=DEFAULT_SETTINGS_PATH)
     parser.add_argument("--state-path", type=Path, default=DEFAULT_STATE_PATH)
     parser.add_argument(
-        "--gemini-plugins-dir",
+        "--claude-rules-dir",
         type=Path,
-        default=DEFAULT_GEMINI_PLUGINS_DIR,
-        help="Where agy's installed plugins live (default: ~/.gemini/config/plugins)",
+        default=None,
+        help="Where Claude Code user rules live (default: ~/.claude/rules)",
+    )
+    parser.add_argument(
+        "--rules-state-path",
+        type=Path,
+        default=None,
+        help="State file tracking installed Claude Code user rules",
     )
     args = parser.parse_args()
+
+    claude_rules_dir = args.claude_rules_dir or (
+        DEFAULT_CLAUDE_RULES_DIR
+        if args.settings_path == DEFAULT_SETTINGS_PATH
+        else args.settings_path.parent / "rules"
+    )
+    rules_state_path = args.rules_state_path or (
+        DEFAULT_RULES_STATE_PATH
+        if args.state_path == DEFAULT_STATE_PATH
+        else args.state_path.parent / ".aops-rules-state.json"
+    )
 
     try:
         if args.action == "install":
             dist_root = args.dist_root or (Path(__file__).resolve().parent.parent / "dist")
-            message = install_automode(dist_root, args.settings_path, args.state_path)
+            automode_msg = install_automode(dist_root, args.settings_path, args.state_path)
+            rules_msg = install_rules(dist_root, claude_rules_dir, rules_state_path)
+            message = f"{automode_msg}; {rules_msg}"
         else:
-            message = uninstall_automode(args.settings_path, args.state_path)
+            automode_msg = uninstall_automode(args.settings_path, args.state_path)
+            rules_msg = uninstall_rules(claude_rules_dir, rules_state_path)
+            message = f"{automode_msg}; {rules_msg}"
     except InstallError as e:
         print(f"x {e}", file=sys.stderr)
         return 1

@@ -10,7 +10,7 @@
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
 - agents/<name>.md      -> agents/<name>.md (agy's own read format)
-- axioms with `trigger: always_on` -> rules/<source_file>
+- rules/*.md and skills/** -> passed through directly from plugin source
 """
 
 import json
@@ -21,7 +21,6 @@ from pathlib import Path
 import yaml
 
 from build.agents import resolve_client_agents
-from build.axioms import AXIOMS_SUBDIR, load_always_on_axioms
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -69,15 +68,6 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     _convert_commands_to_skills(build_dir)
     _adapt_agents(build_dir, ctx)
-
-    always_on = load_always_on_axioms(build_dir / AXIOMS_SUBDIR)
-    if always_on:
-        rules_dir = build_dir / "rules"
-        rules_dir.mkdir(parents=True, exist_ok=True)
-        for axiom in always_on:
-            shutil.copy2(
-                build_dir / AXIOMS_SUBDIR / axiom["source_file"], rules_dir / axiom["source_file"]
-            )
 
 
 def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:

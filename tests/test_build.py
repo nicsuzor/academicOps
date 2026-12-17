@@ -93,6 +93,7 @@ def test_consolidated_three_plugins_build_structure(built_real):
         has_core = (src_dir / "CORE.md").is_file()
         has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
         has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
+        has_rules = (src_dir / "rules").is_dir()
         has_axioms = (src_dir / "skills" / "axioms").is_dir()
         has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
         if name in hookless_policy:
@@ -145,11 +146,19 @@ def test_consolidated_three_plugins_build_structure(built_real):
                 assert not (build_dir / "hooks").exists()
                 assert not (build_dir / "hooks.json").exists()
 
+            assert not (build_dir / "axioms.jsonl").exists()
+            if has_rules:
+                for rule_file in (src_dir / "rules").glob("*.md"):
+                    shipped_rule = build_dir / "rules" / rule_file.name
+                    assert shipped_rule.is_file()
+                    assert shipped_rule.read_bytes() == rule_file.read_bytes()
+            else:
+                assert not (build_dir / "rules").exists()
             if has_axioms:
-                if client == "agy":
-                    assert (build_dir / "rules").is_dir()
-                else:
-                    assert (build_dir / "axioms.jsonl").is_file()
+                for axiom_file in (src_dir / "skills" / "axioms").glob("*.md"):
+                    shipped_axiom = build_dir / "skills" / "axioms" / axiom_file.name
+                    assert shipped_axiom.is_file()
+                    assert shipped_axiom.read_bytes() == axiom_file.read_bytes()
 
             if client == "claude":
                 assert (build_dir / "auto-mode.json").is_file() == has_auto_mode
@@ -784,20 +793,22 @@ def test_agent_tools_serialised_as_yaml_list(built):
     )
 
 
-def test_axioms_always_on_wired_per_client(built):
-    claude_jsonl = (built / "fixture-alpha-claude" / "axioms.jsonl").read_text().splitlines()
-    assert len(claude_jsonl) == 1
-    axiom = json.loads(claude_jsonl[0])
-    assert axiom == {
-        "slug": "always-on-rule",
-        "description": "Fixture always-on rule.",
-        "body": "Body of the always-on rule.",
-        "source_file": "always-on-rule.md",
-    }
+def test_rules_and_skills_pass_directly_to_clients(built):
+    src_rule = TESTDATA / "plugins" / "alpha" / "rules" / "always-on-rule.md"
+    src_axiom = TESTDATA / "plugins" / "alpha" / "skills" / "axioms" / "reference-rule.md"
 
-    agy_rules = built / "fixture-alpha-agy" / "rules"
-    assert (agy_rules / "always-on-rule.md").is_file()
-    assert not (agy_rules / "reference-rule.md").exists()
+    for client in ("claude", "agy"):
+        client_dir = built / f"fixture-alpha-{client}"
+        assert not (client_dir / "axioms.jsonl").exists()
+
+        shipped_rule = client_dir / "rules" / "always-on-rule.md"
+        assert shipped_rule.is_file()
+        assert shipped_rule.read_bytes() == src_rule.read_bytes()
+        assert not (client_dir / "rules" / "reference-rule.md").exists()
+
+        shipped_axiom = client_dir / "skills" / "axioms" / "reference-rule.md"
+        assert shipped_axiom.is_file()
+        assert shipped_axiom.read_bytes() == src_axiom.read_bytes()
 
 
 # --- stage 5: packaging ------------------------------------------------------
