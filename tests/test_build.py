@@ -1120,6 +1120,14 @@ def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     assert "hidden" not in res_agy
     assert "includeSections" not in res_agy
 
+    (agents_dir / "mcpagent.md").write_text(
+        "---\nname: mcpagent\ndescription: MCP agent\nmcpServers:\n  - name: browser\n    command: npx\n---\n\nBody",
+        encoding="utf-8",
+    )
+    adapt_agy(plugin_dir, ctx_agy)
+    res_agy = yaml.safe_load((agents_dir / "mcpagent.md").read_text().split("---")[1])
+    assert res_agy["mcpServers"] == [{"name": "browser", "command": "npx"}]
+
 
 @pytest.mark.integration
 def test_openclaw_dist_built_and_packaged(tmp_path):

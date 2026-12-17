@@ -312,6 +312,10 @@ def _adapt_agents(build_dir: Path, ctx: BuildContext | None = None) -> None:
         }
         agy_frontmatter["tools"] = processed_tools
 
+        # agy takes full server definitions; bare names refer to Claude Code's own config.
+        if servers := [s for s in frontmatter.get("mcpServers") or [] if isinstance(s, dict)]:
+            agy_frontmatter["mcpServers"] = servers
+
         if not body.startswith("# Agent System Instructions"):
             body = f"# Agent System Instructions\n\n{body}"
 
