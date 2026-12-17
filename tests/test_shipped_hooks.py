@@ -873,16 +873,16 @@ def _is_artifact(name: str) -> bool:
     return name in EXCLUDE_NAMES or name.endswith((".pyc", ".pyo"))
 
 
-def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, monkeypatch):
+def test_always_on_axioms_are_live(pristine_dist, tmp_path, monkeypatch):
     """The axioms marked `trigger: always_on` reach every client's rule channel
-    and cope, the rest ship as files only, and the always-on set stays small.
+    and cope, and the rest ship as files only.
 
     `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. Every
-    session pays for those files at startup, so their combined size is capped by
-    `[axioms] always_on_max_bytes`; an axiom with any other marker still ships in
-    full under `skills/axioms/` for agents to load when a decision turns on it.
-    The README index must state each file's real trigger, so a misspelt marker
-    that silently drops an axiom from the rule channel fails here.
+    session pays for those files at startup, while an axiom marked `off` still
+    ships in full under `skills/axioms/` for agents to load when a decision
+    turns on it. The README index must state each file's real trigger, so a
+    misspelt marker that silently drops an axiom from the rule channel fails
+    here.
     """
     source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
     files = {p.stem: p for p in source.glob("*.md") if p.stem not in {"README", "SKILL"}}
@@ -896,12 +896,9 @@ def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, mo
     always_on = {slug for slug, trigger in triggers.items() if trigger == "always_on"}
     assert always_on, "at least one axiom is always on"
 
-    ceiling = _policy["axioms"]["always_on_max_bytes"]
-    total = sum(files[slug].stat().st_size for slug in always_on)
-    assert total < ceiling, f"always_on axioms total {total} bytes; the ceiling is {ceiling}"
-
     jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
     assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == always_on
+    assert {p.stem for p in (pristine_dist / "crew-claude" / "rules").glob("*.md")} == always_on
     assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == always_on
     shipped = pristine_dist / "crew-claude" / "skills" / "axioms"
     assert {p.stem for p in shipped.glob("*.md")} - {"README", "SKILL"} == set(files)

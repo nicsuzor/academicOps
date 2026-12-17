@@ -24,17 +24,7 @@ When agents run outside a repository checkout, workspace startup files are unrea
 
 ## Admission Contract for Plugin `CORE.md`
 
-Startup text is paid for by every session, so each surface has a size budget:
-
-| Surface | Budget |
-| :- | :- |
-| `plugins/crew/CORE.md` | ≤ 12 lines and < 1.2 KB |
-| Any other plugin `CORE.md` | ≤ 20 lines |
-| Workspace `.agents/CORE.md` | ≤ 15 lines |
-| Each agent definition (`plugins/*/agents/*.md`), frontmatter included | ≤ 20 lines |
-| Axiom files marked `trigger: always_on`, combined | < 2 KB |
-
-Operational detail belongs in skills and MCP tool schemas, which load only when used. Every startup-injected plugin `CORE.md` must also satisfy four tests:
+Every session pays for startup text (`plugins/*/CORE.md`, workspace `.agents/CORE.md`, agent definitions under `plugins/*/agents/*.md`, and `always_on` axioms in `plugins/crew/skills/axioms/`). Keep these startup rules, cores, and personas as short and concise as possible without hard byte or line limits: state core invariants plainly and put operational detail in skills and MCP tool schemas, which load only when used. Every startup-injected plugin `CORE.md` must also satisfy four tests:
 
 1. **Valuable to all target agents** in the sessions where that `CORE.md` is injected (role-specific cores such as `plugins/crew/CORE.md` are gated at `SessionStart` to their target role; no directives targeting excluded roles or hardcoded actor invokes).
 2. **Filled in and working**: every referenced skill, tool, or endpoint is active.
