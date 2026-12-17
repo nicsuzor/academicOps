@@ -11,7 +11,7 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 
 **Load references on demand before authoring:**
 
-- [references/formatting-and-widgets.md](references/formatting-and-widgets.md) -- rich formatting, Mini App `detail`, widgets, inline reactions.
+- [references/formatting-and-widgets.md](references/formatting-and-widgets.md) -- inline keyboards, Mini App `detail`, action buttons, topic/media tools.
 - [references/rich-messages.md](references/rich-messages.md) -- headings, `<table bordered striped compact>`, `<aside>`, math, `<tg-map>`, `tg://<type>?id=...` `media`, `<tg-thinking>` drafts.
 - [references/widgets.md](references/widgets.md) -- Live Status trackers and custom HTML Widgets (`send_widget`, `edit_message_widget_data`, `answer_widget_query`).
 
@@ -19,7 +19,7 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 
 | Message Kind | Surface & Tool | Key Rules |
 | :- | :- | :- |
-| Casual / Ack (`1–3` lines) | `send_rich_message` or reaction-only | Short Rich Markdown; react only (`🫡`, `✍`, `🐳`, `🎉`) when no prose is needed. |
+| Casual / Ack (`1–3` lines) | `send_rich_message` or reaction-only | Short Rich Markdown; react only when no prose is needed (see Reactions). |
 | Streaming Draft (private) | `send_message_draft` | Reuse non-zero `draft_id`; pass `markdown`/`html`/`blocks` (`<tg-thinking>`, `can_stop: true`). Private chats only; finalize via `send_rich_message`. |
 | Answer / Analysis / Report | `send_rich_message` | Bold answer line → bold-led bullets/tables → `<details>` evidence. One major conclusion per message. |
 | Question / Decision | `ask_user` (Rich Message default) | Option cards (`kind: "decision"`, `stakes`, `recommended`/`pros`/`cons`, `allow_defer`). Set `mini_app_only: true` if non-urgent, or `send_poll` for simple tallies without broker resumption. Async only. |
@@ -67,7 +67,7 @@ Pass to `send_rich_message({ markdown, feedback_buttons?, buttons? })` (include 
 
 - **Handling:** Use reaction-only completion (`🫡`, `✍`, `🐳`) when no reply is owed. On `👎`, investigate, fix, or replan reported substance/blockers directly without asking the user to reword or classify. On `🤔` on the user's own pending message, get the answer from its holder at once and send it, else what holds it and why.
 - **Shared legend (one meaning each; Telegram-validated):**
-  - _Lifecycle:_ `👀` reading | `✍` saved to KB | `🐳` worker dispatched | `🕊` subagent dispatched | `🤔` awaiting user | `💔` blocked/failed | `🎉` completed with reply | `🫡` handled silently
+  - _Lifecycle:_ `👀` received/reading | `✍` saved to KB | `🐳` worker dispatched | `🕊` subagent dispatched | `🤔` awaiting user / status check | `💔` blocked/failed | `🎉` completed with reply | `🫡` handled silently
   - _Feedback:_ `👎` substance defect | `👍` affirm | `🔥` breakthrough | `🤝` agree | `💯` aligned | `🏆` milestone | `🙏` thanks | `🤣` humor | `🤯` surprising | `😢` regret
 
 ## Threads, Media, Voice & Commands
