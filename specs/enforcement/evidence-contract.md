@@ -14,7 +14,7 @@ Every inter-agent message -- upward handbacks, downward briefs, and peer message
 ## Cross-surface evidence contract
 
 - **Hearsay rule:** first-hand testimony stands; relays name their source; tools do not testify, so the agent that ran a tool ends the chain; accepted findings are not reopened.
-- **Send back, never re-verify:** a receiver that finds a report does not hold up sends it back to its author with the minimal cure. It never looks the facts up, opens the report's pointers, or asks another agent to.
+- **Send back, never re-verify:** a receiver that finds a report does not hold up sends it back to its author, saying what is wrong. It never looks the facts up, opens the report's pointers, or asks another agent to.
 - **Short briefs:** a dispatching agent carries a short summary of the user's request and authority boundary, and trusts subagents and workers to do their job.
 - **Telegram sender:** on Telegram, only `ida-telegram:telegram-ida` calls Telegram tools, sending the user-facing agent's draft unchanged or returning its defects.
 - **Durable evidence & runtime causes:** evaluation artifacts and findings persist in the repo or PKB (never ephemeral `/tmp/` or unpushed worktrees). An agent's self-explanation of _why_ it acted is never a root cause; diagnoses rest on runtime evidence (traces, diffs, reproduced runs).
