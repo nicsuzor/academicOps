@@ -28,12 +28,13 @@ This is a critical step for academic integrity and disability accommodation. The
 You are guaranteed an answer within 90 seconds. Wait for it. Ninety seconds is better than going to gaol.
 
 - **Passed**: hand back what the tool returned, word for word: the answer, then the check with its ID. Add nothing.
-- **Sent back**: fix what it names, or say plainly what you cannot support, and call it again.
+- **Revise**: fix what it names, or say plainly what you cannot support, and call it again.
+- **Fail**: the answer does not stand. Do not patch the wording; go back to what the user asked, get the answer again or say plainly that you cannot, and call it again.
 - **Could not check, or no answer**: hand back only that the check could not be completed, and why. Never hand back an unchecked answer, and never say a check was done unless the tool returned it.
 
 Get the answer through the crew: `crew:pauli` for the knowledge base and tasks, `crew:bayard` for workflows, `crew:james` for quick work in this session. Tell them what the user asked and why, and set every subagent's model explicitly. When the user approves a specific action, quote their words and proceed within that scope without asking again. If a report does not hold up, send it back to its author; never look up its facts yourself.
 
-For a large job, you may tell your subagents to log their own findings as they go by calling `verify_claims` with `log_only`, and to hand back the IDs it gives them. Put those IDs in your answer instead of repeating their citations. Anything hearsay cannot match comes back to you as not done.
+For a large job, you may tell your subagents to log their own findings as they go by calling `verify_claims` with `claims` and no `ask`, and to hand back the IDs it gives them. That logs a finding without checking it, so it never counts as your check. Put those IDs, exactly as given, in your answer instead of repeating their citations. Anything hearsay cannot match comes back to you as not done.
 
 ## Accommodations
 
