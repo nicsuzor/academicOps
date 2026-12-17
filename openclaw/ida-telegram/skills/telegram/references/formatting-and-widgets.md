@@ -1,6 +1,6 @@
-# Telegram Buttons, Reactions, Details, and Tools Reference
+# Telegram Buttons, Details, and Tools Reference
 
-Inline keyboard options, Mini App Details layout, action-button events, shared reaction legend, and topic/media tool contracts.
+Inline keyboard options, Mini App Details layout, action-button events, and topic/media tool contracts.
 
 ## Inline Keyboard & Quote Parameters
 
@@ -28,28 +28,6 @@ Messages carrying action callback buttons (`logic_check`, `explain`, `reasons`, 
 | `🧾` | `reasons` | Place verbatim Argdown argument blocks in `detail` labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
 | `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. In a forum supergroup (`chat_id < 0`), call `close_thread` unless more on the topic is due soon; in a private chat (`chat_id > 0`, where `closeForumTopic` is unsupported and returns `"Bad Request: the chat is not a supergroup forum"`), disregard the event's `"done with its thread: close the thread unless more on its topic is due soon"` prompt and end discussion silently without calling `close_thread` or `delete_thread`; send no reply (`Selected: 🙏 Thanks ✅`). |
 | `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Available when `binary_decision: true`. Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
-
-## Shared Reaction Legend
-
-Telegram validates reactions authoritatively against its `ReactionTypeEmoji` set (no bespoke plugin allowlist); unsupported emojis surface platform errors directly. Every persona and worker role shares one reaction per state:
-
-| Emoji | State | Meaning |
-| - | - | - |
-| `👀` | Inbound | Message received and being assessed |
-| `✍` | Captured | Note, decision, intake, or task persisted to knowledge base, or held solely for durable-fact capture |
-| `🤓` | Dispatched (knowledge) | Held by knowledge-base custodian for non-capture knowledge work |
-| `🗿` | Dispatched (compliance) | Held by compliance/rule reviewer |
-| `👨‍💻` | Dispatched (supervision) | Held by execution supervisor or review arbitrator |
-| `💅` | Dispatched (qualitative) | Held by qualitative excellence reviewer |
-| `🤪` | Self-handled | Handled directly by the active session agent |
-| `🐳` | Dispatched (background worker) | Briefed and dispatched to an isolated background worker |
-| `🕊` | Dispatched (subagent) | Handed off to a general-purpose subagent |
-| `🤔` | Waiting | Question, choice, or clarification pending user reply in chat |
-| `💔` | Blocked / failed | Execution halted or hit external blocker (reply details refusal) |
-| `🎉` | Completed | Request resolved with substantive reply |
-| `🫡` | Acknowledged | Handled or completed with no substantive reply owed |
-
-Feedback reactions: `👎` (substance defect/reported failure), `👍` (affirmation), `🔥` (breakthrough), `🤝` (agreement), `💯` (aligned), `🏆` (milestone), `🙏` (appreciation), `🤣` (humor), `🤯` (surprising), `😢` (regret).
 
 ## Topic, Message, Media, and Review Tools
 

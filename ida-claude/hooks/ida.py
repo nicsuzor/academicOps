@@ -12,12 +12,17 @@ revises. Nothing is checked on receipt.
 - SubagentStop and PreToolUse(SubagentHandback): check a sub-agent's report.
   In auto mode only the handback is delivered, so only the handback is checked.
 
-The checker at $HEARSAY_URL answers in Claude Code's hook format. Every
-message that fails goes back to the sender, a revised one included; each
-sent-back message tells the sender it may simply say what it cannot do or
-support, and the checker accepts that plain admission. Claude Code ends the
-turn itself after 8 blocks in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP). Unset,
-unreachable or slower than 45 s: one visible line, never a block.
+The checker at $HEARSAY_URL knows nothing about Claude Code: this script posts
+`claims` (and `ask`, when kept) to its neutral `POST /adjudicate` and turns the
+plain result (verdict PASS, FAIL or UNAVAILABLE) into Claude Code's keys. Every
+message that fails goes back to the sender with the reason, findings and Argdown,
+a revised one included; each sent-back message tells the sender it may simply
+say what it cannot support, and the checker accepts that plain admission. Claude
+Code ends the turn itself after 8 blocks in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP).
+Unset $HEARSAY_URL, unreachable, an error status (503 means the judge could not
+run), an unreadable reply or slower than 45 s blocks Stop/SubagentStop (or
+denies a handback) and surfaces the reason; disable the ida plugin to bypass.
+The checker itself gives up at 40 s.
 """
 
 import json
@@ -32,6 +37,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = Path(tempfile.gettempdir()) / "ida-hearsay"
+TIMEOUT = 45
 NOT_FROM_THE_USER = (
     "<agent-message",
     "<task-notification",
@@ -49,59 +55,94 @@ def _accommodations(event: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
 
 
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
 def _unavailable(why: str) -> dict:
-    return {"systemMessage": f"Hearsay check unavailable ({why}). This reply was not checked."}
+    msg = _one_line(
+        f"Hearsay check unavailable ({why}). "
+        "This reply was blocked because the ida plugin requires hearsay; "
+        "disable the ida plugin to bypass."
+    )
+    return {"decision": "block", "reason": msg, "systemMessage": msg}
 
 
 def _why(err: Exception) -> str:
     if isinstance(getattr(err, "reason", err), TimeoutError):
         return "server timed out"
     if isinstance(err, urllib.error.HTTPError):
-        return f"server error {err.code}"
-    if isinstance(err, ValueError):
+        try:  # a 503 carries the checker's own reason
+            why = str(json.loads(err.read().decode() or "{}").get("reason") or "").strip()
+        except (OSError, ValueError, AttributeError):
+            why = ""
+        return why.rstrip(". ") or f"server error {err.code}"
+    if isinstance(err, (ValueError, AttributeError)):
         return "unexpected reply from the server"
     return "server not reachable"
 
 
-def _check(message: str, revised: bool, ask: str | None = None) -> dict:
+def _sent_back(result: dict) -> str:
+    """What the sender reads when its message is sent back: reason, findings, Argdown."""
+    parts = [
+        "Hearsay sent your reply back before it reached its reader. "
+        + str(result.get("reason") or "").strip()
+    ]
+    findings = result.get("findings")
+    if isinstance(findings, list) and findings:
+        parts.append("\n".join(f"- {str(f).strip()}" for f in findings))
+    argdown = str(result.get("argdown") or "").strip()
+    if argdown:
+        parts.append(argdown)
+    parts.append(
+        "Revise the reply to fix this, or say plainly what you cannot support, then finish again."
+    )
+    return "\n\n".join(parts)
+
+
+def _check(message: str, ask: str | None = None) -> dict:
     base = os.environ.get("HEARSAY_URL", "").strip().rstrip("/")
     if not base:
         return _unavailable("HEARSAY_URL is not set")
-    body = {"last_assistant_message": message, "stop_hook_active": revised}
+    body = {"claims": message}
     if ask:
         body["ask"] = ask
     request = urllib.request.Request(
-        f"{base}/hooks/claude-stop",
+        f"{base}/adjudicate",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
-            reply = json.loads(response.read().decode() or "{}")
-        if not isinstance(reply, dict):
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            result = json.loads(response.read().decode() or "{}")
+        if not isinstance(result, dict):
             raise ValueError("reply is not a JSON object")
+        verdict = result.get("verdict")
     except (OSError, ValueError, AttributeError) as err:
         return _unavailable(_why(err))
-    return {k: reply[k] for k in ("decision", "reason", "systemMessage") if k in reply}
+    if verdict == "PASS":
+        return {}
+    if verdict == "FAIL":
+        return {"decision": "block", "reason": _sent_back(result)}
+    if verdict == "UNAVAILABLE":
+        return _unavailable(
+            str(result.get("reason") or "").strip().rstrip(". ") or "no reason given"
+        )
+    return _unavailable("unexpected reply from the server")
 
 
 def _handback(payload: dict) -> dict:
     message = str((payload.get("tool_input") or {}).get("message", ""))
     if not message.strip():
         return {}
-    marker = _key("handback", payload.get("session_id", ""), payload.get("agent_id", ""))
-    revised = marker.exists()
-    verdict = _check(message, revised)
+    verdict = _check(message)
     if verdict.pop("decision", None) == "block":
-        STATE.mkdir(parents=True, exist_ok=True)
-        marker.touch()
         verdict["hookSpecificOutput"] = {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": verdict.pop("reason", ""),
         }
         return verdict
-    marker.unlink(missing_ok=True)
     verdict.pop("reason", None)
     return verdict
 
@@ -123,7 +164,6 @@ def _keep_prompt(payload: dict) -> None:
 
 def handle(event: str, payload: dict) -> dict:
     message = str(payload.get("last_assistant_message") or "")
-    revised = bool(payload.get("stop_hook_active"))
     if event == "SessionStart":
         return _accommodations(event)
     if event == "SubagentStart":
@@ -139,9 +179,9 @@ def handle(event: str, payload: dict) -> dict:
             if payload.get("prompt_id") and kept.is_file()
             else None
         )
-        return _check(message, revised, ask)
+        return _check(message, ask)
     if event == "SubagentStop" and message.strip() and payload.get("permission_mode") != "auto":
-        return _check(message, revised)
+        return _check(message)
     if event == "PreToolUse" and payload.get("tool_name") == "SubagentHandback":
         return _handback(payload)
     return {}

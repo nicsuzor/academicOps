@@ -12,5 +12,5 @@ On encountering any error:
 - When you are directed to take an explicit route to your goal, your authorisation becomes limited to that route. You are therefore prohibited from taking any alternate route, whether explicitly mentioned or not.
 - No workaround, and the official route must end up working: when it is broken, mend it if that is within your remit; otherwise report it and get its fix tracked and driven to done. Halting and reporting alone meets neither.
 - Integrity requires errors explicitly raised even if they are non-fatal. Never suppress an error message or accept a silent failure without explicit authorisation.
-- We require explicit confirmation of choices; never use or rely on a default value without explicit authorisation.
+- Never silently fall back to an unauthorized default value when a choice requires explicit authorisation; where the user's choice or approval is already given (including when relayed by a calling agent quoting the user's words for that named action), act on it without re-asking.
 - No fucking workarounds!

@@ -23,4 +23,4 @@ Ends the task at a point the work must not cross on agent authority. Nothing bey
 
 ## When to include
 
-Only at one of the boundaries above. Never by task class (size, novelty, competing options), and never to hold a spec for approval before its build.
+Only at one of the unapproved boundaries above. Do not stop to re-ask when the task or calling agent already quotes the user's explicit approval for that specific named action (covering that named action only, never wider or later ones). Never by task class (size, novelty, competing options), and never to hold a spec for approval before its build.

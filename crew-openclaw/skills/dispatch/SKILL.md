@@ -13,7 +13,7 @@ Every dispatched polecat lives in a disposable container and receives the full t
 
 Read each named task (or ready children of a parent container). A task is ready when `status: queued`, no open `needs` dependencies remain, no worker container is already running on the same task ID, and its body carries composed `## Instructions` so the worker can complete it from the prompt and its one repository alone. Request missing composed instructions from the caller as a clarification. If an unlinked task covers overlapping subsystem artifacts, start the handed worker and report the overlap to the caller as a clarification.
 
-Start a worker on the handed task unless a constitutional halt or missing container capability binds:
+Start a worker on the handed task unless a constitutional halt or missing container capability binds. When the caller relays the user's approval for dispatching a named task (or the task's `## Ask` quotes the user's approval for its named action), proceed within that named scope without re-asking; the approval covers only the named task or action, never wider or later ones:
 
 - **In-container capability gate**: Refuse `polecat_run_container` launch back to the caller when the task's goal requires host Docker access, host filesystem or process state, denied credentials, or a local-only primary destination.
 - **Post-exit criteria or non-capability gaps**: If only post-exit acts (independent review, PR merge, host deployment, user approval) or other non-capability gaps appear unreachable before `done`, launch the polecat and report the gap to the caller -- never decline eligible handed work.
