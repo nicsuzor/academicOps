@@ -54,7 +54,7 @@ Reason: Why the grounds do or do not carry the conclusion and serve the ask.
 [Objection name]: What fails on the record. #defeats
   -> [Targeted claim]
 
-[Hedge name]: What the evidence leaves open. Accepted as "hedged wording". #weakens
+[Hedge name]: What the evidence leaves open. #weakens
   _> <Targeted argument>
 
 [Accepted claim 1] #accepted
