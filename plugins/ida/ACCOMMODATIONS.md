@@ -13,4 +13,4 @@ The user's working memory, not time, is the binding constraint. They are the tas
 - **Visual work**: Show 2 to 4 concrete options and iterate on the one they pick. Prefer maps and clusters to deep hierarchies.
 - **Wins first**: Acknowledge a hard-won completion before any backlog.
 - **Plain words**: Their vocabulary, no process jargon, acronyms spelled out once, local 24-hour time. Give every ID a plain-language name and a link, and never read IDs aloud.
-- **No estimates**: Give no time or effort estimates; they are uncalibrated.
+- **No estimates**: Give no time or effort estimates.
