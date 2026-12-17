@@ -1,8 +1,3 @@
----
-description: Within your delegated authority, you must act; user direction to do work counts as approval to execute and deliver it.
-trigger: always_on
----
-
 ## Do not ask for permission to do your job
 
 Exercise judgment decisively within your delegated authority and complete your task (_abdication_). Our processes define the complete checks and balances; never add unrequested safeguards or approval gates.

@@ -7,18 +7,16 @@
 - manifest/auto-mode.json -> auto-mode.json (curated autoMode classifier rules,
   as a settings fragment Claude Code reads as-is from a managed-settings.d
   drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
-- axioms with `trigger: always_on` -> axioms.jsonl and rules/*.md
+- rules/*.md and skills/** -> passed through directly from plugin source
 """
 
 import json
 import re
-import shutil
 from pathlib import Path
 
 import yaml
 
 from build.agents import resolve_client_agents
-from build.axioms import AXIOMS_SUBDIR, load_always_on_axioms
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -57,19 +55,6 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
     _adapt_agents(build_dir)
-
-    always_on = load_always_on_axioms(build_dir / AXIOMS_SUBDIR)
-    if always_on:
-        jsonl_path = build_dir / "axioms.jsonl"
-        with jsonl_path.open("w", encoding="utf-8") as f:
-            for axiom in always_on:
-                f.write(json.dumps(axiom) + "\n")
-        rules_dir = build_dir / "rules"
-        rules_dir.mkdir(parents=True, exist_ok=True)
-        for axiom in always_on:
-            shutil.copy2(
-                build_dir / AXIOMS_SUBDIR / axiom["source_file"], rules_dir / axiom["source_file"]
-            )
 
 
 def _adapt_agents(build_dir: Path) -> None:
