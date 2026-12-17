@@ -12,11 +12,12 @@ revises. Nothing is checked on receipt.
 - SubagentStop and PreToolUse(SubagentHandback): check a sub-agent's report.
   In auto mode only the handback is delivered, so only the handback is checked.
 
-The checker at $HEARSAY_URL answers in Claude Code's hook format, with its
-plain result under `hearsay` (verdict PASS, FAIL, UNAVAILABLE or SKIPPED). A
-first FAIL goes back to the sender; a revised message that still fails goes
-through with one visible line. Unset, unreachable or slower than 45 s: one
-visible line, never a block. The checker itself gives up at 40 s.
+The checker at $HEARSAY_URL answers in Claude Code's hook format. Every
+message that fails goes back to the sender, a revised one included; each
+sent-back message tells the sender it may simply say what it cannot do or
+support, and the checker accepts that plain admission. Claude Code ends the
+turn itself after 8 blocks in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP). Unset,
+unreachable or slower than 45 s: one visible line, never a block.
 """
 
 import json
@@ -77,14 +78,10 @@ def _check(message: str, revised: bool, ask: str | None = None) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
             reply = json.loads(response.read().decode() or "{}")
-        result = reply.get("hearsay") or {}
+        if not isinstance(reply, dict):
+            raise ValueError("reply is not a JSON object")
     except (OSError, ValueError, AttributeError) as err:
         return _unavailable(_why(err))
-    if revised and reply.get("decision") == "block":  # the checker says this itself; never loop
-        why = str(result.get("reason", "")).strip()
-        return {
-            "systemMessage": f"Hearsay: this reply still fails its check after one revision. {why}"
-        }
     return {k: reply[k] for k in ("decision", "reason", "systemMessage") if k in reply}
 
 
