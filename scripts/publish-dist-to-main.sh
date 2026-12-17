@@ -38,8 +38,10 @@ trap 'git -C "$SRC" worktree remove --force "$WT"' EXIT
 cd "$WT"
 
 paths=()
-rm -rf plugins
-paths+=(plugins)
+if [ -d plugins ]; then
+    rm -rf plugins
+    paths+=(plugins)
+fi
 for d in "$DIST"/*/; do
     name="$(basename "$d")"
     [ "$name" = plugins ] && continue
