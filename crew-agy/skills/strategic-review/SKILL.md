@@ -1,16 +1,16 @@
 ---
 name: strategic-review
-description: Modular multi-agent dialectical review of any artifact (specification, design, plan, document, PR). Calibrates proportionality, altitude, and applicable standards upfront, dispatches the specialist lenses selected by the composed workflow, directs serialized self-fixes when authorized, drives dialectical deliberation when warranted, and reconciles valid in-jurisdiction findings into PASS, REVISE, or FAIL at the workflow-specified destination.
+description: Modular multi-agent dialectical review of any artifact (specification, design, plan, document, PR). Calibrates proportionality, altitude, and applicable standards upfront, dispatches specialist lenses, directs serialized self-fixes when authorized, drives dialectical deliberation when warranted, and reconciles valid in-jurisdiction findings into PASS, REVISE, or FAIL.
 ---
 
 # Strategic Review
 
-Coordinate modular multi-agent dialectical review under a review coordinator across the specialist lenses specified by the composed workflow and reconcile valid in-jurisdiction findings into one verdict (`PASS`, `REVISE`, or `FAIL`).
+Coordinate modular multi-agent dialectical review across specialist lenses and reconcile valid in-jurisdiction findings into one verdict (`PASS`, `REVISE`, or `FAIL`).
 
 ## Inputs
 
 - **Artifact**: File path, PKB note ID, inline text, design proposal, specification, or PR reference (`owner/repo#N`).
-- **Workflow parameters** (optional): Coordinator role, specialist lenses, and verdict destination as specified by the composed workflow.
+- **Workflow parameters** (optional): Coordinator role, specialist lenses, and verdict destination.
 - **Flags** (optional): `comment` (publish findings to the workflow-specified destination), `fix` (apply minor fixes directly). Without flags, review is advisory.
 
 ## Review Process
@@ -23,19 +23,19 @@ Before dispatching reviewers, load the artifact, its originating request, and an
   - _High-stakes / architectural_: Multi-round dialectical cross-examination and primary-source verification on empirical, code, or citation claims at `flagship` capability.
   - _Low-stakes / routine / defeasible_: Fast single-pass check at `mid-tier` capability.
 - **Contextual standard & altitude**: Apply any standard of proof or evaluation bar set by the user; otherwise adopt one reasonable and appropriate in all the circumstances for the artifact's purpose, audience, and stakes (never applying task-handback checklists to non-task artifacts, and never substituting rigid genre lookup tables or arbitrary numeric cutoffs/proxies for qualitative judgment).
-- **Warranted branches**: Dispatch only the specialist lenses selected by the composed workflow for the artifact and circumstances.
+- **Warranted branches**: Dispatch only the specialist lenses warranted by the artifact and circumstances.
 
 ### 2. Parallel Specialist Dispatch
 
-Dispatch the specialist lenses selected by the composed workflow concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once when the review's stopping point is met. Specialist lenses when selected by the composed workflow include:
+Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
 
 - **Rule compliance**: Axiom, rule, authority, and enforcement-pyramid compliance.
-- **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence (briefed independently as configured by the workflow).
+- **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence.
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
 - **Proportionality & bounded deference**: Every reviewer judges whether the artifact builds unnecessary machinery, whether each requested change justifies its cost, and whether discretionary choices within authorial remit are reasonable (not clearly wrong).
-- **Question failing instructions on repeated breaches**: When auditing repeated rule breaches, evaluate whether unclear, buried, or conflicting instructions caused the breach and propose simplifying or fixing the failing instructions rather than treating existing rules as fixed and blaming execution alone.
-- **Fix-in-place vs suggested fixes**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers suggest exact fixes for the coordinator or fix pass.
+- **Question failing instructions on repeated breaches**: When auditing repeated rule breaches, evaluate whether unclear, buried, or conflicting instructions caused the breach.
+- **Fix in place**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers say what is wrong.
 
 ### 3. Dialectical Deliberation _(Proportional to Stakes)_
 
@@ -47,7 +47,7 @@ Dispatch the specialist lenses selected by the composed workflow concurrently in
 
 ### 4. Reconcile Findings
 
-Compile calibration (chosen tier, rounds, contextual standard, target altitude), itemized self-fixes, suggested fixes, required changes, and reconciled findings (using the synthesis table when publishing Markdown):
+Compile calibration (chosen tier, rounds, contextual standard, target altitude), itemized self-fixes, defects, and reconciled findings (using the synthesis table when publishing Markdown):
 
 | Reviewer | Issue | Feedback | Verdict / Disposition |
 | - | - | - | - |
@@ -58,7 +58,7 @@ Compile calibration (chosen tier, rounds, contextual standard, target altitude),
 
 ### 5. Action and Reporting
 
-- **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied/suggested fixes, required changes, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
-- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use structured Markdown (`### Reviewer Self-Fixes Applied`, `### Suggested Fixes`, `### Required Changes`, and the synthesis table) at the destination specified by the composed workflow.
-- **`comment` / `fix`**: Verify `data-boundaries` against destination visibility before publishing findings or pushing commits (scrubbing private PKB IDs and PII on public surfaces while keeping internal IDs authorized in private task records and direct user replies; `fix` applies straightforward mechanical remedies).
-- Record the final verdict and evidence at the destination specified by the composed workflow.
+- **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied fixes, defects, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
+- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use structured Markdown (`### Reviewer Self-Fixes Applied`, `### Defects`, and the synthesis table) at the target destination.
+- **`comment` / `fix`**: Scrub private PKB IDs and PII on public surfaces (`fix` applies straightforward mechanical remedies).
+- Record the final verdict and evidence at the target destination.

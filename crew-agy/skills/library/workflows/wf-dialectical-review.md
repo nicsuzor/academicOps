@@ -36,11 +36,11 @@ Every reviewer gets the same neutral brief: the commissioning ask verbatim with 
 2. **Review**: run the lenses independently and wait for all of them.
 3. **Reconcile**: strike findings outside a lens's remit, preferences about phrasing or layout, and demands for a standard inappropriate to the work. A valid in-remit FAIL stands.
 
-Where defects are clearly fixable without ambiguity, reviewers with write permissions and no conflicting instruction restriction apply and commit them in place (itemizing applied fixes); otherwise they suggest the exact fix alongside remaining required changes. Never mint tasks.
+Where defects are clearly fixable without ambiguity, reviewers with write permissions and no conflicting instruction restriction apply and commit them in place (itemizing applied fixes); otherwise they say what is wrong. Never mint tasks.
 
 ## Output contract
 
-One verdict (`PASS`, `REVISE` or `FAIL`) with its required changes and open questions, recorded where the composed workflow and task specify.
+One verdict (`PASS`, `REVISE` or `FAIL`) with its defects and open questions, recorded where the composed workflow and task specify.
 
 ## When to include
 

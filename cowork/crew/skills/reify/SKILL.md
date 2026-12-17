@@ -1,11 +1,11 @@
 ---
 name: reify
-description: Owned by the workflow-composer role in ida. Bind a situated node or directive to its executor and composed workflow on a combined task body, or return ordered steps for an in-session ask. Use before worker execution, during in-session execution, or on planning requests. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
+description: Bind a situated node or directive to its executor and composed workflow on a combined task body, or return ordered steps for an in-session ask. Use before worker execution, during in-session execution, or on planning requests. Exclude expanding objectives into sub-objectives or starting workers on written tasks.
 ---
 
 # /reify -- Compose Dispatchable Workflow
 
-Owned by the workflow-composer role. Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
+Bind one situated node or directive to an executor class and current workflow templates before worker execution, during in-session execution, or on a planning request. Given a parent container, reify only children ready to run. Write nothing to the graph until placement and composition pass; in-session work writes nothing to the graph.
 
 ## In-session ask
 
@@ -13,7 +13,7 @@ For an ask running now that is not a tracked task: for a trivial ask or 1-line l
 
 ## 0. Verify Placement & Search Graph
 
-- **Placement**: Before composing for a tracked task, situate unplaced tasks via the graph-custodian role per `crew:q`.
+- **Placement**: Before composing for a tracked task, ensure unplaced tasks are situated on the graph.
 - **Search first**: Unless the caller already claimed an existing situated task strictly for workflow stamping, search open and completed tasks before composing and cite findings: update matching open tasks rather than duplicating, continue unfinished matches, and wire `needs` for unfinished prerequisites.
 
 ## 1. Compose Workflows
@@ -25,16 +25,16 @@ For an ask running now that is not a tracked task: for a trivial ask or 1-line l
   1. _Local (always first)_: `.agents/templates/*.md` in the current working directory, if present.
   2. _PKB connected_: PKB `type: "template"` with `project: "<project>"` (strip `<project>-` prefix; ignore foreign projects), then `project: null`.
   3. _No PKB connected_: `printenv BAYARD_WORKFLOWS_DIR` (if set).
-  4. _Universal_: `${CLAUDE_PLUGIN_ROOT}/skills/library/workflows/*.md` (or `skills/library/workflows/` under this plugin's install directory), read with native file tools.
+  4. _Universal_: `${CLAUDE_PLUGIN_ROOT}/skills/library/workflows/*.md` (or `skills/library/workflows/` under this plugin's install directory).
      (Slugs also resolve via `alias`. Descriptions prefix executor fit: `Worker:`, `Crew:`, `Review:`, or `Planning:`.)
 - **Template translation**: Turn selected stages into concise numbered imperative steps in `## Instructions` (never copy template prose), naming the evidence each step leaves; invoke skills as `invoke /<skill-name>`. If composition hits a gap, write nothing incomplete and ask the supervisor for clarification rather than declining.
 - **Groundwork-first decisions**: User direction to perform, settle, or deliver work authorizes execution, route choices, and delivery (`status: "queued"` for agent work; `done` for already-shipped work once user-informed). Settle unknowns (PKB first, then repository host and traces) and choose recommended routes directly; set `status: "review"` (`assignee: "user"`) with a recommendation only at invariant boundaries (external audience, unruled merge, unbounded cost) or explicit user-reserved holds.
-- **Disposable worker containers**: Polecat and worker containers persist nothing on exit outside GitHub or the PKB, load only baked read-only builds (no coordinator-only plugins), and cannot access interactive `scratch` folders. Inline needed context in `## Context`, bound steps to workflow-granted privileges, and set `## Output` strictly to durable GitHub (branch/PR) or PKB destinations (never `scratch` or local paths).
+- **Disposable worker containers**: Polecat and worker containers persist nothing on exit outside GitHub or the PKB. Inline needed context in `## Context`, bound steps to workflow-granted privileges, and set `## Output` strictly to durable GitHub (branch/PR) or PKB destinations (never `scratch` or local paths).
 
 ## 2. Write Each Task (Tracked Work Only)
 
-- **Sizing & splitting**: Write one repo-scoped task (`50-150` words atomic, `<=300` words composite, `## Ask` aside), including review/delivery tasks only when the composed workflow names them. Split only across distinct repositories, external waits, or session-sized cuts of longer targets, routing new tasks via the graph custodian per `crew:q`.
-- **Topology**: Follow `crew:q` (`type: "task"`, `needs` sequencing, `## Pointers` wikilinks, zero leaf `serves` edges) and set `status: "queued"`.
+- **Sizing & splitting**: Write one repo-scoped task (`50-150` words atomic, `<=300` words composite, `## Ask` aside), including review/delivery tasks only when the composed workflow names them. Split only across distinct repositories, external waits, or session-sized cuts of longer targets.
+- **Topology**: Set `type: "task"`, `needs` sequencing, `## Pointers` wikilinks, zero leaf `serves` edges, and `status: "queued"`.
 
 ```markdown
 ## Ask

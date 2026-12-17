@@ -1,22 +1,22 @@
 ---
 name: verify
-description: "Universal qualitative verification procedure evaluating qualitative excellence, audience empathy, and purpose fit across live rendered multimodal outputs when selected by the composed workflow (exclude linters, fact-checking, and functional QA)."
+description: "Universal qualitative verification procedure evaluating qualitative excellence, audience empathy, and purpose fit across live rendered multimodal outputs (exclude linters, fact-checking, and functional QA)."
 ---
 
 # Verify
 
-Universal qualitative verification procedure evaluating qualitative excellence, audience resonance, and purpose fit across live rendered multimodal outputs whenever selected by the composed workflow (never linters, schema checks, primary-source fact-checking, or functional QA).
+Universal qualitative verification procedure evaluating qualitative excellence, audience resonance, and purpose fit across live rendered multimodal outputs (never linters, schema checks, primary-source fact-checking, or functional QA).
 
 ## 1. Scope, Audience & Contextual Standard
 
 Before inspecting details:
 
-1. **Identify Target Deliverable:** Inspect the deliverable designated by the composed workflow (document, specification, instruction file, plot, PDF, UI, or rendered output).
-2. **Define Audience, Purpose & Contextual Standard:** Identify who meets the artifact, their cognitive context, and the outcome it serves. Apply any standard set by the user; otherwise evaluate against what is reasonable and appropriate for the audience, medium, and purpose in all the circumstances (e.g., `craft` for agent instructions, specification clarity, visual/cognitive clarity for plots/UI, scholarly polish for manuscripts -- never a rigid genre lookup table).
+1. **Identify Target Deliverable:** Inspect the target deliverable (document, specification, instruction file, plot, PDF, UI, or rendered output).
+2. **Define Audience, Purpose & Contextual Standard:** Identify who meets the artifact, their cognitive context, and the outcome it serves. Apply any standard set by the user; otherwise evaluate against what is reasonable and appropriate for the audience, medium, and purpose in all the circumstances.
 3. **Direct Qualitative Judgment & Proportionality:**
    - _Internal / Routine / Defeasible:_ Brisk scannability and clarity check, deferring to reasonable stylistic and structural discretion.
    - _Public / High-Stakes:_ Uncompromising aesthetic, structural, and cognitive critique.
-   - Evaluate qualitative standards directly with appealable reasons; never invent or demand arbitrary numeric cutoffs, quotas, or countable proxies in place of qualitative judgment (`judgment-non-delegable`).
+   - Evaluate qualitative standards directly with appealable reasons; never invent or demand arbitrary numeric cutoffs, quotas, or countable proxies in place of qualitative judgment.
 
 ## 2. Live Rendered Multimodal Inspection
 
@@ -29,12 +29,12 @@ Inspect the artifact in its rendered form as its audience meets it (never raw ma
 
 ## 3. Review Findings & Self-Fixes
 
-- **Fix-in-place vs. exact suggested fixes:** Where defects are clearly fixable without ambiguity -- if permissions and instructions permit (such as serialized review on a writable branch) -- apply and commit them in place (`fix(review): ...`), itemizing applied fixes rather than returning `REVISE`. Where write permissions are absent or instructions bar direct edits (such as parallel read-only passes), suggest the exact fix.
+- **Fix in place:** Where defects are clearly fixable without ambiguity -- if permissions and instructions permit (such as serialized review on a writable branch) -- apply and commit them in place (`fix(review): ...`), itemizing applied fixes rather than returning `REVISE`. Where write permissions are absent or instructions bar direct edits (such as parallel read-only passes), say what is wrong.
 - **Material Defects vs. Taste Preferences:** Separate material structural, tonal, or visual defects for the audience and purpose from mere reviewer phrasing or stylistic preferences within reasonable authorial discretion (which never warrant `REVISE` or `FAIL`).
 
 ## 4. Verdict Schema
 
-Deliver findings and verdicts (quoting deciding qualitative observations inline and reporting once when inspection completes; halting verbatim on any guard or harness refusal) in the format and destination the composed workflow specifies.
+Deliver findings and verdicts (quoting deciding qualitative observations inline and reporting once when inspection completes; halting verbatim on any guard or harness refusal).
 
 - `PASS`: Achieves genuine excellence for its audience and purpose in all the circumstances (clarity, elegance, cognitive ease), respecting reasonable authorial discretion.
 - `REVISE`: Material structural, tonal, or presentation defects for its audience and purpose (never mere phrasing or stylistic preference).

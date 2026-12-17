@@ -1,17 +1,17 @@
 ---
 name: argument-extraction
-description: Extract and reconstruct the argument a text or draft makes -- main conclusion, chained premises, warrants, and evidence traceability -- and emit it as parser-valid Chained Toulmin Argdown at a controlled level of granularity. Use for "extract the argument", "map the argument", "reconstruct the reasoning", "argdown this". Not for evaluating the argument (use argument-audit), for a readable map with gaps tagged (use argument-map), or for agent handback reports (use premise-check).
+description: Extract and reconstruct the argument a text or draft makes -- main conclusion, chained premises, warrants, and evidence traceability -- and emit it as parser-valid Chained Toulmin Argdown at a controlled level of granularity. Use for "extract the argument", "map the argument", "reconstruct the reasoning", "argdown this". Not for evaluating arguments, readable gap maps, or agent handback reports.
 ---
 
 # Argument Extraction
 
-Reconstruct what a text argues, preserving the author's framing while making every inference step, warrant, and source trace explicit, without editorialising. Follow `crew:argdown-toulmin` (and any guidance provided by the composed workflow) for names-then-record blocks, `{basis, pointer, source, reason}` metadata, tags, granularity levels, and `@argdown/cli` validation.
+Reconstruct what a text argues, preserving the author's framing while making every inference step, warrant, and source trace explicit, without editorialising. Use Chained Toulmin Argdown names-then-record blocks, `{basis, pointer, source, reason}` metadata, tags, granularity levels, and `@argdown/cli` validation.
 
 ## When to Use
 
 - Extracting the logical structure of an academic paper, thesis chapter, legal judgment, policy report, or philosophical text
 - Converting unstructured prose or flat mind-maps into a hierarchical, non-flat Argdown model
-- Preparing a faithfully traced reconstruction before running `argument-audit` or `argument-map`
+- Preparing a faithfully traced reconstruction for downstream audit or mapping
 
 ## Procedure
 
@@ -42,4 +42,4 @@ Give every stated premise and stated warrant its `{basis, pointer, source}`, quo
 
 ### 6. Validate
 
-Run the `argdown-toulmin` parser and JSON structure check. Deliver only a source that passes both.
+Validate the Argdown syntax and emitted JSON structure; deliver only output that passes both.

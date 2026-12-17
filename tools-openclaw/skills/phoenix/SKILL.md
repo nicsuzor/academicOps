@@ -1,6 +1,6 @@
 ---
 name: phoenix
-description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or tmux attachment (use debug); never falls back to local .jsonl logs.
+description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or tmux attachment; never falls back to local .jsonl logs.
 ---
 
 # Phoenix Telemetry & Session Outlines
@@ -54,5 +54,5 @@ Generate a single condensed outline `<slug>.outline.md` using the layout below (
 
 ### Durable Persistence & Targeted Drill-Down
 
-- **Durable persistence**: Save `<slug>.outline.md` to the durable destination specified by the task or workflow (e.g., a PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
+- **Durable persistence**: Save `<slug>.outline.md` to the target durable destination (e.g., a PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
 - **Targeted drill-down**: When answering a decision question requires untruncated payload text at step `#t<n>-<m>`, execute Query 3 in `resources/cross-session-search.sql` for that `span_id` only and cite `#t<n>-<m>`.

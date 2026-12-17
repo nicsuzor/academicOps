@@ -49,4 +49,4 @@ Insert signature image from `$ACA_DATA/assets/signature.png` if not already pres
 
 ## Dependencies
 
-Requires `pandoc` and `weasyprint` (`uv tool install weasyprint`).
+Requires `pandoc` and `weasyprint`.

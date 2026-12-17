@@ -6,11 +6,17 @@ allowed-tools: Read, Write, Edit
 
 # Instruction Craftsmanship
 
+## Rule
+
+- **No referring to other things**: State what the reader does or returns, without pointing at other agents, skills, files, tools, hooks, or earlier incidents.
+- **No telling agents how**: Name the outcome or constraint, not the method.
+- **Only what the responder controls**: Drop anything that depends on another party, the environment, or a later step.
+
 Author and review agent-facing instructions, personas, and workflow templates for operational clarity, contract separation, instruction density, and token efficiency.
 
 ## First Principles
 
-1. **Trust the harness, not today's quirks**: Write for durable capabilities; avoid workarounds for transient model behaviors, filler slots, or unheld constraints.
+1. **Write for durable capabilities**: Avoid workarounds for transient model behaviors, filler slots, or unheld constraints.
 2. **Specify process, not keystrokes**: State when to invoke a capability and what outcome proves it worked; omit sub-steps or flags the agent already knows.
 3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
    - Leave out another component's role, rules, internals, and how it differs from the reader. A hand-off names the recipient and the contract, never how the recipient works; dispatch to peer skills rather than summarizing them.
@@ -25,8 +31,8 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 
 ## Persona, Skill & Disclosure Boundaries
 
-- **Personas (`references/agent-definitions.md`)**: Persistent identity (1-3 sentences), authority limits, safety invariants, and output schema applied across every task; name skills without inlining their mechanics.
-- **Skills (`SKILL.md` + `references/`)**: Modular just-in-time procedures, input/output contracts, and validation criteria executable by any capable agent (naming any owning role once in `description` and opening line).
+- **Personas**: Persistent identity (1-3 sentences), authority limits, safety invariants, and output schema applied across every task; name skills without inlining their mechanics.
+- **Skills**: Modular just-in-time procedures, input/output contracts, and validation criteria executable by any capable agent (naming any owning role once in `description` and opening line).
 - **Progressive disclosure**: Keep `description` (Level 1) as the router, median paths in `SKILL.md` (Level 2, `<= 80` lines), and deep schemas in `references/` (Level 3) loaded imperatively (`If <condition>, read references/<file>.md before <action>`). Read `references/workflow-templates.md` before authoring or reviewing workflow templates, and `references/agent-definitions.md` for agent definitions.
 
 ## Length Budgets by Instruction Type
@@ -60,7 +66,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 ## Quality Standards
 
-Every agent instruction, skill, persona definition, and subagent prompt satisfies these nine quality standards (applied when review or verification is selected by the composed workflow):
+Every agent instruction, skill, persona definition, and subagent prompt satisfies these nine quality standards:
 
 1. **Categorical generality (Categorical Imperative)**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off incident over-fitting.
 2. **Entity and process abstraction**: Refer to the principal as "the user" with gender-neutral pronouns, never by a personal name. Specify actions by process rather than hardcoding specific agents or human vs. agent reviewers, and write spec user stories for human users (never "As an agent..."). Skills and workflow templates refer to collaborators by role or capability; agent definitions name the agents they hand to (principle 4).
@@ -68,6 +74,6 @@ Every agent instruction, skill, persona definition, and subagent prompt satisfie
 4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.
 6. **Model, harness, OS, and shell agnosticism**: Stay harness-, model-, OS-, and shell-agnostic unless the file is an explicit adapter. Name models strictly by capability tier -- `flagship` (highest-capability synthesis), `mid-tier` (general tasks and coordination), or `fast` (lightweight or high-volume steps) -- never by concrete model name, family, or version; a polecat launch is the sole exception.
-7. **Single-session job and input-guard framing**: Frame every task body, routine prompt, and subagent brief as a single-session bounded job with its end stated (never ongoing responsibility to maintain state), wording input guards as what to inspect and judge; template-only rules (approval cuts, `tests`, `Worker:`/`Crew:` labels, `wf-` prefix) live in `references/workflow-templates.md`.
-8. **Runtime workflow composition**: Workflows determine what gets reviewed, where work goes, and who reviews what. Universal plugin files (agents, skills, hooks, templates, specs) never hardcode review routing, destinations, reviewer identity, or template chains (see `references/workflow-templates.md` for template contracts).
+7. **Single-session job and input-guard framing**: Frame every task body, routine prompt, and subagent brief as a single-session bounded job with its end stated (never ongoing responsibility to maintain state), wording input guards as what to inspect and judge.
+8. **Runtime workflow composition**: Universal plugin files never hardcode review routing, destinations, reviewer identity, or template chains.
 9. **Strict need to know**: Test every line that names or describes another agent, role, skill, or component: would the reader do its own job any differently without it? If not, delete it. A surviving line states what the reader does with that component (hand to it, wait on it, read its output), never that component's own rules or nature.

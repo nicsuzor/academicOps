@@ -5,7 +5,7 @@ description: dbt transformation layer for version-controlled, tested SQL models 
 
 # dbt -- Transformation Layer
 
-dbt provides the version-controlled transformation layer for the `analyst` skill. Presentation tools must never implement business logic.
+Version-controlled transformation layer in staging, intermediate, and mart models.
 
 ## Usage Boundaries
 
@@ -16,7 +16,7 @@ dbt provides the version-controlled transformation layer for the `analyst` skill
 
 ## Research Pipeline Integrity Layer
 
-Define deterministic integrity tests across each output category and run them where the repository and composed workflow specify (for example, in `.github/workflows/ci.yml`).
+Define and run deterministic integrity tests across each output category.
 
 ### Output Categories and Required Property Tests
 
@@ -30,10 +30,6 @@ Define deterministic integrity tests across each output category and run them wh
 
 ### Deterministic Code Requirement
 
-In accordance with framework axioms:
-
 - Every check named in the integrity layer must execute as **deterministic code** (SQL constraints, singular SQL assertion queries returning 0 rows on pass, or deterministic Python assertions).
 - **No heuristic or legacy NLP**: Never use regex heuristics, keyword substring matching, or fuzzy string matching to evaluate data validity.
 - **No delegated qualitative judgment**: Never use language model API calls or LLM-as-a-judge scripts to evaluate outputs. Where human gold standard evaluations are needed, they must be authored by researchers in advance and checked via deterministic equality assertions.
-
-Fetch current dbt CLI documentation dynamically at point of use.

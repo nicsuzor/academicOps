@@ -1,11 +1,11 @@
 ---
 name: argument-audit
-description: Formally audit and stress-test a scholarly, legal, policy, or qualitative argument using Chained Toulmin Argdown -- identifying logical gaps, hidden assumptions, overclaiming (scope and construct drift), methodological mismatches, and under-explored rival explanations at a controlled granularity floor. Use for "audit this argument", "check if this argument holds up", "find the gaps in this chapter/thesis", "evaluate argument strength", or "what assumptions are missing". Not for reconstruction alone (use argument-extraction), for a readable map page with open issues (use argument-map), or for agent handback reports (use premise-check).
+description: Formally audit and stress-test a scholarly, legal, policy, or qualitative argument using Chained Toulmin Argdown -- identifying logical gaps, hidden assumptions, overclaiming (scope and construct drift), methodological mismatches, and under-explored rival explanations at a controlled granularity floor. Use for "audit this argument", "check if this argument holds up", "find the gaps in this chapter/thesis", "evaluate argument strength", or "what assumptions are missing". Not for reconstruction alone, readable maps, or agent handback reports.
 ---
 
 # Argument Audit
 
-Evaluate whether a scholarly, qualitative, mixed-methods, or policy argument is formally made out by stress-testing its **Chained Toulmin** structure against five diagnostic checks: **Term & Scope Alignment**, **Method-to-Construct Validity**, **Warrant & Backing Fit**, **The Contrast Test (Rival Explanations)**, and **Macro-Remedy Coherence**. Follow `crew:argdown-toulmin` (and any guidance provided by the composed workflow) for names-then-record blocks, `{basis, pointer, source, reason}` metadata, diagnostic tags (`#missing`, `#scope-drift`, `#method-gap`, `#unanswered`, `#conflict`), granularity levels, and `@argdown/cli` validation.
+Evaluate whether a scholarly, qualitative, mixed-methods, or policy argument is formally made out by stress-testing its **Chained Toulmin** structure against five diagnostic checks: **Term & Scope Alignment**, **Method-to-Construct Validity**, **Warrant & Backing Fit**, **The Contrast Test (Rival Explanations)**, and **Macro-Remedy Coherence**. Use Chained Toulmin Argdown names-then-record blocks, `{basis, pointer, source, reason}` metadata, diagnostic tags (`#missing`, `#scope-drift`, `#method-gap`, `#unanswered`, `#conflict`), granularity levels, and `@argdown/cli` validation.
 
 ## When to Use
 
@@ -84,4 +84,4 @@ Deliver two outputs:
    - **Option 2 - Bridge via Theory / Literature (Citation fix)**: Supply the unstated warrant or behavioural bridge from existing scholarship.
    - **Option 3 - Empirical / Methodological Check (Data fix)**: Run a specific cross-tab, hold a confounder constant, or audit a subsample to defeat an `_> #unanswered` rival explanation.
 
-Persist the audit output where the composed workflow and task specify; when saving to a PKB note (via `pkb_create`), pass the audited artefact's PKB-relative path as `source` (or parent to a node whose file lives in that sub-project directory) so the note lands in that sub-project directory.
+When saving to a PKB note, pass the audited artefact's PKB-relative path as `source` (or `parent` to a node in that sub-project directory) so the note lands in that sub-project directory.

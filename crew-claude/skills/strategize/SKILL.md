@@ -48,4 +48,4 @@ A step earns a probe only when both hold: the node or its unblocking cone has ou
 
 ## Bounded Proposals and Hand-off
 
-Offer at most one or two high-value options, each with a concise rationale and falsification criterion -- never an open-ended menu. Stop without executing; the composed workflow decides how adopted asks and objectives are captured and expanded.
+Offer at most one or two high-value options, each with a concise rationale and falsification criterion -- never an open-ended menu. Stop without executing.

@@ -1,11 +1,11 @@
 ---
 name: argdown-toulmin
-description: The single Chained Toulmin Argdown grammar for all Argdown writing -- standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) and shallower inter-agent handbacks and verdicts (`premise-check`). Defines names-then-record blocks, inference bars, chaining, relations, evidence and `{basis, pointer, source, reason}` metadata, diagnostic tags, granularity, layout, and `@argdown/cli` validation.
+description: The single Chained Toulmin Argdown grammar for all Argdown writing -- standalone .argdown documents and shallower inter-agent handbacks and verdicts. Defines names-then-record blocks, inference bars, chaining, relations, evidence and {basis, pointer, source, reason} metadata, diagnostic tags, granularity, layout, and @argdown/cli validation.
 ---
 
 # Chained Toulmin Argdown
 
-The one grammar for all Argdown writing. Standalone `.argdown` documents (`argument-extraction`, `argument-audit`, `argument-map`) use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Inter-agent messages, task handbacks, and evaluations (`crew:premise-check`) are written in the same grammar at a shallower depth, as readable unfenced prose Argdown blocks (zero format gating) -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
+The one grammar for all Argdown writing. Standalone `.argdown` documents use the full form with `===` frontmatter, `{metadata}`, and `@argdown/cli` validation. Inter-agent messages, task handbacks, and evaluations are written in the same grammar at a shallower depth, as readable unfenced prose Argdown blocks -- omitting `===` frontmatter, `{metadata}`, and mechanical CLI checks, with natural punctuation. Replies to the user and PR/issue outputs stay Markdown.
 
 ## Opening and Sections
 
@@ -45,16 +45,16 @@ Write each relation on its own indented line below the statement or argument it 
 
 Attach a relation to the argument that concludes or first states the claim, never to one that only borrows it as a premise.
 
-**Argdown verdict blocks** (`crew:premise-check`) use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, optionally followed by each objection as a named statement pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, and accepted claims as `[Claim] #accepted` separated by blank lines:
+**Argdown verdict blocks** use the same relation and tag syntax: open with `Verdict: PASS|AMENDED|REVISE|FAIL` and a `Reason:` line saying whether and why the grounds carry the conclusion and serve the ask, optionally followed by each objection as a named statement pointing at a claim (`-> [Claim]`) or step (`_> <Argument>`) and tagged `#defeats` or `#weakens`, and accepted claims as `[Claim] #accepted` separated by blank lines:
 
 ```argdown
 Verdict: REVISE
 Reason: Why the grounds do or do not carry the conclusion and serve the ask.
 
-[Objection name]: What fails on the record. Fix: exact cure or accepted wording. #defeats
+[Objection name]: What fails on the record. #defeats
   -> [Targeted claim]
 
-[Hedge name]: What the evidence leaves open. Accepted as "hedged wording". #weakens
+[Hedge name]: What the evidence leaves open. #weakens
   _> <Targeted argument>
 
 [Accepted claim 1] #accepted
@@ -70,7 +70,7 @@ Reason: Why the grounds do or do not carry the conclusion and serve the ask.
   - `source`: verbatim quote (line breaks joined by single spaces) or exact observed value (`status: MERGED`, `p = 0.004`).
   - `reason`: for `"assumed"` only, the gap the item bridges (no `pointer` or `source`).
   - An assumed inference rule goes in the bar with `basis: "assumed"`; an assumed condition goes in a numbered premise with `basis: "assumed"` and `#missing`.
-- **Handback (shallow)**: Omit `{metadata}` blocks. Quote a short deciding value inline when it is part of the claim itself; put a separate asserted statement, quoted rule, or shared evidence on an indented `+ [Evidence]: text` line. Attach inline locators (`(@[file]:10-20)`) and name the source for relayed findings per `crew:premise-check`.
+- **Handback (shallow)**: Omit `{metadata}` blocks. Quote a short deciding value inline when it is part of the claim itself; put a separate asserted statement, quoted rule, or shared evidence on an indented `+ [Evidence]: text` line. Attach inline locators (`(@[file]:10-20)`) and name the source for relayed findings.
 
 ## Tags
 
@@ -128,7 +128,7 @@ model:
 [Condition]: A further condition the next step needs. {basis: "observed", pointer: "...", source: "..."}
 ```
 
-### Shallow Handback (`crew:premise-check`)
+### Shallow Handback
 
 ```argdown
 Ask: (task-42) Diagnose the p95 latency jump in the notification worker after deploy c81f4a2.
@@ -157,11 +157,11 @@ Acceptance: Identify the root cause of the p95 jump from production traces and t
 
 ## Parser Compliance (Standalone `.argdown` Files Only)
 
-These mechanical constraints apply strictly to standalone `.argdown` files validated by `@argdown/cli` (`argument-extraction`, `argument-audit`, `argument-map`), never to inter-agent `premise-check` messages:
+These mechanical constraints apply strictly to standalone `.argdown` files validated by `@argdown/cli`, never to inter-agent messages:
 
 - Statement text is clear, direct, modern prose; put verbatim original wording in `source`, not in the statement.
 - Keep each statement (`[Title]: text #tag {metadata}`) on one line, or put `{metadata}` alone on an indented continuation line (the parser rejects a tag after `{metadata}`).
 - Write inference-bar text without commas, because the parser splits bar text on commas into separate rules.
 - Escape literal underscores in statement text as `\_`, and keep unescaped `[` `]` `<` `>` out of statement prose (escapes do not apply inside quoted `source` strings).
-- Validate standalone files with the installed `argdown` CLI: `argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`. If `argdown` is not on `PATH`, halt and report that (never install it in the session). On a syntax error, fix it from the parser message and retry at most 3 times; if it still fails, halt and report the error.
+- Validate standalone files with the installed `argdown` CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`). If `argdown` is missing or validation fails, halt and report the error (never install it in the session).
 - Read the emitted JSON and confirm every argument appears with its premises and reaches the main conclusion, through `<+` / `+>` relations or conclusion-title reuse.
