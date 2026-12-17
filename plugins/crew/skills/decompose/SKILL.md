@@ -17,7 +17,7 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
    - Record each load-bearing premise (whose falsity would change which nodes or forks exist), what settled it, and what it showed; halt and report if any load-bearing premise is false.
    - Verify every pointer between artefacts and the graph both ways; any broken pointer is a finding.
 2. **Ground in existing means**:
-   - Pull the stage skeleton for this class of work from the workflow template library (`/library list`) at stage depth. Place the objective against each stage (met, partly met, or open); any stage requiring a choice (method, frame, venue) becomes a fork, never a pre-chosen step.
+   - Pull the stage skeleton for this class of work from the workflow template library at stage depth. Place the objective against each stage (met, partly met, or open); any stage requiring a choice (method, frame, venue) becomes a fork, never a pre-chosen step.
    - **Capabilities**: For each component, name required tools, services, data, and credentials and check the record. Ground on recorded working capabilities; add a prerequisite node when absent or refused everywhere; mint a probe wired via `needs: [<probe_id>]` when unrecorded (writing its finding back as a capability record).
 3. **Expand within reliable inference**:
    - **Objective altitude**: Keep nodes at objective level bounded to shipping the deliverable and informing the user -- never mechanisms, tool-flag probes, or post-release user installation.
@@ -34,7 +34,7 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
    - **Prerequisites & valuation (`needs`, `serves`)**: Wire execution prerequisites via `needs: [<task_id>]` and a convergence node where forks rejoin. Keep zero `serves` edges on decomposed children (`serves` stays exclusively on the parent Strategic Value Carrier pointing strictly to `type: target` nodes), and place contextual citations as `[[wikilinks]]` under `## Pointers`.
 7. **Write or redraw the plan view**:
    - Select the user-named `plan-view` template, or discover the single `plan-view`-tagged template with `default: true` (halt loudly if missing, untagged, or ambiguous; never hardcode template IDs).
-   - Write or update the plan view at the destination specified by the composed workflow (for example, `## Plan` on the objective's top-level task) with the stage strip, Mermaid dependency flowchart, workflow template colour legend, and descendant summary table -- showing planned process and structural dependencies only (no status, assignee, progress, or metrics).
+   - Write or update the plan view at the objective's target destination (for example, `## Plan` on the objective's top-level task) with the stage strip, Mermaid dependency flowchart, workflow template colour legend, and descendant summary table -- showing planned process and structural dependencies only (no status, assignee, progress, or metrics).
 
 ## Output Contract
 
