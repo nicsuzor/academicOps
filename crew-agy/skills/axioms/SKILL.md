@@ -7,7 +7,7 @@ description: Provides the axioms that govern agent behavior from universal, user
 
 Axioms are packaged across three scopes:
 
-1. Universal axioms: every `*.md` file in this skill's own directory except `SKILL.md` and `README.md`. Read them all; `README.md` indexes them.
+1. Universal axioms: always-loaded rules live directly in `plugins/crew/rules/` (alongside plugin-scoped rules in `plugins/*/rules/*.md`), and on-demand reference axioms live in every `*.md` file in this skill's own directory except `SKILL.md` and `README.md`. Read them all; `README.md` indexes them.
 2. Project local axioms: `$CWD/.agents/rules/*.md`.
 3. User-specific axioms: stored in the PKB under `type: rule`.
 

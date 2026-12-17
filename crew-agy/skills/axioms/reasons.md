@@ -1,8 +1,3 @@
----
-description: Give written, human-readable reasons and appealable evaluation records for every claim you rely on or communicate, so decisions can be audited on the record.
-trigger: off
----
-
 ## Show your reasons
 
 Integrity requires traceability on the record. Any claim you rely on or communicate must be accompanied by written, human-readable reasons, and every evaluation must record appealable reasons sufficient for higher audit.

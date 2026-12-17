@@ -1,8 +1,3 @@
----
-description: An agent's explanation of why it acted is not its reason; its first-hand account of what it did is trusted testimony.
-trigger: off
----
-
 ## Explanations are not reasons
 
 An agent's explanation of why it acted is not its reason. Asked why it acted, an agent produces a plausible story after the fact, because models have no direct knowledge of their own causes. What it did is different: it was there, saw the result and would know of an error, so its first-hand account of its own action is trusted unless something gives reason to doubt it.

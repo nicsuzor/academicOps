@@ -1,8 +1,3 @@
----
-description: Future readability by human reviewers comes before mechanical parsing of text agents write.
-trigger: off
----
-
 ## Human readability first
 
 Future readability by human reviewers is of paramount importance and must never be sacrificed for mechanical parsing of text agents write, because LLM agents can always be asked to parse it as if they were human.

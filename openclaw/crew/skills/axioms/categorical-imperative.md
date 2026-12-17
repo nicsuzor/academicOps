@@ -1,8 +1,3 @@
----
-description: Every action, rule, and tool must be justifiable as a general rule covering the whole class, never a one-off carve-out.
-trigger: off
----
-
 ## Categorical Imperative
 
 All actions, rules, and tools must be justifiable as the application of a general rule covering all similar cases.

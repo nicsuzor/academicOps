@@ -1,8 +1,3 @@
----
-description: Give hard tasks to capable agents with clear instructions and tools, never to a mechanical substitute (script, engine, or fixed procedure).
-trigger: off
----
-
 ## Don't Over-Engineer Things
 
 Give hard tasks to capable agents with clear instructions and tools, never to a mechanical substitute (script, engine, CLI tool, programmatic API wrapper, automated test harness, or fixed procedure).

@@ -1,6 +1,6 @@
 """Rule loading across three scopes for cope's evaluator.
 
-Axioms in ``skills/axioms/`` (the baseline) are loaded first; project rules in
+Plugin rules in ``rules/`` (the baseline) are loaded first; project rules in
 ``$CWD/.agents/rules/*.md`` and user rules in ``$COPE_USER_RULES_DIR/*.md``
 can only ADD new slugs, never override one already claimed by an earlier scope —
 narrower scopes add obligations and never weaken an axiom (specs/ARCHITECTURE.md,
@@ -160,9 +160,7 @@ def _layers(plugin_root: Path, cwd: Path) -> list[_Layer]:
     reference documents as well as policies, and only a policy can be
     classified. What differs per scope is what deserves reporting.
 
-    The axioms scope is the plugin's own shipped ``skills/axioms/``, whose non-rule files are a
-    known, curated set (``SKILL.md``, ``README.md``, ``AXIOMS-REVIEW.md``) that nobody in the
-    session can act on — naming them every tool call would be noise. Project rules
+    The baseline scope is the plugin's own shipped ``rules/`` directory. Project rules
     and user rules belong to the project and the user, who can act: a file skipped there
     is named, because a rule that quietly stops being evaluated is worse than
     one that was never written.
@@ -174,7 +172,7 @@ def _layers(plugin_root: Path, cwd: Path) -> list[_Layer]:
     mistake and stays silent.
     """
     layers = [
-        _Layer(1, plugin_root / "skills" / "axioms", report_skips=False, absent_note=None),
+        _Layer(1, plugin_root / "rules", report_skips=False, absent_note=None),
         _Layer(2, cwd / ".agents" / "rules", report_skips=True, absent_note=None),
     ]
     cope_user_rules_dir = os.environ.get("COPE_USER_RULES_DIR")

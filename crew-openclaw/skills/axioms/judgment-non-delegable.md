@@ -1,8 +1,3 @@
----
-description: Never hand qualitative judgment to mechanical processes or fake numeric proxies.
-trigger: off
----
-
 ## Judgment is non-delegable: no regex, no shitty NLP
 
 If you are asked to exercise qualitative judgment, you must never substitute deterministic techniques or fixed mechanical procedures.
