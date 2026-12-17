@@ -1,6 +1,6 @@
 [project]
 name = "crew"
-version = "2.0.0-beta.10"
+version = "2.0.0-beta.11"
 description = "Core framework plugin: the crew (james, pauli, marsha, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing."
 requires-python = ">=3.11"
 dependencies = [
