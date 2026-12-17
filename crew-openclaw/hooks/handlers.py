@@ -117,9 +117,6 @@ _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
     r"^\s*<CONTEXT_SUMMARY\b[^>]*>.*?</CONTEXT_SUMMARY>\s*",
     re.DOTALL | re.IGNORECASE,
 )
-_FRONTMATTER_RE = re.compile(r"^---\n.*?\n---\n?", re.DOTALL)
-_SUBAGENT_AUTHORITY_AGENTS = ("james", "pauli", "bayard", "ida")
-_SESSION_AUTHORITY_AGENTS = ("james", "pauli", "bayard")
 
 # Cloudflare Access service-token credentials: one pair, named after the
 # HTTP headers it becomes. The launching context (shell, polecat container,
@@ -827,24 +824,6 @@ def _should_inject_ida_core(ctx: HookContext) -> bool:
     return True
 
 
-def _load_axiom(ctx: HookContext, slug: str) -> str | None:
-    """Read a shipped axiom body (frontmatter stripped) from this plugin's skills/axioms/."""
-    plugin_root = (
-        ctx.hooks_dir.parent
-        if ctx.hooks_dir and str(ctx.hooks_dir) != "."
-        else Path(__file__).resolve().parent.parent
-    )
-    axiom_path = plugin_root / "skills" / "axioms" / f"{slug}.md"
-    if not axiom_path.is_file():
-        return None
-    try:
-        text = _FRONTMATTER_RE.sub("", axiom_path.read_text(encoding="utf-8"), count=1).strip()
-        return text or None
-    except OSError as exc:
-        log.warning("Could not read axiom %s: %s", axiom_path, exc)
-        return None
-
-
 def session_start(ctx: HookContext) -> Result | None:
     """Inject metadata, crew CORE.md (when appropriate), and workspace CORE.md on SessionStart."""
     inject_ida_core = _should_inject_ida_core(ctx)
@@ -860,9 +839,6 @@ def session_start(ctx: HookContext) -> Result | None:
             core_text = core_path.read_text(encoding="utf-8").strip()
             if core_text:
                 parts.append(core_text)
-    elif is_agent(ctx, *_SESSION_AUTHORITY_AGENTS):
-        if axiom_text := _load_axiom(ctx, "exercise-authority"):
-            parts.append(axiom_text)
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
@@ -1196,11 +1172,8 @@ def post_tool_failure(ctx: HookContext) -> Result | None:
 
 
 def subagent_start(ctx: HookContext) -> Result | None:
-    """Register subagent start in tracer state and deliver exercise-authority to crew/ida subagents."""
+    """Register subagent start in tracer state on SubagentStart."""
     _run_claude_tracer(ctx, "handle_subagent_start")
-    if is_agent(ctx, *_SUBAGENT_AUTHORITY_AGENTS):
-        if axiom_text := _load_axiom(ctx, "exercise-authority"):
-            return warn(axiom_text)
     return None
 
 
