@@ -25,7 +25,6 @@ flowchart TD
     Helpers["Helper agents"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
-    Hooks["ida plugin hooks in Claude Code"]
     Telegram["Telegram tool: send_rich_message"]
 
     User -->|"asks a question"| Agent
@@ -33,24 +32,21 @@ flowchart TD
     Helpers -->|"report back with sources"| Agent
     Agent <-->|"MCP: search and save tasks and notes"| KB
     Helpers <-->|"MCP: search and save tasks and notes"| KB
-    Agent -->|"finishes a reply"| Hooks
-    Helpers -->|"finish a report"| Hooks
-    Hooks -->|"HTTP POST /adjudicate"| Checker
+    Agent -->|"MCP: verify_claims"| Checker
     Agent -->|"sends a Telegram message"| Telegram
     Telegram -->|"HTTP POST /adjudicate"| Checker
-    Checker -->|"allow, or block with reasons"| Agent
+    Checker -->|"result, or reasons to revise"| Agent
     Agent -->|"checked reply"| User
 ```
 
-Every message is checked once, as its sender tries to finish it, and the sender revises. Nothing is re-checked on receipt.
+On Claude Code, Ida's twin calls the `verify_claims` MCP tool with your question and its full cited answer, and passes the result to Ida word for word. Nothing enforces this mechanically: it is an instruction, and Ida sends back any reply that arrives without a check.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
-| Ida finishes a reply | The `ida` plugin, Claude Code | A small script posts the reply, with your message when it has it, to the service at `/adjudicate`, and turns its plain verdict into Claude Code's reply. If the service objects, Ida revises or says plainly what she cannot support. |
-| A helper agent finishes a report | The `ida` plugin, Claude Code | The report is checked the same way before its caller sees it. |
+| Ida's twin has an answer | The `ida` plugin, Claude Code | The twin calls `verify_claims` on its answer. If the service objects, the twin revises or says plainly what it cannot support. |
 | A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
 
-The checkpoints are switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. The `ida` plugin requires it: if `HEARSAY_URL` is unset or the service cannot be reached, the hook blocks replies and denies handbacks with the reason; disable the `ida` plugin to bypass.
+The Telegram check is switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. The `ida` plugin does not read it: the twin reaches the service through the hearsay MCP server.
 
 Agents hand work back in readable Argdown and send a weak report back to its author rather than re-checking its facts. The grammar is in the [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md) skill, and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
@@ -60,7 +56,7 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida) | Ida, the agent you talk to. She never answers directly: a sub-ida does the work and she relays its checked reply. Also your accommodations and the claim-check hooks. Claude Code only. |
+| [`ida`](plugins/ida) | Ida, the agent you talk to. She never answers directly: her twin does the work, checks its answer with the claim-checking service, and she relays it. Also your accommodations. Claude Code only. |
 | [`crew`](plugins/crew/README.md) | Ida's helpers, the shared rules they follow, workflows for planning and reviewing work, knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools) | Skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
 | [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with a small web dashboard. Claude Code only. |
