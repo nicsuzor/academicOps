@@ -12,11 +12,14 @@ revises. Nothing is checked on receipt.
 - SubagentStop and PreToolUse(SubagentHandback): check a sub-agent's report.
   In auto mode only the handback is delivered, so only the handback is checked.
 
-The checker at $HEARSAY_URL answers in Claude Code's hook format, with its
-plain result under `hearsay` (verdict PASS, FAIL, UNAVAILABLE or SKIPPED). A
-first FAIL goes back to the sender; a revised message that still fails goes
-through with one visible line. Unset, unreachable or slower than 45 s: one
-visible line, never a block. The checker itself gives up at 40 s.
+The checker at $HEARSAY_URL knows nothing about Claude Code: this script posts
+`claims` (and `ask`, when kept) to its neutral `POST /adjudicate` and turns the
+plain result (verdict PASS, FAIL or UNAVAILABLE) into Claude Code's keys. A
+first FAIL goes back to the sender with the findings and the Argdown; a revised
+message that still fails goes through with one visible line. Unset,
+unreachable, an error status (503 means the judge could not run), an
+unreadable reply or slower than 45 s: one visible line, never a block. The
+checker itself gives up at 40 s.
 """
 
 import json
@@ -48,44 +51,84 @@ def _accommodations(event: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
 
 
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
 def _unavailable(why: str) -> dict:
-    return {"systemMessage": f"Hearsay check unavailable ({why}). This reply was not checked."}
+    return {
+        "systemMessage": _one_line(
+            f"Hearsay check unavailable ({why}). This reply was not checked."
+        )
+    }
 
 
 def _why(err: Exception) -> str:
     if isinstance(getattr(err, "reason", err), TimeoutError):
         return "server timed out"
     if isinstance(err, urllib.error.HTTPError):
-        return f"server error {err.code}"
-    if isinstance(err, ValueError):
+        try:  # a 503 carries the checker's own reason
+            why = str(json.loads(err.read().decode() or "{}").get("reason") or "").strip()
+        except (OSError, ValueError, AttributeError):
+            why = ""
+        return why.rstrip(". ") or f"server error {err.code}"
+    if isinstance(err, (ValueError, AttributeError)):
         return "unexpected reply from the server"
     return "server not reachable"
+
+
+def _sent_back(result: dict) -> str:
+    """What the sender reads when its message is sent back: reason, findings, Argdown."""
+    parts = [
+        "Hearsay sent your reply back before it reached its reader. "
+        + str(result.get("reason") or "").strip()
+    ]
+    findings = result.get("findings")
+    if isinstance(findings, list) and findings:
+        parts.append("\n".join(f"- {str(f).strip()}" for f in findings))
+    argdown = str(result.get("argdown") or "").strip()
+    if argdown:
+        parts.append(argdown)
+    parts.append(
+        "Revise the reply to fix this, or say plainly what you cannot support, then finish again."
+    )
+    return "\n\n".join(parts)
 
 
 def _check(message: str, revised: bool, ask: str | None = None) -> dict:
     base = os.environ.get("HEARSAY_URL", "").strip().rstrip("/")
     if not base:
         return _unavailable("HEARSAY_URL is not set")
-    body = {"last_assistant_message": message, "stop_hook_active": revised}
+    body = {"claims": message}
     if ask:
         body["ask"] = ask
     request = urllib.request.Request(
-        f"{base}/hooks/claude-stop",
+        f"{base}/adjudicate",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
-            reply = json.loads(response.read().decode() or "{}")
-        result = reply.get("hearsay") or {}
+            result = json.loads(response.read().decode() or "{}")
+        verdict = result.get("verdict")
     except (OSError, ValueError, AttributeError) as err:
         return _unavailable(_why(err))
-    if revised and reply.get("decision") == "block":  # the checker says this itself; never loop
-        why = str(result.get("reason", "")).strip()
+    if verdict == "PASS":
+        return {}
+    if verdict == "FAIL" and revised:  # one revision only; never loop
+        why = str(result.get("reason") or "").strip()
         return {
-            "systemMessage": f"Hearsay: this reply still fails its check after one revision. {why}"
+            "systemMessage": _one_line(
+                f"Hearsay: this reply still fails its check after one revision. {why}"
+            )
         }
-    return {k: reply[k] for k in ("decision", "reason", "systemMessage") if k in reply}
+    if verdict == "FAIL":
+        return {"decision": "block", "reason": _sent_back(result)}
+    if verdict == "UNAVAILABLE":
+        return _unavailable(
+            str(result.get("reason") or "").strip().rstrip(". ") or "no reason given"
+        )
+    return _unavailable("unexpected reply from the server")
 
 
 def _handback(payload: dict) -> dict:

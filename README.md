@@ -35,7 +35,7 @@ flowchart TD
     Helpers <-->|"MCP: search and save tasks and notes"| KB
     Agent -->|"finishes a reply"| Hooks
     Helpers -->|"finish a report"| Hooks
-    Hooks -->|"HTTP POST /hooks/claude-stop"| Checker
+    Hooks -->|"HTTP POST /adjudicate"| Checker
     Agent -->|"sends a Telegram message"| Telegram
     Telegram -->|"HTTP POST /adjudicate"| Checker
     Checker -->|"allow, or block with reasons"| Agent
@@ -46,7 +46,7 @@ Every message is checked once, as its sender tries to finish it, and the sender 
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
-| Ida finishes a reply | The `ida` plugin, Claude Code | A small script posts the reply, with your message when it has it, to the service at `/hooks/claude-stop`. If the service objects, Ida revises; a revision that still fails goes out marked as failed. |
+| Ida finishes a reply | The `ida` plugin, Claude Code | A small script posts the reply, with your message when it has it, to the service at `/adjudicate`, and turns its plain verdict into Claude Code's reply. If the service objects, Ida revises; a revision that still fails goes out marked as failed. |
 | A helper agent finishes a report | The `ida` plugin, Claude Code | The report is checked the same way before its caller sees it. |
 | A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
 
