@@ -141,7 +141,7 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; unset turns the checks off (the `ida` hooks say so in one line) | `plugins/ida/hooks/ida.py`; `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
+| `HEARSAY_URL` -- base URL of the claim-checking service; required by `ida` (unset or unreachable blocks replies and denies handbacks; disable `ida` to bypass); optional for `ida-telegram` | `plugins/ida/hooks/ida.py`; `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
 
 ### Telegram channel (ida-telegram)
 
