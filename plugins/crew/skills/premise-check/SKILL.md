@@ -28,6 +28,6 @@ Write handbacks in the shallow, readable Argdown form in `crew:argdown-toulmin` 
 
 ## When a Report Does Not Hold Up
 
-Send it back to its author, naming which of the three questions it fails and the minimal cure (narrow a claim, add the missing step, cite what the author saw, or address the missed part). Never look its facts up, open its pointers, redo its work, or ask another agent to. Asking an author to cite what it already saw is fine; asking anyone to verify someone else's facts is not.
+Send it back to its author, naming which of the three questions it fails and where. Never look its facts up, open its pointers, redo its work, or ask another agent to.
 
 When the check sends your own message back, fix what it names and send again.

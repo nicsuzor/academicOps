@@ -34,8 +34,8 @@ Dispatch the specialist lenses selected by the composed workflow concurrently in
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
 - **Proportionality & bounded deference**: Every reviewer judges whether the artifact builds unnecessary machinery, whether each requested change justifies its cost, and whether discretionary choices within authorial remit are reasonable (not clearly wrong).
-- **Question failing instructions on repeated breaches**: When auditing repeated rule breaches, evaluate whether unclear, buried, or conflicting instructions caused the breach and propose simplifying or fixing the failing instructions rather than treating existing rules as fixed and blaming execution alone.
-- **Fix-in-place vs suggested fixes**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers suggest exact fixes for the coordinator or fix pass.
+- **Question failing instructions on repeated breaches**: When auditing repeated rule breaches, evaluate whether unclear, buried, or conflicting instructions caused the breach.
+- **Fix in place**: Where defects are clearly fixable without ambiguity, write-permitted reviewers with no conflicting restriction apply and commit fixes directly (`fix(review): <description>`) and itemize them; read-only reviewers say what is wrong.
 
 ### 3. Dialectical Deliberation _(Proportional to Stakes)_
 
@@ -47,7 +47,7 @@ Dispatch the specialist lenses selected by the composed workflow concurrently in
 
 ### 4. Reconcile Findings
 
-Compile calibration (chosen tier, rounds, contextual standard, target altitude), itemized self-fixes, suggested fixes, required changes, and reconciled findings (using the synthesis table when publishing Markdown):
+Compile calibration (chosen tier, rounds, contextual standard, target altitude), itemized self-fixes, defects, and reconciled findings (using the synthesis table when publishing Markdown):
 
 | Reviewer | Issue | Feedback | Verdict / Disposition |
 | - | - | - | - |
@@ -58,7 +58,7 @@ Compile calibration (chosen tier, rounds, contextual standard, target altitude),
 
 ### 5. Action and Reporting
 
-- **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied/suggested fixes, required changes, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
-- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use structured Markdown (`### Reviewer Self-Fixes Applied`, `### Suggested Fixes`, `### Required Changes`, and the synthesis table) at the destination specified by the composed workflow.
+- **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied fixes, defects, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
+- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use structured Markdown (`### Reviewer Self-Fixes Applied`, `### Defects`, and the synthesis table) at the destination specified by the composed workflow.
 - **`comment` / `fix`**: Verify `data-boundaries` against destination visibility before publishing findings or pushing commits (scrubbing private PKB IDs and PII on public surfaces while keeping internal IDs authorized in private task records and direct user replies; `fix` applies straightforward mechanical remedies).
 - Record the final verdict and evidence at the destination specified by the composed workflow.
