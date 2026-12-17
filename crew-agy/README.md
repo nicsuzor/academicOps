@@ -25,8 +25,8 @@ flowchart TD
 | Agent | `pauli` | Knowledge base custodian, task creator, and strategy/rule reviewer. |
 | Agent | `marsha` | Qualitative quality and excellence reviewer. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
-| Agent | `worker` | Claude Code launcher for bounded read-only subtasks via headless `agy`. |
-| Agent | `headless-bare` | Antigravity read-only headless worker profile. |
+| Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
+| Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
 | Skill | `argdown-toulmin` | Single Chained Toulmin Argdown grammar for maps and handbacks. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in Chained Toulmin Argdown. |
 | Skill | `argument-extraction` | Argument extraction and reconstruction in Chained Toulmin Argdown. |

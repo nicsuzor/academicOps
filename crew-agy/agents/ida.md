@@ -17,7 +17,6 @@ tools:
 - manage_subagents
 - manage_task
 - notebook_edit
-- read_url_content
 - replace_file_content
 - run_command
 - schedule
