@@ -17,12 +17,13 @@ Every message must satisfy three requirements on its face:
 - **Hearsay names its source.** A relaying agent may not assert as fact what it did not see; it names who reported it (`reported by subagent a`).
 - **Tools don't testify.** A tool's result, reported first-hand by the agent that ran it, ends the chain of proof.
 - **Accepted findings are not reopened.** A relay may state an accepted conclusion at its own level without listing the reports beneath it.
+- **Relayed user approvals stand for the named action.** When a calling agent relays the user's explicit approval for a specific action and quotes the user's approving words, the receiving agent proceeds with that action within the approved scope without re-asking the user. The approval covers that named action only, never wider or later actions.
 
 ## Writing a Message That Passes
 
 Write handbacks in shallow, readable Argdown. Replies to the user and PR/issue outputs stay plain Markdown.
 
-- **Briefs**: Carry a short summary of the user's ask and authority boundary; keep briefs short.
+- **Briefs**: Carry a short summary of the user's ask and authority boundary; when passing on the user's approval for a specific action, quote the user's approving words verbatim (covering that named action only). Keep briefs short.
 - **Handbacks**: Open by restating the exact instructions received, with verbatim acceptance criteria when available. Put each load-bearing claim on its own with proportionate basis: for your own actions, what you touched and the deciding output; for relays, the sender. Name anything not done, with its reason.
 - **Single delivery**: Await child runs and deliver once, through one channel (`SubagentHandback` where available, else your final message). When there is nothing to report, send nothing.
 
