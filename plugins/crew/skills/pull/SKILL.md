@@ -1,29 +1,29 @@
 ---
 name: pull
-description: Claim a PKB task, do the job it specifies to completion, record verified evidence under ## Report, and run the composed workflow's session-exit handover. Use as the task entry point in any interactive session; dispatched worker containers have no plugins and never run it.
+description: Claim a PKB task, do the job it specifies to completion, record verified evidence under ## Report, and run the session-exit handover. Use as the task entry point in interactive sessions.
 ---
 
 # /pull -- Task Execution
 
-Claim a PKB task, do the job it specifies, record verified evidence under `## Report`, and execute the composed workflow's session-exit handover.
+Claim a PKB task, do the job it specifies, record verified evidence under `## Report`, and execute the session-exit handover.
 
 ## 1. Claim & Assemble
 
-- Claim the assigned task via `pkb_claim_task` (`assignee` set to your agent or role), looking it up by exact ID or title (`pkb_get_task`); if invoked on an untracked directive without a task ID, ensure a task exists on the graph via the graph-custodian role per the composed workflow before claiming it.
-- Verify deliverables as a frozen `## Acceptance` checklist before starting work. If the task lacks `## Instructions` and `## Appendix: Sources` (and is not `invoke /<skill>`), compose its workflow via the active workflow-composition mechanism. Execute the composed workflow's steps and nothing more: the composed workflow decides what gets reviewed, verified, and delivered.
+- Claim the assigned task via `pkb_claim_task` (`assignee` set to your agent or role), looking it up by exact ID or title (`pkb_get_task`); if untracked, ensure a task exists on the graph before claiming it.
+- Verify deliverables as a frozen `## Acceptance` checklist before starting work. If the task lacks `## Instructions` and `## Appendix: Sources` (and is not `invoke /<skill>`), compose its workflow first. Execute those steps and nothing more.
 - Keep the PKB task updated after major stages so progress survives container pre-emption.
 
 ## 2. Do the Job
 
 - Execute the task end-to-end in-session, coordinating subagents in parallel where helpful and reading each target file in full before editing.
-- Commit work incrementally (scrubbed per `data-boundaries`) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
+- Commit work incrementally (no PKB or session IDs on public surfaces) so work survives pre-emption; push or open a pull request only when the task's `Output` names one.
 - Never cross the sandbox boundary using `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; halt and report instead.
-- Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or a separate external agent or session, route follow-up task creation through the graph-custodian role (`crew:q`) as the composed workflow directs.
+- Run only the checks the task or repository calls for. When work requires a different repository, a different execution window or external wait, or another session, open a follow-up task.
 
 ## 3. Consolidate Findings & Durable Facts
 
 - Write the handback under `## Report`, stating the task's original ask and acceptance criteria upfront. What you did yourself is first-hand testimony: name what it touched (PR, commit, note, file); quote deciding evidence only for findings about what you read or observed. Anything another agent reported names that agent and where it said so.
-- Offer settled durable facts uncovered during work (decisions, architectural constraints, verified system-state facts, or KB corrections -- excluding exploratory thinking aloud) to the knowledge-base curation role with source pointers, or record them under `## Durable Facts` on the task and handover when isolated.
+- Record settled durable facts uncovered during work (decisions, architectural constraints, verified system-state facts, or KB corrections -- excluding exploratory thinking aloud) under `## Durable Facts` on the task and handover.
 
 ## 4. Verify Criteria & Determine Status
 
@@ -37,4 +37,4 @@ Tick (`[x]`) each criterion your work meets, naming what shows it (`file:line`, 
 
 ## 5. Session Exit Handover
 
-Execute the composed workflow's session-exit handover step on exit regardless of release status (`done`, `partial`, `failed`, `cancelled`, or `in_progress`) so `## Report` and the final handover report are recorded.
+Execute the session-exit handover on exit regardless of release status (`done`, `partial`, `failed`, `cancelled`, or `in_progress`) so `## Report` and the final handover report are recorded.

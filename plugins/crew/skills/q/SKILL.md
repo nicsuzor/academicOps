@@ -7,11 +7,11 @@ allowed-tools: [Skill, mcp__pkb__*, mcp__work__*, mcp__ops__*, mcp__home__*, mcp
 
 # /q -- Strategic Intake & Graph Placement
 
-Situate natural-language asks on the task graph: parented, connected, and valued at intake. When the composed workflow tracks durable deliverables as tasks, use the task pipeline; let the composed workflow decide whether tasks are opened and where plans, designs, and deliverables live. Answer in-turn questions and lookups directly without queueing tasks.
+Situate natural-language asks on the task graph: parented, connected, and valued at intake. Answer in-turn questions and lookups directly without queueing tasks.
 
 ## 1. Search and Consolidate
 
-1. **Intake preparation**: Intake and related-work search run with the verbatim ask and source identifiers; avoid pre-delegation lookups or bundled sweep work when handing intake to the graph-maintenance role.
+1. **Intake preparation**: Run intake and related-work search with the verbatim ask and source identifiers.
 2. **Search existing graph**: Search open and closed tasks (`include_done: true`) plus related targets before minting any task.
 3. **Evaluate outcome**:
    - _Consolidate or resume_: Extend an open or in-progress task covering the topic or repository scope rather than creating a duplicate.
@@ -20,11 +20,11 @@ Situate natural-language asks on the task graph: parented, connected, and valued
      - Place session-sized tasks and follow-on work under their governing parent (component or initiative); parent a child task under a session-scoped task only when that parent cannot be completed without it in the same session. Place follow-on work a task's result calls for (such as a fix found by a review) under the governing parent linked to the result (`needs` or pointer), never under the task that found it, and never create notes or other non-task node types under a task (link them via `[[wikilink]]` or `source` instead).
      - If an architectural subsystem lacks a component parent, create and weight it first; parent minor isolated tweaks under the project's general infrastructure parent with zero leaf `serves` edges.
      - Do groundwork first (PKB, then live repository host and traces): set `status: "queued"` for ready agent work, reserve `ready`/`inbox` for held or blocked items, and set `status: "review"` (`assignee: "user"`) only after groundwork and a reasoned recommendation are recorded and an invariant boundary or explicitly user-reserved pre-action hold remains.
-4. **Workflow-directed delivery**: When the composed workflow requires reporting results back on a channel, add a dependent delivery task under the governing parent (`needs: [<repo-task-id>]`, zero `serves` edges) as the workflow specifies. Executor responsibility ends once the task's own deliverables are shipped.
+4. **Workflow-directed delivery**: When channel reporting is required, add a dependent delivery task under the governing parent (`needs: [<repo-task-id>]`, zero `serves` edges).
 
 ## 2. Multi-Repository Scoping
 
-When an ask spans multiple repositories, create strictly one repo-scoped task (`type: "task"`, `project` set per repo) under the shared governing parent (`parent: <parent_id>`) with zero leaf `serves` edges, sequencing repos via `needs`. One task per repository governs isolated container execution, while strategic valuation (`serves`) stays exclusively on the shared parent.
+When an ask spans multiple repositories, create strictly one repo-scoped task (`type: "task"`, `project` set per repo) under the shared governing parent (`parent: <parent_id>`) with zero leaf `serves` edges, sequencing repos via `needs`. Strategic valuation (`serves`) stays exclusively on the shared parent.
 
 ## 3. Value-Chain Links & Metadata
 
@@ -49,7 +49,7 @@ When an ask spans multiple repositories, create strictly one repo-scoped task (`
    - `reference` / FYI: Update an existing blocking task or topic note (`pkb_update_body`); create zero user tasks.
    - `opportunity` / unagreed offer: Prepare one decision record (`status: "review"`, `assignee: "user"`, `classification: "opportunity"`, `deadline_class: "fake"` unless accepted) with summary, bold options inside the single body (`[Recommended]` rationale, draft reply, decline option).
    - `action` / accepted commitment: Queue agent groundwork (`queued`) or prepared draft.
-3. **Route captures**: Fold duplicates into existing tasks (`pkb_update_body` then `pkb_delete`), convert in place via `pkb_convert_document(id=<capture-id>, type="task", status="ready"|"inbox")` then `pkb_update_task`/`pkb_update_body`, synthesize into a canonical note (`pkb_update_body` or `pkb_create(type="knowledge")`) before deleting, or `pkb_delete` discards. Leave uncertain captures untouched for workflow-directed handling.
+3. **Route captures**: Fold duplicates into existing tasks (`pkb_update_body` then `pkb_delete`), convert in place via `pkb_convert_document(id=<capture-id>, type="task", status="ready"|"inbox")` then `pkb_update_task`/`pkb_update_body`, synthesize into a canonical note (`pkb_update_body` or `pkb_create(type="knowledge")`) before deleting, or `pkb_delete` discards. Leave uncertain captures untouched.
 
 ## 5. Task Body & Output
 
