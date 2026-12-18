@@ -9,7 +9,7 @@ tags: [enforcement, verification, evidence-contract, premise-check, hooks]
 
 # Evidence Contract and Claim Checks
 
-On Claude Code, only Ida's twin's answer is checked, once, before it goes to Ida; Ida passes it on or sends it back, and nothing is re-checked on receipt. The check is formal and closed-record, never parses format, and asks three things only: is the logic internally consistent, is each claim supported in proportionate detail, and is every part of the ask addressed (a carve-out with its reason counts). The readable Argdown handback form is in [`argdown-toulmin`](../../plugins/crew/skills/argdown-toulmin/SKILL.md) (and hearsay check guides in the `hearsay` MCP server instructions); this spec places the checks on each surface.
+On Claude Code, only Ida's twin's answer is checked, once, before it goes to Ida; Ida passes it on or sends it back, and nothing is re-checked on receipt. The check is on the face of what was sent and never parses format. It asks whether the conclusion follows and answers the ask, whether each claim says where it comes from, and whether a supplied rule is broken. It does not decide how much proof is enough: a passed result tells the reader what they are relying on. The procedure is the [`hearsay`](../../plugins/crew/skills/hearsay/SKILL.md) skill, which the `hearsay` server's checkers also load, and the Argdown form is in [`argdown-toulmin`](../../plugins/crew/skills/argdown-toulmin/SKILL.md); this spec places the checks on each surface.
 
 ## Cross-surface evidence contract
 
