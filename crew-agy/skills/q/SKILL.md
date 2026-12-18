@@ -7,55 +7,30 @@ allowed-tools: [Skill, mcp__pkb__*, mcp__work__*, mcp__ops__*, mcp__home__*, mcp
 
 # /q -- Strategic Intake & Graph Placement
 
-Situate natural-language asks on the task graph: parented, connected, and valued at intake. Answer in-turn questions and lookups directly without queueing tasks.
+Situate natural-language asks on the task graph: parented, connected, and valued at intake. Answer in-turn questions and lookups directly without queueing tasks. Defer PKB schema, field, edge, and conversion mechanics to `pkb://guides/task-graph`, `pkb://guides/capture`, `pkb://workflows/*`, and `mem` server instructions.
 
 ## 1. Search and Consolidate
 
-1. **Intake preparation**: Run intake and related-work search with the verbatim ask and source identifiers.
-2. **Search existing graph**: Search open and closed tasks (`include_done: true`) plus related targets before minting any task.
-3. **Evaluate outcome**:
+1. **Search existing graph**: Run intake and related-work search (`include_done: true`) with the verbatim ask and source identifiers before minting any task.
+2. **Evaluate outcome**:
    - _Consolidate or resume_: Extend an open or in-progress task covering the topic or repository scope rather than creating a duplicate.
-   - _Reopen or close_: Reopen a closed task needing follow-up (`queued` for directed work, or `ready` only when held at an external or explicit user-reserved boundary). If the deliverable already shipped and the user is informed, mark tracking and work tasks `done` rather than holding them open to verify user installation or deployment.
-   - _Mint a new task_: Create a task (`type: "task"`, never `type: "epic"`) parented under its governing enduring component parent (`status: "ready"`, weighted via `serves` to `type: target`) or multi-session initiative (`parent: <parent_id>`) with zero leaf `serves` edges. Never mint a new task that adds no concrete deliverable or decision beyond existing nodes (such as a bare list line or a request to open a chat thread); attach to an existing node or skip capture.
-     - Place session-sized tasks and follow-on work under their governing parent (component or initiative); parent a child task under a session-scoped task only when that parent cannot be completed without it in the same session. Place follow-on work a task's result calls for (such as a fix found by a review) under the governing parent linked to the result (`needs` or pointer), never under the task that found it, and never create notes or other non-task node types under a task (link them via `[[wikilink]]` or `source` instead).
-     - If an architectural subsystem lacks a component parent, create and weight it first; parent minor isolated tweaks under the project's general infrastructure parent with zero leaf `serves` edges.
-     - Do groundwork first (PKB, then live repository host and traces): set `status: "queued"` for ready agent work, reserve `ready`/`inbox` for held or blocked items, and set `status: "review"` (`assignee: "user"`) only after groundwork and a reasoned recommendation are recorded and an invariant boundary or explicitly user-reserved pre-action hold remains.
-4. **Workflow-directed delivery**: When channel reporting is required, add a dependent delivery task under the governing parent (`needs: [<repo-task-id>]`, zero `serves` edges).
+   - _Reopen or close_: Reopen a closed task needing follow-up (`queued` for directed work, or `ready` only when held at an external or explicit user-reserved boundary). Mark tracking/work tasks `done` if the deliverable already shipped and the user is informed.
+   - _Mint a new task_: Create one single-session task under its governing enduring component parent or multi-session initiative (creating/weighting a missing component parent first, or using the project's general infrastructure parent for minor tweaks). Attach follow-on work to the governing parent linked to the finding, never as a child of a session-sized task unless needed in the same session, and never mint a task that adds no concrete deliverable or decision.
+   - _Status & groundwork_: Do groundwork first (PKB, live repo host, traces): set `queued` for ready agent work, `ready`/`inbox` for held/blocked items, and `review` (`assignee: "user"`) only after groundwork and a reasoned recommendation when an unapproved invariant boundary or explicit user-reserved hold remains.
+3. **Workflow-directed delivery**: When channel reporting is required, add a dependent delivery task under the governing parent (`needs` on the repo task).
 
 ## 2. Multi-Repository Scoping
 
-When an ask spans multiple repositories, create strictly one repo-scoped task (`type: "task"`, `project` set per repo) under the shared governing parent (`parent: <parent_id>`) with zero leaf `serves` edges, sequencing repos via `needs`. Strategic valuation (`serves`) stays exclusively on the shared parent.
+When an ask spans multiple repositories, create strictly one repo-scoped task per repo under the shared governing parent, sequenced via `needs`. Keep strategic valuation (`serves`) exclusively on the shared parent.
 
-## 3. Value-Chain Links & Metadata
+## 3. Authority, Risk, and Triage
 
 - **Affordable loss**: Flag commitments whose prospective downside violates affordable loss as a priority ask for the user rather than admitting them.
-- **Three-Purpose Taxonomy**:
-  - `serves`: Points strictly to priced `type: target` nodes (never task-to-task), authored exclusively on Strategic Value Carriers (enduring component parents, multi-session initiatives, or freestanding major external deliverables).
-    - Price holistically (`quantum`, `probability`, `effect: helps|harms`, `justification`, `set_by: agent-proposed`); child tasks carry zero `serves` edges and inherit worth via `parent` or `needs`.
-  - `needs`: Boolean execution dependency from dependent to prerequisite (no `quantum` or `probability`).
-  - Body wikilinks: Record contextual citations and pointers exclusively as markdown wikilinks under `## Context` or `## Pointers` (never duplicate them as formal frontmatter edges).
-- **Hubs, ideas, opportunities**: Link foundational capability investments directly to capital stock targets; leave bare ideas without invented links; tag unagreed offers as `classification: opportunity`.
-- **Dates & effort**: Record dates as `due` with `deadline_class` (`fake` default, `soft` if accepted, `hard` if explicitly hard or published real-loss; never from urgency). Record `effort` when stated or known.
-- **Groundwork & decisions**: User direction to perform, settle, or deliver work (including outcome-review phrasing) authorizes execution, route choices, and delivery (`status: "queued"` for concrete agent steps) rather than creating held goals or `status: "review"` tasks.
-  - Settle unknowns before filing; reserve pre-action holds or `status: "review"` (`assignee: "user"`) strictly for completed-groundwork items hitting an unapproved invariant boundary (external audience, unruled merge, unbounded cost) or an explicitly user-reserved hold/choice. When a caller relays the user's approval for a specific action quoting the user's words, preserve the quoted words in `## Ask` and queue the work (`status: "queued"`) without re-asking; the approval covers that named action only, never wider or later actions.
-  - Keep competing options inside one scoping task or ADR until chosen, reifying only the chosen route under the governing parent (linked via `needs` from the scoping task where separate) at `status: "queued"`, and model unknowns as `classification: probe` (`needs: [<probe_task_id>]`).
-  - Never write `intent`, `severity`, `stakeholder`, target worth, `set_by: user`, `supports`, `soft_depends_on`, `supersedes`, stored `alternative`/`settles` edges, or leaf `serves` edges.
+- **User direction & relayed approvals**: User direction to perform, settle, or deliver work authorizes execution and route choices (`queued`) rather than held goals. When a caller relays explicit user approval quoting the user's words for a specific action, preserve the quote in `## Ask` and queue (`queued`) for that named action only. Keep competing options inside one scoping task or ADR until chosen, and model unknowns as `probe` blockers.
+- **Headless intake (email, mobile capture)**: Read full message/thread bodies, attachments, and reachable links first (note unreachable boundaries plainly; never mint tasks to read a source). Discard `noise`; fold `reference`/FYI into existing notes/tasks; turn `opportunity` into a single `review` decision record with bold options and a `[Recommended]` rationale; queue `action`/commitments (`queued`) or prepared drafts. Leave uncertain captures untouched.
 
-## 4. Headless Intake (Email, Mobile Capture)
-
-1. **Prepare sources**: Read full message/thread bodies, non-banner attachments, and reachable links (note unreachable access boundaries plainly; resolve voice homophones). Never mint user tasks to read, open, or check a source.
-2. **Classify obligation**:
-   - `noise` (automated notices, newsletters, CC copies): `pkb_delete`; create zero tasks.
-   - `reference` / FYI: Update an existing blocking task or topic note (`pkb_update_body`); create zero user tasks.
-   - `opportunity` / unagreed offer: Prepare one decision record (`status: "review"`, `assignee: "user"`, `classification: "opportunity"`, `deadline_class: "fake"` unless accepted) with summary, bold options inside the single body (`[Recommended]` rationale, draft reply, decline option).
-   - `action` / accepted commitment: Queue agent groundwork (`queued`) or prepared draft.
-3. **Route captures**: Fold duplicates into existing tasks (`pkb_update_body` then `pkb_delete`), convert in place via `pkb_convert_document(id=<capture-id>, type="task", status="ready"|"inbox")` then `pkb_update_task`/`pkb_update_body`, synthesize into a canonical note (`pkb_update_body` or `pkb_create(type="knowledge")`) before deleting, or `pkb_delete` discards. Leave uncertain captures untouched.
-
-## 5. Task Body & Output
+## 4. Task Body & Output
 
 - **Title**: Concise verb-led imperative (e.g., `Implement X`).
-- **Body**: Restate terse asks faithfully by meaning and distinctions, preserving directed authorization; keep exact user words with message IDs only in `## Ask` as the immutable referent and leave unresolved ambiguity open.
-  - Scope every task body (and any routine or scheduled prompt) to a job one agent finishes in one session with its end stated, never ongoing responsibility for keeping a state correct. Word any guard or precondition on inputs as what to inspect and judge (reporting gaps as findings) rather than external state the worker must make true, and cut longer-term targets into session-sized tasks under a governing parent.
-  - Bound `Goal`, `Acceptance`, and deliverables strictly to outcomes the assigned worker delivers and checks before releasing `done`, excluding external post-exit acts (review, CI, PR merge, host deployment, user approval) unless that stage itself is the task's authorized scope.
-  - Reference only durable or committed inputs and deliverables (never ephemeral `scratch` or local-only container paths).
-- **Output**: Return captured `[TASK-ID]`, `[TASK-TITLE]`, and parent (`[PARENT-ID]: [PARENT-TITLE]`) as `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.
+- **Body**: Keep exact user words with message IDs in `## Ask`; restate terse asks faithfully without enlarging scope. Frame every task (and scheduled prompt) as one session's finishable job with its end stated, inspection guards worded as judgment criteria, durable/committed inputs only (never local `scratch`), and acceptance bounded to what the worker delivers before `done`.
+- **Output**: Return `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.

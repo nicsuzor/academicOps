@@ -30,17 +30,13 @@ flowchart TD
 | Skill | `argdown-toulmin` | Single Chained Toulmin Argdown grammar for maps and handbacks. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in Chained Toulmin Argdown. |
 | Skill | `argument-extraction` | Argument extraction and reconstruction in Chained Toulmin Argdown. |
-| Rule | `rules/*.md` | Always-loaded universal rules passed directly to clients (and synced to `~/.claude/rules/` by `build/install.py`). |
-| Skill | `axioms` | On-demand universal reference axioms (load via `crew:axioms`). |
+| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
-| Skill | `dispatch` | Launches isolated worker containers on queued tasks. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
-| Skill | `premise-check` | Hearsay rule for inter-agent messages: what a message carries to pass the check made as it is sent, and sending back what does not hold up. |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
 | Skill | `q` | Captures natural-language asks onto the PKB task graph. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
-| Skill | `remember` | Captures and consolidates durable knowledge in the PKB. |
 | Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
 | Skill | `strategize` | Graph-wide strategic reasoning and hypothesis structuring. |
 | Skill | `verify` | Qualitative verification across live rendered outputs. |
@@ -71,6 +67,6 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 ## What it depends on
 
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
-- **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `remember`, `decompose`).
+- **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
 - **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.

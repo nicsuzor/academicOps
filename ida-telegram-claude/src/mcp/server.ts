@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { MCP_TOOLS } from "./tools.js";
 import { PluginConfig } from "../config.js";
 import { PluginStore } from "../store.js";
@@ -8,12 +10,41 @@ import { PermissionRelay } from "./permissions.js";
 import { TOOL_TIMEOUT_MS, withToolDeadline } from "./timeout.js";
 import { SharedTelegramChannelCore } from "../core/channel-core.js";
 
+interface InstructionResource {
+  uri: string;
+  name: string;
+  description?: string;
+  mimeType: string;
+  filePath: string;
+}
+
+function parseInstructionMetadata(text: string, fallbackName: string): { name: string; description?: string } {
+  const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  let name = fallbackName;
+  let description: string | undefined;
+  if (fmMatch) {
+    for (const line of fmMatch[1].split("\n")) {
+      const idx = line.indexOf(":");
+      if (idx === -1) continue;
+      const key = line.slice(0, idx).trim();
+      const val = line.slice(idx + 1).trim().replace(/^["']|["']$/g, "");
+      if (key === "title" || key === "name") name = val || name;
+      if (key === "description" && val) description = val;
+    }
+  } else {
+    const heading = text.match(/^#\s+(.+)$/m);
+    if (heading) name = heading[1].trim();
+  }
+  return { name, description };
+}
+
 export class StdioMcpServer {
   private config: PluginConfig;
   private store: PluginStore;
   private broker: QuestionBroker;
   private _bot: TelegramBotClient | null;
   private permRelay: PermissionRelay;
+  private instructionsDir: string;
   public channelCore: SharedTelegramChannelCore;
   /** Per-call deadline for tools not in LONG_RUNNING_TOOLS; overridable in tests. */
   public toolTimeoutMs: number = TOOL_TIMEOUT_MS;
@@ -24,13 +55,15 @@ export class StdioMcpServer {
     broker: QuestionBroker,
     bot: TelegramBotClient | null,
     permRelay: PermissionRelay,
-    channelCore?: SharedTelegramChannelCore
+    channelCore?: SharedTelegramChannelCore,
+    instructionsDir?: string
   ) {
     this.config = config;
     this.store = store;
     this.broker = broker;
     this._bot = bot;
     this.permRelay = permRelay;
+    this.instructionsDir = instructionsDir ?? join(import.meta.dir, "..", "..", "instructions");
     this.channelCore =
       channelCore ||
       new SharedTelegramChannelCore({
@@ -102,6 +135,7 @@ export class StdioMcpServer {
         };
       }
 
+      const instructions = this.loadPrimaryInstructions();
       return {
         jsonrpc: "2.0",
         id,
@@ -109,6 +143,7 @@ export class StdioMcpServer {
           protocolVersion: "2024-11-05",
           capabilities: {
             tools: {},
+            resources: {},
             experimental: {
               "claude/channel": {},
               "claude/channel/permission": {},
@@ -118,12 +153,61 @@ export class StdioMcpServer {
             name: "ida-telegram",
             version: "0.1.0",
           },
+          ...(instructions ? { instructions } : {}),
         },
       };
     }
 
     if (method === "notifications/initialized") {
       return null;
+    }
+
+    if (method === "resources/list") {
+      if (!this.config.isPrimary) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: { resources: [] },
+        };
+      }
+      const resources = this.listInstructionResources().map(({ filePath: _fp, ...meta }) => meta);
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: { resources },
+      };
+    }
+
+    if (method === "resources/read") {
+      if (!this.config.isPrimary) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32601, message: "Resources not available on non-primary instance" },
+        };
+      }
+      const uri = (params as { uri?: string } | undefined)?.uri;
+      const entry = uri ? this.listInstructionResources().find((r) => r.uri === uri) : undefined;
+      if (!entry) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32002, message: `Resource not found: ${uri ?? ""}` },
+        };
+      }
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          contents: [
+            {
+              uri: entry.uri,
+              mimeType: entry.mimeType,
+              text: readFileSync(entry.filePath, "utf-8"),
+            },
+          ],
+        },
+      };
     }
 
     if (method === "tools/list") {
@@ -221,6 +305,44 @@ export class StdioMcpServer {
       id,
       error: { code: -32601, message: `Method not found: ${method}` },
     };
+  }
+
+  private loadPrimaryInstructions(): string | undefined {
+    const primaryPath = join(this.instructionsDir, "instructions.md");
+    if (!existsSync(primaryPath)) return undefined;
+    const content = readFileSync(primaryPath, "utf-8").trim();
+    return content || undefined;
+  }
+
+  private listInstructionResources(): InstructionResource[] {
+    if (!existsSync(this.instructionsDir)) return [];
+    const results: InstructionResource[] = [];
+
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir).sort()) {
+        const fullPath = join(dir, entry);
+        const st = statSync(fullPath);
+        if (st.isDirectory()) {
+          walk(fullPath);
+        } else if (st.isFile() && entry.endsWith(".md")) {
+          const rel = relative(this.instructionsDir, fullPath).split(sep).join("/");
+          const stemPath = rel.slice(0, -3);
+          const uri = `telegram://${stemPath}`;
+          const text = readFileSync(fullPath, "utf-8");
+          const { name, description } = parseInstructionMetadata(text, stemPath);
+          results.push({
+            uri,
+            name,
+            ...(description ? { description } : {}),
+            mimeType: "text/markdown",
+            filePath: fullPath,
+          });
+        }
+      }
+    };
+
+    walk(this.instructionsDir);
+    return results;
   }
 
   private async executeTool(name: string, args: Record<string, unknown>): Promise<unknown> {
