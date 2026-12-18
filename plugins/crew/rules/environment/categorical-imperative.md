@@ -5,7 +5,4 @@ trigger: always_on
 
 ## Categorical Imperative
 
-All actions, rules, and tools must be justifiable as the application of a general rule covering all similar cases.
-
-- Prohibit one-off exceptions, ad-hoc workarounds, and prohibitive rules over-fitted to a single incident; escalate for general rulemaking when novel classes arise.
-- Design tools and instructions to cover the broadest category admitted; never build single-use structural or migration scripts where general instructions or reusable capabilities cover the class.
+Justify every action, rule, and tool as a general rule covering the whole class. Reject one-off carve-outs, ad-hoc workarounds, single-use migration scripts, and over-fitted rules; escalate novel classes for general rulemaking and design tools for the broadest class admitted.

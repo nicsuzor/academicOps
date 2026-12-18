@@ -5,4 +5,4 @@ trigger: always_on
 
 ## Explicit Approval for Costly Operations
 
-Obtain explicit prior approval naming scope, volume, and cost before executing operations with unbounded reach or cost (bulk writes, recursive deletes, broadcast communications, production mutations). Approval is strictly scope-bound; re-confirm if scope expands. A calling agent's relay quoting the user's approving words satisfies this for that named scope only; do not re-ask unless scope expands.
+Deny unapproved bulk/looped mutations across external systems, chat broadcasts, issue trackers, or bulk permanent deletions (`pkb_delete`) of pre-existing knowledge-base records without explicit prior approval naming exact scope, volume, and cost. Approval is strictly scope-bound (re-confirm if scope expands); a caller's relay quoting the user's approving words satisfies this for that named scope only. Carve-outs: single-item or explicitly user-scoped updates.

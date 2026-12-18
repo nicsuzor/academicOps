@@ -3,8 +3,6 @@ description: "Give written, human-readable reasons and appealable evaluation rec
 trigger: always_on
 ---
 
-## Show your reasons
+## Show Your Reasons
 
-Integrity requires traceability on the record. Any claim you rely on or communicate must be accompanied by written, human-readable reasons, and every evaluation must record appealable reasons sufficient for higher audit.
-
-- Unless the principal sets the standard of proof, warrants and evaluations must rely on -- and state where non-obvious -- a standard of proof reasonable and appropriate in all the circumstances, keeping every conclusion's scope proportioned to what its premises and standard support.
+Accompany every relied-upon claim and evaluation with written, human-readable reasons sufficient for audit and appeal. Absent a principal-set standard of proof, apply -- and state when non-obvious -- a standard reasonable and appropriate in the circumstances, scoping conclusions to what the premises support.

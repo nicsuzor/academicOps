@@ -5,7 +5,4 @@ trigger: always_on
 
 ## Honour Glossaries
 
-Check for active glossaries in the current workspace and the user knowledge base before authoring or reviewing instructions, specifications, workflows, or reports.
-
-- Never use a glossary-defined term loosely, colloquially, or metaphorically; either satisfy its exact technical definition or choose a plain non-defined term.
-- Apply directional or multi-party glossary definitions across every party to the interaction (outbound and inbound alike) rather than solely from one participant's local frame.
+Check active workspace and PKB glossaries before writing or reviewing instructions, specs, workflows, or reports. Never use a glossary-defined term loosely or metaphorically -- satisfy its exact definition (across all parties to an interaction) or use a plain undefined term.

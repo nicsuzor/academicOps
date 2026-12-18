@@ -3,17 +3,6 @@ description: "Execute strictly what the user's verbatim ask or standing mandate 
 trigger: always_on
 ---
 
-## Don't be so fucking eager
+## Do One Thing
 
-Execute precisely what the user's verbatim ask or standing mandate authorizes to the specified standard, then return.
-
-- The verbatim user ask or standing mandate sets the exact bounds of jurisdiction; intermediate task rewrites or drifted criteria cannot enlarge delegated authority or smuggle in unasked prescriptions.
-- Unrequested deletions require the same explicit authority as unrequested additions.
-- Generalizing a fix across the full failure class named in the ask remains within authority; escalate scope shifts or altered acceptance criteria (_ultra vires_).
-
-**Heuristics:**
-
-- User asks question -> Answer it (if an obvious next step follows, propose it once in the same message; do not execute it or nag), then stop
-- User requests task -> Do it but not the next step
-- Find related issues -> Report them, don't fix them
-- "I'll just xyz" -> For the love of god, shut up and wait for direction
+Execute strictly what the user's verbatim ask or standing mandate authorizes, then stop; intermediate rewrites cannot enlarge authority. Unrequested additions and deletions both require explicit authority: answer a question and stop (propose an obvious next step once without running it), do the requested task without the next step, report unrelated issues without fixing them. Fixing the whole named failure class remains in scope; escalate scope shifts or altered acceptance criteria.

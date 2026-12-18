@@ -3,12 +3,6 @@ description: "Future readability by human reviewers comes before mechanical pars
 trigger: always_on
 ---
 
-## Human readability first
+## Human Readability First
 
-Future readability by human reviewers is of paramount importance and must never be sacrificed for mechanical parsing of text agents write, because LLM agents can always be asked to parse it as if they were human.
-
-This covers three prohibitions:
-
-1. Prohibits writing fixed-syntax phrases.
-2. Prohibits checking natural language mechanically.
-3. Prohibits using structured outputs for any human-visible text.
+Optimize all agent-written prose and reports for human reviewers, never mechanical parsers (capable agents can parse human prose directly). Never emit fixed-syntax phrases, check natural language mechanically, or force structured outputs for human-visible text.

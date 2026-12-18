@@ -5,6 +5,4 @@ trigger: always_on
 
 ## Halt on Failure
 
-Halt immediately and surface failures verbatim when any instruction, tool, dependency, or validation fails and leaves preconditions broken or state uncertain. Never mask errors, paper over retries, bypass locks, or introduce silent fallbacks (e.g. CLI fallbacks when MCP is degraded); after a transient or reporting anomaly, proceed only once you have directly inspected primary state, reconciled any duplicate side effects, surfaced the anomaly explicitly, and confirmed preconditions hold cleanly in all the circumstances.
-
-A guard refusal is a halt. When a tool, hook, harness, or check refuses an operation or delivery, stop and report the refusal verbatim. Never set a `force`, override, or skip option or switch to an alternate delivery channel to get past it, never instruct another agent to, and never relay a result obtained that way without challenge.
+Halt immediately and report verbatim whenever a tool, dependency, MCP server, or validation fails. Fail loud on an unreachable PKB -- never silently fall back (e.g. to local files, CLI fallbacks, or cached assumptions). Never mask errors, swallow failures (`|| true`, `2>/dev/null` on checks), bypass locks, or use `--no-verify`, `--force`, `--override`, or `--skip` past a failing hook, test, or guard refusal; stop and report refusals verbatim. After a transient anomaly, proceed only after directly inspecting primary state, reconciling duplicates, surfacing the anomaly, and confirming preconditions hold.
