@@ -161,3 +161,39 @@ def test_dispatch_session_start_still_speaks_elsewhere(tmp_path, extra):
     assert "session: test-session" in context
     assert "pkb: http://pkb.invalid/mcp" in context
     assert (tmp_path / "fires.jsonl").exists()
+
+
+def test_bot_token_pins_gh_to_the_bot(tmp_path, monkeypatch):
+    """With AOPS_BOT_GH_TOKEN set, SessionStart gives gh that token and an empty config dir."""
+
+    sys.path.insert(0, str(REPO_ROOT / "plugins" / "crew" / "hooks"))
+    sys.path.insert(0, str(REPO_ROOT / "lib" / "hooks"))
+    import handlers
+
+    env_file = tmp_path / "env"
+    monkeypatch.setenv("CLAUDE_ENV_FILE", str(env_file))
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setenv("AOPS_BOT_GH_TOKEN", "bot-token")
+    monkeypatch.delenv("AOPS_GIT_CONFIG_GLOBAL", raising=False)
+
+    assert handlers._isolate_credentials(None) is True
+    values = handlers._read_env_file(env_file)
+    assert values["GH_TOKEN"] == values["GITHUB_TOKEN"] == "bot-token"
+    gh_dir = Path(values["GH_CONFIG_DIR"])
+    assert gh_dir.is_dir() and not any(gh_dir.iterdir())
+
+
+def test_no_bot_token_leaves_gh_alone(tmp_path, monkeypatch):
+
+    sys.path.insert(0, str(REPO_ROOT / "plugins" / "crew" / "hooks"))
+    sys.path.insert(0, str(REPO_ROOT / "lib" / "hooks"))
+    import handlers
+
+    env_file = tmp_path / "env"
+    monkeypatch.setenv("CLAUDE_ENV_FILE", str(env_file))
+    monkeypatch.setenv("PKB_MCP_URL", "https://example.invalid/mcp")
+    monkeypatch.delenv("AOPS_BOT_GH_TOKEN", raising=False)
+
+    handlers._isolate_credentials(None)
+    values = handlers._read_env_file(env_file)
+    assert "GH_TOKEN" not in values and "GH_CONFIG_DIR" not in values
