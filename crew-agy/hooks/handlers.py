@@ -776,7 +776,21 @@ def _isolate_credentials(ctx: HookContext) -> bool:
         existing.setdefault("GIT_CONFIG_NOSYSTEM", "1")
         added_git_isolation = True
 
-    if not moved and not added_git_isolation:
+    # With a bot token, gh uses that token and nothing else: its config directory
+    # is an empty one, so the user's own gh sign-ins are out of its reach.
+    added_gh_isolation = False
+    bot_token = moved.get("AOPS_BOT_GH_TOKEN") or existing.get("AOPS_BOT_GH_TOKEN")
+    if bot_token and existing.get("GH_TOKEN") != bot_token:
+        gh_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / (
+            f"gh-bot-config-{os.getuid()}"
+        )
+        gh_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        existing["GH_TOKEN"] = bot_token
+        existing["GITHUB_TOKEN"] = bot_token
+        existing["GH_CONFIG_DIR"] = str(gh_dir)
+        added_gh_isolation = True
+
+    if not moved and not added_git_isolation and not added_gh_isolation:
         return False
 
     existing.update(moved)
