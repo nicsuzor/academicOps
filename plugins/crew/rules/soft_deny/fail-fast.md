@@ -1,3 +1,8 @@
+---
+description: "Everything Must Work. Halt and escalate on any infrastructure failure or conflicting demand."
+trigger: always_on
+---
+
 ## Fail-Fast (no fucking workarounds!)
 
 On encountering any error:

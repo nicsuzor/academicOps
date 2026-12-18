@@ -94,7 +94,6 @@ def test_consolidated_three_plugins_build_structure(built_real):
         has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
         has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
         has_rules = (src_dir / "rules").is_dir()
-        has_axioms = (src_dir / "skills" / "axioms").is_dir()
         has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
         if name in hookless_policy:
             assert not has_hooks, f"{name}: policy requires hookless plugin"
@@ -148,17 +147,13 @@ def test_consolidated_three_plugins_build_structure(built_real):
 
             assert not (build_dir / "axioms.jsonl").exists()
             if has_rules:
-                for rule_file in (src_dir / "rules").glob("*.md"):
+                assert not any(p.is_dir() for p in (build_dir / "rules").iterdir())
+                for rule_file in (src_dir / "rules").rglob("*.md"):
                     shipped_rule = build_dir / "rules" / rule_file.name
                     assert shipped_rule.is_file()
                     assert shipped_rule.read_bytes() == rule_file.read_bytes()
             else:
                 assert not (build_dir / "rules").exists()
-            if has_axioms:
-                for axiom_file in (src_dir / "skills" / "axioms").glob("*.md"):
-                    shipped_axiom = build_dir / "skills" / "axioms" / axiom_file.name
-                    assert shipped_axiom.is_file()
-                    assert shipped_axiom.read_bytes() == axiom_file.read_bytes()
 
             if client == "claude":
                 assert (build_dir / "auto-mode.json").is_file() == has_auto_mode
@@ -1290,8 +1285,8 @@ def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
 
 
 def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
-    """Curated Claude Code autoMode rules ship in crew-claude/auto-mode.json
-    and are not emitted to agy."""
+    """Curated Claude Code autoMode rules compile from rules/{environment,allow,soft_deny,hard_deny}
+    plus manifest/auto-mode.json into crew-claude/auto-mode.json and are not emitted to agy."""
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
@@ -1306,7 +1301,71 @@ def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
     data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
     # A settings fragment usable as a managed-settings.d drop-in: every
     # section keeps Claude Code's built-in rules via "$defaults".
-    for section in ("allow", "soft_deny", "hard_deny"):
+    for section in ("environment", "allow", "soft_deny", "hard_deny"):
         assert data[section][0] == "$defaults"
         assert len(data[section]) > 1
+    assert not any(entry.startswith("No SSH") for entry in data["hard_deny"])
+    assert any(entry.startswith("No Outbound Email Sending") for entry in data["hard_deny"])
+    # Compiled rule bodies have frontmatter stripped.
+    assert any("## Don't Make Shit Up" in entry for entry in data["environment"])
+    assert all("trigger: always_on" not in entry for entries in data.values() for entry in entries)
     assert not (dist_root / "crew-agy" / "auto-mode.json").exists()
+
+    # Both clients ship flattened rules/ with no nested bucket directories.
+    source_rules = {p.name for p in (PROJECT_ROOT / "plugins" / "crew" / "rules").rglob("*.md")}
+    for client in ("claude", "agy"):
+        rules_dir = dist_root / f"crew-{client}" / "rules"
+        assert not any(p.is_dir() for p in rules_dir.iterdir())
+        assert {p.name for p in rules_dir.glob("*.md")} == source_rules
+
+
+def test_flatten_rules_raises_on_duplicate_basename(tmp_path):
+    from build.tree import flatten_rules
+
+    rules_dir = tmp_path / "rules"
+    (rules_dir / "environment").mkdir(parents=True)
+    (rules_dir / "soft_deny").mkdir(parents=True)
+    (rules_dir / "environment" / "dup.md").write_text("env", encoding="utf-8")
+    (rules_dir / "soft_deny" / "dup.md").write_text("deny", encoding="utf-8")
+
+    with pytest.raises(BuildError, match="duplicate rule filename"):
+        flatten_rules(rules_dir, "crew")
+
+
+def test_compile_auto_mode_skips_none_bucket(tmp_path):
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    src_dir = tmp_path / "src"
+    (src_dir / "rules" / "allow").mkdir(parents=True)
+    (src_dir / "rules" / "none").mkdir(parents=True)
+    (src_dir / "rules" / "allow" / "do-thing.md").write_text(
+        "---\ndescription: Allow\ntrigger: always_on\n---\n\nAllow body.", encoding="utf-8"
+    )
+    (src_dir / "rules" / "none" / "note.md").write_text(
+        "---\ndescription: None\ntrigger: always_on\n---\n\nNot compiled.", encoding="utf-8"
+    )
+    build_dir = tmp_path / "build"
+    (build_dir / "rules" / "allow").mkdir(parents=True)
+    (build_dir / "rules" / "none").mkdir(parents=True)
+    (build_dir / "rules" / "allow" / "do-thing.md").write_text("Allow body.", encoding="utf-8")
+    (build_dir / "rules" / "none" / "note.md").write_text("Not compiled.", encoding="utf-8")
+
+    ctx = BuildContext(
+        plugin=Plugin(
+            directory="test",
+            marketplace_name="test",
+            description="desc",
+            category="productivity",
+            source_dir=src_dir,
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "test"}},
+    )
+    adapt_claude(build_dir, ctx)
+
+    auto_mode = json.loads((build_dir / "auto-mode.json").read_text(encoding="utf-8"))["autoMode"]
+    assert auto_mode == {"allow": ["$defaults", "Allow body."]}
+    assert not any("Not compiled." in e for entries in auto_mode.values() for e in entries)
+    assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}

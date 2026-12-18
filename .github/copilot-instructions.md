@@ -60,7 +60,7 @@ academicOps/
 
 Use descriptive messages that say what changed and why.
 
-### Key Principles (from `plugins/crew/skills/axioms/`)
+### Key Principles (from `plugins/crew/rules/`)
 
 - **`do-one-thing`**: Complete the assigned task, nothing more. No scope creep.
 - **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.

@@ -30,8 +30,7 @@ flowchart TD
 | Skill | `argdown-toulmin` | Single Chained Toulmin Argdown grammar for maps and handbacks. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in Chained Toulmin Argdown. |
 | Skill | `argument-extraction` | Argument extraction and reconstruction in Chained Toulmin Argdown. |
-| Rule | `rules/*.md` | Always-loaded universal rules passed directly to clients (and synced to `~/.claude/rules/` by `build/install.py`). |
-| Skill | `axioms` | On-demand universal reference axioms (load via `crew:axioms`). |
+| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dispatch` | Launches isolated worker containers on queued tasks. |
 | Skill | `dump` | Session exit and handover protocol. |

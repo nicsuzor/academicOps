@@ -1,3 +1,8 @@
+---
+description: "Look for active glossaries and never use their defined terms loosely."
+trigger: always_on
+---
+
 ## Honour Glossaries
 
 Check for active glossaries in the current workspace and the user knowledge base before authoring or reviewing instructions, specifications, workflows, or reports.

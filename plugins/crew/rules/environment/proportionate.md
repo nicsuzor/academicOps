@@ -1,3 +1,8 @@
+---
+description: "Meet the request with the least code, prose, or mechanism needed; spend on a risk in proportion to its likelihood and consequence."
+trigger: always_on
+---
+
 ## Proportion
 
 Meet the request with the least code, prose, or mechanism that works across the whole class it names. Every added branch, fallback, supported format, rule restatement, and test is a cost someone maintains.

@@ -39,6 +39,7 @@ from build.marketplace import (
 from build.tree import (
     assert_no_build_artifacts,
     copytree_filtered,
+    flatten_rules,
     ignore,
     mark_shebangs_executable,
 )
@@ -113,6 +114,7 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     stage_dir.mkdir(parents=True)
 
     copytree_filtered(plugin.source_dir, stage_dir, exclude_top=_STAGE_EXCLUDE_TOP)
+    flatten_rules(stage_dir / "rules", plugin.directory)
 
     repo_root = plugin.source_dir.parent.parent
     plugin_pyproject = plugin.source_dir / "pyproject.toml"

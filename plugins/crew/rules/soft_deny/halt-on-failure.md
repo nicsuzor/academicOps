@@ -1,3 +1,8 @@
+---
+description: "Halt on failure and report verbatim without workarounds, fallbacks, or bypasses."
+trigger: always_on
+---
+
 ## Halt on Failure
 
 Halt immediately and surface failures verbatim when any instruction, tool, dependency, or validation fails and leaves preconditions broken or state uncertain. Never mask errors, paper over retries, bypass locks, or introduce silent fallbacks (e.g. CLI fallbacks when MCP is degraded); after a transient or reporting anomaly, proceed only once you have directly inspected primary state, reconciled any duplicate side effects, surfaced the anomaly explicitly, and confirmed preconditions hold cleanly in all the circumstances.

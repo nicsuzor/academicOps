@@ -1,3 +1,8 @@
+---
+description: "Treat data as private and gate anything going to an external audience on the user's explicit prior approval."
+trigger: always_on
+---
+
 ## Data Boundaries
 
 Anything going to any external audience must go through the user first. This rule holds at absolute strength across every surface (chat, email, code hosting, issue trackers, and all other channels), whether or not the transmitted text carries private data.

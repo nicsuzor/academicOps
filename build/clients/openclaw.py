@@ -21,6 +21,7 @@ from build.tools import (
     process_agent_tools_claude,
     validate_agent_name_and_desc,
 )
+from build.tree import flatten_rules
 
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 
@@ -41,6 +42,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / ".mcp.json", json.loads(mcp_str))
 
     _adapt_agents(build_dir)
+    flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
 def _adapt_agents(build_dir: Path) -> None:

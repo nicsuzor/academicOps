@@ -874,55 +874,33 @@ def _is_artifact(name: str) -> bool:
 
 
 def test_always_on_rules_are_live(pristine_dist, tmp_path, monkeypatch):
-    """Plugin rules in `plugins/crew/rules/*.md` ship directly to every client's
-    `rules/` channel with `trigger: always_on` frontmatter (for agy validation
-    and cope's `rules.py`), while on-demand reference axioms ship frontmatter-free
-    under `skills/axioms/` without `axioms.jsonl` or build filtering.
+    """Plugin rules in `plugins/crew/rules/{bucket}/*.md` ship flattened to every
+    client's `rules/*.md` channel with `trigger: always_on` frontmatter (for agy
+    validation and cope's `rules.py`), without `skills/axioms/` or `axioms.jsonl`.
     """
     rules_source = _REPO_ROOT / "plugins" / "crew" / "rules"
-    axioms_source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
+    assert not (_REPO_ROOT / "plugins" / "crew" / "skills" / "axioms").exists()
 
-    rule_files = {p.stem: p for p in rules_source.glob("*.md")}
-    assert rule_files, "at least one crew rule exists in plugins/crew/rules/"
+    rule_files = {p.stem: p for p in rules_source.rglob("*.md")}
+    assert len(rule_files) >= 23, "expected all crew rules in plugins/crew/rules/*/"
     for slug, path in rule_files.items():
         text = path.read_text(encoding="utf-8")
         assert re.search(r"^trigger: always_on$", text, re.MULTILINE), (
             f"{slug}: expected trigger: always_on frontmatter in plugins/crew/rules/"
         )
 
-    axiom_files = {
-        p.stem: p for p in axioms_source.glob("*.md") if p.stem not in {"README", "SKILL"}
-    }
-    assert axiom_files, "reference axioms exist in plugins/crew/skills/axioms/"
-    assert set(rule_files).isdisjoint(axiom_files), "rules and skills/axioms must not duplicate"
-    for slug, path in axiom_files.items():
-        text = path.read_text(encoding="utf-8")
-        assert not text.startswith("---\n"), (
-            f"{slug}: reference axiom in skills/axioms/ should have YAML frontmatter stripped"
-        )
-
-    skill_text = (axioms_source / "SKILL.md").read_text(encoding="utf-8")
-    assert skill_text.startswith("---\n") and "name: axioms" in skill_text
-
     assert not (pristine_dist / "crew-claude" / "axioms.jsonl").exists()
     assert not (pristine_dist / "crew-agy" / "axioms.jsonl").exists()
 
     for client in _CLIENTS:
-        shipped_rules = {
-            p.stem: p for p in (pristine_dist / f"crew-{client}" / "rules").glob("*.md")
-        }
+        shipped_dir = pristine_dist / f"crew-{client}" / "rules"
+        assert not any(p.is_dir() for p in shipped_dir.iterdir()), (
+            f"crew-{client}/rules/ must be flattened (no subdirectories)"
+        )
+        shipped_rules = {p.stem: p for p in shipped_dir.glob("*.md")}
         assert set(shipped_rules) == set(rule_files)
         for slug, src_path in rule_files.items():
             assert shipped_rules[slug].read_bytes() == src_path.read_bytes()
-
-        shipped_axioms = {
-            p.stem: p
-            for p in (pristine_dist / f"crew-{client}" / "skills" / "axioms").glob("*.md")
-            if p.stem not in {"README", "SKILL"}
-        }
-        assert set(shipped_axioms) == set(axiom_files)
-        for slug, src_path in axiom_files.items():
-            assert shipped_axioms[slug].read_bytes() == src_path.read_bytes()
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
@@ -935,14 +913,6 @@ def test_always_on_rules_are_live(pristine_dist, tmp_path, monkeypatch):
 
     loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
     assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == set(rule_files)
-
-    readme = (axioms_source / "README.md").read_text(encoding="utf-8")
-    rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| `([^`]+)` +\|$", readme, re.MULTILINE))
-    expected_locations = {
-        **dict.fromkeys(rule_files, "plugins/crew/rules/"),
-        **dict.fromkeys(axiom_files, "plugins/crew/skills/axioms/"),
-    }
-    assert rows == expected_locations
 
 
 def test_no_build_artifacts_in_dist_tree(pristine_dist):

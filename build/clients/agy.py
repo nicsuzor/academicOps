@@ -10,7 +10,8 @@
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
 - agents/<name>.md      -> agents/<name>.md (agy's own read format)
-- rules/*.md and skills/** -> passed through directly from plugin source
+- rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
+- skills/**             -> passed through directly from plugin source
 """
 
 import json
@@ -28,6 +29,7 @@ from build.tools import (
     process_agent_tools_agy,
     validate_agent_name_and_desc,
 )
+from build.tree import flatten_rules
 
 _PLUGIN_ROOT_RE = re.compile(r'"?\$\{AGY_PLUGIN_ROOT\}/([^"\s]*)"?')
 _PLUGIN_ROOT_BARE_RE = re.compile(r'"\$\{AGY_PLUGIN_ROOT\}"')
@@ -68,6 +70,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     _convert_commands_to_skills(build_dir)
     _adapt_agents(build_dir, ctx)
+    flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
 def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:
