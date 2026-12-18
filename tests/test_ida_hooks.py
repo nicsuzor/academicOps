@@ -285,7 +285,7 @@ def test_agent_messages_get_no_pkb_hydration(peer_prompt):
 def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
-    """SessionStart warns about unreachable PKB when PKB_MCP_URL is unset and still loads CORE.md."""
+    """SessionStart warns that PKB_MCP_URL is unset and still loads CORE.md."""
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "session_pointer"))
@@ -309,7 +309,7 @@ def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
 
     for text in (result.inject_text, result.user_text):
         assert "PKB_MCP_URL" in text
-        assert "not reachable" in text.lower()
+        assert "not set" in text.lower()
 
     crew_core = (IDA_HOOKS.parent / "CORE.md").read_text(encoding="utf-8").strip()
     assert crew_core

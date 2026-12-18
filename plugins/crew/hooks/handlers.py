@@ -674,7 +674,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
     if pkb_url:
         parts.append(f"pkb: {_scrub(pkb_url)}")
     else:
-        parts.append("pkb: not reachable (PKB_MCP_URL is not set)")
+        parts.append("pkb: PKB_MCP_URL is not set")
 
     plugin_ver = _resolve_plugin_version(ctx)
     if plugin_ver:
@@ -856,7 +856,7 @@ def session_start(ctx: HookContext) -> Result | None:
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
-        pkb_warn = "WARNING: PKB server is not reachable because PKB_MCP_URL is not set."
+        pkb_warn = "WARNING: PKB_MCP_URL is not set, so these hooks cannot search the PKB."
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
 
