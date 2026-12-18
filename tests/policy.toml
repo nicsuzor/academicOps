@@ -48,8 +48,8 @@ hydrate_enabled = true
 
 [plugins]
 # Architectural plugin policy inputs asserted against real built distributions.
-hookless = ["tools"]
-no_core_md = ["tools"]
+hookless = ["tools", "ida-telegram"]
+no_core_md = ["tools", "ida-telegram"]
 
 [plugins.excluded_clients]
 ida-telegram = ["agy"]

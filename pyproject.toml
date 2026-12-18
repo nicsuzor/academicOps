@@ -134,6 +134,7 @@ include = [
   "CONTRIBUTING.md",
   "README.md",
   "INSTALL.md",
+  "SURFACE-INIT.md",
   "AGENTS.md",
   ".github/copilot-instructions.md",
   "specs/VISION.md",

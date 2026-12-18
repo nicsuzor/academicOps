@@ -1054,16 +1054,17 @@ def test_hook_bearing_plugins_all_present(dist_root):
     assert hook_plugins.isdisjoint(hookless)
 
 
-def test_ida_telegram_session_start_hook_injects_core_md(dist_root):
-    """Runtime execution of ida-telegram's shipped session-start.js injects its CORE.md."""
+def test_ida_telegram_ships_mcp_instructions_without_session_start_hook(dist_root):
+    """ida-telegram ships instructions/instructions.md for MCP server delivery instead of CORE.md or SessionStart hooks."""
     tg_dir = dist_root / "ida-telegram-claude"
-    tg_cmd = _command_for("claude", tg_dir, "SessionStart")
-    proc = _run_shipped_hook("claude", tg_dir, tg_cmd, _PAYLOADS["SessionStart"])
-    assert proc.returncode == 0, proc.stderr
-    expected_core = (
-        (_REPO_ROOT / "plugins" / "ida-telegram" / "CORE.md").read_text(encoding="utf-8").strip()
-    )
-    assert json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"] == expected_core
+    assert not (tg_dir / "CORE.md").exists()
+    assert not (tg_dir / "hooks" / "hooks.json").exists()
+    assert not (tg_dir / "hooks" / "session-start.js").exists()
+    instructions_file = tg_dir / "instructions" / "instructions.md"
+    assert instructions_file.is_file()
+    assert instructions_file.read_text(encoding="utf-8") == (
+        _REPO_ROOT / "plugins" / "ida-telegram" / "instructions" / "instructions.md"
+    ).read_text(encoding="utf-8")
 
 
 def test_every_shipped_python_hook_command_uses_uv_run_python(dist_root):

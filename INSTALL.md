@@ -226,14 +226,10 @@ To confirm the PKB itself is up, call `pkb_search` through the client's own
 ```bash
 git clone git@github.com:nicsuzor/academicOps.git && cd academicOps
 uv sync
-make install-dev
+make build
 ```
 
-`make install-dev` builds `dist/`, registers it as a local marketplace named
-`aops`, installs every plugin from it into Claude Code (and Antigravity when
-`agy` is on `PATH`), and activates pre-commit.
-
-`make uninstall-dev` reverses it and restores the release channel.
+Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as Gemini or Duet), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
 
 ## Polecat
 

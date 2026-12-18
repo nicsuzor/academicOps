@@ -79,7 +79,7 @@ for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
-Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md).
+Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md) (beta releases and `setup-ai-tools.sh` are the standard install path). For surfaces that do not load plugins (such as Gemini or Duet), use the paste-ready instructions in [`SURFACE-INIT.md`](SURFACE-INIT.md).
 
 ## Where work runs
 
