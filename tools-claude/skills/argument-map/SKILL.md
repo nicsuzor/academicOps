@@ -18,10 +18,10 @@ Produce three deliverables:
 
 ## Reconstruct & Integrate
 
-- **Grammar & extraction**: Write and validate Chained Toulmin Argdown (names-then-record blocks, `{basis, pointer, source, reason}` metadata, relations, tags, and `@argdown/cli` validation).
+- **Grammar & extraction**: Write plain Argdown as the `argdown-toulmin` skill describes, and validate it with `@argdown/cli`.
 - **Match the text's structure**: Lead with the thesis, followed by one Argdown section per part in the text's order.
-- **Reconstruct charitably at supportable strength**: Supply unstated premises and warrants needed for validity as assumed items. When wording overstates the evidence (e.g. "veto" where evidence shows "sometimes limits"), narrow the label, preserve verbatim text in `source`, and record the narrowed reading as a decision.
-- **Tag open items & preserve author calls**: Define the tag legend in frontmatter (`#conflict` covers out-of-thesis branches too; preserve author categories as tags). Tag conflicts, scope choices, and cut-offs and state the question raised rather than deciding them for the author.
+- **Reconstruct charitably at supportable strength**: Supply unstated premises and warrants needed for validity as assumed items. When wording overstates the evidence (e.g. "veto" where evidence shows "sometimes limits"), narrow the label, quote the original wording in the sentence, and record the narrowed reading as a decision.
+- **Tag open items & preserve author calls**: Define the tag legend in frontmatter (`#conflict` covers out-of-thesis branches too; preserve author categories as tags). Tag conflicts, scope choices, and cut-offs and state the question raised rather than deciding them for the author. The renderer colours boxes by these tags.
 - **Integrate new material in place**: Insert new items into the part where they do work (never append as a separate section), merge restatements while keeping both locators, and re-check all touching relations.
 
 ## Rebuild from Source
