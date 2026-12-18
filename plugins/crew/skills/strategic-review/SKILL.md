@@ -29,7 +29,7 @@ Before dispatching reviewers, load the artifact, its originating request, and an
 
 Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
 
-- **Rule compliance**: Axiom, rule, authority, and enforcement-pyramid compliance.
+- **Rule compliance**: Axiom, rule, and authority compliance.
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence.
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
