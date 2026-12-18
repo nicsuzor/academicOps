@@ -39,7 +39,7 @@ For an ask running now that is not a tracked task: for a trivial ask or 1-line l
 ```markdown
 ## Ask
 
-[ Verbatim authorising ask with message IDs. Immutable referent; never edit. ]
+[ The user's words that authorise this task, quoted exactly with message IDs. Add later user words as further quotes; restate in `## Goal`, never here. ]
 
 ## Goal
 
