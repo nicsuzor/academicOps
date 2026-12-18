@@ -27,7 +27,7 @@ flowchart TD
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
 | Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
-| Skill | `argdown-toulmin` | Single Chained Toulmin Argdown grammar for maps and handbacks. |
+| Skill | `argdown-toulmin` | How to write arguments, handbacks and verdicts in plain Argdown. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in Chained Toulmin Argdown. |
 | Skill | `argument-extraction` | Argument extraction and reconstruction in Chained Toulmin Argdown. |
 | Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
