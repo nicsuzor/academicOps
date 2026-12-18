@@ -23,6 +23,6 @@ Keep the Telegram Mini App decision queue current by closing settled inquiries w
      - Superseded or obsolete: newer question ID, direct user instruction, or changed prerequisite.
 4. **Verify active open questions**:
    - Leave subjective choices and unanswered decisions open -- never answer or guess intent on the user's behalf.
-   - Confirm each remaining open question lists an explicit `(Recommended)` option first and supplies self-contained context and rationale. Flag any active question missing either element.
+   - Confirm each remaining open question flags its recommended option and lists it first and supplies self-contained context and rationale. Flag any active question missing either element.
 5. **Report sweep disposition**:
    - Summarize every evaluated question with `question_id`, question text, outcome (`closed` or `kept`), stated reason, and primary citation.

@@ -20,18 +20,9 @@ Governs session exit and handover. On a user-invoked emergency handover, stop al
 4. **Release claimed tasks, children first**: Refetch each task's current state, write `## Report`, then release it with the status below. Evidence: task ID and release status.
    - `cancelled`: obsolete or invalidated. `in_progress`: leave it claimed, unreleased, when an active successor session continues immediately.
    - Never release `review` (a human hold only).
-5. **Report skeleton** (the content of `## Report`):
-   ```markdown
-   - **Original Ask (`<task-id>/AC1`)**: <acceptance criterion in full>
-   - **Outcome**: Task `<task-id>` (<title>) released as `<status>` on `<branch>` (`<sha>`, `<pr-url or artifact>`), subject to `<limitations or none>`.
-   - **Deliverable Verification**: per criterion, the deciding command output, count, test receipt or artifact link inline; plus `none observed` or each rule violation disclosed with its citation.
-   - **Handover Disposition**:
-     - Durable facts: <facts with pointers, or none>
-     - Next step: <existing task-id | 2-4 sentence resumption prompt | none>
-     - Summary update (only if the composed workflow specifies): <entry for its summary target>
-   ```
+5. **Report** (the content of `## Report`, in plain prose): each acceptance criterion with what shows it met (command output, test run, commit, PR or artifact link); the outcome (release status, branch, commit, limitations); any rule broken, with its citation; durable facts; the next step; and any summary entry the composed workflow asks for.
 6. **Summary updates**: Update an external summary or daily note only where the composed workflow specifies, in its format and target. A session that cannot write shared notes places the entry under `Summary update` in `## Report` and mutates no shared note. Evidence: target pointer, or `none`.
-7. **Next step**: List existing dependent task pointers, coordinator-queued follow-up IDs, a self-contained 2-4 sentence resumption prompt when `partial` or `in_progress`, or `None` when `done`. Never invent speculative follow-ups.
+7. **Next step**: List existing dependent task pointers, coordinator-queued follow-up IDs, a short self-contained resumption prompt when `partial` or `in_progress`, or `None` when `done`. Never invent speculative follow-ups.
 8. **Final handover report**:
    - Agent-to-agent (workers, subagents, container coordinators): task ID and release status (`done | partial | failed | cancelled | in_progress`), original ask and criteria with sourced primary evidence (branch, SHA, PR or artifact link, test receipts), limitations, durable facts, next step (`task-id` link | resumption prompt | none), any summary entry, and disclosed rule violations.
    - User-facing: a concise Markdown handover of task, status, outputs, verified evidence, next step, durable facts, limitations and disclosed rule violations.
