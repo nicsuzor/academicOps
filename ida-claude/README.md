@@ -20,9 +20,9 @@ Nothing enforces the check mechanically. The plugin is one instruction, `agents/
 
 - Agent `ida`: Ida when talking to the user, her twin when another agent spawns it.
 - The user's accommodations, written into that same instruction.
-- The general working rules that are not personal to the user (failures and shell, warnings, public repos, precedence, coordination, polecats, draft work), the brief acknowledgment, the no-bounce-back rule and Ida's own identity line.
+- The general working rules that are not personal to the user (failures and shell, warnings, public repos, precedence, coordination, disposable workers, draft work), the brief acknowledgment, the no-bounce-back rule and Ida's own identity line.
 
-`agents/ida.md` is the one place for all of it. What is personal to the user (who they are, merge authority, dispatch hosts, who may be written to as them) stays in their own repo's rules.
+`agents/ida.md` is the one place for all of it. What is personal to the user (who they are, their personal working-pattern notes, merge authority, dispatch hosts, who may be written to as them) stays in their own repo's rules.
 
 ## What it depends on
 
