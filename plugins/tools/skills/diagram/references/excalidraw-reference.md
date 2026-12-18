@@ -14,21 +14,21 @@ Schemas, CLI commands, structural invariants, and house palette for `.excalidraw
 
 Build canvases in five layers, keeping uneven density on purpose (room for headline claims, tightly packed detail):
 
-1. **Scenery**: Zones and boundaries (`--preset zone`).
-2. **Spine**: Focal landmarks and critical paths (`--preset hero`).
+1. **Scenery**: Zones and boundaries (`--preset container`).
+2. **Spine**: Focal landmarks and critical paths.
 3. **Satellites**: Standard operational nodes.
-4. **Annotations**: Contextual commentary (`--preset sticky`).
+4. **Annotations**: Contextual commentary (`--preset note`).
 5. **Connectors**: Solid flows or dashed telemetry (`--curved`, `--stroke-style dashed`).
 
 **Text wrapping and chord checks**: Wrap Virgil text at `(width - 28) / (font * 0.62)` characters and size container widths to the longest line (`screenshot` renders stored lines unwrapped). Generate layouts from source data with stable slugged `id`s, and run a segment-versus-box check alongside `pkb-excalidraw check` because `arrows-check` tests chords and reports false positives on curved or routed arrows.
 
 ## CLI Commands (`pkb-excalidraw` and `pkb excalidraw`)
 
-Requires `pkb-excalidraw` from `mem >= v0.3.101`, which natively trims `connect` arrow endpoints to shape outlines and mints valid fractional index keys. Run `pkb-excalidraw --help` for full flags.
+Run `pkb-excalidraw --help` for full flags.
 
 ```bash
 pkb-excalidraw FILE [summary | map | nodes | edges | style | check | overlap | arrows-check]
-pkb-excalidraw FILE add-node --type <type> --text "<text>" [--preset hero|sticky|zone] [--role <role>] [--at X,Y]
+pkb-excalidraw FILE add-node --type <type> --text "<text>" [--preset card|pill|container|note|cloud] [--role <role>] [--at X,Y]
 pkb-excalidraw FILE connect --from <id1> --to <id2> [--label "<label>"] [--curved] [--stroke-style dashed] [--color <hex>]
 pkb-excalidraw FILE [set-text <id> "<text>" | fit <id> "<text>" | move-elem <id> --by DX,DY | delete-elem <id>]
 pkb-excalidraw FILE update <id> --set '{"strokeStyle": "dashed"}'

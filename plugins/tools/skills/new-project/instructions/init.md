@@ -37,7 +37,7 @@ Create minimal files matching approved selections:
 
 ## Step 5: PKB Registration and Initial Push
 
-When PKB registration is directed by the composed workflow, search PKB for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project node (`title: "Project: <title>"`, `type: "project"`, `body: "<description>"`, `tags: ["project-<slug>"]`, optional `parent: "<goal_id>"`).
+When PKB registration is directed by the composed workflow, search PKB for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project's PKB node (title `Project: <title>`, the description as its body, tag `project-<slug>`, under the governing goal if one is named), taking its type and placement from `pkb://guides/capture`.
 
 Sync the environment and create the initial commit; run `git push -u origin main` when directed by the composed workflow and permitted by repository permissions:
 
