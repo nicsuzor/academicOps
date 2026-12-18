@@ -38,14 +38,7 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
 
 ## Output Contract
 
-Return these fields to calling agents:
-
-- Expanded `[PARENT-ID]` counts (`N` components, `F` forks, `P` probes; `C` collapsed, `M` merged)
-- Premises (`<premise> -- held | false | probe TASK-ID`) and unresolved pointers (`<list | none>`)
-- Capabilities (`<need> -- recorded on <executor> | absent | probe TASK-ID`)
-- Plan view status (`written | redrawn at <destination> via <template-slug>`)
-- Minted nodes (`[TASK-ID] - [TITLE] (fork | probe | -)`) and merged candidates (`[EXISTING-ID]: <candidate> (collapsed | overlap | first run)`)
-- Halted blocker (`<unresolved blocker>`, if applicable)
+Report to the calling agent, in plain prose: the parent expanded and how many components, forks and probes it now has (and how many candidates were collapsed or merged); each premise and whether it held, failed or became a probe; each needed capability and whether an executor has it; where the plan view was written and from which template; the nodes minted and the existing nodes merged into, with IDs; and any blocker that halted the work.
 
 ## Constraints
 

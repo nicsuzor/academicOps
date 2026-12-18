@@ -33,4 +33,4 @@ When an ask spans multiple repositories, create strictly one repo-scoped task pe
 
 - **Title**: Concise verb-led imperative (e.g., `Implement X`).
 - **Body**: Keep exact user words with message IDs in `## Ask`; restate terse asks faithfully without enlarging scope. Frame every task (and scheduled prompt) as one session's finishable job with its end stated, inspection guards worded as judgment criteria, durable/committed inputs only (never local `scratch`), and acceptance bounded to what the worker delivers before `done`.
-- **Output**: Return `- Captured [TASK-ID] - [TASK-TITLE] (under [PARENT-ID]: [PARENT-TITLE])`.
+- **Output**: Report each captured task's ID and title and the parent it sits under.

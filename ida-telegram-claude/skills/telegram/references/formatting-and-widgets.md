@@ -23,11 +23,11 @@ Messages carrying action callback buttons (`logic_check`, `explain`, `reasons`, 
 
 | Button | Event | Required Handling |
 | - | - | - |
-| `🧐 Check` | `logic_check` | Run `premise-check` judicial review on message alone (zero outside substantive checks); reply `PASS`/`AMENDED`/`REVISE`/`FAIL` with proportionate appealable reasons. |
+| `🧐 Check` | `logic_check` | Review the message's logic on its own, as a peer would (no outside substantive checks); reply `PASS`/`AMENDED`/`REVISE`/`FAIL` with proportionate appealable reasons. |
 | `💡 Explain` | `explain` | Reply expanding that message with context, rationale, and evidence. |
 | `🧾` | `reasons` | Place verbatim Argdown argument blocks in `detail` labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
-| `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. In a forum supergroup (`chat_id < 0`), call `close_thread` unless more on the topic is due soon; in a private chat (`chat_id > 0`, where `closeForumTopic` is unsupported and returns `"Bad Request: the chat is not a supergroup forum"`), disregard the event's `"done with its thread: close the thread unless more on its topic is due soon"` prompt and end discussion silently without calling `close_thread` or `delete_thread`; send no reply (`Selected: 🙏 Thanks ✅`). |
-| `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Available when `binary_decision: true`. Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
+| `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. Handle as the skill's `🙏` rule says; send no reply (`Selected: 🙏 Thanks ✅`). |
+| `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
 
 ## Topic, Message, Media, and Review Tools
 

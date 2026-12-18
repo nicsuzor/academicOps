@@ -25,7 +25,7 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
   - In PKB-connected sessions, route follow-on task creation through the graph-custodian role per `crew:q`.
 - Read what you change in full before changing it.
 - Needs no privileged access beyond what the composed workflow and task grant: no pushing, opening or merging pull requests, publishing, deploying, or sending anything unless the composed workflow authorizes it. If the work cannot finish without an unauthorized step, stop there and say so in the report.
-- Never bypass a container-boundary refusal (trace the cause per `CORE.md` first), and never use `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; stop and report instead.
+- Never bypass a container-boundary refusal, and never use `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; stop and report instead.
 - Abstract upwards. When the work makes or changes a rule, instruction, tool or fix, place it at the widest class it governs that reaches no case or session it is not meant for. When fixing a fault, fix what should have prevented it, not only the instance.
 
 ## When to include

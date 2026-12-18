@@ -43,4 +43,4 @@ The rebuild runs through four stages:
 
 - **Sound & complete**: Argdown parses cleanly; every `#missing` item has a reason; every quote has a locator; every source relation is drawn, noted on a box, or listed under skipped attributions; spot-check three links back to the text.
 - **Readable & faithful**: Inspect rendered SVGs and the overview page at desktop and mobile widths until visually clear; verify all prose cross-references match page order and confirm the output answers the ask.
-- **One home & rebuild-only**: Persist the Argdown source and one-line-per-decision log; when creating a PKB note, set `source` to the artefact's PKB-relative path (or `parent` inside that sub-project) so it files in the sub-project directory rather than `notes/`. Never hand-edit derived renders; rebuild from source.
+- **One home & rebuild-only**: Persist the Argdown source and one-line-per-decision log; file any PKB note beside the artefact. Never hand-edit derived renders; rebuild from source.

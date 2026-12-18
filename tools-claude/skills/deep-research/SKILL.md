@@ -16,7 +16,7 @@ Structure prompts for deep research and ingest outputs.
 
 1. **Frame probe**: Craft the prompt.
 2. **Capture**: Download document, transcribe rasterized equations/diagrams, and store at the target destination.
-3. **Update tracking**: Link `research_output` on any sourcing task to the captured note.
+3. **Update tracking**: Link any sourcing task to the captured note.
 
 ## Prerequisites & Guardrails
 
@@ -30,4 +30,4 @@ Structure prompts for deep research and ingest outputs.
 
 1. Output note exists at the target location (default `knowledge/<topic>/<slug>.md` for PKB capture), with valid frontmatter and wikilinks.
 2. Every embedded figure has descriptive alt-text and exists in the figure directory (default `figures/<note-id>/` under the topic directory).
-3. Any sourcing task records the output link (`research_output` -> note ID) and completion status.
+3. Any sourcing task links the captured note and records its completion status.

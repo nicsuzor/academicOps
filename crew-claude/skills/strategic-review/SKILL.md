@@ -29,7 +29,7 @@ Before dispatching reviewers, load the artifact, its originating request, and an
 
 Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
 
-- **Rule compliance**: Axiom, rule, authority, and enforcement-pyramid compliance.
+- **Rule compliance**: Axiom, rule, and authority compliance.
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence.
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
@@ -59,6 +59,6 @@ Compile calibration (chosen tier, rounds, contextual standard, target altitude),
 ### 5. Action and Reporting
 
 - **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied fixes, defects, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
-- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use structured Markdown (`### Reviewer Self-Fixes Applied`, `### Defects`, and the synthesis table) at the target destination.
+- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use Markdown that sets out the self-fixes applied, the defects, and the synthesis table, at the target destination.
 - **`comment` / `fix`**: Scrub private PKB IDs and PII on public surfaces (`fix` applies straightforward mechanical remedies).
 - Record the final verdict and evidence at the target destination.

@@ -16,7 +16,7 @@ Follow `pkb://guides/capture`, `pkb://guides/task-graph`, and `mem` server instr
   ```bash
   scripts/fetch.sh <gdoc-url-or-id> /tmp/deep-research-<date>/<slug>
   ```
-  Produces `<slug>.md`, `<slug>.docx`, and extracted raw images in `figures/`.
+  Produces `doc.md`, `doc.docx`, and extracted raw images in `figures/`.
 
 ### 2. Transcribe Figures (Local Vision)
 
@@ -37,8 +37,8 @@ Google Docs rasterizes equations and math. Recover using local agent vision:
 
 ### 4. Create Knowledge Note & Update Task
 
-- Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when PKB capture is selected), using the PKB knowledge-note schema in `pkb://guides/capture` (include `gdoc_id`, source URL, `probe` task link, and preserved citations).
-- Update any sourcing PKB task per the composed workflow (`research_output`, status, and completion evidence), then remove `/tmp/` working files.
+- Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when PKB capture is selected), following `pkb://guides/capture`, citing the source document URL and any sourcing task, with citations preserved.
+- Update any sourcing PKB task per the composed workflow (a link to the captured note, status, and completion evidence), then remove `/tmp/` working files.
 
 ## Failure Handling
 
