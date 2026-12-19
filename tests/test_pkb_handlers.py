@@ -1637,6 +1637,105 @@ def test_post_mcp_search_appends_codemode_off_on_https_portal_urls(monkeypatch, 
 
 
 @pytest.mark.parametrize(
+    ("mcp_url", "env_prefix", "expected_url", "expected_tool"),
+    [
+        (
+            "https://portal.example.org/mcp",
+            "",
+            "https://portal.example.org/mcp?codemode=off",
+            "pkb_search",
+        ),
+        (
+            "http://pkb:8026/mcp",
+            "",
+            "http://pkb:8026/mcp",
+            "search",
+        ),
+        (
+            "https://portal.example.org/mcp",
+            "custom_",
+            "https://portal.example.org/mcp?codemode=off",
+            "custom_search",
+        ),
+        (
+            "https://portal.example.org/mcp",
+            None,
+            "https://portal.example.org/mcp?codemode=off",
+            "pkb_search",
+        ),
+        (
+            "http://pkb:8026/mcp",
+            None,
+            "http://pkb:8026/mcp",
+            "pkb_search",
+        ),
+    ],
+)
+def test_hydrate_resolves_tool_name_for_portal_and_direct_routes(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    mcp_url: str,
+    env_prefix: str | None,
+    expected_url: str,
+    expected_tool: str,
+) -> None:
+    """Empty PKB_MCP_TOOL_PREFIX defaults to 'pkb_' on HTTPS portals and '' on HTTP direct routes."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PKB_MCP_URL", mcp_url)
+    if env_prefix is None:
+        monkeypatch.delenv("PKB_MCP_TOOL_PREFIX", raising=False)
+    else:
+        monkeypatch.setenv("PKB_MCP_TOOL_PREFIX", env_prefix)
+
+    captured: list[tuple[str, str | None, str]] = []
+
+    def mock_urlopen(req, timeout=None):
+        body = json.loads(req.data.decode("utf-8"))
+        captured.append(
+            (
+                req.full_url,
+                req.get_header("Mcp-name"),
+                body["params"]["name"],
+            )
+        )
+
+        class MockResp:
+            status = 200
+
+            def read(self):
+                return json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {"content": [{"type": "text", "text": "1. Match in PKB"}]},
+                    }
+                ).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        return MockResp()
+
+    ctx = HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id="s-prefix",
+        raw={"prompt": "search query"},
+        hooks_dir=PKB_HOOKS,
+        agent_type="ida:ida",
+    )
+    with patch("urllib.request.urlopen", side_effect=mock_urlopen):
+        res = handlers.hydrate(ctx)
+
+    assert res is not None
+    assert "<academicOps PKB search results>" in res.inject_text
+    assert captured == [(expected_url, expected_tool, expected_tool)]
+
+
+@pytest.mark.parametrize(
     "agent_type",
     ["", "pauli", "crew:pauli", "james", "crew:james", "bayard", "marsha"],
 )

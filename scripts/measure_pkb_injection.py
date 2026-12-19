@@ -171,7 +171,7 @@ def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, argumen
     target_url = ida_mod._with_codemode_off(url)
     tp = ida_mod._resolve_tracer_traceparent(session_id)
     baggage_val = ida_mod._format_w3c_baggage({"session.id": session_id})
-    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX", "pkb_")
+    prefix = ida_mod._resolve_mcp_tool_prefix(url)
     tool_name = f"{prefix}search"
     req_headers = {
         "User-Agent": "academicOps/0.10 (measure-pkb-injection)",
