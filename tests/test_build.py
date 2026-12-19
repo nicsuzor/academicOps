@@ -505,7 +505,7 @@ def test_agy_agent_tool_names_are_translated(built):
 def test_agent_no_tools_key_semantics(built_real):
     """marsha.md sets no `tools:` key in source frontmatter.
     Claude: leaves tools unset (inherits everything).
-    agy: emits full 21 accepted tools vocabulary.
+    agy: emits full accepted tools vocabulary.
     """
     import yaml
 
@@ -606,7 +606,7 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
     agents_dir = plugin_dir / "agents"
     agents_dir.mkdir(parents=True)
     (agents_dir / "noeq.md").write_text(
-        "---\nname: noeq\ndescription: No eq agent\ntools:\n  - Monitor\n  - TodoWrite\n---\n\nBody",
+        "---\nname: noeq\ndescription: No eq agent\ntools:\n  - Monitor\n  - ListAgents\n---\n\nBody",
         encoding="utf-8",
     )
 
@@ -625,6 +625,55 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
 
     with pytest.raises(BuildError, match="yielded 0 tools"):
         adapt_agy(plugin_dir, ctx)
+
+
+def test_todowrite_translates_to_update_steps_for_agy(tmp_path):
+    import yaml
+
+    from build.clients.agy import adapt as adapt_agy
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    source_text = "---\nname: todo\ndescription: Todo agent\ntools:\n  - AskUserQuestion\n  - TodoWrite\n---\n\nBody"
+    claude_dir = tmp_path / "todo-claude"
+    (claude_dir / "agents").mkdir(parents=True)
+    (claude_dir / "agents" / "todo.md").write_text(source_text, encoding="utf-8")
+
+    agy_dir = tmp_path / "todo-agy"
+    (agy_dir / "agents").mkdir(parents=True)
+    (agy_dir / "agents" / "todo.md").write_text(source_text, encoding="utf-8")
+
+    ctx_claude = BuildContext(
+        plugin=Plugin(
+            directory="todo-plugin",
+            marketplace_name="todo",
+            description="desc",
+            category="productivity",
+            source_dir=claude_dir,
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "todo"}},
+    )
+    adapt_claude(claude_dir, ctx_claude)
+    claude_fm = yaml.safe_load((claude_dir / "agents" / "todo.md").read_text().split("---")[1])
+    assert claude_fm["tools"] == ["AskUserQuestion", "TodoWrite"]
+
+    ctx_agy = BuildContext(
+        plugin=Plugin(
+            directory="todo-plugin",
+            marketplace_name="todo",
+            description="desc",
+            category="productivity",
+            source_dir=agy_dir,
+        ),
+        client="agy",
+        version=VERSION,
+        manifests={"plugin": {"name": "todo"}},
+    )
+    adapt_agy(agy_dir, ctx_agy)
+    agy_fm = yaml.safe_load((agy_dir / "agents" / "todo.md").read_text().split("---")[1])
+    assert agy_fm["tools"] == ["ask_question", "update_steps"]
 
 
 def test_agent_partial_no_equivalent_tools_drops_them_and_succeeds(tmp_path):

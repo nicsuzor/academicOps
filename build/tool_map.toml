@@ -28,6 +28,7 @@ accepted_tools = [
   "schedule",
   "search_web",
   "send_message",
+  "update_steps",
   "view_file",
   "wait",
   "write_to_file",
@@ -54,7 +55,7 @@ TaskStop = ["manage_task"]
 Skill = []
 ToolSearch = []
 ListMcpResourcesTool = []
-TodoWrite = []
+TodoWrite = ["update_steps"]
 Monitor = []
 ListAgents = []
 CronCreate = ["schedule"]
