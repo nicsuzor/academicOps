@@ -10,6 +10,7 @@
 - [decisions/0003-claude-code-native-otel-correlated-tracing.md](decisions/0003-claude-code-native-otel-correlated-tracing.md) -- MADR enabling collector-routed, full-text correlated Claude Code native OTel tracing.
 - [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md) -- MADR keeping `dev` as the source branch and `main` as distribution only.
 - [decisions/0005-biodynamic-minimal-instructions.md](decisions/0005-biodynamic-minimal-instructions.md) -- MADR keeping startup instructions and always-loaded rules concise without hard byte limits.
+- [decisions/0006-telegram-claim-check-ask-resolution.md](decisions/0006-telegram-claim-check-ask-resolution.md) -- MADR resolving `send_rich_message` claim-check `ask` from `reply_to`, explicit `ask`, or thread/chat history with a fail-closed proactive route.
 
 ## Agents
 
