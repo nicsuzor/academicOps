@@ -1,6 +1,5 @@
 ---
 name: decompose
-type: command
 description: Expand one situated objective into an abstract graph of sub-objectives, decision branches, implied prerequisites, and alternate paths, each a node bound to no executor. Use as soon as an objective is on the graph, so other objectives' tasks can intersect with its parts. Exclude direction across the whole graph or binding one node to an executor and workflow.
 ---
 

@@ -6,15 +6,50 @@ Core framework plugin providing the agent roster, universal axioms, workflow orc
 
 ```mermaid
 flowchart TD
-    SS["SessionStart"] --> META["Format session metadata, check OTel config, isolate env credentials, inject CORE.md and workspace .agents/CORE.md"]
-    UPS["UserPromptSubmit / PreInvocation"] --> TR1["Start turn trace"]
-    TR1 --> CHK{"Real top-level ida user prompt?"}
-    CHK -- "Yes" --> PKB["Query PKB_MCP_URL and inject search results"]
-    CHK -- "No" --> SKIP["Inject nothing"]
-    PTU["PreToolUse"] --> TR2["Record tool start"]
-    PST["PostToolUse"] --> TR3["Export tool span and surface telemetry errors"]
-    STP["Stop"] --> TR4["Flush turn LLM/CHAIN spans and diagnostics"]
+    User(["User or Channel"])
+    Env[("CLAUDE_ENV_FILE and Bot GH")]
+    PKB[("PKB MCP (PKB_MCP_URL)")]
+    OTel[("OTLP / Arize Phoenix")]
+    Hearsay[("Hearsay MCP Server")]
+
+    subgraph S1["1. Session Start"]
+        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md + auto-mode.json"| Session["Agent Session"]
+        Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
+        SS -->|"Isolate env + pin bot GH_TOKEN"| Env
+        SS -->|"Inject metadata, CORE.md, warnings"| Session
+    end
+
+    subgraph S2["2. Inbound Prompt"]
+        UPS["UserPromptSubmit / PreInvocation"] -->|"Start trace + pass prompt"| Session
+    end
+
+    subgraph S3["3. Delegation and Tool Hooks"]
+        Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james, marsha)"]
+        Sub -.->|"Argdown handback or send back"| Session
+        Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+        THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
+    end
+
+    subgraph S4["4. Check, Stop and Exit"]
+        Session -->|"End turn or session"| StopH["Stop, Compact, SessionEnd Hooks"]
+    end
+
+    User -->|"Submit prompt"| UPS
+    UPS -->|"Top-level Ida: POST search"| PKB
+    PKB -->|"Inject PKB search results"| Session
+    Session -.->|"Instructed: read pkb:// instructions"| PKB
+    Sub -.->|"Voluntary: task and note CRUD"| PKB
+    Session -->|"Tool or subagent event"| THooks
+    Sub -->|"Tool or subagent event"| THooks
+    THooks -->|"Export spans"| OTel
+    Session -.->|"Instructed (agy Ida): verify_claims"| Hearsay
+    Hearsay -->|"Return check result"| Session
+    Session -.->|"Optional (/dump): save handover"| PKB
+    StopH -->|"Flush turn and session spans"| OTel
+    Session -->|"Deliver reply"| User
 ```
+
+Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed arrows (`-.->`) mark instruction-directed or optional agent calls.
 
 ## What it provides
 

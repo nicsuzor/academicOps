@@ -77,7 +77,13 @@ describe("send_rich_message pre-send claim check", () => {
   const longPrompt = "Please check whether the build passed. ".repeat(40).trim();
 
   test("posts the full inbound prompt as ask and sends when the verdict is PASS", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-1" }));
+    const service = mockService(() =>
+      Response.json({
+        verdict: "PASS",
+        verdict_id: "v-1",
+        reasons: ["All claims cite primary build output."],
+      })
+    );
     const { mcp, store, sent } = makeServer({ HEARSAY_URL: `${service.url}/` });
 
     mcp.emitChannelNotification(longPrompt, {});
@@ -91,7 +97,40 @@ describe("send_rich_message pre-send claim check", () => {
       ask: longPrompt,
       claims: "The build passed.",
     });
-    expect(JSON.parse(out.text).success).toBe(true);
+    const payload = JSON.parse(out.text);
+    expect(payload.success).toBe(true);
+    expect(payload.claim_check).toEqual({
+      verdict: "PASS",
+      verdict_id: "v-1",
+      reasons: ["All claims cite primary build output."],
+    });
+    expect(sent).toContain("sendRichMessage");
+  });
+
+  test("returns verdict trace and summary when the verdict is AMENDED", async () => {
+    const service = mockService(() =>
+      Response.json({
+        result: {
+          verdict: "AMENDED",
+          id: "v-2",
+          summary: "Trimmed unsupported adjective; core claim stands.",
+          findings: [{ reason: "Source confirms exit code 0." }],
+        },
+      })
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("did the build pass?", {});
+    const out = await sendRichMessage(mcp, "The build passed.");
+
+    const payload = JSON.parse(out.text);
+    expect(payload.success).toBe(true);
+    expect(payload.claim_check).toEqual({
+      verdict: "AMENDED",
+      verdict_id: "v-2",
+      reasons: ["Source confirms exit code 0."],
+      summary: "Trimmed unsupported adjective; core claim stands.",
+    });
     expect(sent).toContain("sendRichMessage");
   });
 
@@ -144,6 +183,7 @@ describe("send_rich_message pre-send claim check", () => {
     const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
+    expect(out.text.trim().length).toBeGreaterThan(0);
     expect(sent).not.toContain("sendRichMessage");
   });
 

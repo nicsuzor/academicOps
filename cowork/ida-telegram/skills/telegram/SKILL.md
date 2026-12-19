@@ -5,8 +5,6 @@ description: "Format, select surfaces for, and manage Telegram interactions (mes
 
 # Telegram Interface Guide
 
-Only `ida-telegram:telegram-ida` calls Telegram tools; specify exact tool arguments in the brief.
-
 Mobile cognitive load is the binding constraint: users read on a phone between commitments. Pick the native Bot API surface matching the message purpose.
 
 **Load references on demand before authoring:**
@@ -21,32 +19,16 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 | :- | :- | :- |
 | Casual / Ack (`1–3` lines) | `send_rich_message` or reaction-only | Short Rich Markdown; react only when no prose is needed (see Reactions). |
 | Streaming Draft (private) | `send_message_draft` | Reuse non-zero `draft_id`; pass `markdown`/`html`/`blocks` (`<tg-thinking>`, `can_stop: true`). Private chats only; finalize via `send_rich_message`. |
-| Answer / Analysis / Report | `send_rich_message` | Bold answer line → bold-led bullets/tables → `<details>` evidence. One major conclusion per message. |
+| Answer / Analysis / Report | `send_rich_message` | One major conclusion per message; follow the plugin instructions for reply structure. |
 | Question / Decision | `ask_user` (Rich Message default) | Option cards (`kind: "decision"`, `stakes`, `recommended`/`pros`/`cons`, `allow_defer`). Set `mini_app_only: true` if non-urgent, or `send_poll` for simple tallies without broker resumption. Async only. |
 | Live Multi-Step Status | `send_widget` + `edit_message_widget_data` | Send compact Profile-1 HTML once; stream `chat_data` (`<= 1,024 B`). Never spam follow-up status messages. |
 | Correction / Late Links | `edit_message` | Patch existing `markdown`/`html`/`blocks` to append PRs, branches, IDs, or outcomes instead of reposting. |
 
-## Rich Answer Skeleton
-
-Pass to `send_rich_message({ markdown, feedback_buttons?, buttons? })` (include `reply_to` and `quote_rich_texts` when replying > 2–3 turns back):
-
-```markdown
-**The answer, in one bold line**
-
-- **Key point:** one idea, at most two short sentences
-- **Key point:** one idea, at most two short sentences
-
-<details>
-  <summary>Evidence and reasoning</summary>
-  Verbatim quotes, outputs and checks.
-</details>
-```
-
 ## Presentation, Length & Delivery Rules
 
-- **Length & formatting:** Send user messages via `send_rich_message` (and questions via `ask_user`) in Rich Markdown--never bare paragraphs, hand-built HTML layouts, emoji or typed bullets, or link previews. Start with a bold first line stating the answer; use `-` bullets with bold lead phrases (one idea, at most two short sentences each) and a table for anything compared. Prefer the fewest lines that carry it, well inside Telegram's limit; formatted length is fine, a wall of text never is. Place all details behind the fold: put supporting evidence, reasoning, example links, and error details in expandable `<details>` sections (never dropped, and never in the body).
+- **Length & formatting:** Use Rich Markdown with a bold lead line, `-` bullets with bold lead phrases, and tables for comparisons--never bare paragraphs, hand-built HTML layouts, emoji or typed bullets, or link previews. Prefer the fewest lines that carry it, well inside Telegram's limit; formatted length is fine, a wall of text never is.
 - **Mini App `detail` (`ask_user`):** Keep takeaways in chat; put deep context, long logs, and code in `detail` (rendered as phone-width Markdown: `##` per topic, one idea per `-` bullet or short paragraph, bold lead phrases only). Never wrap the entire `detail` page in `>!` or `>`--reserve quotes for short section receipts.
-- **Identifiers, time & anchoring:** Gloss every task, PR, issue, commit, or session ID (never a Telegram message or thread number; see below) in plain language with a clickable URL when available. Use local 24-hour `HH:MM` time. Pass `reply_to` when referencing messages > 2–3 turns back or replying outside a forum thread. Never show the user a Telegram message or thread number: point to a message by the date and time it was sent and to a thread by its title, including inside text relayed at their request (briefs, handbacks, Argdown blocks).
+- **Identifiers, time & anchoring:** Gloss every task, PR, issue, commit, or session ID (never a Telegram message or thread number; see below) in plain language with a clickable URL when available. Use local 24-hour `HH:MM` time. Pass `reply_to` (and `quote_rich_texts` when quoting a passage) when referencing messages > 2–3 turns back or replying outside a forum thread. Never show the user a Telegram message or thread number: point to a message by the date and time it was sent and to a thread by its title, including inside text relayed at their request (briefs, handbacks, Argdown blocks).
 - **Routing & multi-bot hygiene:** Deliver once on the designated bot without echoing others. For off-Telegram requests, suppress progress updates and send only a 1–2 line completion summary. Never assume user answers; continue ready work or end the turn.
 
 ## Decisions, Buttons & Widget Queries
@@ -73,5 +55,5 @@ Pass to `send_rich_message({ markdown, feedback_buttons?, buttons? })` (include 
 
 - **Threads:** Inbound `meta.message_thread_id` confines outbound replies, edits, cards, voice, and reactions automatically; pass `message_thread_id` to post elsewhere, or `reply_to` when unthreaded (avoiding unopenable `# General`). A single inbound message can carry several topics: break out, track, thread, and answer each separately so a reply to one topic never rides inside another topic's thread. Give each new topic its own thread (`create_thread`) before the first reply on it--even when a subject change arrives inside another topic's thread--and send dispatches without a topic thread to the existing `"dispatches"` thread rather than creating a new one. Rename any new or user-opened thread (including default "New Chat" / "New Thread" topics opened in the app) via `rename_thread` with a short descriptive title on your first reply there. Never disable or duplicate the `🙏` thanks button. In a forum supergroup (`chat_id < 0`), close a thread on the user's sign of completion (thanks, reaction, or reply, and at startup for any so signed and left open) unless more on that topic is imminent, opening a new thread if the topic resumes later; in a private chat, `🙏` is handled as above. Manage topics via `list_threads({ state?: "all" | "open" | "closed" })`, `create_thread`, `rename_thread`, `close_thread`, `reopen_thread`, `delete_thread`, `unpin_all_thread_messages`, and General `#1` tools (`edit_general_thread`, etc.); update cognitive anchors when focus shifts. When the user asks for a new thread for an item, open it via `create_thread` without minting a PKB task or posting an unasked task-status opener. Check `note` on `list_threads` entries (`unknown` / `null` name = only a post observed) before claiming a thread is the only open one.
 - **Message ops & media:** Ops: `pin_message`, `unpin_message`, `unpin_all_messages`, `forward_messages`, `copy_messages`, `delete_messages` (`<= 48h`), `edit_message_reply_markup`. Standalone sends: `send_photo`, `send_document`, `send_video`, `send_animation`, `send_audio`, `send_video_note`, `send_media_group` (`2–10`), `send_location`, `send_venue`, `send_contact`, `send_dice`, `send_chat_action`, `send_poll`, `stop_poll`. Prefer `send_rich_message` with `media` URIs when text and visuals belong together.
-- **Voice & breakage:** Resolve dictated homophones in context (noting residual ambiguity). A 0-second voice note with a failed transcript is an empty message, not breakage. On any real tool/transcript/TTS breakage, never fall back silently: trace the cause first (including whether our own input was wrong--a refusal from bad input is correct tool behaviour, not a tool fault) and report concisely on Telegram in the general format above (marking the affected message `💔`, error details behind the fold). Mirror voice via `voice: true` / `VOICE_REPLIES=mirror` (`send_rich_message`).
+- **Voice & breakage:** Resolve dictated homophones in context (noting residual ambiguity). A 0-second voice note with a failed transcript is an empty message, not breakage. On any real tool/transcript/TTS breakage, never fall back silently: trace the cause first (including whether our own input was wrong--a refusal from bad input is correct tool behaviour, not a tool fault) and report concisely on Telegram (marking the affected message `💔`). Mirror voice via `voice: true` / `VOICE_REPLIES=mirror` (`send_rich_message`).
 - **Bot commands:** Bare `meta.command` (underscores → hyphens) invokes the matching skill on the replied-to message or active topic (or asks what to target), forwarding `meta.args` if present.

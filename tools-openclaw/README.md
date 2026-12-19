@@ -5,11 +5,38 @@ Domain research skills for academicOps covering empirical analysis, transformati
 ## How it works
 
 ```mermaid
-flowchart LR
-    Ask["User ask or task"] --> Select["Agent matches task to skill description"]
-    Select --> Load["Load skill instructions and references on demand"]
-    Load --> Exec["Execute domain pipeline, analysis, diagram, PDF, or review"]
+flowchart TD
+    Caller(["User or Crew Subagent"])
+    Phoenix[("Arize Phoenix MCP")]
+    PKB[("PKB MCP Server")]
+    Remote[("Google Drive (rclone) / Web")]
+    Local["Local Toolchains and Raw Data"]
+
+    subgraph S1["1. Session Start"]
+        Harness["Claude Code / Antigravity"] -->|"Index skill descriptions (no hooks/MCP)"| Catalog["On-Demand Skill Catalog"]
+    end
+
+    subgraph S2["2. Voluntary Skill Load"]
+        Catalog -.->|"Available on demand"| Agent["Agent Session"]
+        Agent -.->|"Voluntary: load SKILL.md + refs"| Skill["Loaded Domain Skill"]
+    end
+
+    subgraph S3["3. Skill-Directed Calls"]
+        Skill -.->|"phoenix: code-mode SQL/GraphQL"| Phoenix
+        Skill -.->|"deep-research, new-project, diagram"| PKB
+        Skill -.->|"deep-research rclone; peer-review docs"| Remote
+        Skill -.->|"argdown, pkb-excalidraw, dbt, Python, pandoc"| Local
+    end
+
+    subgraph S4["4. Skill-Directed QA and Return"]
+        Local -.->|"Instructed: visual, dbt, or parse QA"| Agent
+    end
+
+    Caller -->|"Deliver research or authoring ask"| Agent
+    Agent -->|"Return verified artifact or findings"| Caller
 ```
+
+Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed arrows (`-.->`) mark on-demand skill loading and instruction-directed external or local calls.
 
 `tools` ships purely as on-demand skills with zero startup hooks or persistent session injection.
 

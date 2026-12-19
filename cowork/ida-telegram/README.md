@@ -5,18 +5,54 @@ Connects Telegram chats, forum topics, voice notes, Bot API 10.1-10.4 Rich Messa
 ## Architecture
 
 ```mermaid
-flowchart LR
-    User["User on Telegram / Mini App"] -->|"Message, Voice, Reaction, Widget Query, Stop"| Poller["Primary Poller & Auth Guard"]
-    Poller -->|"Normalized Channel Event"| Agent["Primary Agent Session"]
-    Agent -->|"ask_user"| Broker["Question Broker & Store"]
-    Agent -->|"send_rich_message, send_message_draft, edit_message"| Out["Telegram Bot API 10.1-10.4"]
-    Agent -->|"ask_user, send_widget, edit_message_widget_data, answer_widget_query"| Out
-    Agent -->|"Media, Polls, Threads, Reactions"| Out
-    Out -->|"Rich Message, HTML Widget, Voice, Thread Action"| User
-    User -->|"Widget Tap / Mini App Submit / Reply"| Broker
-    Broker -->|"In-Place Lock & Event"| Agent
-    MiniApp["Loopback Mini App Server (/api/app/*)"] -->|"SSE Updates & Actions"| User
+flowchart TD
+    User(["User on Telegram / Mini App"])
+    BotAPI[("Telegram Bot API 10.1-10.4")]
+    Hearsay[("Claim Checker (HEARSAY_URL)")]
+    Voice["VOICE_TRANSCRIBE / SPEAK_CMD"]
+
+    subgraph S1["1. Session and MCP Startup"]
+        Claude["Claude Code"] -->|"Spawn bun server.ts (stdio)"| MCP["ida-telegram MCP (primary)"]
+        MCP -->|"Return instructions + resources + tools"| Main["Main Agent Session"]
+        MCP -->|"Lock poller + start HTTP/SSE"| MiniApp["Loopback Mini App (/api/app/*)"]
+    end
+
+    subgraph S2["2. Inbound Turn"]
+        Poller["Auth Guard, Poller, Store"] -->|"Emit claude/channel event"| Main
+    end
+
+    subgraph S3["3. Permissions and Telegram-Ida"]
+        Claude <-->|"Permission request / decision"| Perm["PermissionRelay"]
+        Main -.->|"Optional: load telegram skills"| Main
+        Main -.->|"Instructed: brief + args + evidence"| TIda["Subagent telegram-ida"]
+        TIda -.->|"Instructed: return defects if invalid"| Main
+        TIda -.->|"Instructed: call Telegram MCP tool"| ToolExec["Tool Executor"]
+        Main -.->|"Unblocked if instruction skipped"| ToolExec
+    end
+
+    subgraph S4["4. Pre-Send Gate and Delivery"]
+        ToolExec -->|"ask_user / close_question"| Broker["QuestionBroker"]
+    end
+
+    User -->|"Message, voice, reaction, tap"| BotAPI
+    User <-->|"Mini App review or answer"| MiniApp
+    BotAPI -->|"Long-poll getUpdates"| Poller
+    Poller -->|"Set 👀 + save lastInboundPrompt"| BotAPI
+    Poller -->|"Voice note: transcribe"| Voice
+    MiniApp -->|"Emit claude/channel event"| Main
+    Perm <-->|"Approval card and SSE"| BotAPI
+    Perm <-->|"Review SSE and decision"| MiniApp
+    ToolExec -->|"send_rich_message: POST /adjudicate"| Hearsay
+    Hearsay -->|"PASS/AMENDED sends; else refuses"| ToolExec
+    ToolExec -->|"Voice reply: synthesize OGG"| Voice
+    ToolExec -->|"Rich message, widget, thread, media"| BotAPI
+    Broker <-->|"Card and Mini App SSE"| BotAPI
+    Broker <-->|"Sync question SSE"| MiniApp
+    Broker -->|"Async answer -> channel event"| Main
+    BotAPI -->|"Deliver to chat"| User
 ```
+
+Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dashed arrows (`-.->`) mark instruction-directed or optional agent routing.
 
 - **Role gating:** Only the primary instance (`IDA_TELEGRAM_ROLE=primary`) registers tools, acquires the host polling lock, and exposes the loopback Mini App API; non-primary instances remain inert.
 - **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions default to Profile-1 HTML Widgets (`ask_user`) synchronized with the Mini App API.

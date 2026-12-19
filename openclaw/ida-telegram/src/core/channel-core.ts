@@ -1251,11 +1251,16 @@ export class SharedTelegramChannelCore {
   }
 
   /**
-   * Pre-send claim check. Returns null when the draft may be sent (or when
-   * HEARSAY_URL is unset) and the refusal text when the service rejects it.
+   * Pre-send claim check. Returns null when HEARSAY_URL is unset, a passing
+   * trace (verdict, verdict_id, reasons, summary) when the draft may be sent,
+   * or a refusal when the service rejects it.
    * A failed or unreadable response throws: the message is never sent unchecked.
    */
-  private async checkClaimsBeforeSend(draft: string): Promise<string | null> {
+  private async checkClaimsBeforeSend(draft: string): Promise<
+    | { ok: true; verdict: string; verdict_id?: string; reasons?: string[]; summary?: string }
+    | { ok: false; refusal: string }
+    | null
+  > {
     const base = this.config.hearsayUrl;
     if (!base) return null;
     const url = `${base}/adjudicate`;
@@ -1273,16 +1278,63 @@ export class SharedTelegramChannelCore {
     if (!res.ok) {
       throw new Error(`Claim check failed: POST ${url} returned HTTP ${res.status}: ${body.slice(0, 500)}`);
     }
+    let data: Record<string, unknown>;
     let verdict: string;
     try {
       const parsed = JSON.parse(body);
-      verdict = String((parsed.result ?? parsed).verdict ?? "").toUpperCase();
+      const rawData = parsed.result ?? parsed;
+      data = rawData && typeof rawData === "object" ? (rawData as Record<string, unknown>) : {};
+      verdict = String(data.verdict ?? "").toUpperCase();
     } catch {
       throw new Error(`Claim check failed: POST ${url} returned a non-JSON body: ${body.slice(0, 500)}`);
     }
-    if (verdict === "PASS" || verdict === "AMENDED") return null;
+    if (verdict === "PASS" || verdict === "AMENDED") {
+      const rawVerdictId = typeof data.verdict_id === "string"
+        ? data.verdict_id
+        : typeof data.id === "string"
+        ? data.id
+        : "";
+      const verdict_id = rawVerdictId.trim() || undefined;
+
+      let reasons: string[] | undefined;
+      if (Array.isArray(data.reasons)) {
+        const extracted = data.reasons
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim())
+          .filter(Boolean);
+        if (extracted.length > 0) reasons = extracted;
+      } else if (Array.isArray(data.findings)) {
+        const extracted = data.findings
+          .map((item) => {
+            if (typeof item === "string") return item.trim();
+            if (item && typeof item === "object") {
+              const rec = item as Record<string, unknown>;
+              const candidate = rec.reason ?? rec.message ?? rec.detail;
+              return typeof candidate === "string" ? candidate.trim() : "";
+            }
+            return "";
+          })
+          .filter(Boolean);
+        if (extracted.length > 0) reasons = extracted;
+      }
+
+      const rawSummary = typeof data.summary === "string"
+        ? data.summary
+        : typeof data.reason === "string"
+        ? data.reason
+        : "";
+      const summary = rawSummary.trim() || undefined;
+
+      return {
+        ok: true,
+        verdict,
+        ...(verdict_id ? { verdict_id } : {}),
+        ...(reasons ? { reasons } : {}),
+        ...(summary ? { summary } : {}),
+      };
+    }
     if (verdict === "REVISE" || verdict === "FAIL") {
-      return `Not sent: the claim check returned ${verdict}. ${body.slice(0, 2000)}`;
+      return { ok: false, refusal: `Not sent: the claim check returned ${verdict}. ${body.slice(0, 2000)}` };
     }
     throw new Error(`Claim check failed: POST ${url} returned no recognised verdict: ${body.slice(0, 500)}`);
   }
@@ -1306,9 +1358,9 @@ export class SharedTelegramChannelCore {
       ? args.quote_rich_texts.map((q) => String(q))
       : undefined;
 
-    const refusal = await this.checkClaimsBeforeSend(extractRichMessageText(richMessage));
-    if (refusal) {
-      return { success: false, error: refusal };
+    const check = await this.checkClaimsBeforeSend(extractRichMessageText(richMessage));
+    if (check && !check.ok) {
+      return { success: false, error: check.refusal };
     }
 
     const res = await this.bot.sendRichMessage({
@@ -1334,6 +1386,16 @@ export class SharedTelegramChannelCore {
       ...(res.effectiveThreadId !== undefined ? { message_thread_id: res.effectiveThreadId } : {}),
       ...(res.voiceMessageId !== undefined ? { voice_message_id: res.voiceMessageId, voice_sent: true } : {}),
       ...(res.voiceError ? { voice_error: res.voiceError } : {}),
+      ...(check?.ok
+        ? {
+          claim_check: {
+            verdict: check.verdict,
+            ...(check.verdict_id ? { verdict_id: check.verdict_id } : {}),
+            ...(check.reasons ? { reasons: check.reasons } : {}),
+            ...(check.summary ? { summary: check.summary } : {}),
+          },
+        }
+        : {}),
     };
   }
 
