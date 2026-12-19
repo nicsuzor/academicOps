@@ -11,7 +11,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
 
 - **Authenticated MCP perimeter**: Execute all reads through the Phoenix MCP tools in a code-mode sandbox. Surface errors verbatim; never fall back to local `.jsonl` files, invent default URLs, or guess project names.
 - **Two sandbox surfaces, one call shape**: Use whichever is attached; both take `describeSqlSchema`, `executeSql` (`sql`), and `executeGraphqlQuery` (`query`, `variables`).
-  - _Behind the `services` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
+  - _Behind the `ops` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
   - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.
   - If a name is rejected, look it up with `portal_codemode_search` before retrying (filtering specific tool names and returning `{name, params}` rather than dumping `codemode.tools()` or broad prefixes).
 - **Read the result shape**: `executeSql` returns an `error` object rather than raising, so check for `error` before reading `rows`. Each result echoes its rewritten SQL under `applied` (~2.5 KB); drop it before returning rows.

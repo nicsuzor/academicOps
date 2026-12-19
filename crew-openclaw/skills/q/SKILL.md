@@ -1,7 +1,7 @@
 ---
 name: q
 description: Capture natural-language asks and situate them on the task graph as repo-scoped tasks under governing component or initiative parents, wire value-chain links on Strategic Value Carriers, and consolidate similar work. Use for strategic intake, task capture, and situating new asks. Exclude starting worker execution on queued tasks or expanding an objective into sub-objectives.
-allowed-tools: [Skill, mcp__pkb__*, mcp__work__*, mcp__ops__*, mcp__home__*, mcp__services__*]
+allowed-tools: [Skill, mcp__pkb__*, mcp__work__*, mcp__ops__*, mcp__home__*]
 ---
 
 # /q -- Strategic Intake & Graph Placement
@@ -17,6 +17,7 @@ Situate natural-language asks on the task graph: parented, connected, and valued
    - _Mint a new task_: Create one single-session task under its governing enduring component parent or multi-session initiative (creating/weighting a missing component parent first, or using the project's general infrastructure parent for minor tweaks). Attach follow-on work to the governing parent linked to the finding, never as a child of a session-sized task unless needed in the same session, and never mint a task that adds no concrete deliverable or decision.
    - _Status & groundwork_: Do groundwork first (PKB, live repo host, traces): set `queued` for ready agent work, `ready`/`inbox` for held/blocked items, and `review` (`assignee: "user"`) only after groundwork and a reasoned recommendation when an unapproved invariant boundary or explicit user-reserved hold remains.
 3. **Workflow-directed delivery**: When channel reporting is required, add a dependent delivery task under the governing parent (`needs` on the repo task).
+4. **Multi-stage chains & catch-up**: For multi-stage execution (`code-pr`, `human-decision`, `direct-mutation`), mint the chain via `polecat_dispatch_chain` on the `ops` portal so follow-up stages enroll in the SSE Role Reactor, and end the turn with zero polling loops. On subsequent turns or check-ins, catch up on settled outcomes via `pkb_feed` / `pkb feed` (`mcp__pkb__*`, advancing `since_seq` or filtering by `project` / `task_id`) and `pkb_list_tasks` / `list_tasks` (MCP portals prefix upstream tools with `pkb_*`; direct local mounts expose unprefixed names).
 
 ## 2. Multi-Repository Scoping
 
