@@ -1369,3 +1369,129 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path):
     assert auto_mode == {"allow": ["$defaults", "Allow body."]}
     assert not any("Not compiled." in e for entries in auto_mode.values() for e in entries)
     assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}
+
+
+def _make_sample_skill_repo(tmp_path: Path, skill_dir: str, frontmatter: str) -> tuple[Path, Path]:
+    """Create a minimal plugin repo with one SKILL.md and return (project_root, marketplace)."""
+    root = tmp_path / "repo"
+    marketplace = root / "marketplace.toml"
+    plugin_manifest = root / "plugins" / "sample" / "manifest" / "plugin.json"
+    skill_md = root / "plugins" / "sample" / "skills" / skill_dir / "SKILL.md"
+    plugin_manifest.parent.mkdir(parents=True, exist_ok=True)
+    skill_md.parent.mkdir(parents=True, exist_ok=True)
+    marketplace.write_text(
+        'name = "sample-mkt"\n'
+        'description = "Sample marketplace"\n'
+        '\n[owner]\nname = "Test"\nemail = "test@example.invalid"\n'
+        "\n[[plugins]]\n"
+        'directory = "sample"\n'
+        'name = "sample"\n'
+        'description = "Sample plugin"\n'
+        'category = "productivity"\n',
+        encoding="utf-8",
+    )
+    plugin_manifest.write_text(
+        json.dumps(
+            {
+                "manifestVersion": "1.0",
+                "name": "sample",
+                "clients": {"__base__": {}, "claude": {}, "agy": {}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    skill_md.write_text(f"---\n{frontmatter}\n---\n\n# Sample\n", encoding="utf-8")
+    return root, marketplace
+
+
+def test_skill_frontmatter_rejects_nonstandard_type_field(tmp_path):
+    root, marketplace = _make_sample_skill_repo(
+        tmp_path,
+        "q",
+        "name: q\ntype: command\ndescription: Sample intake skill.",
+    )
+    with pytest.raises(BuildError, match="type"):
+        build_all(
+            root,
+            tmp_path / "dist",
+            marketplace_path=marketplace,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+
+def test_skill_frontmatter_rejects_name_mismatch_and_missing_description(tmp_path):
+    root_mismatch, mkt_mismatch = _make_sample_skill_repo(
+        tmp_path / "mismatch",
+        "dir-name",
+        "name: other-name\ndescription: Sample skill.",
+    )
+    with pytest.raises(BuildError, match="does not match directory name"):
+        build_all(
+            root_mismatch,
+            tmp_path / "mismatch" / "dist",
+            marketplace_path=mkt_mismatch,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+    root_nodesc, mkt_nodesc = _make_sample_skill_repo(
+        tmp_path / "nodesc",
+        "no-desc",
+        "name: no-desc",
+    )
+    with pytest.raises(BuildError, match="description"):
+        build_all(
+            root_nodesc,
+            tmp_path / "nodesc" / "dist",
+            marketplace_path=mkt_nodesc,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+
+def test_skill_frontmatter_accepts_valid_standard_and_claude_fields(tmp_path):
+    import subprocess
+
+    root, marketplace = _make_sample_skill_repo(
+        tmp_path,
+        "sample-skill",
+        "\n".join(
+            [
+                "name: sample-skill",
+                "description: Sample skill with valid standard and Claude Code fields.",
+                "allowed-tools: [Read, mcp__pkb__*]",
+                'argument-hint: "[target]"',
+                "disable-model-invocation: true",
+                "user-invocable: true",
+            ]
+        ),
+    )
+    subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "init",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    dist_root = tmp_path / "dist"
+    build_all(
+        root,
+        dist_root,
+        marketplace_path=marketplace,
+        clients=("claude", "agy"),
+        version=VERSION,
+    )
+    assert (dist_root / "sample-claude" / "skills" / "sample-skill" / "SKILL.md").is_file()
+    assert (dist_root / "sample-agy" / "skills" / "sample-skill" / "SKILL.md").is_file()
