@@ -762,7 +762,7 @@ def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
     dist_root, stub_evaluator_env, tmp_path
 ):
     """End-to-end proof that tracing is wired into the shipped artifact: set
-    ``COPE_EVALUATOR_TRACE_PATH``, run the real hook against the real 23-rule
+    ``COPE_EVALUATOR_TRACE_PATH``, run the real hook against the shipped live
     axiom set, and check that every live rule shows up in the trace — not just
     ``halt-on-failure``, which is the one the stub evaluator flags. A tuning
     set built from the flags alone could never show what an unflagged rule was

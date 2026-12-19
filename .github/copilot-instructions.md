@@ -30,7 +30,7 @@ uv run basedpyright
 ```text
 academicOps/
 ├── .agents/                 # Project-local rules and skills for working ON this repo
-│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/crew/skills/axioms/)
+│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/crew/rules/)
 │   └── skills/              # Meta skills for this repo's own dev workflow
 ├── .github/
 │   └── workflows/           # GitHub Actions (PR pipeline, lint, pytest, typecheck)
@@ -40,7 +40,7 @@ academicOps/
 │   └── py/                  # Shared Python helpers
 ├── build/                   # Build system (build.py, install.py, client adapters)
 ├── plugins/                 # Plugin sources: crew, tools, ida-telegram
-│   └── crew/skills/axioms/  # Universal axioms (single source of truth)
+│   └── crew/rules/          # Universal axioms (single source of truth)
 ├── tests/                   # Test suite, mirroring the source structure
 └── specs/                   # Design specifications
 ```
@@ -62,7 +62,8 @@ Use descriptive messages that say what changed and why.
 
 ### Key Principles (from `plugins/crew/rules/`)
 
-- **`do-one-thing`**: Complete the assigned task, nothing more. No scope creep.
+- **`do-one-thing`**: Complete the assigned task without unasked features or scope creep (incidental cleanup of mistakes or stale clutter belongs to `standard-you-walk-by`).
+- **`standard-you-walk-by`**: Fix incidental mistakes or stale information you notice (quick cleanup in the background immediately; you may dispatch a worker if complex).
 - **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.
 - **`single-source-of-truth`**: Never create backup files (`.bak`, `_old`). Git is the backup system.
 - **`honest-epistemics`**: Check actual state, never assume.
