@@ -62,7 +62,7 @@ Use descriptive messages that say what changed and why.
 
 ### Key Principles (from `plugins/crew/skills/axioms/`)
 
-- **`do-one-thing`**: Complete the assigned task, nothing more. No scope creep.
+- **`do-one-thing`**: Complete the assigned task without unasked features or scope creep (incidental cleanup of mistakes or stale clutter belongs to `standard-you-walk-by`).
 - **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.
 - **`single-source-of-truth`**: Never create backup files (`.bak`, `_old`). Git is the backup system.
 - **`honest-epistemics`**: Check actual state, never assume.
