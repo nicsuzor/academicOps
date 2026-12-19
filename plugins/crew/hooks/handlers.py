@@ -357,6 +357,16 @@ def _with_codemode_off(mcp_url: str) -> str:
     )
 
 
+def _resolve_mcp_tool_prefix(mcp_url: str) -> str:
+    """Resolve the MCP tool-name prefix, defaulting to ``pkb_`` on HTTPS portal URLs."""
+    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX")
+    if prefix is None:
+        return "pkb_"
+    if not prefix and urllib.parse.urlsplit(mcp_url).scheme == "https":
+        return "pkb_"
+    return prefix
+
+
 def _post_mcp_search(
     mcp_url: str,
     query: str,
@@ -435,7 +445,7 @@ def _post_mcp_search(
         baggage_entries["prompt.id"] = pid
     baggage_val = _format_w3c_baggage(baggage_entries)
 
-    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX", "pkb_")
+    prefix = _resolve_mcp_tool_prefix(mcp_url)
     tool_name = f"{prefix}search"
     req_headers: dict[str, str] = {
         "User-Agent": "academicOps/0.10 (prompt-hydration)",

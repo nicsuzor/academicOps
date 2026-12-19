@@ -57,7 +57,7 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | Variable | Purpose |
 | - | - |
 | `PKB_MCP_URL` | Required at `SessionStart` for startup metadata and `UserPromptSubmit` PKB grounding. |
-| `PKB_MCP_TOOL_PREFIX` | Optional MCP tool-name prefix for PKB search calls. |
+| `PKB_MCP_TOOL_PREFIX` | Optional MCP tool-name prefix for PKB search calls (defaults to `pkb_`; empty value applies only on non-HTTPS direct routes). |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service-token headers for PKB and OTLP HTTP endpoints. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `BETA_TRACING_ENDPOINT`, `GENAI_ENGINE_TRACE_ENDPOINT` | OpenTelemetry / OTLP trace collector endpoint. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`, `GENAI_ENGINE_TRACE_PROTOCOL` | OTLP transport protocol (`http/protobuf` or `grpc`). |

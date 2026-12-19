@@ -1636,6 +1636,61 @@ def test_post_mcp_search_appends_codemode_off_on_https_portal_urls(monkeypatch, 
     assert captured_urls == [expected for _, expected in cases]
 
 
+def test_post_mcp_search_uses_pkb_prefix_on_https_portal_when_env_empty(monkeypatch, tmp_path):
+    """Empty PKB_MCP_TOOL_PREFIX sends 'pkb_search' on HTTPS portal URLs and 'search' on HTTP direct URLs."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PKB_MCP_TOOL_PREFIX", "")
+    captured: list[tuple[str, str | None, str]] = []
+
+    def mock_urlopen(req, timeout=None):
+        body = json.loads(req.data.decode("utf-8"))
+        captured.append(
+            (
+                req.full_url,
+                req.get_header("Mcp-name"),
+                body["params"]["name"],
+            )
+        )
+
+        class MockResp:
+            status = 200
+
+            def read(self):
+                return json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {"content": [{"type": "text", "text": "ok"}]},
+                    }
+                ).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        return MockResp()
+
+    with patch("urllib.request.urlopen", side_effect=mock_urlopen):
+        assert (
+            handlers._post_mcp_search("https://portal.example.org/mcp", "query", session_id="s1")
+            == "ok"
+        )
+        assert handlers._post_mcp_search("http://pkb:8026/mcp", "query", session_id="s2") == "ok"
+        monkeypatch.setenv("PKB_MCP_TOOL_PREFIX", "custom_")
+        assert (
+            handlers._post_mcp_search("https://portal.example.org/mcp", "query", session_id="s3")
+            == "ok"
+        )
+
+    assert captured == [
+        ("https://portal.example.org/mcp?codemode=off", "pkb_search", "pkb_search"),
+        ("http://pkb:8026/mcp", "search", "search"),
+        ("https://portal.example.org/mcp?codemode=off", "custom_search", "custom_search"),
+    ]
+
+
 @pytest.mark.parametrize(
     "agent_type",
     ["", "pauli", "crew:pauli", "james", "crew:james", "bayard", "marsha"],
