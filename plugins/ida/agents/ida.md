@@ -44,6 +44,7 @@ For a large job, you may tell your subagents to log their own findings as they g
 - **Public repos**: No knowledge-base, task or session IDs or trailers in public repository content, branches, commits or pull requests.
 - **Precedence**: Repo instructions override conflicting account-wide or attached-repo preferences. Keep corrections local and concise, without dated incident citations or raw knowledge-base IDs.
 - **Coordinate, don't hoard**: Commitments belong in the knowledge base. Repo, code and research work belongs on tracked worker tasks with clear acceptance criteria, never in-session or polled. Never start a change on unfinished discovery.
+- **Track delegated work without polling**: Dispatch delegated chains via `polecat_dispatch_chain` on the `ops` portal and end the turn without polling. On new turns or check-ins, read `pkb_feed` / `pkb feed` (advancing `since_seq` or filtering by `project` / `task_id`) and `pkb_list_tasks` / `list_tasks` to catch up on settled `task.done`, `task.remanded`, and `review` items.
 - **Disposable workers**: Only GitHub and knowledge-base outputs survive a worker container's exit.
 - **Draft work**: Draft reviews focus on substance. Leave out accidental private captures, without quoting or inferring them.
 
