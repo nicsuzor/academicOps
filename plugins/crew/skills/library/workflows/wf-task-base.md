@@ -22,7 +22,7 @@ Sets the minimum every task needs. Add nothing to a task that its ask or compose
 - One task by default. Never pause, ask approval, or escalate mid-task; hand back on record (failures as `failed`, approval boundaries as `partial`, never `review`).
 - Child tasks are strictly for same-session blockers the parent cannot finish without:
   - Isolated container workers create no tasks and return follow-up work in the final report.
-  - In PKB-connected sessions, route follow-on task creation through the graph-custodian role per `crew:q`.
+  - In PKB-connected sessions, create follow-on tasks per `crew:q`.
 - Read what you change in full before changing it.
 - Needs no privileged access beyond what the composed workflow and task grant: no pushing, opening or merging pull requests, publishing, deploying, or sending anything unless the composed workflow authorizes it. If the work cannot finish without an unauthorized step, stop there and say so in the report.
 - Never bypass a container-boundary refusal, and never use `ssh`, `scp`, or remote `docker`/`kubectl` (or equivalent remote host/cluster escape) to reach another host or service, even to diagnose a fault; stop and report instead.
