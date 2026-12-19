@@ -12,7 +12,7 @@ description: Index of academicOps axioms.
 | `costly-ops-approval` | Operations with unbounded cost or blast radius require explicit prior approval naming scope and volume. | always_on |
 | `data-boundaries` | Treat data as private and gate anything going to an external audience on the user's explicit prior approval. | off |
 | `delay-decisions` | Delay decisions that incur no cost to delay until required to maximize evidence. | off |
-| `do-one-thing` | Execute strictly what the user's verbatim ask or standing mandate authorizes, then stop. | off |
+| `do-one-thing` | Execute strictly what the user's verbatim ask or standing mandate authorizes without adding unasked features or next steps, then stop. | off |
 | `durable-capture` | Capture knowledge not verdicts; update rather than duplicate in the durable store directed by the composed workflow. | always_on |
 | `evidence-immutable` | Never modify, reformat, or substitute evidentiary sources; halt if unreachable. | always_on |
 | `excellence` | Excellence is the standard; compliance is the floor. | off |
@@ -29,5 +29,6 @@ description: Index of academicOps axioms.
 | `proportionate` | Meet the request with the least code, prose, or mechanism needed; spend on a risk in proportion to its likelihood and consequence. | off |
 | `reasons` | Give written, human-readable reasons and appealable evaluation records for every claim you rely on or communicate, so decisions can be audited on the record. | off |
 | `single-source-of-truth` | Maintain exactly one authoritative copy of every fact, rule, or artifact. | off |
+| `standard-you-walk-by` | The standard you walk by is the standard you accept; fix incidental mistakes and stale information you notice immediately or dispatch a worker for complex cleanup. | off |
 
 `always_on` axioms are compiled into each client's rule channel and loaded in every session; together they stay under 2 KB. `off` axioms ship in this directory with their full text and bind just the same: load them through `crew:axioms` when a decision turns on one.
