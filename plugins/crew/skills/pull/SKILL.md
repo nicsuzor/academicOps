@@ -9,7 +9,7 @@ Claim a PKB task, do the job it specifies, record verified evidence under `## Re
 
 ## 1. Claim & Assemble
 
-- Claim the assigned task via `pkb_claim_task` (`assignee` set to your agent or role), looking it up by exact ID or title (`pkb_get_task`); if untracked, ensure a task exists on the graph before claiming it.
+- Claim the task via `pkb_claim_task`, looking it up by exact ID or title (`pkb_get_task`); if untracked, ensure a task exists on the graph before claiming it.
 - Read `## Acceptance` as the deliverables checklist before starting work. Leave it and `## Ask` as written (tick boxes only): they are what your delivery is checked against. This is a convention for the worker, not a lock the server enforces. If the task lacks `## Instructions` and `## Appendix: Sources` (and is not `invoke /<skill>`), compose its workflow first. Execute those steps and nothing more.
 - Keep the PKB task updated after major stages so progress survives container pre-emption.
 
