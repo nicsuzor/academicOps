@@ -1423,7 +1423,10 @@ export class SharedTelegramChannelCore {
       return { success: false, error: askResolution.error };
     }
 
-    const check = await this.checkClaimsBeforeSend(extractRichMessageText(richMessage), askResolution.ask);
+    const check = await this.checkClaimsBeforeSend(
+      extractRichMessageText(richMessage, { includeDetails: true }),
+      askResolution.ask,
+    );
     if (check && !check.ok) {
       return { success: false, error: check.refusal };
     }

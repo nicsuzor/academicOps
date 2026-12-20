@@ -464,4 +464,132 @@ describe("send_rich_message pre-send claim check", () => {
     expect(sendTool.description).toContain("proactive");
     expect(sendTool.description).toContain("ask");
   });
+
+  test("includes collapsed markdown details section in claim-check claims without stripping angle-bracket URLs or inequalities", async () => {
+    const collapsedEvidence = "CI run exit code 0 (0 < 1 failure) at <https://ci.example.test/run/42>.";
+    const service = mockService((body) =>
+      String(body.claims).includes("CI run exit code 0")
+        ? Response.json({ verdict: "PASS", verdict_id: "v-md-details" })
+        : Response.json({ verdict: "REVISE", findings: ["Missing evidence for build result."] }),
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("Did the build pass?", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "700",
+    });
+    const out = await sendRichMessage(mcp, {
+      markdown: `Build passed.\n\n<details><summary>Evidence</summary>\n${collapsedEvidence}\n</details>`,
+      message_thread_id: 500,
+    });
+
+    expect(out.isError).toBe(false);
+    expect(service.requests).toHaveLength(1);
+    expect(service.requests[0].body.claims).toContain("Build passed.");
+    expect(service.requests[0].body.claims).toContain("Evidence");
+    expect(service.requests[0].body.claims).toContain("CI run exit code 0");
+    expect(service.requests[0].body.claims).toContain("0 < 1 failure");
+    expect(service.requests[0].body.claims).toContain("https://ci.example.test/run/42");
+    expect(sent).toContain("sendRichMessage");
+  });
+
+  test("includes collapsed html details section in claim-check claims", async () => {
+    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-html-details" }));
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("Did the migration succeed?", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "701",
+    });
+    const out = await sendRichMessage(mcp, {
+      html: "<p>Migration succeeded.</p><details open><summary>Proof</summary><p>Applied 3 revisions with zero errors.</p></details>",
+      message_thread_id: 500,
+    });
+
+    expect(out.isError).toBe(false);
+    expect(service.requests).toHaveLength(1);
+    expect(service.requests[0].body.claims).toContain("Migration succeeded.");
+    expect(service.requests[0].body.claims).toContain("Proof");
+    expect(service.requests[0].body.claims).toContain("Applied 3 revisions with zero errors.");
+    expect(sent).toContain("sendRichMessage");
+  });
+
+  test("includes details block content in claim-check claims while excluding thinking blocks", async () => {
+    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-blocks-details" }));
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("Summarize the check results.", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "702",
+    });
+    const out = await sendRichMessage(mcp, {
+      blocks: [
+        { type: "thinking", text: "Internal draft reasoning to omit." },
+        { type: "paragraph", text: [{ type: "plain", text: "Checks are green." }] },
+        {
+          type: "details",
+          summary: "Command output",
+          blocks: [{ type: "paragraph", text: [{ type: "plain", text: "14 passed, 0 failed." }] }],
+        },
+      ],
+      message_thread_id: 500,
+    });
+
+    expect(out.isError).toBe(false);
+    expect(service.requests).toHaveLength(1);
+    expect(service.requests[0].body.claims).toContain("Checks are green.");
+    expect(service.requests[0].body.claims).toContain("Command output");
+    expect(service.requests[0].body.claims).toContain("14 passed, 0 failed.");
+    expect(service.requests[0].body.claims).not.toContain("Internal draft reasoning to omit.");
+    expect(sent).toContain("sendRichMessage");
+  });
+
+  test("strips tg-thinking and tg-button-row while keeping details evidence in claim-check claims", async () => {
+    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-strip-transient" }));
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("Report status.", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "703",
+    });
+    const out = await sendRichMessage(mcp, {
+      markdown:
+        "Status: green.\n\n<tg-thinking>Outer transient thought.</tg-thinking>\n\n<details><summary>Evidence</summary>\n<tg-thinking>Nested transient thought.</tg-thinking>\nVerified exit code 0.\n</details>\n\n<tg-button-row>Open report</tg-button-row>",
+      message_thread_id: 500,
+    });
+
+    expect(out.isError).toBe(false);
+    expect(service.requests).toHaveLength(1);
+    expect(service.requests[0].body.claims).toContain("Status: green.");
+    expect(service.requests[0].body.claims).toContain("Verified exit code 0.");
+    expect(service.requests[0].body.claims).not.toContain("Outer transient thought.");
+    expect(service.requests[0].body.claims).not.toContain("Nested transient thought.");
+    expect(service.requests[0].body.claims).not.toContain("Open report");
+    expect(sent).toContain("sendRichMessage");
+  });
+
+  test("keeps the recorded outbound turn log free of collapsed details evidence", async () => {
+    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-turn-log" }));
+    const { mcp, store } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("Did tests pass?", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "704",
+    });
+    const out = await sendRichMessage(mcp, {
+      markdown: "Tests passed.\n\n<details><summary>Logs</summary>\nDetailed log line 9876.\n</details>",
+      message_thread_id: 500,
+    });
+
+    expect(out.isError).toBe(false);
+    const lastTurn = store.getRecentTurns(1)[0];
+    expect(lastTurn.direction).toBe("out");
+    expect(lastTurn.text).toContain("Tests passed.");
+    expect(lastTurn.text).not.toContain("Detailed log line 9876.");
+  });
 });
