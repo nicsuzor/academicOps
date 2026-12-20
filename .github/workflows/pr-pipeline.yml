@@ -25,8 +25,6 @@ on:
     branches:
       - dev
       - main
-      # `beta` is a stale integration branch. Remove this entry once it is retired.
-      - beta
       # Release lines: v0.8, v0.8.2, v1.0, ... Deliberately patterns, so a new
       # line is covered the day it is cut rather than the day someone notices.
       - 'v[0-9]*'

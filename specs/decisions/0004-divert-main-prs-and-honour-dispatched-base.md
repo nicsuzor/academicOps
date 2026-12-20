@@ -6,7 +6,7 @@
 
 ## Decision
 
-`dev` is the source branch; `main` is distribution only. Non-release PRs open against `dev`, or the dispatched base when one is set. `.github/workflows/auto-retarget-pr.yml` retargets non-release PRs opened against `main` to `dev` and closes a `dev` -> `main` PR; `release-please*` PRs are left alone. Lint, Pytest and Type Check run on pushes to `dev`. The stale `beta` branch is to be retired.
+`dev` is the source branch; `main` is distribution only. Non-release PRs open against `dev`, or the dispatched base when one is set. `.github/workflows/auto-retarget-pr.yml` retargets non-release PRs opened against `main` to `dev` and closes a `dev` -> `main` PR; `release-please*` PRs are left alone. Lint, Pytest and Type Check run on pushes to `dev`.
 
 ## Considered Options
 
