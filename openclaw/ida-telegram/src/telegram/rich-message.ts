@@ -163,51 +163,64 @@ export function buildInputRichMessagePayload(
   return richMessage;
 }
 
-function collectRichTextParts(node: unknown, out: string[]): void {
+export interface ExtractRichMessageTextOptions {
+  /** Include collapsed <details> sections and details blocks (default false: skipped for voice/excerpts). */
+  includeDetails?: boolean;
+}
+
+function collectRichTextParts(node: unknown, out: string[], includeDetails = false): void {
   if (!node) return;
   if (typeof node === "string") {
     if (node.trim()) out.push(node.trim());
     return;
   }
   if (Array.isArray(node)) {
-    for (const item of node) collectRichTextParts(item, out);
+    for (const item of node) collectRichTextParts(item, out, includeDetails);
     return;
   }
   if (typeof node === "object") {
     const obj = node as Record<string, unknown>;
-    if (obj.type === "thinking" || obj.type === "details") return;
-    if (typeof obj.text === "string" && obj.text.trim()) {
-      out.push(obj.text.trim());
-    } else if (Array.isArray(obj.text)) {
-      collectRichTextParts(obj.text, out);
-    }
-    if (Array.isArray(obj.blocks)) {
-      collectRichTextParts(obj.blocks, out);
-    }
-    if (Array.isArray(obj.items)) {
-      collectRichTextParts(obj.items, out);
+    if (obj.type === "thinking") return;
+    if (obj.type === "details" && !includeDetails) return;
+    for (const key of ["summary", "title", "text", "blocks", "content", "items", "children", "headers", "rows", "cells"]) {
+      if (obj[key] !== undefined) {
+        collectRichTextParts(obj[key], out, includeDetails);
+      }
     }
   }
 }
 
-/** Extract clean readable text from an inbound or outbound RichMessage (skipping collapsed/thinking tags). */
-export function extractRichMessageText(input: {
-  markdown?: string;
-  html?: string;
-  blocks?: unknown[];
-} | undefined): string {
+/**
+ * Extract clean readable text from an inbound or outbound RichMessage.
+ * Collapsed `<details>` sections and `details` blocks are skipped by default
+ * (for voice synthesis, excerpts, and short turn logs) and included when
+ * `options.includeDetails` is true (e.g. for pre-send claim checks).
+ */
+export function extractRichMessageText(
+  input:
+    | {
+      markdown?: string;
+      html?: string;
+      blocks?: unknown[];
+    }
+    | undefined,
+  options?: ExtractRichMessageTextOptions,
+): string {
   if (!input) return "";
+  const includeDetails = options?.includeDetails === true;
   if (Array.isArray(input.blocks)) {
     const parts: string[] = [];
-    collectRichTextParts(input.blocks, parts);
+    collectRichTextParts(input.blocks, parts, includeDetails);
     return parts.join(" ").replace(/\s+/g, " ").trim();
   }
-  const raw = input.markdown || input.html || "";
+  let raw = input.markdown || input.html || "";
+  if (!includeDetails) {
+    raw = raw.replace(/<details[\s\S]*?<\/details>/gi, " ");
+  }
   return raw
-    .replace(/<details[\s\S]*?<\/details>/gi, " ")
     .replace(/<tg-thinking[\s\S]*?<\/tg-thinking>/gi, " ")
     .replace(/<tg-button-row[\s\S]*?<\/tg-button-row>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<\/?[a-z][a-z0-9-]*(?:\s+[^>]*)?\/?>/gi, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/==([^=]+)==/g, "$1")

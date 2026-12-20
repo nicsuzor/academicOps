@@ -22,6 +22,7 @@ tools:
 - schedule
 - search_web
 - send_message
+- update_steps
 - view_file
 - wait
 - write_to_file

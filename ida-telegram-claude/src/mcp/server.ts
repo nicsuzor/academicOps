@@ -10,6 +10,22 @@ import { PermissionRelay } from "./permissions.js";
 import { TOOL_TIMEOUT_MS, withToolDeadline } from "./timeout.js";
 import { SharedTelegramChannelCore } from "../core/channel-core.js";
 
+const SYSTEM_CHANNEL_EVENTS = new Set([
+  "poller_collision",
+  "question_delivery_failed",
+  "question_closed",
+  "stopped_message_generation",
+]);
+
+function parseOptionalInt(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isInteger(value)) return value;
+  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
+    const parsed = Number.parseInt(value.trim(), 10);
+    if (Number.isSafeInteger(parsed)) return parsed;
+  }
+  return undefined;
+}
+
 interface InstructionResource {
   uri: string;
   name: string;
@@ -91,12 +107,21 @@ export class StdioMcpServer {
   }
 
   public emitChannelNotification(content: string, meta: Record<string, unknown>) {
-    this.store.recordTurn("in", String(content));
+    const text = String(content);
+    const eventType = typeof meta.event === "string" ? meta.event : "";
+    const isSystemNotice = SYSTEM_CHANNEL_EVENTS.has(eventType);
+    this.store.recordTurn("in", text, 10, !isSystemNotice);
+    if (!isSystemNotice) {
+      const chatId = parseOptionalInt(meta.chat_id);
+      const messageId = parseOptionalInt(meta.message_id);
+      const threadId = parseOptionalInt(meta.message_thread_id ?? meta.thread_id);
+      this.store.recordInboundPrompt(text, { chatId, messageId, threadId });
+    }
     const notification = {
       jsonrpc: "2.0",
       method: "notifications/claude/channel",
       params: {
-        content: String(content),
+        content: text,
         meta: sanitizeChannelMeta(meta),
       },
     };

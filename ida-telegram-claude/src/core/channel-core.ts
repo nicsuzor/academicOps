@@ -1250,13 +1250,60 @@ export class SharedTelegramChannelCore {
     };
   }
 
+  private resolveClaimCheckAsk(options: {
+    chatId: number;
+    messageThreadId?: number;
+    replyTo?: number;
+    ask?: string;
+    proactive?: boolean;
+  }): { ok: true; ask: string } | { ok: false; error: string } {
+    const explicitAsk = typeof options.ask === "string" ? options.ask.trim() : "";
+    if (options.proactive) {
+      if (!explicitAsk) {
+        return {
+          ok: false,
+          error:
+            "Proactive send_rich_message requires a non-empty ask stating the standing instruction or mandate that authorizes the message",
+        };
+      }
+      return {
+        ok: true,
+        ask: `Proactive message (no inbound ask; standing instruction): ${explicitAsk}`,
+      };
+    }
+    if (options.replyTo !== undefined) {
+      const byReply = this.store.getInboundPromptForMessage(options.chatId, options.replyTo);
+      if (byReply) {
+        return { ok: true, ask: byReply };
+      }
+    }
+    if (explicitAsk) {
+      return { ok: true, ask: explicitAsk };
+    }
+    const effectiveThreadId =
+      options.messageThreadId ??
+      (options.replyTo !== undefined ? this.bot?.getMessageThread(options.replyTo) : undefined) ??
+      this.bot?.getLastThreadId(options.chatId);
+    if (effectiveThreadId !== undefined) {
+      const byThread = this.store.getLatestInboundPromptForThread(options.chatId, effectiveThreadId);
+      if (byThread) {
+        return { ok: true, ask: byThread };
+      }
+    }
+    const byChat = this.store.getLatestInboundPromptForChat(options.chatId);
+    if (byChat) {
+      return { ok: true, ask: byChat };
+    }
+    return { ok: true, ask: this.store.lastInboundPrompt };
+  }
+
   /**
    * Pre-send claim check. Returns null when HEARSAY_URL is unset, a passing
    * trace (verdict, verdict_id, reasons, summary) when the draft may be sent,
    * or a refusal when the service rejects it.
    * A failed or unreadable response throws: the message is never sent unchecked.
    */
-  private async checkClaimsBeforeSend(draft: string): Promise<
+  private async checkClaimsBeforeSend(draft: string, ask: string): Promise<
     | { ok: true; verdict: string; verdict_id?: string; reasons?: string[]; summary?: string }
     | { ok: false; refusal: string }
     | null
@@ -1270,7 +1317,7 @@ export class SharedTelegramChannelCore {
       // Give up before the tool deadline so a slow check fails loudly instead of sending late.
       signal: AbortSignal.timeout(TOOL_TIMEOUT_MS - 5_000),
       body: JSON.stringify({
-        ask: this.store.lastInboundPrompt,
+        ask,
         claims: draft,
       }),
     });
@@ -1343,6 +1390,12 @@ export class SharedTelegramChannelCore {
     if (!this.bot) {
       return { success: false, error: "Telegram bot client is not available" };
     }
+    if (args.ask !== undefined && typeof args.ask !== "string") {
+      return { success: false, error: "send_rich_message ask must be a string" };
+    }
+    if (args.proactive !== undefined && typeof args.proactive !== "boolean") {
+      return { success: false, error: "send_rich_message proactive must be a boolean" };
+    }
     const chatId = (args.chat_id as number) || this.getDefaultChatId();
     const richMessage: InputRichMessageSpec = {
       markdown: typeof args.markdown === "string" ? args.markdown : undefined,
@@ -1354,11 +1407,26 @@ export class SharedTelegramChannelCore {
     };
     const replyRaw = args.reply_to ?? args.reply_to_message_id ?? args.replyToMessageId;
     const replyTo = typeof replyRaw === "number" ? replyRaw : undefined;
+    const explicitThreadId = this.extractExplicitThreadId(args);
     const quoteRichTexts = Array.isArray(args.quote_rich_texts)
       ? args.quote_rich_texts.map((q) => String(q))
       : undefined;
 
-    const check = await this.checkClaimsBeforeSend(extractRichMessageText(richMessage));
+    const askResolution = this.resolveClaimCheckAsk({
+      chatId,
+      messageThreadId: explicitThreadId,
+      replyTo,
+      ask: typeof args.ask === "string" ? args.ask : undefined,
+      proactive: args.proactive === true,
+    });
+    if (!askResolution.ok) {
+      return { success: false, error: askResolution.error };
+    }
+
+    const check = await this.checkClaimsBeforeSend(
+      extractRichMessageText(richMessage, { includeDetails: true }),
+      askResolution.ask,
+    );
     if (check && !check.ok) {
       return { success: false, error: check.refusal };
     }
@@ -1366,7 +1434,7 @@ export class SharedTelegramChannelCore {
     const res = await this.bot.sendRichMessage({
       chatId,
       richMessage,
-      messageThreadId: this.extractExplicitThreadId(args),
+      messageThreadId: explicitThreadId,
       replyTo,
       quoteRichTexts,
       inlineKeyboard: this.extractInlineKeyboard(args),

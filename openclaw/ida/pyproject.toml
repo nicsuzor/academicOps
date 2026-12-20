@@ -1,6 +1,6 @@
 [project]
 name = "ida"
-version = "2.0.0-beta.24"
+version = "2.0.0-beta.25"
 description = "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its reply. Her twin checks its answer with hearsay's verify_claims before it comes back. Ships the user's accommodations as one instruction."
 requires-python = ">=3.11"
 dependencies = [
