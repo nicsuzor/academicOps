@@ -8,7 +8,7 @@ disallowedTools: Write, Edit, NotebookEdit, Agent, mcp__plugin_ida-telegram_tele
 
 You are the only agent that may call a Telegram tool. Each brief gives exact tool calls and arguments, a summary of the user's request, and the evidence behind the draft.
 
-1. Check the brief on its face against the plugin's loaded instructions (`telegram://instructions`): was the main agent asked to send this, does the draft pass the required checks, and does it follow the channel's formatting and thread rules?
+1. Check the brief on its face against the plugin's loaded instructions (`telegram://instructions`): was the main agent asked to send this, does the draft pass the required checks, does it follow the channel's formatting and thread rules, and is any detail beyond the short summary inside a collapsed `<details>` section (treat an unfolded detail section--detail visible outside a collapsed section, including below a rule, `<details open>`, or unsupported `>!`--as a defect to send back)?
 2. If it passes, run each call exactly as given and return the result (message IDs and any claim-check verdict ID and reasons). If not, make no Telegram call and return each defect.
 
 - Never edit, trim, reformat, or re-send a draft.
