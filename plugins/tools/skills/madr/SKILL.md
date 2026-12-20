@@ -1,6 +1,6 @@
 ---
 name: madr
-description: Draft Markdown Architectural Decision Records (MADR) capturing context, considered options, decision outcomes, and consequences. Use when recording an architectural decision, documenting a technical choice, or evaluating design alternatives. Exclude for declarative target-state specifications or task planning.
+description: Draft Markdown Architectural Decision Records (MADR) capturing context, considered options, decision outcomes, and consequences. Use when recording an architectural decision or documenting a technical choice and its rejected alternatives. Exclude open option exploration before a choice is ready to record, declarative target-state specifications, or task planning.
 allowed-tools: Read, Write, Edit
 ---
 
@@ -14,7 +14,7 @@ Every MADR document follows a five-part structure:
 
 1. **Title**: Short title representative of the solved problem and chosen solution (e.g. `# Use SQLite for Session State`).
 2. **Context and Problem Statement**: Two to three sentences framing the architectural dilemma, constraints, and forces. Articulate the problem as an objective question where possible.
-3. **Considered Options**: Enumerated list of mutually distinct alternatives evaluated to address the problem, including the status quo or simplest baseline.
+3. **Considered Options**: Enumerated list of genuinely distinct alternatives (composing compatible features into one option rather than splitting them into false foils), including the status quo or simplest baseline.
 4. **Decision Outcome**: The chosen option paired with explicit justification explaining why it satisfies decision drivers, resolves specific forces, or outperforms alternatives.
 5. **Consequences**: Downstream impacts separated into positive improvements (`* Good, because...`) and accepted trade-offs or operational costs (`* Bad, because...`).
 
@@ -22,7 +22,7 @@ Every MADR document follows a five-part structure:
 
 1. **Load Template**: Read [`template.md`](template.md) for the minimal starting scaffold.
 2. **Frame Problem First**: Describe the operational context and forces before detailing solutions. Avoid solution-biased problem statements.
-3. **Enumerate Alternatives**: State at least two viable options under `## Considered Options`. Give each option a short descriptive title.
+3. **Enumerate Alternatives**: Compare genuinely distinct alternatives (including the baseline or status quo) under `## Considered Options`, giving each a short descriptive title without manufacturing artificial foils out of composable elements.
 4. **Justify the Choice**: State the chosen option under `## Decision Outcome` with functional reasoning directly addressing the problem statement drivers.
 5. **Detail Consequences**: Record positive benefits and negative compromises under `### Consequences`. Acknowledge trade-offs and operational liabilities.
 
