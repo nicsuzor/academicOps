@@ -74,7 +74,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `q` | Captures natural-language asks onto the PKB task graph. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
 | Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
-| Skill | `strategize` | Graph-wide strategic reasoning and hypothesis structuring. |
+| Skill | `strategize` | Strategic and design-choice reasoning, hypothesis structuring, and trade-off synthesis. |
 | Skill | `verify` | Qualitative verification across live rendered outputs. |
 | Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, and OpenTelemetry span tracing. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
