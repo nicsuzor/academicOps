@@ -13,19 +13,19 @@ description: Owned by bayard. Assemble workflow templates into high-level ordere
 - **High-level steps, zero micro-management**: Translate selected templates into a short numbered list of high-level imperative steps (one concise line per step; `invoke /<skill-name>` for skills; never copy template prose). Never pre-investigate the subject, never prescribe specific files, lines, rules, lenses, or sub-checks for the executor, and omit local paths, tool names, counts, SHAs, and historical provenance from steps. Let the executing agent figure out what is important.
 - **Let templates set ceremony**: Select the fewest templates that cover the ask -- interactive templates for in-session work, worker templates for polecat tasks. Include `wf-orient` first only when agreed decisions or strategy govern the subject. Ignore caller-injected extra templates, notes, checks, tests, reviews, or approvals not warranted by the ask.
 - **Honour quoted approvals and gaps**: When the caller quotes explicit user approval for a specific named action, carry that quote verbatim into `## Context` or the steps without adding an approval gate (covering that named action only, never wider or later actions). If composition hits an unresolved gap, write nothing incomplete and return the question to the caller.
-- **Disposable worker containers (tracked tasks)**: Inline only self-contained context the worker cannot discover, keep steps within workflow-granted privileges, and direct `## Output` strictly to durable GitHub or PKB destinations (never `scratch` or local paths). Do not manage or route task `status` fields; leave status transitions to the task/polecat MCP server.
+- **Worker container boundaries (tracked tasks)**: Inline only context the worker cannot discover and keep steps within workflow-granted privileges; follow `polecat://guides/dispatch` for disposable container output rules and `pkb://guides/task-graph` for task `status` transitions.
 
 ## Task Body Contract (Tracked Tasks)
 
-Emit one repo-scoped `type: "task"` (`needs` sequencing, `## Pointers` wikilinks, zero leaf `serves` edges; split only across repositories, external waits, or session-sized cuts), keeping competing options in a scoping task or ADR and empirical unknowns as `classification: probe` blockers:
+Emit one repo-scoped task structured per `pkb://instructions` and `pkb://guides/task-graph` (split only across repositories, external waits, or session-sized cuts), keeping competing options in a scoping task or ADR and empirical unknowns as probe blockers:
 
 - `## Goal`: single-session end state naming target repo/system (never ongoing state maintenance).
 - `## Context`: self-contained inputs or quoted user approvals the worker cannot discover (omit if none).
 - `## Acceptance`: bullet-point (`- ...`) observable outcomes bounded to executor deliverables; a child task keeps any parent acceptance it implements without weakening it; no line numbers, code slices, or post-exit acts unless in scope.
 - `## Instructions`: short numbered list of high-level steps from selected templates (one concise line per step, no micro-management).
-- `## Output`: durable GitHub or PKB destination (never local paths or `scratch`).
+- `## Output`: destination per `polecat://guides/dispatch`.
 - `## Appendix: Sources`: one line listing only the read templates and skills (`- Composed from: ...`).
 
 ## Report
 
-Return the selected templates/skills, bullet-point acceptance criteria, and ordered list of steps; for a tracked task, also return its title, ID, and open `needs`.
+Return the selected templates/skills, bullet-point acceptance criteria, and ordered list of steps; for a tracked task, also return its title, ID, and open blockers.

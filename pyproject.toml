@@ -144,8 +144,7 @@ include = [
   "specs/observability/*.md",
   "specs/polecat/*.md",
   "specs/telegram/*.md",
-  "specs/agents/prompt-hydration.md",
-  "specs/agents/startup-core-routing.md",
+  "specs/agents/*.md",
 ]
 
 [[tool.refcheck.allow]]

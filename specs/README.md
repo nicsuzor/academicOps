@@ -18,12 +18,14 @@
 
 - [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
 - [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
+- [agents/mcp-server-instructions.md](agents/mcp-server-instructions.md) -- owned MCP server instruction/resource namespaces, tight-coupling and fail-fast YAML rules, and unsupported harness features.
 
 ## Enforcement
 
 - [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, and claim checks at user-facing boundaries.
 - [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
 - [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
+- [enforcement/axioms-ownership.md](enforcement/axioms-ownership.md) -- single canonical source (`plugins/crew/rules/`), delivery surfaces, and fail-fast build/sync rules for universal axioms.
 
 ## Polecat
 
