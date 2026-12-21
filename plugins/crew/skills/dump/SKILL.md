@@ -1,8 +1,23 @@
 ---
 name: dump
-description: Session exit and handover -- emergency stop on user command or routine wrap-up at session end. Exclude routine progress updates.
+description: Session exit and handover -- emergency stop on user command or routine wrap-up committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a handover report. Exclude routine progress updates.
 ---
 
 # /dump -- Session Exit and Handover
 
-On user-run `/dump` (emergency), stop immediately, ask active subagents to return current state, and cancel timers and background tasks first; then execute already-composed `wf-dump` steps or delegate `wf-dump` composition to `bayard` on the `fast` tier (never self-compose), releasing `partial` unless all criteria were already verified. On agent-run `/dump` (routine), run already-composed `wf-dump` steps or delegate composition to `bayard` (`fast`) at completion, context reset, or environment transition.
+On a user-invoked emergency handover, stop immediately, instruct active subagents to return current state, cancel timers and background tasks, then wrap up as work stands (`partial` unless all criteria were verified). On routine wrap-up (completion, context reset, or environment transition), run in order:
+
+1. **Save work**: stage specific modified files (never `add -A`), commit, push or persist outputs to the durable destination in `## Output` (evidence: branch, SHA, PR or artifact link).
+2. **Retroactive tasks (interactive sessions only)**: if repo files changed without an assigned task or a significant operational fault was resolved, route task creation under the governing parent (per `crew:q`; exempt routine pings and minor edits) and release `done` with evidence. Container workers never mint retroactive tasks (record breaches and release `partial` or `failed`). Evidence: task ID, or `none` with exemption.
+3. **Durable facts**: fold settled decisions, constraints, verified current state, and KB corrections (never exploratory thinking aloud; include source pointers) into the canonical note that owns the subject (rewriting it in place, never recording them on the task), or under `Durable facts` in the release summary when shared writes are unavailable. Evidence: pointer or `none`.
+4. **Release claimed tasks, children first**: refetch current state, tick met `## Acceptance` items in place (`[x]`, leaving unmet items `[ ]`), and release with the report (step 6) as its `summary` (`cancelled` if obsolete; leave `in_progress` unreleased for an active successor; `review` only at a prepared reserved-action decision (Exceptions 1-4 in `exercise-authority`) written in the task body with a recommendation and left unassigned for Ida to route, never to ask permission or feedback):
+   - `done`: all in-scope criteria verified and delivered to durable GitHub or PKB `## Output` (`git ls-remote origin <branch>` confirms pushed commits). Exit without waiting for CI, review, merge, or deployment.
+   - `partial`: in-scope work remains, a blocker/approval boundary applies, or an unreachable post-exit criterion appears (finish reachable work, cite the gap in `reason`).
+   - `failed`: check or review failed; record failure evidence and root cause.
+     Evidence: task ID and status.
+5. **Summary and next step**: update an external summary only when the composed workflow targets one (else put it in the release summary). List existing dependents, queued follow-ups, a resumption prompt if `partial`/`in_progress`, or `None` if `done`.
+   - **Resumption prompt**: Write it as the user would brief a capable peer, not as a specification. Open with the ask: what to deliver, in what form, and any preference the user gave. Then state the goal and the requirements as outcomes.
+   - State as a requirement only what the user said or confirmed. Leave out an inference of your own, or name it as an open question, because the next agent treats every stated rule as binding.
+   - Carry the context the next agent cannot recover: what the user has, what they ruled out, and decisions they made.
+   - Leave out your own working: candidate lists, prices, part numbers, derived specifications, checks you would run next, and housekeeping. Name options already considered in one line each and invite others, so the next agent searches afresh.
+6. **Final handover report**: plain prose stating task ID, status, original ask, each criterion with primary evidence, durable facts, limitations, rule violations, next step, and any summary entry.
