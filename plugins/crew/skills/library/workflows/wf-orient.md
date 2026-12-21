@@ -1,9 +1,8 @@
 ---
 id: wf-orient
 title: Orient
-type: work
-genre: template
-description: "Worker: Orient on agreed decisions and strategy before acting; runs first in every non-trivial task and session workflow."
+type: template
+description: "Worker: Orient on agreed decisions and strategy before acting; runs first when the subject has agreed decisions or strategy."
 tags: [wf-template, orient]
 ---
 
