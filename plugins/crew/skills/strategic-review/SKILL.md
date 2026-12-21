@@ -17,7 +17,7 @@ Coordinate modular multi-agent dialectical review across specialist lenses and r
 
 ### 1. Coordinator Calibration
 
-Before dispatching reviewers, load the artifact, its originating request, and any user-set standard, specification, or acceptance criteria. Determine destination visibility (public or private) and calibrate:
+Before dispatching reviewers, load the artifact, the user's verbatim ask, and any user-set standard, specification, or acceptance criteria. Determine destination visibility (public or private) and calibrate:
 
 - **Proportionality**: Match review depth, round budget, primary-material scope, and capability tier to risk, blast radius, and defeasibility:
   - _High-stakes / architectural_: Multi-round dialectical cross-examination and primary-source verification on empirical, code, or citation claims at `flagship` capability.
@@ -27,7 +27,7 @@ Before dispatching reviewers, load the artifact, its originating request, and an
 
 ### 2. Parallel Specialist Dispatch
 
-Read [references/lenses.md](references/lenses.md) before dispatching specialist lenses for lens-specific checks and output contracts. Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
+Read [references/lenses.md](references/lenses.md) for lens-specific checks and output contracts. Dispatch the selected lenses concurrently in one turn as separate invocations, giving every lens in every round the same shared briefing before the artifact or diff: the user's verbatim words, a scope baseline (the smallest proportionate remedy for the ask's class, stated from the ask alone), the calibrated contextual standard, and explicit requirements. Any option or revision larger than the baseline must name the words in the ask that require the extra, or the review returns `REVISE`. Await all child runs before handing back once. Specialist lenses include:
 
 - **Rule compliance (`wf-rbg`)**: Axiom, rule, and authority compliance.
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence.
@@ -60,6 +60,4 @@ Compile calibration (chosen tier, rounds, contextual standard, target altitude),
 ### 5. Action and Reporting
 
 - **Internal agent-to-agent messages**: Send briefings, cross-examinations, and review handbacks covering calibration, applied fixes, defects, reconciled findings, and overall verdict. Treat any guard or harness refusal as a verbatim halt -- never bypass via alternate channels.
-- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, use Markdown that sets out the self-fixes applied, the defects, and the synthesis table, at the target destination.
-- **`comment` / `fix`**: Scrub private PKB IDs and PII on public surfaces (`fix` applies straightforward mechanical remedies).
-- Record the final verdict and evidence at the target destination.
+- **Published / user-facing outputs**: When publishing findings (`comment`) or delivering user-facing outputs, record the final verdict, evidence, self-fixes, defects, and synthesis table in Markdown at the target destination, scrubbing private PKB IDs and PII on public surfaces.

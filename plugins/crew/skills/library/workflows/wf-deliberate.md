@@ -8,10 +8,10 @@ tags: [wf-template, design, strategy, critical]
 ---
 
 1. **Study before solving.** Read everything about the subject and what it serves before considering any solution.
-2. **Conflicting approaches.** Have independent reviewers each argue for a different approach.
+2. **Conflicting approaches.** Run through `/strategic-review` so independent reviewers each argue for a different approach, including the shared briefing's scope baseline as one of the approaches compared.
 3. **Strategy.** Reconcile those views into a plan at the highest level of abstraction, focused on strategic direction.
-4. **Review the strategy.** Get an independent review verdict and revise until it passes.
-5. **Detail.** Add detail to the reviewed strategy. Get an independent review verdict and revise until it passes.
+4. **Review the strategy.** Review through `/strategic-review` and revise until it passes.
+5. **Detail.** Add detail to the reviewed strategy, then review through `/strategic-review` and revise until it passes.
 6. **Stop.** Implement nothing. File the reviewed plan, with the user's approval as its explicit pending decision.
 
 ## Output contract
