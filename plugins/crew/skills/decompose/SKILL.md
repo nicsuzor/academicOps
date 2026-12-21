@@ -12,6 +12,7 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
 ## Workflow
 
 1. **Reconnaissance**: Read the artefacts and search the graph for how the relevant domain or system already works.
+   - Check strategic fit upfront: confirm the objective asks the right question against PKB truth, standing rules, and delegated authority; halt and report if it conflicts with a standing rule or agreed decision.
    - List what is settled before naming any unknown; settled facts and answered questions are not nodes or probes.
    - Record each load-bearing premise (whose falsity would change which nodes or forks exist), what settled it, and what it showed; halt and report if any load-bearing premise is false.
    - Verify every pointer between artefacts and the graph both ways; any broken pointer is a finding.

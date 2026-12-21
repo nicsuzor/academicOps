@@ -1737,7 +1737,7 @@ def test_hydrate_resolves_tool_name_for_portal_and_direct_routes(
 
 @pytest.mark.parametrize(
     "agent_type",
-    ["", "pauli", "crew:pauli", "james", "crew:james", "bayard", "marsha"],
+    ["", "pauli", "crew:pauli", "james", "crew:james", "bayard"],
 )
 def test_hydrate_skips_non_ida_and_unnamed_sessions(agent_type: str, tmp_path: Path):
     """Non-ida and unnamed sessions make zero PKB calls on both claude and agy."""

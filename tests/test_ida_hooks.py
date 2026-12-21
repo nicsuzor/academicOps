@@ -50,7 +50,7 @@ def test_is_ida_variants():
         assert handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_agent(ctx, "ida") is True, f"failed for {valid_agent}"
 
-    for invalid_agent in ("crew:james", "james", "pauli", "marsha", "bayard", "crew:custom", ""):
+    for invalid_agent in ("crew:james", "james", "pauli", "bayard", "crew:custom", ""):
         ctx = HookContext(client="claude", event="Stop", agent_type=invalid_agent)
         assert handlers._is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
         assert handlers.is_ida(ctx) is False, f"falsely matched for {invalid_agent}"

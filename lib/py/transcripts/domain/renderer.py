@@ -114,7 +114,7 @@ def _depth_label(subagent: SubagentTranscript) -> str:
 class SubagentTreeNode:
     subagent: SubagentTranscript
     level_label: str  # "L1", "L2", "L1 (unlinked)", "L2 (orphaned: ...)"
-    call_path: str  # "main/pauli/marsha"
+    call_path: str  # "main/pauli/james"
     parent_label: str  # "main", "pauli"
     index_str: str  # "1", "1.1", "2"
     children: list[SubagentTreeNode] = field(default_factory=list)
