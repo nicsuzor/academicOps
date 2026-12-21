@@ -1,11 +1,8 @@
 ---
 name: dump
-description: Session exit and handover -- execute an immediate emergency handover when invoked by the user, or a calm routine wrap-up when invoked by the agent at session end (committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a final report). Use when the user runs /dump, or when completing work, resetting context, or transitioning environments. Exclude for routine in-session progress updates.
+description: Session exit and handover -- emergency stop on user command or routine wrap-up at session end. Exclude routine progress updates.
 ---
 
 # /dump -- Session Exit and Handover
 
-Compose and execute the session-exit and handover workflow.
-
-- **User-run `/dump` (Emergency Handover)**: Stop all task execution immediately (no new reviews, dispatches, tests, or remaining steps); instruct active subagents to finish their immediate turn and return current state; cancel active timers and background tasks; then compose and execute the emergency handover workflow on work as it stands (releasing `partial`, or `done` only if all criteria were already verified).
-- **Agent-run `/dump` (Routine Wrap-Up)**: Compose and execute the routine session-wrap-up workflow at session end (completion, context reset, or environment transition).
+Execute already-composed `wf-dump` steps, or delegate `wf-dump` composition to `bayard` on the `fast` tier; never self-compose. On user-run `/dump` (emergency), stop immediately, ask active subagents to return current state, cancel timers and background tasks, and release `partial` unless all criteria were already verified. On agent-run `/dump` (routine), run session wrap-up at completion, context reset, or environment transition.

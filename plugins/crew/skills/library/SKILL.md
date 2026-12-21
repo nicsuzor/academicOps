@@ -1,36 +1,25 @@
 ---
 name: library
-description: Manage, inspect, author, edit, retire, and seed composable workflow templates across PKB, user-configured, and universal tiers. Use for workflow template library maintenance, authoring, seeding the PKB, and lifecycle operations. Exclude for composing workflows onto tasks or tracking running jobs.
+description: Owned by bayard. Manage, inspect, author, edit, retire, and seed composable workflow templates across target-repo, PKB, and universal tiers. Exclude composing workflows onto tasks (use /reify) or tracking running jobs.
 ---
 
 # /library -- Composable Workflow Template Management
 
-Manage composable workflow templates across resolution tiers. Follow `pkb://guides/templates`, `pkb://workflows/*`, and `mem` server instructions for PKB template schema, frontmatter, and storage rules.
+**Owned by `bayard`.** Manage composable workflow templates across resolution tiers, deferring PKB schema, frontmatter, and storage rules to `pkb://guides/templates` and the PKB server instructions.
 
 ## Tiers and Load Order
 
-- **Always first, PKB or not**: _Local_: `.agents/templates/*.md` in the current working folder, shadowing every tier below with the same slug.
-- **PKB connected** (`Project > PKB > Universal`; higher tiers shadow lower tiers completely, never merge text across tiers):
-  1. _Project_: PKB templates scoped to the active project (strip `<project>-` prefix for the shadowed slug).
-  2. _PKB_: Global PKB templates (`project: null`).
-  3. _Universal_: `${CLAUDE_PLUGIN_ROOT}/skills/library/workflows/*.md` (or `skills/library/workflows/` under this plugin's install directory).
-- **No PKB connected**: Read from `BAYARD_WORKFLOWS_DIR` if set; otherwise read the universal templates above.
+Higher tiers shadow lower tiers completely; never merge text across tiers.
 
-Templates scoped to foreign projects are out of scope for composition but shown in `list` mode.
+1. **Target repo (always first)**: `.agents/templates/*.md` in the target repository (not solely the current working directory).
+2. **Project PKB**: PKB templates (`type: work` with `genre: template`, legacy `type: template`) scoped to the active project (strip `<project>-` prefix for the shadowed slug).
+3. **Global PKB**: PKB templates with `project: null`.
+4. **Universal**: `skills/library/workflows/*.md` under this plugin's install directory (or `BAYARD_WORKFLOWS_DIR` when set without a PKB).
 
-## Modes
+Query PKB templates with `genre: "template"` / `type: "template"`, never `type: "workflow"`. List foreign-project templates in `list` mode only; exclude them from composition.
 
-- **list**: Enumerate all templates across active tiers as **slug | tier | coverage | status**, flagging shadowed slugs and missing coverage lines (excluding dated instances and `cancelled`).
-- **view**: Resolve a template slug in precedence order and output the winning content, shadowed tiers, or near-misses.
-- **new**: Check existing coverage first, pick the destination tier (Local, Project PKB, global PKB, or Universal `workflows/`), and author per `pkb://guides/templates`.
-- **edit**: Update Universal files directly or PKB nodes per `pkb://guides/templates`.
-- **retire**: Verify no unfulfilled governing tasks remain, delete the file or PKB node, and name the superseding workflow in the commit or release message.
-- **seed**: Compare `workflows/*.md` against global PKB templates; create missing nodes in the PKB without overwriting existing ones.
+## Modes and Constraints
 
-## Constraints
-
-- Resolve aliases; when retiring, fold the retired slug into the survivor's `alias`.
-- Open every description with who runs it: `Worker:`, `Crew:`, `Review:`, or `Planning:`.
-- Query tiers in one call for lists; read full bodies only for `view`, `edit`, or `seed`.
-- Keep templates focused on stage contracts, obligations, and exit criteria without naming neighbour templates; leave operational method to skills.
-- Never mint tasks or dispatch work during library maintenance.
+- **list**: Output `slug | tier | coverage | status` from one batched lookup, flagging shadowed slugs and missing coverage (skipping dated instances and `cancelled`).
+- **view**: Resolve a slug (including `alias`) in tier order and return the winner, shadowed tiers, or near-misses; read full bodies only for `view`, `edit`, or `seed`.
+- **new / edit / retire / seed**: Pick the lowest-precedence tier covering the class (descriptions open with `Worker:`, `Crew:`, `Review:`, or `Planning:`). Author/edit per `pkb://guides/templates`, never name neighbour templates, and leave method to skills. On `retire`, confirm no governing tasks remain, delete the template, and fold its slug into the survivor's `alias`. On `seed`, create missing universal templates in global PKB without overwriting existing ones. Never mint tasks or dispatch work.

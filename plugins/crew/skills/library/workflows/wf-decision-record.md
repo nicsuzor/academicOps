@@ -1,34 +1,27 @@
 ---
-description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its decision record and carry it into the proposal and briefs before deciding; rewrite the record after, in the project's format."
 id: wf-decision-record
-tags:
-  - wf-template
-  - design
-  - decision-record
 title: Decision record
 type: template
+description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its binding decision record before deciding and update it in place after."
+tags: [wf-template, design, decision-record]
 ---
-
-## What this step does
-
-Makes a design decision start from what was already tried on its subject, and leaves the subject's single current-state record true afterwards. A subject is the mechanism, policy or component the decision changes, never the task.
 
 ## Before deciding
 
-1. Decide implementation and sequencing choices (build order, branch stacking, wait order) directly, recording reasons where work is tracked rather than asking the user.
-2. Find the subject's decision record in the repository or knowledge base (ask the delegator if no home is named), and read it in full together with its linked standing standards and constraints; where no record exists yet, read authoritative design sources, list findings, and mark non-authoritative leads.
-3. Compose compatible requirements and available means into one coherent design before enumerating competing options, reserving separate options strictly for irreducible trade-offs.
-4. Quote the record's current position and earlier attempts in the proposal and in every options or review brief; a proposal repeating an earlier attempt states what evidence changed since.
+1. Decide implementation and sequencing choices directly, recording reasons where work is tracked.
+2. Read the subject's binding decision record (in repo or PKB; ask the delegator if none is named) and linked rules/constraints in full; otherwise read authoritative design sources and flag non-authoritative leads.
+3. Compose compatible requirements and means into one coherent design before listing competing options for irreducible trade-offs only.
+4. Quote the record's current position and prior attempts in proposals and review briefs, stating what evidence changed if repeating one.
 
 ## After deciding
 
-5. Author or update records in MADR format (`status`, `date`, `decision-makers`) using numbered kebab-case filenames (`NNNN-<slug>.md`) without personal names, unless repository rules specify another format or naming convention.
-6. Rewrite changed decisions in place as current state (replacing and folding lines rather than appending), moving the prior position and the evidence that moved it to `## History`; update the decision index semantically in the same commit and synchronize any affected specifications whose contracts change in the same PR.
+5. Author or update records in MADR format (`# Title`, `## Context and Problem Statement`, `## Considered Options`, `## Decision Outcome`, optional `### Consequences`) as numbered kebab-case `NNNN-<slug>.md` without personal names, unless `.agents/rules/` specifies otherwise.
+6. Rewrite changed decisions in place as current state, moving prior positions and triggering evidence to `## History`; update the decision index and affected specs in the same PR.
 
 ## Output contract
 
-The decision record authored or rewritten in place with updated decision index (and affected specifications synchronized in the same PR); the report quotes the prior position and names lines replaced, folded, or moved to history, and proposals and briefs carry the current position and earlier attempts.
+Updated decision record, index, and synchronized specs; report quotes the prior position and summarizes lines replaced, folded, or moved to history.
 
 ## When to include
 
-Any design, specification, or change to how a mechanism, policy or component behaves, and any review of one.
+Any design, spec, or behavior change to a mechanism, policy, or component, and any review of one.

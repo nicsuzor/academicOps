@@ -1,36 +1,21 @@
 ---
-alias:
-  - wf-qa
-  - wf-quality-review
-description: "Review: quality lens -- check the real artifact, as its audience meets it, against its requirements and purpose, returning PASS, REVISE or FAIL."
 id: wf-qa
-tags:
-  - wf-template
-  - review
-  - qa
 title: Quality review
 type: template
+alias: [wf-quality-review]
+description: "Review: quality lens -- check the real artifact, as its audience meets it, against its requirements and purpose, returning PASS, REVISE or FAIL."
+tags: [wf-template, review, qa]
 ---
 
-## What this step does
+Judge what the real pipeline produced from real inputs where its audience meets it (deployed URL, built file, text as sent); stand-ins prove only themselves. If unreachable or unbuildable, stop and report verbatim.
 
-Checks that the work actually does what was asked, on the real thing.
-
-## The real artifact
-
-Judge what the real pipeline produced from real inputs, obtained where its audience gets it: the deployed page at its live address, the built file opened, the text as sent. A stand-in (a local server, sample data, a mock, a render made for the review) proves only itself. Which artifact is real comes from the task. If it cannot be reached or built, stop and report the response verbatim.
-
-## Procedure
-
-1. Take the requirements from the ask and acceptance criteria; where none are set, judge against a standard reasonable for the work's purpose and audience.
-2. Check each requirement on the real artifact: run it, open it, look at what it renders. Run the repository's existing tests where there are any.
-3. Judge whether it serves its purpose, not only whether it looks right.
-
-Where defects are clearly fixable without ambiguity, fix them in place if write permissions and instructions permit; otherwise say what is wrong.
+1. Take requirements from the ask and acceptance criteria (else a standard reasonable for purpose and audience).
+2. Verify each requirement on the real artifact, running existing repo tests where present.
+3. Judge fitness for purpose, not merely appearance.
 
 ## Output contract
 
-Each requirement `MET` or `UNMET` with its evidence, and one verdict: `PASS` (all met), `REVISE` (works, with specific gaps), `FAIL` (does not work, or was judged on a stand-in).
+Each requirement `MET` or `UNMET` with evidence, plus one verdict: `PASS` (all met), `REVISE` (works with specific gaps), or `FAIL` (broken or judged on a stand-in).
 
 ## When to include
 

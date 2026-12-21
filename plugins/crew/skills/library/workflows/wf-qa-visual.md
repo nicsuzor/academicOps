@@ -1,36 +1,15 @@
 ---
-alias:
-  - wf-qa-visual
-description: "Review: how to capture and judge rendered visual output when selected by the composed workflow."
 id: wf-qa-visual
-status: ready
-tags:
-  - wf-template
-  - qa
-  - visual-qa
 title: Visual quality check
 type: template
+status: ready
+description: "Review: how to capture and judge rendered visual output when selected by the composed workflow."
+tags: [wf-template, qa, visual-qa]
 ---
 
-## What this step does
-
-Captures and judges rendered visual output whenever the composed workflow selects visual inspection. Criteria and verdict handling follow the composed workflow and task.
-
-## Capture
-
-- Judge an image of the real artifact as rendered at the viewport the criteria name, never the source code.
-- Check the image is a real render, not a blank or error page. A broken capture tool is a tool failure to report, not a defect in the work.
-- Targets, viewports and capture commands come from the task.
-
-## Judge
-
-- Look at the images directly; an evaluator that cannot read images stops and says so.
-- Judge all views together, so a fix in one that breaks another shows.
-- Where criteria are silent, judge layout, hierarchy, contrast and legibility.
-
-## Evidence
-
-Cite the region of the image where each criterion holds or fails.
+- **Capture**: judge real rendered images at task-specified viewports (never source code); confirm not blank/error (broken capture tools are tool failures, not work defects).
+- **Judge**: inspect images directly (stop and say so if unable); assess all views together so regressions show, checking layout, hierarchy, contrast, and legibility where criteria are silent.
+- **Evidence**: cite the image region where each criterion holds or fails.
 
 ## When to include
 

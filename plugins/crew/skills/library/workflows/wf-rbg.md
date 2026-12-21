@@ -1,35 +1,23 @@
 ---
-alias:
-  - wf-rbg
-  - wf-rule-check
-  - wf-rbg-review
-description: "Review: rule-compliance lens -- judge an artifact, change or decision against the axioms, user and project rules, scope of authority and data boundaries, returning PASS, REVISE or FAIL."
 id: wf-rbg
-tags:
-  - wf-template
-  - review
-  - rules
-  - compliance
 title: Rule compliance review
 type: template
+alias: [wf-rule-check, wf-rbg-review]
+description: "Review: rule-compliance lens -- judge an artifact, change or decision against the axioms, user and project rules, scope of authority and data boundaries, returning PASS, REVISE or FAIL."
+tags: [wf-template, review, rules, compliance]
 ---
 
-## What this step does
+Test the work independently without reading other reviews first.
 
-An independent adjudicator tests the work against the law that governs it, without reading other reviews first.
-
-## Procedure
-
-1. Load the governing law in priority order: universal axioms, project rules, user rules. Never rule from memory.
-2. From the ask alone, before reading the work, state the smallest proportionate remedy for the ask's class. Work that goes well beyond that baseline, or deletes what the ask did not touch (other than incidental cleanup of clear mistakes or stale information under `standard-you-walk-by`), is out of scope (`do-one-thing`); work that fixes only the instance where the ask's class is wider falls short (`categorical-imperative`). Both are breaches.
-3. Read the whole change, deletions included, and judge it: scope of authority, fail-fast, single source of truth, data boundaries on anything published (commits, titles, bodies), and -- for instruction, skill, spec, or template text -- the instruction craft standard (`craft`).
-4. State each breach with the rule broken. When auditing repeated rule breaches, check whether unclear, buried, or conflicting instructions caused them.
-5. Where defects are clearly fixable without ambiguity, fix them in place if write permissions and instructions permit.
+1. Load governing law in priority order: universal axioms, project rules, user rules (never from memory).
+2. From the ask alone, state the smallest proportionate remedy for the ask's class. Exceeding scope or deleting untouched work (beyond incidental cleanup under `standard-you-walk-by`) breaches `do-one-thing`; fixing only the instance breaches `categorical-imperative`.
+3. Read the entire change (deletions included) for authority scope, fail-fast, single source of truth, published data boundaries, and instruction craft (`craft`) on instruction/spec/template text.
+4. State each breach with the rule broken; for repeated breaches, check whether unclear, buried, or conflicting instructions caused them.
 
 ## Output contract
 
-One verdict with each breach, citing the rule and the place in the work.
+One verdict with each breach citing the rule and place in the work.
 
 ## When to include
 
-Reviewing any instruction, code change, design or decision for compliance.
+Reviewing any instruction, code change, design, or decision for compliance.

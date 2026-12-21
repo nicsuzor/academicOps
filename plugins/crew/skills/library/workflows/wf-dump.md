@@ -1,31 +1,20 @@
 ---
+id: wf-dump
 title: Session exit and handover
 type: template
-id: wf-dump
-alias: [dump, wf-dump]
-description: "Crew: session exit and handover -- emergency stop on user command or routine wrap-up committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a handover report. Runs in any session with the framework plugin installed; one that cannot write shared notes puts facts and summary entries in its report instead."
+alias: [dump]
+description: "Crew: session exit and handover -- emergency stop on user command or routine wrap-up committing work, minting retroactive tasks, capturing durable facts, releasing tasks, and emitting a handover report."
 tags: [wf-template, dump, handover, lifecycle]
 ---
 
-## What this step does
+On a user-invoked emergency handover, stop immediately, instruct active subagents to return current state, cancel timers and background tasks, then wrap up as work stands (`partial` unless all criteria were verified). On routine wrap-up, run in order:
 
-Governs session exit and handover. On a user-invoked emergency handover, stop all execution (no new reviews, dispatches, tests or remaining steps), tell active subagents to finish their turn and return current state, cancel timers and background tasks, then wrap up work as it stands, releasing `partial` unless every criterion was already verified. On routine wrap-up, run the steps in order.
-
-## Procedure
-
-1. **Save and push work**: Stage specific modified files (never `add -A`) and commit, noting partial state when incomplete. Push commits, open draft PRs, or persist non-git outputs in the PKB (or the remote store `## Output` names). Evidence: branch name and commit SHA, plus PR or PKB/artifact link.
-   - Never leave deliverables in ephemeral `scratch` or local container paths.
-2. **Retroactive tasks (interactive sessions only)**: Where task tracking applies and an interactive session edited repository files with no assigned task, or recovered from a significant operational fault (outage, crashed daemon, credential failure, root-caused defect), route creation through the graph-custodian role under the governing project or operational parent (a single-session bounded job, never parented under an unrelated or finished task) and release it `done` with SHA or health-check evidence. Routine health checks, status pings and minor edits are exempt. Route code bugs as the composed workflow directs. A container session on an assigned task never mints retroactive tasks: it records containment breaches and release `partial` or `failed`. Evidence: task ID, or `none` with the exemption named.
-3. **Capture durable facts**: Offer settled decisions, constraints, verified current-state findings and KB corrections (6-month horizon; never exploratory thinking aloud) with source pointers to the durable store the composed workflow names; a session that cannot write shared notes records them under `Durable facts` in `## Report`. Evidence: note pointer, or `none`.
-4. **Release claimed tasks, children first**: Refetch each task's current state, write `## Report`, then release it with the status below. Evidence: task ID and release status.
-   - `cancelled`: obsolete or invalidated. `in_progress`: leave it claimed, unreleased, when an active successor session continues immediately.
-   - Never release `review` (a human hold only).
-5. **Report** (the content of `## Report`, in plain prose): each acceptance criterion with what shows it met (command output, test run, commit, PR or artifact link); the outcome (release status, branch, commit, limitations); any rule broken, with its citation; durable facts; the next step; and any summary entry the composed workflow asks for.
-6. **Summary updates**: Update an external summary or daily note only where the composed workflow specifies, in its format and target. A session that cannot write shared notes places the entry under `Summary update` in `## Report` and mutates no shared note. Evidence: target pointer, or `none`.
-7. **Next step**: List existing dependent task pointers, coordinator-queued follow-up IDs, a short self-contained resumption prompt when `partial` or `in_progress`, or `None` when `done`. Never invent speculative follow-ups.
-8. **Final handover report**:
-   - Agent-to-agent (workers, subagents, container coordinators): task ID and release status (`done | partial | failed | cancelled | in_progress`), original ask and criteria with sourced primary evidence (branch, SHA, PR or artifact link, test receipts), limitations, durable facts, next step (`task-id` link | resumption prompt | none), any summary entry, and disclosed rule violations.
-   - User-facing: a concise Markdown handover of task, status, outputs, verified evidence, next step, durable facts, limitations and disclosed rule violations.
+1. **Save work**: stage specific modified files (never `add -A`), commit, push or persist outputs to the durable destination in `## Output` (evidence: branch, SHA, PR or artifact link).
+2. **Retroactive tasks (interactive sessions only)**: if repo files changed without an assigned task or a significant operational fault was resolved, route task creation under the governing parent (per `crew:q`; exempt routine pings and minor edits) and release `done` with evidence. Container workers never mint retroactive tasks (record breaches and release `partial` or `failed`). Evidence: task ID, or `none` with exemption.
+3. **Durable facts**: offer settled decisions, constraints, verified current state, and KB corrections (with source pointers) to the store the composed workflow names, or under `Durable facts` in `## Report` when shared writes are unavailable. Evidence: pointer or `none`.
+4. **Release claimed tasks, children first**: refetch current state, write `## Report`, and release (`cancelled` if obsolete; leave `in_progress` unreleased for an active successor; never release `review`). Evidence: task ID and status.
+5. **Summary and next step**: update an external summary only when the composed workflow targets one (else put it in `## Report`). List existing dependents, queued follow-ups, a resumption prompt if `partial`/`in_progress`, or `None` if `done`.
+6. **Final handover report**: plain prose stating task ID, status, original ask, each criterion with primary evidence, durable facts, limitations, rule violations, next step, and any summary entry.
 
 ## When to include
 

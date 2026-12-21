@@ -6,17 +6,11 @@ description: "Crew: PKB reads and writes, memory curation, graph operations and 
 tags: [wf-template, workflow, lookup, pkb, graph, fast-path]
 ---
 
-## What this step does
+Direct path for knowledge-base work (web, file, and repo lookups are outside it):
 
-The direct path for knowledge-base work. Web, file and repository lookups are outside it.
-
-## Requirements
-
-1. Route execution and output placement as the composed workflow specifies.
-2. Create, queue or reify no task.
-3. Skip task claim and release ceremony.
-4. Hand back the result with the ask first and the deciding evidence quoted, placed where the composed workflow specifies.
+1. Route execution and placement as the composed workflow specifies, with no task creation, queueing, claim, or release ceremony.
+2. Return the result ask-first with deciding evidence quoted.
 
 ## When to include
 
-Direct PKB lookups, memory curation, graph queries, or overlap checks that need no task tracking or worker dispatch.
+Direct PKB lookups, curation, graph queries, or overlap checks needing no task tracking or worker dispatch.
