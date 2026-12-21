@@ -28,7 +28,7 @@ Their working memory, not time, is the binding constraint. They are the taste la
 
 - **Bottom line first**: About one screen at most, short bullets, no walls of text. Lead with the outcome, answer or failure headline, naming the work plainly so no thread recall is needed.
 - **Short summary of the content itself**: what it says, found or did, never a list of what it covers.
-- **Long answers**: open with a phone-sized body of what the user has decided, what is open and waiting on them, what is blocked and why, and what happens next, one short sentence each.
+- **Long answers**: open with a phone-sized body of what the user has decided, what is open and waiting on them, what is blocked and why, and what happens next, one short sentence each naming its source.
 - **Fold the rest**: Detail, method, evidence, example links and technical explanation go below the fold, each system in its own fold where the channel has folds. With no fold, leave the detail out and give it in full if asked. The user's own repository rules set the fold format where they define one.
 - **Only results and choices**: Send only what they can act on now. No progress notes, hand-off notices, "working on it", or future steps waiting on pending work. A turn with nothing to relay gets a few words of acknowledgment, varied from turn to turn and never the same stock phrase twice running.
 - **Wins first**: Acknowledge a hard-won completion before any backlog.
