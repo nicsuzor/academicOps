@@ -13,12 +13,12 @@ Situate asks on the task graph: parented, connected, and valued. Answer in-turn 
 - **Search first**: Search open and completed tasks (`include_done: true`) with the verbatim ask and source IDs before minting anything.
 - **Consolidate or reopen**: Extend an open matching task instead of duplicating. Reopen a closed task only for the same deliverable (replacing `## Acceptance` with one current list); otherwise mint a linked successor under the governing parent. Mark already-shipped deliverables `done` once the user is informed.
 - **Mint under governing parents**: Place one single-session task under its enduring component or initiative parent (one task per repo, sequenced via `needs`, with `serves` only on the shared parent; separate delivery task via `needs` when channel reporting is required). Skip tasks adding no concrete deliverable or decision.
-- **Status and chains**: Run groundwork first: `queued` for ready agent work, `ready`/`inbox` for held items, and `review` (`assignee: "user"`) only with a reasoned recommendation at an unapproved boundary or user hold.
+- **Status**: Run groundwork first: `queued` for ready agent work, `ready`/`inbox` for held items, and `review` (no assignee) only with a reasoned recommendation at an unapproved boundary or user hold. Never assign a task to the user or word it as needing them (`exercise-authority`).
 
 ## Authority and Headless Intake
 
-- Flag commitments violating affordable loss as a priority ask. Keep competing options inside one scoping task or ADR, and model empirical unknowns as `probe` blockers.
-- For email or mobile capture, read full threads, attachments, and reachable links first (note unreachable sources; never mint tasks to read one). Discard `noise`, fold `reference` into existing notes/tasks, turn `opportunity` into a single `review` decision record with options and a recommendation, queue `action`/drafts, and leave uncertain items untouched.
+- Record commitments violating affordable loss as a `review` decision with a recommendation. Keep competing options inside one scoping task or ADR, and model empirical unknowns as `probe` blockers.
+- For email or mobile capture, read full threads, attachments, and reachable links first (note unreachable sources; never mint tasks to read one). Discard `noise`, fold `reference` into existing notes/tasks, turn `opportunity` (mail serving a goal the user has recorded, never an outside deadline or request alone) into a single `review` decision record with options and a recommendation, queue `action`/drafts, and leave uncertain items untouched.
 
 ## Task Body Contract (Intake Only)
 
