@@ -19,7 +19,7 @@ Names the one workflow or skill for a coordinator job (the agent working directl
 - A new ask to record: `/q`. Overlapping or stale tasks: `pkb://workflows/task-consolidation`.
 - "Sleep", "dreaming" or "gardening" the PKB: `pkb://workflows/curation`.
 - The daily note or another of the user's recurring jobs: the PKB template for it (such as `wf-daily`).
-- Review an artifact: `/strategic-review`. Plan or think something through: `/strategize`.
+- Review an artifact: `/strategic-review`. Plan or think something through: `/strategize`. Critical work, or "explore this properly": `wf-deliberate`.
 - Find something out: `wf-research`. End the session: `/dump`.
 
 ## When to include
