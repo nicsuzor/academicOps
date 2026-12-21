@@ -85,10 +85,10 @@ def test_unconfigured_session_start_warns_and_injects_notice(capsys, tmp_path):
 
     assert result is not None
     assert result.kind is dispatch.Kind.ADVISE
-    assert "WARNING: OpenTelemetry tracing is unconfigured" in result.inject_text
-    assert "Spans and metrics for this session are dropped" in result.inject_text
+    assert "OpenTelemetry tracing is off" in result.inject_text
+    assert "affects only session telemetry" in result.inject_text
     assert result.user_text is not None
-    assert "WARNING: OpenTelemetry tracing is unconfigured" in result.user_text
+    assert "OpenTelemetry tracing is off" in result.user_text
 
 
 def test_unconfigured_session_start_blocks_when_mode_is_block(monkeypatch, capsys, tmp_path):
@@ -107,7 +107,7 @@ def test_unconfigured_session_start_blocks_when_mode_is_block(monkeypatch, capsy
     assert "WARNING: OpenTelemetry tracing unconfigured" in captured.err
     assert result is not None
     assert result.kind is dispatch.Kind.REFUSE
-    assert "WARNING: OpenTelemetry tracing is unconfigured" in result.inject_text
+    assert "OpenTelemetry tracing is off" in result.inject_text
 
 
 def test_unconfigured_tracer_cli_exit_code(monkeypatch, capsys):

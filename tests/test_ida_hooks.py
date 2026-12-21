@@ -309,7 +309,7 @@ def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
 
     for text in (result.inject_text, result.user_text):
         assert "PKB_MCP_URL" in text
-        assert "not set" in text.lower()
+        assert "grounding is off" in text.lower()
 
     crew_core = (IDA_HOOKS.parent / "CORE.md").read_text(encoding="utf-8").strip()
     assert crew_core

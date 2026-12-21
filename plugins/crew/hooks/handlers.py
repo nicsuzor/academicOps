@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""ida hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
+"""crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
 import json
 import logging
@@ -684,7 +684,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
     if pkb_url:
         parts.append(f"pkb: {_scrub(pkb_url)}")
     else:
-        parts.append("pkb: PKB_MCP_URL is not set")
+        parts.append("pkb: prompt grounding off (PKB_MCP_URL unset)")
 
     plugin_ver = _resolve_plugin_version(ctx)
     if plugin_ver:
@@ -866,7 +866,10 @@ def session_start(ctx: HookContext) -> Result | None:
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
-        pkb_warn = "WARNING: PKB_MCP_URL is not set, so these hooks cannot search the PKB."
+        pkb_warn = (
+            "PKB prompt grounding is off: the crew plugin's pkb_mcp_url option (or PKB_MCP_URL) is unset. "
+            "This affects only the hook. Use the PKB connector's tools as usual."
+        )
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
 
@@ -892,7 +895,10 @@ def session_start(ctx: HookContext) -> Result | None:
             "Telemetry will NOT be exported."
         )
         print(unconfigured_err, file=sys.stderr)
-        unconfigured_ctx = "WARNING: OpenTelemetry tracing is unconfigured. Spans and metrics for this session are dropped."
+        unconfigured_ctx = (
+            "OpenTelemetry tracing is off: the crew plugin's otel_endpoint option (or OTEL_EXPORTER_OTLP_ENDPOINT) is unset. "
+            "This affects only session telemetry, not any tool or connector."
+        )
         parts.append(unconfigured_ctx)
         user_parts.append(unconfigured_ctx)
         if mode == "block":
