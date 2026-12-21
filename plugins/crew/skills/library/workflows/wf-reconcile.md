@@ -16,7 +16,7 @@ Makes the graph true to the world, from the record alone. Never re-runs or re-re
 ## Steps
 
 1. **Open asks**: check each against the PKB, pull requests, issues, releases and traces; release finished parts `done` and queue the next agent step. A closure the user made stands.
-2. **Pull requests and releases**: merged or released means `done` at once. Closed unmerged: report it for routing. Requeue a `done` task only on requested changes or failing checks.
+2. **Pull requests and releases**: match a PR to its task by the task id in its branch, title or body. Merged or released means `done` at once. Closed unmerged: report it for routing. Requeue a `done` task only on requested changes or failing checks.
 3. **`review`**: keep it only for the user's own hold or a prepared decision with a recommendation; move every other `review` task to `done`, `queued` or `partial`.
 4. **Evidence on its face**: a `done` whose evidence does not meet its criteria goes back to `queued`.
 5. **Failed**: read the reason, then queue a fix, cancel what the failure made moot, or report a choice reserved to the user.
