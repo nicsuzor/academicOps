@@ -15,7 +15,7 @@ Situate natural-language asks on the task graph: parented, connected, and valued
    - _Consolidate or resume_: Extend an open or in-progress task covering the topic or repository scope rather than creating a duplicate.
    - _Reopen or close_: Reopen a closed task only for the same deliverable (`queued` for directed work, or `ready` only when held at an external or explicit user-reserved boundary), replacing its `## Acceptance` so it carries one current acceptance list rather than leaving the old ticked list beside a new one. When the job has changed, mint a successor task under the governing parent (linked to the closed task) instead of reopening the old one. Mark tracking/work tasks `done` if the deliverable already shipped and the user is informed.
    - _Mint a new task_: Create one single-session task under its governing enduring component parent or multi-session initiative (creating/weighting a missing component parent first, or using the project's general infrastructure parent for minor tweaks). Attach follow-on work to the governing parent linked to the finding, never as a child of a session-sized task unless needed in the same session, and never mint a task that adds no concrete deliverable or decision.
-   - _Status & groundwork_: Do groundwork first (PKB, live repo host, traces): set `queued` for ready agent work, `ready`/`inbox` for held/blocked items, and `review` (`assignee: "user"`) only after groundwork and a reasoned recommendation when an unapproved invariant boundary or explicit user-reserved hold remains.
+   - _Status & groundwork_: Do groundwork first (PKB, live repo host, traces): set `queued` for ready agent work, `ready`/`inbox` for held/blocked items, and `review` (no assignee) only after groundwork and a reasoned recommendation when an unapproved invariant boundary or explicit user-reserved hold remains. Never assign a task to the user or word it as needing them (`exercise-authority`).
 3. **Workflow-directed delivery**: When channel reporting is required, add a dependent delivery task under the governing parent (`needs` on the repo task).
 
 ## 2. Multi-Repository Scoping
@@ -24,9 +24,9 @@ When an ask spans multiple repositories, create strictly one repo-scoped task pe
 
 ## 3. Authority, Risk, and Triage
 
-- **Affordable loss**: Flag commitments whose prospective downside violates affordable loss as a priority ask for the user rather than admitting them.
+- **Affordable loss**: Record commitments whose prospective downside violates affordable loss as a `review` decision with a recommendation rather than admitting them.
 - **User direction & relayed approvals**: User direction to perform, settle, or deliver work authorizes execution and route choices (`queued`) rather than held goals. When a caller relays explicit user approval quoting the user's words for a specific action, preserve the quote in `## Ask` and queue (`queued`) for that named action only. Keep competing options inside one scoping task or ADR until chosen, and model unknowns as `probe` blockers.
-- **Headless intake (email, mobile capture)**: Read full message/thread bodies, attachments, and reachable links first (note unreachable boundaries plainly; never mint tasks to read a source). Discard `noise`; fold `reference`/FYI into existing notes/tasks; turn `opportunity` into a single `review` decision record with bold options and a `[Recommended]` rationale; queue `action`/commitments (`queued`) or prepared drafts. Leave uncertain captures untouched.
+- **Headless intake (email, mobile capture)**: Read full message/thread bodies, attachments, and reachable links first (note unreachable boundaries plainly; never mint tasks to read a source). Discard `noise`; fold `reference`/FYI into existing notes/tasks; an outside deadline or request alone never makes mail an `opportunity`: only one that serves a goal the user has recorded is. Turn each `opportunity` into a single `review` decision record with bold options and a `[Recommended]` rationale; queue `action`/commitments (`queued`) or prepared drafts. Leave uncertain captures untouched.
 
 ## 4. Task Body & Output
 
