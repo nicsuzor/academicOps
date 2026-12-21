@@ -32,5 +32,5 @@ Templates scoped to foreign projects are out of scope for composition but shown 
 - Resolve aliases; when retiring, fold the retired slug into the survivor's `alias`.
 - Open every description with who runs it: `Worker:`, `Crew:`, `Review:`, or `Planning:`.
 - Query tiers in one call for lists; read full bodies only for `view`, `edit`, or `seed`.
-- Keep templates focused on stage contracts, obligations, and exit criteria without naming neighbour templates; leave operational method to skills.
+- Keep templates focused on stage contracts, obligations, and exit criteria without naming neighbour templates (only `wf-coordinator`, the coordinator index, names others); leave operational method to skills.
 - Never mint tasks or dispatch work during library maintenance.

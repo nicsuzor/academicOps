@@ -45,7 +45,7 @@ Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed a
 | Kind | Name | Purpose |
 | - | - | - |
 | Skill | `analyst` | Reproducible empirical research data pipelines and transformation/presentation separation. |
-| Skill | `argument-map` | Builds reviewable Chained Toulmin Argdown maps, gap lists, and overview pages. |
+| Skill | `argument-map` | Builds reviewable plain Argdown maps, gap lists, and overview pages. |
 | Skill | `dbt` | Version-controlled SQL transformations in staging, intermediate, and mart layers. |
 | Skill | `deep-research` | Deep-research prompt authoring and structured capture with figure extraction. |
 | Skill | `diagram` | Mermaid flowcharts/architecture diagrams and Excalidraw canvases with visual QA. |

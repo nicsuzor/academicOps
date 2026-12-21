@@ -1,6 +1,7 @@
 ---
-description: "Worker: write a technical specification for a non-trivial feature or change -- problem, users, scope, design, interfaces and acceptance."
+description: "Worker: write or update a specification for a non-trivial feature or change -- problem, users, scope, design, interfaces and acceptance -- to the repository's own spec rules."
 id: wf-spec
+alias: [aops-wf-spec]
 tags:
   - wf-template
   - spec
@@ -12,16 +13,12 @@ type: template
 
 Writes the specification a build will follow, grounded in the existing code and decisions.
 
-## Procedure
+## Steps
 
-1. Place the specification per the repository's document taxonomy using kebab-case filenames without personal names or persona prefixes.
-2. State the problem and who it serves in human user stories (a researcher, operator, reader) and define in-scope vs. out-of-scope bounds in current state (at most one brief bullet on a rejected choice).
-3. Describe the design (components, data flow, dependencies, error handling), check existing decision records first (adding one only for a real architectural fork), prefer native platform/client/build mechanisms over custom wrappers or orchestration, and follow the instruction craft standard (`craft`).
-4. Define the interfaces precisely enough to build against and write acceptance criteria a reviewer can check.
-
-## Output contract
-
-The specification, placed where the composed workflow and task specify.
+1. Read the repository's own rules for specs and its document taxonomy, and follow them for placement, naming and form. A spec obeys those rules wherever this template differs.
+2. State the problem and the people it serves, and what is in and out of scope, as current state.
+3. Describe the design (components, data flow, dependencies, errors), preferring native platform mechanisms over custom wrappers.
+4. Define the interfaces precisely enough to build against, and acceptance criteria a reviewer can check.
 
 ## When to include
 

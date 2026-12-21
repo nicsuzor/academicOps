@@ -43,7 +43,7 @@ flowchart TD
     Perm <-->|"Approval card and SSE"| BotAPI
     Perm <-->|"Review SSE and decision"| MiniApp
     ToolExec -->|"send_rich_message: POST /adjudicate"| Hearsay
-    Hearsay -->|"PASS/AMENDED sends; else refuses"| ToolExec
+    Hearsay -->|"PASS sends; else refuses"| ToolExec
     ToolExec -->|"Voice reply: synthesize OGG"| Voice
     ToolExec -->|"Rich message, widget, thread, media"| BotAPI
     Broker <-->|"Card and Mini App SSE"| BotAPI
@@ -84,7 +84,7 @@ Variables load from the environment and `$STATE_DIR/.env` (environment variables
 | `STATE_DIR` | Persistent directory for chat state, questions, details, inbox audio, and `.env`. | `~/.claude/channels/telegram` |
 | `PORT` | Loopback HTTP port (`127.0.0.1`) for the Mini App API server. | `8093` |
 | `VOICE_REPLIES` | Outbound voice synthesis policy (`off`, `mirror`, or `always`). | `mirror` |
-| `HEARSAY_URL` | Base URL of the claim-checking service. When set, `send_rich_message` first posts the draft and resolved `ask` (`proactive` + standing-instruction `ask`, `reply_to` inbound prompt, explicit `ask`, or latest in target thread then chat) to `${HEARSAY_URL}/adjudicate` and sends only on a `PASS` or `AMENDED` verdict; a failed check is returned as a tool error and nothing is sent. | Unset (no check) |
+| `HEARSAY_URL` | Base URL of the claim-checking service. When set, `send_rich_message` first posts the draft and resolved `ask` (`proactive` + standing-instruction `ask`, `reply_to` inbound prompt, explicit `ask`, or latest in target thread then chat) to `${HEARSAY_URL}/adjudicate` and sends only on a `PASS` verdict; a failed check is returned as a tool error and nothing is sent. | Unset (no check) |
 | `VOICE_TRANSCRIBE_CMD` | Executable used to transcribe inbound voice notes. | Resolves `transcribe.sh` from `$STATE_DIR` or standard bin paths. |
 | `VOICE_SPEAK_CMD` | Executable used to synthesize outbound OGG/Opus voice replies. | Resolves bundled `scripts/speak.sh` or `$STATE_DIR/speak.sh`. |
 | `ASSEMBLY_AI_API_KEY` | API key passed to the default AssemblyAI voice transcription script. | No default. |

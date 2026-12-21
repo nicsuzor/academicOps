@@ -679,11 +679,32 @@ def _instrument_otel_events(ctx: HookContext) -> None:
         otel_mod.record_subagent_stop(ctx, config=config)
 
 
+# Claude Code exports each plugin ``userConfig`` value to hooks as
+# ``CLAUDE_PLUGIN_OPTION_<KEY>``. Map those onto the variables the handlers
+# read, so a surface can be configured once in the plugin's settings. A
+# variable the environment already sets wins.
+_PLUGIN_OPTION_ENV = {
+    "PKB_MCP_URL": "CLAUDE_PLUGIN_OPTION_PKB_MCP_URL",
+    "CF_ACCESS_CLIENT_ID": "CLAUDE_PLUGIN_OPTION_CF_ACCESS_CLIENT_ID",
+    "CF_ACCESS_CLIENT_SECRET": "CLAUDE_PLUGIN_OPTION_CF_ACCESS_CLIENT_SECRET",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "CLAUDE_PLUGIN_OPTION_OTEL_ENDPOINT",
+}
+
+
+def apply_plugin_options(environ: dict[str, str] | None = None) -> None:
+    env = os.environ if environ is None else environ
+    for target, option in _PLUGIN_OPTION_ENV.items():
+        value = (env.get(option) or "").strip()
+        if value and not (env.get(target) or "").strip():
+            env[target] = value
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print("usage: dispatch.py <client> <event>", file=sys.stderr)
         return 1
     client, wire_event = argv[1], argv[2]
+    apply_plugin_options()
 
     raw: dict[str, Any] = {}
     if not sys.stdin.isatty():

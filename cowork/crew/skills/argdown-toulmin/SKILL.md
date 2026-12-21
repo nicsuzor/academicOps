@@ -39,7 +39,7 @@ An objection is an ordinary named claim with an attack or an undercut on what it
 
 ## Handbacks
 
-A handback to another agent is the same thing, kept short:
+A handback may be in any format (crew `CORE.md`). When you write one in Argdown, keep it short:
 
 - Open with `Ask:` restating the instructions you received, and `Acceptance:` quoting the acceptance criteria when you were given them.
 - Then the main conclusion as one named claim, with the conclusions that support it listed under it (`<+ [Name]: sentence.`).
@@ -48,7 +48,7 @@ A handback to another agent is the same thing, kept short:
 
 ## Verdicts
 
-A verdict on someone else's argument opens with `Verdict: PASS`, `AMENDED`, `REVISE` or `FAIL` and a `Reason:` sentence saying whether the premises carry the conclusion. Each objection follows as a named claim aimed at what it objects to:
+A verdict on someone else's argument opens with `Verdict: PASS`, `REVISE` or `FAIL` and a `Reason:` sentence saying whether the premises carry the conclusion. Each objection follows as a named claim aimed at what it objects to:
 
 ```argdown
 Verdict: REVISE

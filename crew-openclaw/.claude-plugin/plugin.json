@@ -14,5 +14,29 @@
     "strategy",
     "hearsay"
   ],
-  "version": "2.0.0-beta.26"
+  "userConfig": {
+    "pkb_mcp_url": {
+      "type": "string",
+      "title": "PKB MCP URL",
+      "description": "Streamable-HTTP MCP endpoint the hooks search to ground each prompt. Leave empty to turn grounding off; an environment PKB_MCP_URL overrides it."
+    },
+    "cf_access_client_id": {
+      "type": "string",
+      "title": "PKB access client ID",
+      "description": "Cloudflare Access client ID for the PKB endpoint, if it needs one.",
+      "sensitive": true
+    },
+    "cf_access_client_secret": {
+      "type": "string",
+      "title": "PKB access client secret",
+      "description": "Cloudflare Access client secret for the PKB endpoint, if it needs one.",
+      "sensitive": true
+    },
+    "otel_endpoint": {
+      "type": "string",
+      "title": "OpenTelemetry endpoint",
+      "description": "OTLP endpoint for session traces. Leave empty to turn tracing off; an environment OTEL_EXPORTER_OTLP_ENDPOINT overrides it."
+    }
+  },
+  "version": "2.0.0-beta.27"
 }

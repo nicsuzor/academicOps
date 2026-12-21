@@ -23,9 +23,9 @@ Messages carrying action callback buttons (`logic_check`, `explain`, `reasons`, 
 
 | Button | Event | Required Handling |
 | - | - | - |
-| `🧐 Check` | `logic_check` | Review the message's logic on its own, as a peer would (no outside substantive checks); reply `PASS`/`AMENDED`/`REVISE`/`FAIL` with proportionate appealable reasons. |
+| `🧐 Check` | `logic_check` | Review the message's logic on its own, as a peer would (no outside substantive checks); reply `PASS`/`REVISE`/`FAIL` with proportionate appealable reasons. |
 | `💡 Explain` | `explain` | Reply expanding that message with context, rationale, and evidence. |
-| `🧾` | `reasons` | Place verbatim Argdown argument blocks in `detail` labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
+| `🧾` | `reasons` | Place verbatim Argdown argument blocks in a collapsed `<details>` section labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
 | `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. Handle as the skill's `🙏` rule says; send no reply (`Selected: 🙏 Thanks ✅`). |
 | `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
 

@@ -117,13 +117,13 @@ describe("send_rich_message pre-send claim check", () => {
     expect(sent).toContain("sendRichMessage");
   });
 
-  test("returns verdict trace and summary when the verdict is AMENDED", async () => {
+  test("returns verdict trace and summary from a wrapped PASS result payload", async () => {
     const service = mockService(() =>
       Response.json({
         result: {
-          verdict: "AMENDED",
+          verdict: "PASS",
           id: "v-2",
-          summary: "Trimmed unsupported adjective; core claim stands.",
+          summary: "Core claim matches primary build output.",
           findings: [{ reason: "Source confirms exit code 0." }],
         },
       })
@@ -136,12 +136,29 @@ describe("send_rich_message pre-send claim check", () => {
     const payload = JSON.parse(out.text);
     expect(payload.success).toBe(true);
     expect(payload.claim_check).toEqual({
-      verdict: "AMENDED",
+      verdict: "PASS",
       verdict_id: "v-2",
       reasons: ["Source confirms exit code 0."],
-      summary: "Trimmed unsupported adjective; core claim stands.",
+      summary: "Core claim matches primary build output.",
     });
     expect(sent).toContain("sendRichMessage");
+  });
+
+  test("fails closed and does not send on an unrecognised verdict", async () => {
+    const service = mockService(() =>
+      Response.json({
+        verdict: "UNKNOWN",
+        summary: "Unrecognised status.",
+      })
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    mcp.emitChannelNotification("did the build pass?", {});
+    const out = await sendRichMessage(mcp, "The build passed.");
+
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("no recognised verdict");
+    expect(sent).not.toContain("sendRichMessage");
   });
 
   test("does not send when the verdict is REVISE and returns the service's reasons", async () => {
