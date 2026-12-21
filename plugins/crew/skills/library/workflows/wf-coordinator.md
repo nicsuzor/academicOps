@@ -13,7 +13,7 @@ Names the one workflow or skill for a coordinator job (the agent working directl
 
 ## Jobs
 
-- Run work in a worker, or move queued work the user approves: `wf-dispatch`.
+- Run work in a worker, or move queued work: `wf-dispatch`.
 - Catch up, "where are we", re-engaging after an absence: `wf-reconcile`.
 - Open pull requests or issues in a repository: `wf-pr-sweep`. One pull request to merge: `wf-pr-move-along`.
 - A new ask to record: `/q`. Overlapping or stale tasks: `pkb://workflows/task-consolidation`.

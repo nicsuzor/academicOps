@@ -167,11 +167,15 @@ jobs:
             - **Datestamped Instances**: Since `mcp_pkb_claim_task` is unavailable, manually emulate it.
               Create a new markdown file named `${{ vars.ISSUE_SWEEP_EPIC_ID }}-YYYYMMDD-HHMM-ci.md` in the appropriate tasks/ directory,
               copy the frontmatter and body from `${{ vars.ISSUE_SWEEP_EPIC_ID }}.md`, update its ID, and append your cycle log there.
-            - **Autonomous Dispositions ONLY for Low-Risk**: You may fully execute `close-as-stale`,
-              `consolidate-duplicate`, `evidence-bump`, and `single-task` (for single-tasks, create the task file manually).
-            - **User Gate / Surfacing**: For framework-change dispositions (`fix-epic` / add-or-escalate),
-              you CANNOT ask the user interactively. Instead, surface the proposed cycle plan by appending it
-              to the current day's Daily Note (e.g. `daily-YYYYMMDD-*.md`). Do NOT execute `fix-epic` operations.
+            - **Autonomous Dispositions**: Fully execute `close-as-stale`, `consolidate-duplicate`,
+              `evidence-bump`, `single-task`, and queue `fix-epic` work as tasks under the governing
+              epic (creating task files manually). Do not stop for a user gate or append proposals to
+              the Daily Note.
+            - **Reserved Actions**: Only when a disposition crosses a reserved-action boundary
+              (Exceptions 1-4 in `exercise-authority`: external audience outside the owner's orgs/repos,
+              unruled merge, unbounded cost, or a user-reserved choice), record the decision with a
+              recommendation on the task file (`status: review`, unassigned) for Ida to route, and
+              carry on with every other issue.
             - **`recusal`**: Do not invent new rules. Use the cost-ladder review for escalation candidates.
             - **State & Commits**: Commit changes directly to the brain repo's main branch.
             - **Time budget**: 25 minutes. Exit cleanly when time is up.
@@ -179,7 +183,7 @@ jobs:
             Write a summary of what you did to $GITHUB_STEP_SUMMARY. Include:
             - Number of issues processed
             - Disposition counts
-            - Any human-gated dispositions surfaced to the daily note.
+            - Any reserved-action decisions recorded on tasks for Ida to route.
 
       - name: Check OTel tracer status
         if: always()
