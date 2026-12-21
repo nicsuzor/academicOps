@@ -42,7 +42,7 @@ A FAIL is a result: root-cause it, fix it through the normal task loop, and re-r
 
 ### Contest
 
-If Nic challenges it, mark it CONTESTED with his challenge quoted, meet the standard he now sets, and rewrite the record with the resolution.
+If the user challenges it, mark it CONTESTED with their challenge quoted, meet the standard they now set, and rewrite the record with the resolution.
 
 ### Record
 

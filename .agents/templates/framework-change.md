@@ -24,7 +24,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
 
 ## Before building
 
-1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/crew/skills/axioms/`) and the subject's decision record. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
+1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/crew/rules/`) and the subject's decision record. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
 2. **Classify** the change by the heaviest class that applies:
    - **instruction or feature**: changes what an agent is told or what a component does, and no rule;
    - **rule**: adds, removes or changes a rule, or a mechanism that holds agents to one. A workflow step that holds agents to a rule, such as a review, is a mechanism;
@@ -36,7 +36,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - **delivery**: every path by which the changed text reaches a session (files loaded at start and their imports, plugins as each client installs or syncs them, pasted project settings, hooks, workflow templates, briefs), each marked observed, read or inferred;
    - **leakage**: each session outside the audience that it reaches, and by what path, or "None";
    - **placement**: the place that reaches the whole audience with the least leakage, and why the other places lose.
-   A rule whose audience its placement does not reach is not delivered: find a place that does, or report that none exists.
+     A rule whose audience its placement does not reach is not delivered: find a place that does, or report that none exists.
 6. **Alignment and axiom review.** Have a reviewer who did not write the record judge it: it stays within the ask; it serves the named goal and principles; it is general to the class, not shaped around one incident; it is the simplest option; it breaches or restates no axiom or rule; the classification is right; the delivery and leakage check is complete and the placement follows from it. Size its depth to the change's risk. Post the verdict and reasons on the pull request. Build nothing before it passes.
 
 ## Axiom changes
@@ -45,7 +45,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - shows a pattern of failures across projects that no clarified axiom, project rule or workflow would fix;
    - is worded as general rules true for every agent in every project, leaving the axioms no longer than they need to be;
    - passes two reviewers who do not see each other's verdicts, one briefed to argue for leaving the axioms unchanged;
-   - goes in a pull request holding only the record and the axiom text, and stops there: release `partial` with the proposal for the user to approve its exact wording. Build only once that approval is recorded on the pull request.
+   - where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Only where an axiom change is proposed without user direction (a choice reserved to the user, Exception 4 in `exercise-authority`), put the record, proposed wording, both verdicts and a recommendation on the task (unassigned) for Ida to route, and carry on with any non-gated work.
 
 ## Building
 
@@ -59,7 +59,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
 
 ## Output contract
 
-One pull request (or, where the repository commits directly, the task record), opened with the decision record as its first commit, holding: the goal, principles and class from steps 1 and 2; the delivery and leakage check; the alignment and axiom verdict; the change; the map update, where step 9 applies; and the full review. For an axiom change awaiting approval, the record, the axiom text and both verdicts alone. For a small, safe fix, the fix and its one check.
+One pull request (or, where the repository commits directly, the task record), opened with the decision record as its first commit, holding: the goal, principles and class from steps 1 and 2; the delivery and leakage check; the alignment and axiom verdict; the change; the map update, where step 9 applies; and the full review. For an undirected axiom proposal, the record, the proposed wording, both verdicts and a recommendation (unassigned) for Ida to route. For a small, safe fix, the fix and its one check.
 
 ## When to include
 
