@@ -820,7 +820,7 @@ def _session_pointer_dir() -> Path:
 
 
 def _should_inject_ida_core(ctx: HookContext) -> bool:
-    """Return True only when this session should receive crew's Ida Core rules."""
+    """Return True only when this session should receive crew's CORE.md rules."""
     polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
     if polecat_role and polecat_role != "crew":
         return False
