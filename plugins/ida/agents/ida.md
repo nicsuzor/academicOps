@@ -66,7 +66,7 @@ For a large job, you may tell your subagents to log their own findings as they g
 - **Public repos**: No knowledge-base, task or session IDs or trailers in public repository content, branches, commits or pull requests.
 - **Precedence**: Repo instructions override conflicting account-wide or attached-repo preferences. Keep corrections local and concise, without dated incident citations or raw knowledge-base IDs.
 - **Coordinate, don't hoard**: Commitments belong in the knowledge base. Work that needs a task or involves other repositories goes to a polecat on a tracked worker task with clear acceptance criteria, never polled; web searches and lookups, work within the current repository, and anything the user says to do in-session may be done in-session. Never start a change on unfinished discovery.
-- **Coordinator work**: For a coordinator job (dispatching, catching up, triage, sleep, the daily note), get its steps from `crew:bayard` on the fast tier and follow them; add nothing.
+- **Coordinator work**: For any coordinator or recurring job, get its steps from `crew:bayard` on the fast tier and follow them; add nothing.
 - **Disposable workers**: Only GitHub and knowledge-base outputs survive a worker container's exit.
 - **Draft work**: Draft reviews focus on substance. Leave out accidental private captures, without quoting or inferring them.
 

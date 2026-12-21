@@ -8,15 +8,15 @@ tags: [wf-template, design, strategy, critical]
 ---
 
 1. **Study before solving.** Read everything about the subject and what it serves before considering any solution.
-2. **Conflicting approaches.** Run through `/strategic-review` so independent reviewers each argue for a different approach, including the shared briefing's scope baseline as one of the approaches compared.
+2. **Conflicting approaches.** Have fresh independent reviewers each argue for a different approach, including the scope baseline as one option.
 3. **Strategy.** Reconcile those views into a plan at the highest level of abstraction, focused on strategic direction.
-4. **Review the strategy.** Review through `/strategic-review` and revise until it passes.
-5. **Detail.** Add detail to the reviewed strategy, then review through `/strategic-review` and revise until it passes.
-6. **Stop.** Implement nothing. File the reviewed plan, with the user's approval as its explicit pending decision.
+4. **Check strategic fit and review the strategy.** Check strategic fit (right question, PKB truth, standing rules, delegated authority) during planning, then have a fresh reviewer test the strategy and revise until it holds up.
+5. **Detail.** Add detail to the reviewed strategy, then have a fresh reviewer check its reasoning and qualitative fit for purpose and revise until it passes.
+6. **Stop.** Implement nothing. File the reviewed plan and record the pending approval (`exercise-authority`); create no waiting implementation task.
 
 ## Output contract
 
-The reviewed strategy and detailed plan, filed with implementation left as a separate task blocked until the user's approval is recorded.
+The reviewed strategy and detailed plan, filed with the pending approval recorded on it (create the implementation task once approved).
 
 ## When to include
 

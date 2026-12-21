@@ -15,7 +15,7 @@ The generic half of "test X": run X as it really runs and critique the gap betwe
 1. **Yardstick first**: read X's specified objectives (spec, skill body, criteria) and record where they live. None exists: halt and say so. Pre-commit at least one prediction for an input whose right answer you know, stored where the executor cannot see it.
 2. **Run on X's own surface**, headless and isolated, with no coaching and no edits to X. Archive the verbatim prompt and raw output at run time.
 3. **Name the artifact**: baseline or iteration N, model, surface, settings, proposal or output.
-4. **Verify then critique**: check every path, quote and claim the output rests on at its source, then name defects one at a time against the obligation each breaks. Nothing is recorded from an absence; undiscriminated is "undetermined". Read the output against its own opening frame too.
+4. **Critique against the record**: test the output on its face against its stated sources, yardstick, and opening frame, naming each defect against the obligation it breaks (send back unsupported claims rather than re-verifying them yourself; undiscriminated is "undetermined", and nothing is recorded from an absence).
 5. **Summarise to a decision**: what the run establishes, what it doesn't, and the smallest choices that would change the next run. A halt or refusal is a result.
 
 Sort findings into defects in X and defects in what X ran on (tools, data, surface), and file each against its own target.
@@ -70,7 +70,7 @@ Effort is not a parameter on /decompose; depth is decided by what /reify compose
 
 ### Loop
 
-Two blind runs per iteration (one cannot separate a wording change from variance). When driven from an interactive session, keep the working prompt and prior output only in that interactive container's own `scratch` space outside the PKB and the executor's workspace (never pass a `scratch` path to a polecat or rely on container-local files across runs). Verify every load-bearing claim in the outputs at its source. Record what the runs produced, each carried defect cleared or reproduced, on the run's PKB task; whether to iterate is decided from that record.
+Two blind runs per iteration (one cannot separate a wording change from variance). When driven from an interactive session, keep the working prompt and prior output only in that interactive container's own `scratch` space outside the PKB and the executor's workspace (never pass a `scratch` path to a polecat or rely on container-local files across runs). Check the outputs on their face against the yardstick and carried defects (send back unsupported claims rather than re-verifying them yourself). Record what the runs produced, each carried defect cleared or reproduced, on the run's PKB task; whether to iterate is decided from that record.
 
 ## Checking /reify task composition
 

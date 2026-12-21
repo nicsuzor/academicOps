@@ -503,7 +503,7 @@ def test_agy_agent_tool_names_are_translated(built):
 
 
 def test_agent_no_tools_key_semantics(built_real):
-    """marsha.md sets no `tools:` key in source frontmatter.
+    """pauli.md sets no `tools:` key in source frontmatter.
     Claude: leaves tools unset (inherits everything).
     agy: emits full accepted tools vocabulary.
     """
@@ -513,11 +513,11 @@ def test_agent_no_tools_key_semantics(built_real):
 
     accepted_tools, _ = load_tool_config()
 
-    claude_agent = built_real / "crew-claude" / "agents" / "marsha.md"
+    claude_agent = built_real / "crew-claude" / "agents" / "pauli.md"
     claude_fm = yaml.safe_load(claude_agent.read_text().split("---")[1])
     assert "tools" not in claude_fm
 
-    agy_agent = built_real / "crew-agy" / "agents" / "marsha.md"
+    agy_agent = built_real / "crew-agy" / "agents" / "pauli.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == accepted_tools
 
@@ -528,12 +528,12 @@ def test_agy_agent_carries_source_color_through_unmodified(built_real):
     file, not restated, so this only fails if the build actually changes it."""
     import yaml
 
-    source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
-    source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
+    source_pauli = PROJECT_ROOT / "plugins" / "crew" / "agents" / "pauli.md"
+    source_fm = yaml.safe_load(source_pauli.read_text().split("---")[1])
 
-    agy_marsha = built_real / "crew-agy" / "agents" / "marsha.md"
-    agy_marsha_fm = yaml.safe_load(agy_marsha.read_text().split("---")[1])
-    assert agy_marsha_fm["color"] == source_fm["color"]
+    agy_pauli = built_real / "crew-agy" / "agents" / "pauli.md"
+    agy_pauli_fm = yaml.safe_load(agy_pauli.read_text().split("---")[1])
+    assert agy_pauli_fm["color"] == source_fm["color"]
 
 
 def test_agy_agent_body_carries_source_body_unchanged(built):
