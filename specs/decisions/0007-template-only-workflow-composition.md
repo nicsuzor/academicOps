@@ -2,24 +2,24 @@
 
 ## Context and Problem Statement
 
-A 7-day workflow composition audit found 0 of 72 constructed workflows clean, with seven repeating structural gaps (non-exclusive across workflows) alongside telemetry blind spots: 97.2% inserted non-template instructions, 59.7% lifted rules from ordinary PKB notes instead of workflow templates, 41.7% showed composer ad-libbing (bloat over 300 words total or 150 words per step, metadata leakage, omitted `wf-orient`, or caller-injected gates), 38.9% hit template lookup or tier defects (silent zero-hit `type="workflow"` queries, over-broad `type="template"` queries returning all `work` documents, rejected `genre` filters, missed target-repo `.agents/templates/` files, and 22 orphaned stale files on distribution `main`), 34.7% added unrequested safety or review theatre, 32.5% bypassed the composer on non-composer surfaces, and 18.1% had crew parents self-execute `/reify` (accounting for 9 of 9 confirmed-unread template defects); 24.7% had telemetry blind spots. The decision covers framework plugin instructions and universal workflow templates, the distribution publish script, the PKB MCP server, the dispatch MCP server, deployment and OpenTelemetry collector configuration, and non-plugin surface initialization guidance. How should constructed workflows stay strictly assembled from real workflow template files across every authoring surface while fixing the lookup, publishing, dispatch-config, and telemetry defects that drive drift?
+A 7-day workflow composition audit found 0 of 72 constructed workflows clean (`N=72`), alongside 5 manual recurring-template copies (`N=77` where stated). Across non-exclusive structural gaps, the `N=72` audit recorded 97.2% inserting non-template instructions, 59.7% lifting rules from ordinary PKB notes instead of workflow templates, 41.7% showing composer ad-libbing (bloat exceeding `plugins/crew/skills/reify/SKILL.md:31` sizing of `50-150` words atomic and `<=300` words composite; the audit flagged `>150` words for `## Instructions` total and `>300` words for pre-report task bodies, plus metadata leakage, omitted `wf-orient`, or caller-injected gates), 38.9% hitting template lookup or tier defects (silent zero-hit `type="workflow"` queries, over-broad `type="template"` queries returning all `work` documents, rejected `genre` filters, missed active target-repo `.agents/templates/` files in other repositories, and stale `.agents/` leftovers on distribution `main`, which carries 43 files including 22 under `.agents/templates/` while `origin/rc/v2` and `origin/dev` have no `.agents/templates/`), 34.7% adding unrequested safety or review theatre, and 18.1% having crew parents self-execute `/reify` (accounting for 9 of 9 confirmed-unread template defects among fully traced core sessions). Across `N=77` (including the 5 manual recurring-template copies), 32.5% bypassed the composer on non-composer surfaces and 24.7% had telemetry blind spots. The decision covers framework plugin instructions and universal workflow templates, the distribution publish script, the PKB MCP server, the dispatch MCP server, deployment and OpenTelemetry collector configuration, and non-plugin surface initialization guidance. How should constructed workflows stay strictly assembled from real workflow template files across every authoring surface while fixing the lookup, publishing, dispatch-config, and telemetry defects that drive drift?
 
 ### Goal, Principles, and Classification
 
-- **Goal**: Every constructed workflow is assembled strictly from actual workflow template files (precedence: target-repo `.agents/templates/*.md` > PKB `genre: template` > universal `plugins/crew/skills/library/workflows/*.md`) through `bayard`, with net-negative total instruction lines and deterministic plumbing defects fixed.
+- **Goal**: Every constructed workflow is assembled strictly from actual workflow template files (precedence: target-repo `.agents/templates/*.md` > PKB `type: work` with `genre: template` [`type: template` normalized alias] > universal `plugins/crew/skills/library/workflows/*.md`) through `bayard`, with net-negative total instruction lines across all in-scope instruction files (modified, added, and deleted/retired) and deterministic plumbing defects fixed.
 - **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Govern process, not substance`, `Agents judge; mechanisms deliver`, `Know before changing`, `Nothing certifies itself`, and `Current state only`.
 - **Classification**: **Rule / Mechanism** (zero universal axiom changes under `plugins/crew/rules/`).
 - **Enforcement check (`.agents/rules/enforcement-changes.md`)**: Lightest-first intervention justified by the 0 of 72 baseline. Clarify and net-subtract instructions first, add zero prose-parsing hooks and zero new universal axioms, and fix only deterministic plumbing bugs (template query filters, distribution branch pruning, branch configuration, HTTP `User-Agent`, and OpenTelemetry attribute promotion).
   - **Trigger**: Authoring-surface instructions, composer routing, MCP guides, and deterministic server/collector code paths.
-  - **Surface**: Crew skills, agent personas, universal workflows, `SURFACE-INIT.md`, `specs/meta/doc-taxonomy.md`, `scripts/publish-dist-to-main.sh`, PKB MCP server, dispatch MCP server, and deployment/collector configs.
+  - **Surface**: Crew skills, agent personas, universal workflows, `plugins/tools/skills/craft/references/workflow-templates.md`, `SURFACE-INIT.md`, `specs/meta/doc-taxonomy.md`, `scripts/publish-dist-to-main.sh`, PKB MCP server, dispatch MCP server, and deployment/collector configs (`plugins/crew/CORE.md` is owned separately).
   - **Scope**: Workflow template lookup, composition, intake boundaries, distribution hygiene, and composition telemetry.
 
 ## Considered Options
 
-- **Change nothing**: Leaves 0 of 72 clean compositions, silent-empty and over-broad template queries, 22 orphaned stale files on `main`, and repeated caller/composer drift in place.
+- **Change nothing**: Leaves 0 of 72 clean compositions, silent-empty and over-broad template queries, 43 stale `.agents/` files on distribution `main` (22 under `.agents/templates/`), and repeated caller/composer drift in place.
 - **Clarify or cut existing plugin instructions only**: Reduces local prose bloat in `plugins/crew/`, but leaves broken PKB `type`/`genre` filters, stale `.agents/` files on `main`, dispatch MCP boundary ambiguity, blank HTTP `User-Agent`, stale `default_branch` config entries, and telemetry blind spots unresolved.
 - **Add mechanical hooks rejecting non-template task bodies**: Parses natural-language task bodies with heuristics or rigid syntax checks, violating `Agents judge; mechanisms deliver` and `.agents/rules/enforcement-changes.md` without repairing broken lookup tiers, routing bypasses, or missing spans.
-- **Clarify and net-subtract instructions across every authoring surface while fixing deterministic lookup, publish, dispatch-config, and telemetry plumbing**: Addresses all seven structural gaps and the telemetry blind spot at their owning layers with net-negative instruction lines and zero prose-parsing hooks or new universal axioms.
+- **Clarify and net-subtract instructions across every authoring surface while fixing deterministic lookup, publish, dispatch-config, and telemetry plumbing**: Addresses all seven structural gaps and the telemetry blind spot at their owning layers (with companion PKB note cleanup handled separately) using net-negative instruction lines and zero prose-parsing hooks or new universal axioms.
 
 ## Decision Outcome
 
@@ -30,33 +30,36 @@ Planned changes by layer:
 - **Framework plugin instructions and publish script (this repository)**:
   - Net-negative updates aligning `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/library/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/dump/SKILL.md`, and `plugins/crew/skills/q/SKILL.md` with template-only assembly, tier precedence, and non-composer boundaries.
   - Net-negative updates to `plugins/crew/agents/bayard.md`, `plugins/crew/agents/james.md`, `plugins/crew/agents/ida.agy.md`, and `plugins/crew/agents/pauli.md` so crew parents delegate composition to `bayard` rather than self-executing `/reify`, and `bayard` assembles strictly from read templates without ad-libbing, metadata leakage, or caller-injected gates.
-  - Update `SURFACE-INIT.md` (removing deployment-only naming and stating the non-composer boundary) and `specs/meta/doc-taxonomy.md` (correcting the PKB template discriminator from `type: template` to `genre: template`).
-  - Add universal `plugins/crew/skills/library/workflows/wf-orient.md`, and slim duplicated boilerplate, retired terms, and note-lifting references across universal `plugins/crew/skills/library/workflows/wf-*.md`.
-  - Update `scripts/publish-dist-to-main.sh` to prune stale `.agents/` files on distribution `main`.
+  - Update `SURFACE-INIT.md` (removing deployment-only naming and stating the non-composer boundary), `specs/meta/doc-taxonomy.md:13` (adding Tier 0 target-repo `.agents/templates/*.md` and stating the PKB template discriminator as `type: work` with `genre: template`, noting `type: template` as the normalized alias), and `plugins/tools/skills/craft/references/workflow-templates.md:3,14` (aligning `type: template` with the normalized discriminator).
+  - Add universal `plugins/crew/skills/library/workflows/wf-orient.md` (stripping any deployment- or user-specific naming), and slim duplicated boilerplate, retired terms, and note-lifting references across universal `plugins/crew/skills/library/workflows/wf-*.md`.
+  - Update `scripts/publish-dist-to-main.sh:40-67` to prune stale `.agents/` leftovers on distribution `main` (distinguishing them from active target-repo `.agents/templates/` files in other repositories).
 - **PKB MCP server**:
   - Fix template lookup filtering across `genre`, `project`, and `type` so valid queries return template nodes accurately instead of silent zero hits, rejected `genre` filters, or unrelated `work` documents.
   - Emit an OpenTelemetry span on `read_resource`.
-  - Net-negative updates to `pkb://instructions` and `pkb://guides/{templates,task-graph,capture}`.
+  - Net-negative updates to `pkb://instructions` and `pkb://guides/{templates,task-graph,capture}`, explicitly dropping retired `pkb://guides/templates` wording that directs callers to instantiate templates via `claim_task` (in favor of pure CRUD/search).
 - **Dispatch MCP server and deployment/collector configs**:
   - Net-negative updates to `polecat://instructions` and `polecat://guides/dispatch` clarifying `code-pr` Stage 2 auto-minting and the intake-only boundary (prohibiting non-composer surfaces from writing `## Instructions`).
   - Fix blank HTTP `User-Agent` and stale `default_branch` config entries.
-  - Promote `tool_input` to `input.value` on the OpenTelemetry Phoenix pipeline without introducing side effects on GCP-export fixes.
+  - Promote `tool_input` to `input.value` on the OpenTelemetry Phoenix pipeline without introducing side effects on existing collector exporters.
   - Align non-plugin surface initialization and dispatch instructions in private deployment configs.
-- **Explicit limits acknowledged**:
-  - External hosted web and mobile clients cannot export client-side OTLP spans.
+- **Excluded companion workstreams and explicit limits**:
+  - Removing unauthorized ordinary PKB how-to notes and relocating standing rulings belong to a companion PKB cleanup effort; repository and mechanism edits alone do not close existing note content.
+  - `plugins/crew/CORE.md` is owned separately and excluded from this decision's edit set.
+  - External hosted web and mobile clients cannot export client-side OTLP spans; closed-client missing `session_id`, missing creation spans, and server-side span payload truncation remain known telemetry limits.
   - External scheduled-routine UI prompts live outside git and cannot be edited through repository PRs; their drift is neutralized by prohibiting non-composer surfaces from authoring `## Instructions`.
 
 ### Delivery, Leakage, and Placement Review
 
 - **Audience**: `bayard` (composer), crew parents and agents (`james`, `ida`, `pauli`), workers executing `/pull` and `/dump`, task capturers using `/q` and dispatch intake, template maintainers using `/library`, non-plugin surfaces reading `SURFACE-INIT.md` and MCP instructions/guides, and developers/auditors reading `specs/meta/doc-taxonomy.md` and this record.
 - **Delivery**:
-  - `plugins/crew/skills/{reify,library,pull,dump,q}/SKILL.md`, `plugins/crew/agents/{bayard,james,ida.agy,pauli}.md`, and `plugins/crew/skills/library/workflows/wf-*.md`: `inferred` pass-through via plugin build/install per `specs/decisions/0005-biodynamic-minimal-instructions.md` (not runtime-executed for this record). Directory listing on `origin/rc/v2` confirms `wf-orient.md` is not yet present (`observed`).
-  - `scripts/publish-dist-to-main.sh`: file presence on `origin/rc/v2` is `observed`; pruning stale `.agents/` on `main` is `inferred` until implemented and run.
+  - `plugins/crew/skills/{reify,library,pull,dump,q}/SKILL.md`, `plugins/crew/agents/{bayard,james,ida.agy,pauli}.md`, and `plugins/crew/skills/library/workflows/wf-*.md`: `inferred` pass-through via plugin build/install per `specs/decisions/0005-biodynamic-minimal-instructions.md` (not runtime-executed for this record). `plugins/crew/skills/reify/SKILL.md:31` and `plugins/tools/skills/craft/references/workflow-templates.md:3,14` were `read` directly; directory listing on `origin/rc/v2` confirms `wf-orient.md` is not yet present (`observed`).
+  - `scripts/publish-dist-to-main.sh:40-67`: `read` directly and confirmed never to prune `.agents/`. `git ls-tree` confirms `origin/rc/v2` carries only `.agents/CORE.md`, `.agents/rules/enforcement-changes.md`, and `.agents/rules/tests-verify-behaviour.md` (no `.agents/templates/` on `origin/rc/v2` or `origin/dev`), while `origin/main` carries 43 stale `.agents/` files (`22` `.agents/templates/`, `12` `.agents/rules/`, `8` `.agents/skills/`, `1` `.agents/CORE.md`) (`observed`). Pruning behavior is `inferred` until implemented and run.
+  - Legacy `ENFORCEMENT-MAP.md`: absent at both `ENFORCEMENT-MAP.md` and `specs/ENFORCEMENT-MAP.md` on `origin/rc/v2` (`observed`, retired).
   - `SURFACE-INIT.md` and `specs/meta/doc-taxonomy.md`: `read` in full directly; external paste/sync of `SURFACE-INIT.md` into non-plugin surfaces is `inferred`.
   - PKB MCP (`pkb://instructions`, `pkb://guides/{templates,task-graph,capture}`) and dispatch MCP (`polecat://instructions`, `polecat://guides/dispatch`): `inferred` delivery via `InitializeResult.instructions` and `list_resources`/`read_resource` per `SURFACE-INIT.md` line 16 (servers live outside this repository).
   - Deployment configs (`default_branch`, HTTP `User-Agent`, non-plugin surface guidance) and OpenTelemetry collector pipeline (`tool_input` -> `input.value`): `inferred` (live deployment outside this repository; to be verified during implementation).
 - **Leakage**:
-  - Unexpected private-data leakage into public or non-audience surfaces: `None` (no private IDs, personal names, private repository names, hostnames, or deployment-only agent names belong in this repository, shipped plugins, `SURFACE-INIT.md`, or `specs/meta/doc-taxonomy.md`).
+  - Unexpected private-data leakage into public or non-audience surfaces: `None` (no private IDs, personal names, private repository names, hostnames, or deployment-only agent names belong in this repository, shipped plugins, `SURFACE-INIT.md`, `specs/meta/doc-taxonomy.md`, or the new universal `plugins/crew/skills/library/workflows/wf-orient.md`, which must strip any deployment- or user-specific naming during implementation).
   - Intentional broad reach: `pkb://instructions` and `polecat://instructions` load on every MCP-connected session, including non-composer interactive and intake sessions (`inferred`), which is required to deliver the boundary prohibiting non-composer authoring of `## Instructions` without dumping composer-only mechanics into them.
 - **Placement**:
   - Placing template-only composition mechanics inside `plugins/crew/rules/` would tax every startup session, including non-composing workers; keeping them in `reify`, `library`, `bayard.md`, and parent personas delivers them where decisions occur with minimal ambient weight.
@@ -71,16 +74,16 @@ Planned changes by layer:
 - Good, because deterministic filter, branch-pruning, config, HTTP header, and OpenTelemetry span/attribute fixes remove failure causes that prose cannot solve.
 - Good, because net-negative edits reduce duplicated boilerplate, retired terms, and startup bloat across authoring surfaces.
 - Bad, because enforcement of template fidelity remains judgment-based rather than mechanically blocked at task-write time, relying on clear instructions and periodic audits.
-- Bad, because external hosted clients cannot emit client-side OTLP spans and external scheduled-routine UI prompts remain outside version control.
-- Bad, because changes span this repository, the PKB MCP server, the dispatch MCP server, and private deployment/collector configs, requiring coordinated rollouts.
+- Bad, because external hosted clients cannot emit client-side OTLP spans, closed-client missing `session_id`/creation spans and server-side payload truncation remain limits, and external scheduled-routine UI prompts remain outside version control.
+- Bad, because changes span this repository, the PKB MCP server, the dispatch MCP server, companion PKB note cleanup, and private deployment/collector configs, requiring coordinated rollouts.
 
 ### What Would Show This Decision Wrong
 
 A repeat 7-day workflow composition audit after rollout would falsify this decision if:
 
-- Ordinary PKB note lifting persists near the 59.7% baseline or non-template instruction insertion stays high relative to the 97.2% baseline.
-- Non-composer surfaces keep writing `## Instructions` (32.5% baseline) or crew parents keep self-executing `/reify` (18.1% baseline; 9 of 9 unread-template defects).
-- Template lookups still hit silent zero-result `type="workflow"` queries, over-broad non-template hits, missed target-repo `.agents/templates/*.md` files, or orphaned stale `.agents/` files on `main` (38.9% baseline).
-- Composer outputs keep exceeding step/total length expectations, leaking metadata, omitting `wf-orient`, or absorbing caller-injected gates (41.7% baseline), or unrequested safety/review theatre stays near 34.7%.
-- Telemetry blind spots persist materially above the irreducible external-client floor (24.7% baseline).
-- Total instruction line count across modified instruction files ends net-positive instead of net-negative.
+- Ordinary PKB note lifting persists near the 59.7% baseline (`N=72`) or non-template instruction insertion stays high relative to the 97.2% baseline (`N=72`).
+- Non-composer surfaces keep writing `## Instructions` (32.5% baseline, `N=77`) or crew parents keep self-executing `/reify` (18.1% baseline, `N=72`; 9 of 9 confirmed-unread template defects among fully traced core sessions).
+- Template lookups still hit silent zero-result `type="workflow"` queries, over-broad non-template hits, missed active target-repo `.agents/templates/*.md` files in other repositories, or stale `.agents/` leftovers on distribution `main` (38.9% baseline, `N=72`).
+- Composer outputs keep exceeding `plugins/crew/skills/reify/SKILL.md:31` sizing (`50-150` words atomic, `<=300` words composite; audit flags `>150` words in `## Instructions` and `>300` words pre-report), leaking metadata, omitting `wf-orient`, or absorbing caller-injected gates (41.7% baseline, `N=72`), or unrequested safety/review theatre stays near 34.7% (`N=72`).
+- Telemetry blind spots persist materially above the irreducible external-client, closed-client, and truncation floor (24.7% baseline, `N=77`).
+- Total instruction line count across all in-scope instruction files (modified, added including universal `plugins/crew/skills/library/workflows/wf-orient.md`, and deleted/retired) ends net-positive instead of net-negative.
