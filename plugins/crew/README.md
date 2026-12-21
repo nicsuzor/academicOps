@@ -81,11 +81,11 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 ## How it is configured
 
-No endpoints, credentials, or operational paths have defaults in the shipped plugin; all values come from environment variables supplied by the host or session launcher.
+No endpoints, credentials, or operational paths have defaults in the shipped plugin. On Claude Code, set the endpoint and credential values once as the plugin's options (`pkb_mcp_url`, `cf_access_client_id`, `cf_access_client_secret`, `otel_endpoint`, in `/config`); the dispatcher maps them onto the variables below. A variable the host already sets wins.
 
 | Variable | Purpose |
 | - | - |
-| `PKB_MCP_URL` | Required at `SessionStart` for startup metadata and `UserPromptSubmit` PKB grounding. |
+| `PKB_MCP_URL` | `UserPromptSubmit` PKB grounding; unset turns grounding off (the session's PKB connector is unaffected). |
 | `PKB_MCP_TOOL_PREFIX` | Optional MCP tool-name prefix for PKB search calls (defaults to `pkb_`; empty value applies only on non-HTTPS direct routes). |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service-token headers for PKB and OTLP HTTP endpoints. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `BETA_TRACING_ENDPOINT`, `GENAI_ENGINE_TRACE_ENDPOINT` | OpenTelemetry / OTLP trace collector endpoint. |

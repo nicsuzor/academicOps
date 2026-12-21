@@ -2,18 +2,19 @@
 id: wf-spec
 title: Technical specification
 type: template
-description: "Worker: write a technical specification for a non-trivial feature or change -- problem, users, scope, design, interfaces and acceptance."
+alias: [aops-wf-spec]
+description: "Worker: write or update a specification for a non-trivial feature or change -- problem, users, scope, design, interfaces and acceptance -- to the repository's own spec rules."
 tags: [wf-template, spec]
 ---
 
-1. Place per the repository's document taxonomy in kebab-case without personal names or persona prefixes.
-2. State the problem and human user stories (never agent stories) with current-state in-scope/out-of-scope bounds (at most one brief bullet on a rejected choice).
-3. Design components, data flow, dependencies, and error handling after checking existing decision records (adding one only for a real architectural fork), preferring native mechanisms and following `craft`.
-4. Define build-ready interfaces and verifiable acceptance criteria.
+1. Read the repository's own rules for specs and its document taxonomy, and follow them for placement, naming and form; they win wherever this template differs.
+2. State the problem and the people it serves (never agent stories), with in-scope and out-of-scope bounds as current state.
+3. Design components, data flow, dependencies and error handling, preferring native platform mechanisms over custom wrappers.
+4. Define interfaces precisely enough to build against, and acceptance criteria a reviewer can check.
 
 ## Output contract
 
-The specification placed where the composed workflow and task specify.
+The specification, placed where the task names.
 
 ## When to include
 

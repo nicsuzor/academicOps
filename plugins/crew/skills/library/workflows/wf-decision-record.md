@@ -2,26 +2,17 @@
 id: wf-decision-record
 title: Decision record
 type: template
-description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its binding decision record before deciding and update it in place after."
+description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its decision record before deciding and rewrite it in place after."
 tags: [wf-template, design, decision-record]
 ---
 
-## Before deciding
+Starts a design decision from what was already decided and tried on its subject (the mechanism, policy or component, never the task), and leaves that subject's one record true afterwards.
 
-1. Decide implementation and sequencing choices directly, recording reasons where work is tracked.
-2. Read the subject's binding decision record (in repo or PKB; ask the delegator if none is named) and linked rules/constraints in full; otherwise read authoritative design sources and flag non-authoritative leads.
-3. Compose compatible requirements and means into one coherent design before listing competing options for irreducible trade-offs only.
-4. Quote the record's current position and prior attempts in proposals and review briefs, stating what evidence changed if repeating one.
-
-## After deciding
-
-5. Author or update records in MADR format (`# Title`, `## Context and Problem Statement`, `## Considered Options`, `## Decision Outcome`, optional `### Consequences`) as numbered kebab-case `NNNN-<slug>.md` without personal names, unless repository rules specify otherwise.
-6. Rewrite changed decisions in place as current state, moving prior positions and triggering evidence to `## History`; update the decision index and affected specs in the same PR.
-
-## Output contract
-
-Updated decision record, index, and synchronized specs; report quotes the prior position and summarizes lines replaced, folded, or moved to history.
+1. Find the subject's decision record in the repository or PKB and read it in full with the standards it links. With no record, read the authoritative design sources.
+2. Make implementation and sequencing choices yourself. Combine compatible requirements into one design; offer separate options only for real trade-offs.
+3. Quote the record's current position and earlier attempts in the proposal and in any brief; a proposal that repeats an earlier attempt says what evidence changed.
+4. After deciding, rewrite the record in place as the current decision (`/madr`, unless the repository sets another format), update its index, and bring any spec it governs into line in the same change.
 
 ## When to include
 
-Any design, spec, or behavior change to a mechanism, policy, or component, and any review of one.
+Any design, specification or change to how a mechanism, policy or component behaves, and any review of one.

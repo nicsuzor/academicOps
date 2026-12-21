@@ -2,17 +2,19 @@
 id: wf-dispatch
 title: Dispatch
 type: template
-description: "Crew: dispatch a prepared task to run in a worker container under the composed workflow, with no child tasks."
+alias: [wf-dispatch-queue]
+description: "Crew: send prepared tasks to disposable worker containers, including queued work the user approves, then catch up from the feed without polling."
 tags: [wf-template, workflow, dispatch, worker, fast-path]
 ---
 
-## Requirements
+Sends prepared tasks to disposable polecat workers through the `ops` portal and leaves them to run. Launch policy, credentials and the tool contract are in `polecat://guides/dispatch`.
 
-1. Confirm the task carries standalone instructions with durable GitHub or PKB outputs (no local-only paths).
-2. Dispatch asynchronously via the dispatch server (multi-stage chain or single-task run per `polecat://guides/dispatch`); mint no extra child tasks.
-3. End the turn immediately with zero polling loops or blocking waits.
-4. On subsequent check-ins, catch up via the PKB feed and task list for settled `task.done`, `task.remanded`, and `review` items.
+1. **Choose** (only when the user asks to move queued work): list `queued` tasks with acceptance items and no open `depends_on`, in ranked order, each with `dispatch`, `hold` or `ask` and a one-clause reason. Dispatch only what the user approves; a relay quoting the user's approval of named tasks covers those tasks only.
+2. **Check** each task states its goal, acceptance and a GitHub or PKB output, never a local path.
+3. **Launch**: `polecat_dispatch_chain` for multi-stage work, `polecat_run_worker` for one task; mint no extra child tasks. Report each as started, or its error verbatim.
+4. **End the turn.** Never poll; the reactor advances chains.
+5. **Catch up** on the next turn from `feed` (your last `since_seq`) and `list_tasks` (`review`, `released_since`), as `pkb://guides/task-graph` describes.
 
 ## When to include
 
-When the composed workflow routes a prepared task to an isolated disposable worker container.
+Any job a worker container runs.

@@ -1,22 +1,31 @@
 ---
 id: wf-pr-sweep
-title: PR sweep
+title: PR and issue sweep
 type: template
-description: "Crew: triage every open pull request in one or more repositories (needs GitHub access), queue the next step for each, and report a disposition for all of them."
-tags: [wf-template, pr, sweep, triage]
+alias: [wf-pr-attention-sweep, aops-triage-open-issues, wf-issue-triage]
+description: "Crew: triage the open pull requests and issues in one or more repositories (needs GitHub access), queue the next step for each, and brief the user on the pull requests that wait on them."
+tags: [wf-template, pr, issues, sweep, triage]
 ---
 
-Triage only: decide each PR's next step without merging, pushing fixes, or rebasing inline.
+Triage only: decide each item's next step without merging, pushing fixes, or rebasing inline.
 
-1. **List**: open PRs in target repositories, excluding WIP drafts and automated release PRs.
-2. **Classify** against repository rules and binding rule records: needs review, needs feedback addressed, ready awaiting approval, or authorized and ready to land.
-3. **Queue**: match open PR tasks by PR or branch, or create the next step under the governing parent (never under the discovering or finished task). Record PRs awaiting approval with review summary and recommendation.
-4. **Report** a disposition and queued task ID for every listed PR.
+## Pull requests
 
-## Must not
+1. List open pull requests, leaving out work-in-progress drafts and automated release pull requests.
+2. Classify each against the repository's merge rules: needs review, needs its feedback addressed, ready and awaiting the user, or ready to land under a ruling.
+3. For each that needs agent work, find its open task by pull request or branch, or have `/q` place one.
+4. For each awaiting the user: what it changes, what to watch, and a recommended action with a one-sentence reason. Never hand the user something to read.
 
-Merge, push fixes, rebase inline, or merge a release PR without release approval.
+## Issues
+
+- Resolved or obsolete, checked against the current code: close it with a one-line reason naming what was checked.
+- A live bug or request: find or place its task with `/q`.
+- Ambiguous or blocked: leave it open with a comment saying what it waits on. Never close on a guess.
+
+## Output contract
+
+A disposition for every pull request and issue listed, with the task id of each queued next step, and the briefs for the user.
 
 ## When to include
 
-Periodic or on-demand triage of open pull requests.
+Periodic or on-demand triage of a repository's open pull requests or issues.

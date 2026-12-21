@@ -13,7 +13,7 @@ Situate asks on the task graph: parented, connected, and valued. Answer in-turn 
 - **Search first**: Search open and completed tasks (`include_done: true`) with the verbatim ask and source IDs before minting anything.
 - **Consolidate or reopen**: Extend an open matching task instead of duplicating. Reopen a closed task only for the same deliverable (replacing `## Acceptance` with one current list); otherwise mint a linked successor under the governing parent. Mark already-shipped deliverables `done` once the user is informed.
 - **Mint under governing parents**: Place one single-session task under its enduring component or initiative parent (one task per repo, sequenced via `needs`, with `serves` only on the shared parent; separate delivery task via `needs` when channel reporting is required). Skip tasks adding no concrete deliverable or decision.
-- **Status and chains**: Run groundwork first: `queued` for ready agent work, `ready`/`inbox` for held items, and `review` (`assignee: "user"`) only with a reasoned recommendation at an unapproved boundary or user hold. Dispatch multi-stage chains (`human-decision`, `direct-mutation`, or `code-pr`) asynchronously only after workflow composition warrants them, and catch up via the PKB feed and task list with zero polling.
+- **Status and chains**: Run groundwork first: `queued` for ready agent work, `ready`/`inbox` for held items, and `review` (`assignee: "user"`) only with a reasoned recommendation at an unapproved boundary or user hold.
 
 ## Authority and Headless Intake
 

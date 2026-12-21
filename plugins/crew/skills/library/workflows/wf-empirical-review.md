@@ -2,7 +2,7 @@
 id: wf-empirical-review
 title: Performance review on real traces
 type: template
-alias: [wf-performance-review]
+alias: [wf-performance-review, wf-meta-eval]
 description: "Review: measure how agents, workflows, checks or tools perform, from the trace store of real sessions only -- never synthetic, constructed or simulated runs, or earlier reports' figures."
 tags: [wf-template, evaluation, performance, traces]
 ---
@@ -18,6 +18,13 @@ tags: [wf-template, evaluation, performance, traces]
 1. Write down the exact figure answering the question before reading spans.
 2. Check trace-store coverage for the window.
 3. Measure with a span or session locator per item, labeling each measured, inferred, or judged.
+
+## Judging a finished run or a weekly evaluation
+
+- The yardstick is the user's own words that started the work, quoted with their locator, never a brief's restatement. Quality means it was good to use, not that it ran; running is a cost line.
+- Freeze the window and record the spawn tree and telemetry gaps before judging.
+- Cover what the question needs: outcome and cost per delivered unit; problems grouped into classes, each traced to the instruction or tool that produced it; handbacks (format, whether review caught real defects, readability); searches (episodes, misses, tool-surface faults); delegation briefs (length, outcome, shortest brief that would have worked).
+- For week-on-week comparisons, two blind readers rate every item and an adjudicator settles disagreements; compare windows only under the same rubric.
 
 ## Output contract
 

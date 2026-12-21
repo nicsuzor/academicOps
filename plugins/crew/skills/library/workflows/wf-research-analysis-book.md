@@ -2,36 +2,27 @@
 id: wf-research-analysis-book
 title: Research workbook
 type: template
+alias: [wf-keep-analysis-data]
 description: "Worker: build or extend an empirical research project's stage-by-stage workbook as an analytical instrument -- live pipeline logic, data-quality checks, statistical indicators, and full inspectable data without agent interpretation."
 tags: [wf-template, template, research, analysis, workbook]
 ---
 
-Build or extend the analytical-instrument workbook at the start of a research book (distinct from any paper draft) so a capable researcher can inspect each pipeline stage and reach their own judgment.
+Builds or extends the workbook at the start of a research book: an instrument the researcher uses to examine each stage of the work and reach their own judgement. It is not a narrative of results, and the paper draft is left untouched.
 
 ## Obligations
 
-- **Order by pipeline stage**: one chapter per stage in execution order (sourcing, sampling, collection, ingestion, transformation, labelling or scoring, analysis), keeping each stage's methodology in its own chapter.
-- **Keep stage artifacts together**:
-  - executed logic as run (queries, code, parameters, config, and decision forks, traceable to source);
-  - collection or run logs and receipts;
-  - completeness checks (expected vs received counts, coverage, missingness, drops, and technical causes);
-  - data-quality checks (validity, duplicates, distributions, provenance keys, rendered test outputs);
-  - statistical measures and analyses supported by that stage.
-- **Indicators, not interpretation**:
-  - report computed values with denominators, uncertainty, and declared thresholds that may flag a value without explaining, ranking, or interpreting it;
-  - include zero verdicts, readings, takeaways, or conditional `if`/`else` interpretation prose;
-  - limit prose to what a step does, how each measure is computed and what it means, and what remains unchecked or uncomputed.
-- **Live computation and non-loss**:
-  - compute every number, status, table, figure, and test result live from pipeline outputs (fail hard on duplicate primary IDs in raw or staging tables; show failed, skipped, or missing checks explicitly);
-  - render complete inspectable tables (filterable where supported) with drill-down from aggregates to underlying records rather than curated highlights, preserving all existing checks, logs, and measures when extending.
-- **Exploratory views and placement**:
-  - offer multi-angle views without advising direction, keeping provisional groupings separate from immutable source tables, schemas, and record exclusions unless explicitly adopted by the researcher;
-  - close each chapter with unchecked, uncomputed, or pending items (without advice), placed as a top-level part at the start of the book with any paper draft untouched.
+- **One chapter per pipeline stage**, in the order the work runs (sourcing, sampling, collection, ingestion, transformation, labelling or scoring, analysis). Each holds together: the method as run (query or code, parameters, config, a decision record for each fork), run logs and receipts, completeness checks (expected against received, missingness, drops and their causes), data-quality checks, and the measures that stage supports.
+- **Indicators, not interpretation**: computed values with denominators, uncertainty and any declared threshold. No agent readings, takeaways or pre-written readings of possible results; prose says only what a step does and how a measure is computed.
+- **Computed, never hand-typed**: every number, table, figure and check result renders from pipeline outputs and real test runs; failed, skipped or missing checks show as such. Duplicate primary ids fail the build.
+- **Full data**: complete, inspectable tables with drill-down from aggregate to record, not curated highlights. Keep every existing check and measure visible when reorganising.
+- **Exploratory views** from more than one angle, each with its method, without saying what it shows. Provisional groupings stay out of source datasets until the researcher adopts them.
+- **Open items** close each chapter: what is unchecked, not computed or awaiting the researcher, stated as fact.
+- **Keep costly intermediate data**: when collection is slow, costly, rate-limited or hard to repeat, save the dataset in a queryable GitHub or PKB location the task names (raw sources untouched) and record its path, format and scope.
 
 ## Output contract
 
-Stage-by-stage workbook chapters at the start of the research book, populated from live pipeline outputs and test runs, with existing checks preserved, provisional groupings isolated, and any paper draft untouched.
+The workbook chapters built or extended from live pipeline outputs and test runs, committed and pushed (or saved to the PKB destination the task names).
 
 ## When to include
 
-Empirical or computational research tasks building, extending, or reorganising a pipeline workbook or exploratory views for researcher inspection.
+Empirical or computational research tasks building, extending or reorganising a pipeline workbook or exploratory views.
