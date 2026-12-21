@@ -1,6 +1,7 @@
 ---
 description: "Worker: build or extend an empirical research project's stage-by-stage workbook as an analytical instrument -- live pipeline logic, data-quality checks, statistical indicators, and full inspectable data without agent interpretation."
 id: wf-research-analysis-book
+alias: [wf-keep-analysis-data]
 tags: [wf-template, template, research, analysis, workbook]
 title: Research workbook
 type: template
@@ -36,6 +37,10 @@ Builds or extends the analytical-instrument workbook at the start of a research 
 - **Open items and placement**:
   - close each chapter with factual pipeline items still unchecked, uncomputed, or awaiting researcher decision, stated without advice;
   - place the workbook as a top-level part at the start of the book, leaving any paper draft unchanged.
+
+## Keep costly intermediate data
+
+When collection is slow, costly, rate-limited or hard to repeat, save the collected dataset in a queryable GitHub or PKB location the task names (raw sources untouched) and record its path, format and scope, so follow-up questions reuse it instead of collecting again.
 
 ## Output contract
 
