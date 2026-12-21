@@ -11,6 +11,8 @@ tags: [wf-template, review, strategic-fit]
 2. Check existing specs, binding decision records, notes, and sibling work for conflicts or duplication (reading the subject's decision record first; a note proves only what it says).
 3. Ask whether something existing already meets the need more simply.
 
+Where defects are unambiguous and write permissions allow, fix and commit them in place, itemizing fixes; otherwise report them without minting tasks.
+
 ## Output contract
 
 One verdict with conflicts, gaps, and open questions found.

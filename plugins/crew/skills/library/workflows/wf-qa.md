@@ -13,6 +13,8 @@ Judge what the real pipeline produced from real inputs where its audience meets 
 2. Verify each requirement on the real artifact, running existing repo tests where present.
 3. Judge fitness for purpose, not merely appearance.
 
+Where defects are unambiguous and write permissions allow, fix and commit them in place, itemizing fixes; otherwise report them without minting tasks.
+
 ## Output contract
 
 Each requirement `MET` or `UNMET` with evidence, plus one verdict: `PASS` (all met), `REVISE` (works with specific gaps), or `FAIL` (broken or judged on a stand-in).

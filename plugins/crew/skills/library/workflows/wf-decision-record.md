@@ -15,7 +15,7 @@ tags: [wf-template, design, decision-record]
 
 ## After deciding
 
-5. Author or update records in MADR format (`# Title`, `## Context and Problem Statement`, `## Considered Options`, `## Decision Outcome`, optional `### Consequences`) as numbered kebab-case `NNNN-<slug>.md` without personal names, unless `.agents/rules/` specifies otherwise.
+5. Author or update records in MADR format (`# Title`, `## Context and Problem Statement`, `## Considered Options`, `## Decision Outcome`, optional `### Consequences`) as numbered kebab-case `NNNN-<slug>.md` without personal names, unless repository rules specify otherwise.
 6. Rewrite changed decisions in place as current state, moving prior positions and triggering evidence to `## History`; update the decision index and affected specs in the same PR.
 
 ## Output contract

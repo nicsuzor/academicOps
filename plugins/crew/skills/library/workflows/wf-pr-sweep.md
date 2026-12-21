@@ -9,7 +9,7 @@ tags: [wf-template, pr, sweep, triage]
 Triage only: decide each PR's next step without merging, pushing fixes, or rebasing inline.
 
 1. **List**: open PRs in target repositories, excluding WIP drafts and automated release PRs.
-2. **Classify** against `.agents/rules/` and binding rule records: needs review, needs feedback addressed, ready awaiting approval, or authorized and ready to land.
+2. **Classify** against repository rules and binding rule records: needs review, needs feedback addressed, ready awaiting approval, or authorized and ready to land.
 3. **Queue**: match open PR tasks by PR or branch, or create the next step under the governing parent (never under the discovering or finished task). Record PRs awaiting approval with review summary and recommendation.
 4. **Report** a disposition and queued task ID for every listed PR.
 

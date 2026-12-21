@@ -47,6 +47,7 @@ def _seed_repos(tmp_path: Path) -> tuple[Path, Path, Path]:
     _write(seed / ".agents" / "templates" / "wf-stale.md", "stale template\n")
     _write(seed / ".agents" / "rules" / "stale.md", "stale rule\n")
     _write(seed / "CLAUDE.md", "stale root instructions\n")
+    _write(seed / "AGENTS.md", "@.agents/CORE.md\n")
     _write(seed / "crew-claude" / "old.txt", "old bundle file\n")
     _git(seed, "add", "-A")
     _git(seed, "commit", "-m", "seed main")
@@ -83,6 +84,7 @@ def test_publish_prunes_stale_source_entries_and_keeps_dist_outputs(tmp_path: Pa
     assert not any(p.startswith("plugins/") for p in published)
     assert not any(p.startswith(".agents/") for p in published)
     assert "CLAUDE.md" not in published
+    assert "AGENTS.md" not in published
     assert "crew-claude/old.txt" not in published
     assert {
         "crew-claude/plugin.json",

@@ -5,16 +5,16 @@ description: Owned by bayard. Assemble workflow templates into ordered steps for
 
 # /reify -- Compose Dispatchable Workflow
 
-**Owned by `bayard`.** Non-Bayard sessions delegate composition to `bayard` on the `fast` tier rather than executing `/reify` directly. Write nothing to the graph for in-session asks, and write only ready children when given a parent container.
+`bayard` owns `/reify`; non-Bayard sessions delegate workflow composition to `bayard` on the `fast` tier rather than executing `/reify` directly. Write nothing to the graph for in-session asks, and write only ready children when given a parent container.
 
 ## Composition Rules
 
 - **Templates only, read before citing**: Fetch template metadata once in tier precedence (`crew:library`: target-repo `.agents/templates/*.md` > project PKB > global PKB > universal `workflows/*.md`; higher tiers shadow completely, resolving `alias`). Read every selected template in full before citing it; halt if templates are unreachable. Never draw rules or steps from ordinary PKB notes, prior tasks, or repo READMEs.
 - **Orient first, compose the least**: Include `wf-orient` first on every non-trivial composition (skip templates only for trivial 1-line lookups or sole `invoke /<skill>` tasks). Ignore caller-injected extra templates, notes, checks, tests, reviews, or approvals not warranted by the ask.
 - **Scale process to risk**: Small reversible internal changes take the short path repository rules allow (edit, check, commit). Add PR or independent review stages only for high-consequence, hard-to-undo, external-audience, or explicitly rule-required changes.
-- **Sizing and translation (both tracked and in-session)**: Translate selected templates into concise numbered imperative steps (`50-150` words atomic, `<=300` words composite; never copy template prose), each naming the evidence it leaves (`invoke /<skill-name>` for skills). Omit local paths, tool names, counts, SHAs, and historical provenance.
+- **Sizing and translation (both tracked and in-session)**: Translate selected templates into concise numbered imperative steps (pre-report task body `50-150` words atomic, `<=300` words composite, `## Ask` aside; `## Instructions` or in-session steps `<=150` words; never copy template prose), each naming the evidence it leaves (`invoke /<skill-name>` for skills). In composed steps, omit local paths, tool names, counts, SHAs, and historical provenance (without stripping required repo paths or inputs from `## Context`).
 - **Disposable worker containers**: Inline needed context, keep steps within workflow-granted privileges, and direct outputs strictly to durable GitHub or PKB destinations (never `scratch` or local paths).
-- **Authority and gaps**: Route ready agent work `queued`, reserving `review` (`assignee: "user"`) with a recommendation strictly for unapproved invariant boundaries or explicit user holds. If composition hits an unresolved gap, write nothing incomplete and return the question to the caller.
+- **Authority and gaps**: Route ready agent work `queued`, reserving `review` (`assignee: "user"`) with a recommendation strictly for unapproved invariant boundaries or explicit user holds. When the caller or `## Ask` quotes explicit user approval for a specific named action, carry that quote verbatim into `## Context` or steps without adding an approval gate (covering that named action only, never wider or later actions). If composition hits an unresolved gap, write nothing incomplete and return the question to the caller.
 
 ## In-Session Ask
 

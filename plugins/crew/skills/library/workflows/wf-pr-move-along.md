@@ -8,8 +8,8 @@ tags: [wf-template, pr, lifecycle]
 
 ## Obligations
 
-1. **Base and consolidation**: target the repository's configured integration base, retargeting stray PRs. Consolidate related branches where `.agents/rules/` permits and close absorbed PRs.
-2. **Merge authority**: check `.agents/rules/` and binding rule records for merge authority; unruled merges or merges to an outside-audience base require explicit user approval.
+1. **Base and consolidation**: target the repository's configured integration base, retargeting stray PRs. Consolidate related branches where repository rules permit and close absorbed PRs.
+2. **Merge authority**: check repository rules and binding rule records for merge authority; unruled merges or merges to an outside-audience base require explicit user approval. A caller's relay quoting the user's approving words for that named PR satisfies this boundary without re-asking (scoped strictly to that PR).
 3. **Readiness**: green checks on the latest commit, workflow/repo review requirements met, feedback answered by commit or reasoned reply, finished draft marked ready.
 4. **Land or hold**: rebase/update onto the integration base, resolve conflicts, re-run required checks and post-rebase reviews, and merge when authorized; else leave open with blocking reason recorded on PR and task.
 

@@ -15,4 +15,4 @@ tags: [wf-template, approval]
 
 ## When to include
 
-Only at an unapproved boundary listed above -- never by task class (size, novelty, competing options) and never to hold a spec for approval before its build.
+Only at an unapproved boundary listed above -- do not stop when the task or caller quotes explicit user approval for that specific named action (never wider or later ones). Never by task class (size, novelty, competing options), and never to hold a spec for approval before its build.

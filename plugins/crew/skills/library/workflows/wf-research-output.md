@@ -16,7 +16,7 @@ Order work toward an academic output so form and venue follow evidence (each sta
 6. **Form and venue**: chosen from what the evidence supports.
 7. **Draft**: output in that form, saved where named (external submission/publishing stays the author's act).
 
-Cut into separate tasks only at stage 4 approvals or user-reserved choices; workbook updates leave any existing draft untouched.
+Cut into separate tasks only at stage 4 approvals or user-reserved choices. Return to an earlier stage when a later one changes what it rests on. Stages overlap and inform each other; workbook construction and drafting may run alongside prior work, design, and evidence, with workbook updates leaving any existing draft untouched.
 
 ## When to include
 
