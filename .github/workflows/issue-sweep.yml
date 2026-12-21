@@ -173,9 +173,8 @@ jobs:
               the Daily Note.
             - **Reserved Actions**: Only when a disposition crosses a reserved-action boundary
               (Exceptions 1-4 in `exercise-authority`: external audience outside the owner's orgs/repos,
-              unruled merge, unbounded cost, or a user-reserved choice), record the decision with a
-              recommendation on the task file (`status: review`, unassigned) for Ida to route, and
-              carry on with every other issue.
+              unruled merge, unbounded cost, or a user-reserved choice), record it on the task file
+              as a reserved action (`status: review`), as `_aops/plugins/crew/rules/allow/exercise-authority.md` says.
             - **`recusal`**: Do not invent new rules. Use the cost-ladder review for escalation candidates.
             - **State & Commits**: Commit changes directly to the brain repo's main branch.
             - **Time budget**: 25 minutes. Exit cleanly when time is up.
@@ -183,7 +182,7 @@ jobs:
             Write a summary of what you did to $GITHUB_STEP_SUMMARY. Include:
             - Number of issues processed
             - Disposition counts
-            - Any reserved-action decisions recorded on tasks for Ida to route.
+            - Any reserved actions recorded on tasks.
 
       - name: Check OTel tracer status
         if: always()

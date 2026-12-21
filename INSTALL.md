@@ -125,7 +125,7 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `PKB_MCP_URL` -- PKB MCP endpoint for prompt grounding; unset turns grounding off. On Claude Code, the `pkb_mcp_url` plugin option sets it | `lib/hooks/dispatch.py` `apply_plugin_options`; `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | required | required | required | required | required |
+| `PKB_MCP_URL` -- PKB MCP endpoint for prompt grounding; unset turns grounding off. On Claude Code, the `pkb_mcp_url` plugin option sets it | `lib/hooks/dispatch.py` `apply_plugin_options`; `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | for grounding | for grounding | for grounding | for grounding | for grounding |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
 | `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
 | `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |

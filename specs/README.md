@@ -12,6 +12,7 @@
 - [decisions/0005-biodynamic-minimal-instructions.md](decisions/0005-biodynamic-minimal-instructions.md) -- MADR keeping startup instructions and always-loaded rules concise without hard byte limits.
 - [decisions/0006-telegram-claim-check-ask-resolution.md](decisions/0006-telegram-claim-check-ask-resolution.md) -- MADR resolving `send_rich_message` claim-check `ask` from `reply_to`, explicit `ask`, or thread/chat history with a fail-closed proactive route.
 - [decisions/0007-template-only-workflow-composition.md](decisions/0007-template-only-workflow-composition.md) -- MADR keeping constructed workflows strictly assembled from workflow template files via `bayard` and fixing lookup, publish, dispatch-config, and telemetry defects.
+- [decisions/0008-reserved-decisions-reach-the-user-once.md](decisions/0008-reserved-decisions-reach-the-user-once.md) -- MADR giving reserved decisions one route to the user (the agent that speaks with them) and one recording procedure in `exercise-authority`.
 
 ## Agents
 
