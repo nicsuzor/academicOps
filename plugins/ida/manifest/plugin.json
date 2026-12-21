@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its reply. Her twin checks its answer with hearsay's verify_claims before it comes back. Ships the user's accommodations as one instruction.",
+      "description": "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its reply. Her twin checks its answer with hearsay's verify_claims before it comes back. Ships the user's accommodations and Ida's writing rules as one skill, /rewrite.",
       "author": {
         "name": "Nicolas Suzor"
       },
