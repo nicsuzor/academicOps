@@ -26,7 +26,7 @@ Evaluate a week's daily notes (`YYYYMMDD-daily`) and their seven maintenance swe
 Categories are assigned by qualitative agentic judgment of the daily note and sweep outputs from the perspective of the user reading a 60-second morning briefing, never by regex or line-count scripts. Quality measures whether the daily note and sweeps surface everything that matters with zero bureaucratic noise (`does it run` belongs strictly to Cost).
 
 | Category | Weight | Definition | Example Cue |
-| :--- | :---: | :--- | :--- |
+| :- | :-: | :- | :- |
 | `dropped-ask-or-false-closure` | **3** | An open user ask, urgent correspondence/calendar item, waiting capture, or stalled PR/task was missed by its sweep, silently dropped from the note, or falsely closed as resolved. | Prompt sweep misses an unanswered user directive from the prior day, or queue sweep closes a task whose deliverable never landed. |
 | `bureaucratic-wall-or-stale-repeat` | **2** | Note repeats unchanged prior-day items (violating change-only curation), buries action items inside raw telemetry/ID dumps, or lists un-actionable decision items without a grounded recommendation and pointers. | Morning note re-lists 15 unchanged open PRs from yesterday or presents a decision card with no recommended option. |
 | `scannability-or-tone-friction` | **1** | Underlying sweep accuracy is sound, but verbose phrasing, redundant prose, or awkward section ordering slows down a 60-second morning scan. | Sweep summary takes three paragraphs of narrative history to state a one-line status change. |
@@ -47,6 +47,7 @@ Categories are assigned by qualitative agentic judgment of the daily note and sw
 ## Per-Item Procedure (What a Reader Does with One Daily Section / Sweep Output)
 
 Given one JSONL record (`id`, `date`, `sweep_or_section`, `note_excerpt`, `prior_day_excerpt`, `source_delta_summary`):
+
 1. **Check delta & completeness**: Compare `note_excerpt` against `prior_day_excerpt` and `source_delta_summary` to verify change-only curation and check for dropped open loops or false closures.
 2. **Evaluate briefing quality**: Test scannability, decision framing, and accuracy against the Quality Rubric above; assign the highest-weight defect (`dropped-ask-or-false-closure`, `bureaucratic-wall-or-stale-repeat`, `scannability-or-tone-friction`) or `crisp-morning-briefing` (weight `0`).
 3. **Rate delight**: Assign `delightful`, `passable`, or `crap`.

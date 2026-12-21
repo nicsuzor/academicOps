@@ -1,20 +1,13 @@
 ---
 id: wf-pr-sweep
-alias: [wf-pr-attention-sweep, aops-triage-open-issues, wf-issue-triage]
-description: "Crew: triage the open pull requests and issues in one or more repositories (needs GitHub access), queue the next step for each, and record merge decisions for Ida to route on unruled merges."
-tags:
-  - wf-template
-  - pr
-  - issues
-  - sweep
-  - triage
 title: PR and issue sweep
 type: template
+alias: [wf-pr-attention-sweep, aops-triage-open-issues, wf-issue-triage]
+description: "Crew: triage the open pull requests and issues in one or more repositories (needs GitHub access), queue the next step for each, and record merge decisions for Ida to route on unruled merges."
+tags: [wf-template, pr, issues, sweep, triage]
 ---
 
-## What this step does
-
-Sorts open pull requests and issues by what each needs next. It decides; it does not do the next step itself.
+Triage only: decide each item's next step without merging, pushing fixes, or rebasing inline.
 
 ## Pull requests
 
@@ -28,10 +21,6 @@ Sorts open pull requests and issues by what each needs next. It decides; it does
 - Resolved or obsolete, checked against the current code: close it with a one-line reason naming what was checked.
 - A live bug or request: find or place its task with `/q`.
 - Ambiguous or blocked: leave it open with a comment saying what it waits on. Never close on a guess.
-
-## Must not
-
-Merge, push fixes or rebase.
 
 ## Output contract
 

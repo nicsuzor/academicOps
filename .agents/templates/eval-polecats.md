@@ -26,7 +26,7 @@ Evaluate a week's autonomous polecat worker container runs for qualitative deleg
 Categories are assigned by qualitative agentic judgment of the task's `## Ask`, delivered PR diff or PKB artifact, `## Report` proof, and downstream review/user reception. Quality measures whether delegating to a polecat feels like sending work to a trusted colleague who returns a merge-ready delight (`does it run` belongs strictly to Cost).
 
 | Category | Weight | Definition | Example Cue |
-| :--- | :---: | :--- | :--- |
+| :- | :-: | :- | :- |
 | `substantive-misfire-or-rule-breach` | **3** | Worker missed the core ask, over-engineered executable code where instructions sufficed, broke a standing axiom/rule (`data-boundaries`, mirror tests, workarounds), or released `done` with broken/unverified output. | Worker builds a Python CLI wrapper for a qualitative task or leaks internal task IDs in a public PR body. |
 | `superficial-or-unusable-delivery` | **2** | Worker technically completed steps or opened a PR, but the design, prose, or code is robotic, shallow, or forces the user/coordinator to redo the thinking. | PR compiles and ticks boxes, but misses the architectural point so a second task must rewrite it. |
 | `handover-or-scope-friction` | **1** | Core deliverable is sound, but the PR description, task report, or follow-up wiring is cluttered, verbose, or leaves avoidable cleanup for reconciliation. | Deliverable works well, but the task report leaves stale acceptance text or omits `pr_url` metadata. |
@@ -47,6 +47,7 @@ Categories are assigned by qualitative agentic judgment of the task's `## Ask`, 
 ## Per-Run Procedure (What a Reader Does with One Polecat Run)
 
 Given one JSONL run record (`id`, `task_id`, `ask`, `acceptance`, `report_excerpt`, `pr_url`, `downstream_fate`):
+
 1. **Read the ask and deliverable**: Compare the originating `ask` and `acceptance` criteria against the delivered artifact/PR and `report_excerpt`.
 2. **Evaluate delivery quality**: Inspect the substantive judgment, rule compliance, and `downstream_fate` (review verdicts, user comments, or rework tasks) to classify the highest-weight defect (`substantive-misfire-or-rule-breach`, `superficial-or-unusable-delivery`, `handover-or-scope-friction`) or `clean-autonomous-delivery` (weight `0`).
 3. **Rate delight**: Assign `delightful`, `passable`, or `crap`.

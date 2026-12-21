@@ -26,7 +26,7 @@ Evaluate a week's Telegram Mini App UI rendering (`Details`, `Review`, `Question
 Categories are assigned by qualitative multimodal agentic judgment from the perspective of a busy human reading on a phone between meetings, never by character-count scripts or regex. Quality measures whether the Mini App and channel respect cognitive bandwidth and make decisions effortless (`does it run` belongs strictly to Cost).
 
 | Category | Weight | Definition | Example Cue |
-| :--- | :---: | :--- | :--- |
+| :- | :-: | :- | :- |
 | `broken-or-unreachable-surface` | **3** | A Mini App view (`Details`, `Review`, `Questions`, `Anchor`) renders blank or unreachable on mobile, load-bearing content is hidden behind an unopenable overflow link, or a button tap / user reply is dropped. | Reply dumps essential decision context into `detail` when the Details view cannot be opened by the user, or `Questions` WebView renders an empty shell. |
 | `cognitive-overload-or-bad-framing` | **2** | Wall-of-text message, buried bottom line, multiple major conclusions jammed into one message (preventing per-item reaction), or a decision card lacking a self-contained rationale and `(Recommended)` first option. | Outbound message stacks three unrelated status reports and two questions without headline-first structure or a clear recommendation. |
 | `ui-or-thread-friction` | **1** | Truncated or wrapping button labels at `390px` mobile width, uncollapsed boilerplate where an expandable quote belongs, stale resolved questions left open in the broker, or reply routed to the wrong forum thread. | Action buttons wrap awkwardly across three rows on a phone screen or a resolved PR question still sits open in `Questions`. |
@@ -47,6 +47,7 @@ Categories are assigned by qualitative multimodal agentic judgment from the pers
 ## Per-Item Procedure (What a Reader Does with One Mini App View or Channel Turn)
 
 Given one JSONL record (`id`, `kind`, `screenshot_path`, `chat_payload`, `buttons`, `thread_context`, `question_card`):
+
 1. **Inspect rendered surface as the mobile user**: View the `390x844` screenshot (for Mini App items) or rendered card/buttons/thread context (for chat turns). Halt if a required screenshot is missing or unreadable.
 2. **Evaluate mobile UX and framing**: Test against the Quality Rubric above and assign the highest-weight defect (`broken-or-unreachable-surface`, `cognitive-overload-or-bad-framing`, `ui-or-thread-friction`) or `effortless-mobile-interaction` (weight `0`).
 3. **Rate delight**: Assign `delightful`, `passable`, or `crap`.

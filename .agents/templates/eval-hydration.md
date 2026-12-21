@@ -26,7 +26,7 @@ Evaluate a week's automatic prompt-hydration turns for qualitative grounding del
 Categories are assigned by qualitative agentic judgment of the prompt, injected context, and resulting turn behavior, never by regex or substring matching. Quality measures whether hydration makes the agent effortlessly situational on turn 1 (`does it run` belongs strictly to Cost).
 
 | Category | Weight | Definition | Example Cue |
-| :--- | :---: | :--- | :--- |
+| :- | :-: | :- | :- |
 | `missed-known-context` | **3** | A relevant task, note, decision, or entity named or implied by the prompt existed in the PKB, but hydration failed to surface it in the injected block, forcing manual search or ungrounded action. | The user references an active topic or task ID and hydration injects nothing or unrelated notes while the target node exists in the PKB. |
 | `misleading-or-stale-distractor` | **2** | Hydration injected superseded, completed, or topically adjacent-but-wrong records that derailed or confused the agent's initial framing. | Archived or unrelated task notes injected at top rank cause the agent to conflate two distinct projects. |
 | `noisy-or-bloated-injection` | **1** | Hydration fired on a turn needing no PKB context or injected low-signal boilerplate that cluttered prompt context without aiding the turn. | Multiple long excerpts injected on a self-contained local edit directive that never uses them. |
@@ -48,6 +48,7 @@ Categories are assigned by qualitative agentic judgment of the prompt, injected 
 ## Per-Item Procedure (What a Reader Does with One Hydrated Turn)
 
 Given one JSONL record (`id`, `session_id`, `prompt`, `injected_context`, `first_turn_summary`):
+
 1. **Inspect prompt need**: Determine whether the prompt references or depends on prior PKB state, tasks, decisions, or entities, or requires no PKB grounding.
 2. **Judge grounding quality**: Compare `injected_context` and `first_turn_summary` against the prompt's need; classify the highest-weight defect (`missed-known-context`, `misleading-or-stale-distractor`, `noisy-or-bloated-injection`) or target outcome (`grounding-hit`, `appropriate-silence`).
 3. **Rate delight**: Assign `delightful`, `passable`, or `crap`.

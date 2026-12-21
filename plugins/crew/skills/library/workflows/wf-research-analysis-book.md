@@ -1,13 +1,11 @@
 ---
-description: "Worker: build or extend an empirical research project's stage-by-stage workbook as an analytical instrument -- live pipeline logic, data-quality checks, statistical indicators, and full inspectable data without agent interpretation."
 id: wf-research-analysis-book
-alias: [wf-keep-analysis-data]
-tags: [wf-template, template, research, analysis, workbook]
 title: Research workbook
 type: template
+alias: [wf-keep-analysis-data]
+description: "Worker: build or extend an empirical research project's stage-by-stage workbook as an analytical instrument -- live pipeline logic, data-quality checks, statistical indicators, and full inspectable data without agent interpretation."
+tags: [wf-template, template, research, analysis, workbook]
 ---
-
-## What this step does
 
 Builds or extends the workbook at the start of a research book: an instrument the researcher uses to examine each stage of the work and reach their own judgement. It is not a narrative of results, and the paper draft is left untouched.
 
