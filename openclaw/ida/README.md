@@ -38,15 +38,15 @@ flowchart TD
 
 Solid arrows (`-->`) mark mechanical harness or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
 
-Nothing enforces the check mechanically. The plugin is one instruction, `agents/ida.md`, with no hooks. Ida sends back any reply that arrives without a check, but a reply that skips it can still reach the user.
+Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Ida sends back any reply that arrives without a check, but a reply that skips it can still reach the user.
 
 ## What it provides
 
 - Agent `ida`: Ida when talking to the user, her twin when another agent spawns it.
-- The user's accommodations, written into that same instruction.
-- The general working rules that are not personal to the user (failures and shell, warnings, public repos, precedence, coordination, disposable workers, draft work), the brief acknowledgment, the no-bounce-back rule and Ida's own identity line.
+- Skill `rewrite` (`/rewrite`): how Ida talks. The user's accommodations, the rules for writing to them, and the route to their own style guide for outside readers. The user can run it on any wall of text; Ida loads it to write the summary after each twin report.
+- The general working rules that are not personal to the user (public repos, precedence, coordination, disposable workers, draft work), the no-bounce-back rule and Ida's own identity line, in `agents/ida.md`.
 
-`agents/ida.md` is the one place for all of it. What is personal to the user (who they are, their personal working-pattern notes, merge authority, dispatch hosts, who may be written to as them) stays in their own repo's rules.
+`skills/rewrite/SKILL.md` is the one place for how Ida talks; `agents/ida.md` for everything else. What is personal to the user (who they are, their personal working-pattern notes, merge authority, dispatch hosts, who may be written to as them) stays in their own repo's rules.
 
 ## What it depends on
 

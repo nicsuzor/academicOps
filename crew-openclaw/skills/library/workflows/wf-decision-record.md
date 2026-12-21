@@ -1,19 +1,12 @@
 ---
-description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its decision record before deciding and rewrite it in place after."
 id: wf-decision-record
-tags:
-  - wf-template
-  - design
-  - decision-record
 title: Decision record
 type: template
+description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its decision record before deciding and rewrite it in place after."
+tags: [wf-template, design, decision-record]
 ---
 
-## What this step does
-
 Starts a design decision from what was already decided and tried on its subject (the mechanism, policy or component, never the task), and leaves that subject's one record true afterwards.
-
-## Steps
 
 1. Find the subject's decision record in the repository or PKB and read it in full with the standards it links. With no record, read the authoritative design sources.
 2. Make implementation and sequencing choices yourself. Combine compatible requirements into one design; offer separate options only for real trade-offs.

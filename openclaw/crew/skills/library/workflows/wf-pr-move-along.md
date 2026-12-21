@@ -1,20 +1,11 @@
 ---
 id: wf-pr-move-along
-alias: [wf-pr-clear, aops-wf-pr-merge-prep, wf-consolidated-pr]
-description: "Crew: take one open pull request to merged (needs GitHub access), or to a fully prepared merge decision for Ida to route, under the repository's merge rules."
-tags:
-  - wf-template
-  - pr
-  - lifecycle
 title: Move a PR along
 type: template
+alias: [wf-pr-clear, aops-wf-pr-merge-prep, wf-consolidated-pr]
+description: "Crew: take one open pull request to merged (needs GitHub access), or to a fully prepared merge decision for Ida to route, under the repository's merge rules."
+tags: [wf-template, pr, lifecycle]
 ---
-
-## What this step does
-
-Advances one open pull request.
-
-## Steps
 
 1. **Base**: target the repository's integration branch. Where the repository's rules allow and related branches belong together, consolidate them onto one feature branch and close the absorbed pull requests with a link.
 2. **Ready**: checks green on the latest commit, required reviews done, every open comment answered by a commit or a reasoned reply. Mark a finished draft ready.

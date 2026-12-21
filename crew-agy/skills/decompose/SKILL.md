@@ -32,12 +32,11 @@ State what needs doing, never how. Decompose reads and runs nothing; what the re
    - **Hierarchy (`parent`)**: Place session-sized tasks under a governing component or initiative parent. Create a child task under a session-scoped task only when that parent cannot be completed without it in the same session; put follow-on work a task's result calls for under the governing parent linked to the result. Never place notes or other non-task nodes under a task, and add no redundant descendant edges.
    - **Prerequisites & valuation (`needs`, `serves`)**: Wire execution prerequisites via `needs: [<task_id>]` and a convergence node where forks rejoin. Keep zero `serves` edges on decomposed children (`serves` stays exclusively on the parent Strategic Value Carrier pointing strictly to `type: target` nodes), and place contextual citations as `[[wikilinks]]` under `## Pointers`.
 7. **Write or redraw the plan view**:
-   - Select the user-named `plan-view` template, or discover the single `plan-view`-tagged template with `default: true` (halt loudly if missing, untagged, or ambiguous; never hardcode template IDs).
-   - Write or update the plan view at the objective's target destination (for example, `## Plan` on the objective's top-level task) with the stage strip, Mermaid dependency flowchart, workflow template colour legend, and descendant summary table -- showing planned process and structural dependencies only (no status, assignee, progress, or metrics).
+   - Read [references/plan-view.md](references/plan-view.md) and write or redraw the `## Plan` section at the objective's target destination (replacing any earlier one in full), showing planned process and structural dependencies only (no status, assignee, progress, or metrics). Include the optional record layer described there only when reviewing a plan that has started executing.
 
 ## Output Contract
 
-Report to the calling agent, in plain prose: the parent expanded and how many components, forks and probes it now has (and how many candidates were collapsed or merged); each premise and whether it held, failed or became a probe; each needed capability and whether an executor has it; where the plan view was written and from which template; the nodes minted and the existing nodes merged into, with IDs; and any blocker that halted the work.
+Report to the calling agent, in plain prose: the parent expanded and how many components, forks and probes it now has (and how many candidates were collapsed or merged); each premise and whether it held, failed or became a probe; each needed capability and whether an executor has it; where the plan view was written; the nodes minted and the existing nodes merged into, with IDs; and any blocker that halted the work.
 
 ## Constraints
 

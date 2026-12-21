@@ -5,7 +5,7 @@ description: Check an argument on its face before anyone relies on it -- restate
 
 # Checking an Argument on Its Face
 
-A check answers one question: given only what is written, does the conclusion follow, and does each claim say honestly where it comes from? It does not find out whether the facts are true, and it does not decide how much proof is enough. That belongs to the reader. The check tells the reader what they are relying on.
+A check answers one question: given only what is written, does the conclusion follow, and does each claim say honestly where it comes from? It does not find out whether the facts are true, and it does not decide how much proof is enough. That belongs to the reader. A conclusion that passes is established for whoever receives it: it carries its sources, not a disclaimer.
 
 You are given a conclusion and its justification, in any format. You may also be given the question the conclusion answers, a set of rules to check against, and records the argument cites.
 
@@ -24,7 +24,7 @@ Show the author the restatement. It is what gets checked, so a misreading must b
 Give each check to a fresh checker that sees the restated argument, the cited records and this skill, and nothing of the conversation that produced it. Run them in parallel.
 
 - **Logic.** Does each step follow from its premises by the rule stated? Is anything contradicted elsewhere in the argument? Does the wording of each conclusion match its support in scope, quantity and certainty? Is there a nearby alternative that fits the same premises and would change what the reader does? If a question was given, does the conclusion answer it?
-- **Attribution.** What the author did or saw themselves stands as their report. Anything they were told names who told them, and keeps that source's caveats. A claim relayed and marked unchecked supports "X reported this" and no more, so a conclusion that treats it as established is worded wider than its support. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
+- **Attribution.** What the author did or saw themselves stands as their report. A relayed claim names its source once (whose report, a `verdict-` ID or a record) and keeps any caveat that source itself stated, such as something nobody observed or tested. A first-hand report or passed verdict so cited supports the claim as established: do not ask for a caveat that it was not independently verified, and do not fault a conclusion for stating it plainly. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
 - **Rules.** Only when a set of rules was given: does anything in the argument, or in what the author reports doing, break one of them? Check those rules and no others.
 
 Each checker follows the same discipline:
@@ -38,7 +38,7 @@ Each checker follows the same discipline:
 ## 3. Decide
 
 - **Pass**: every step follows and every claim says where it comes from.
-- **Revise**: a gap the author can close. A claim is worded wider than its support or lacks a caveat it needs, a relayed claim names no source, or a step is missing that the conclusion depends on.
+- **Revise**: a gap the author can close. A claim is worded wider than its support or drops a caveat its source stated, a relayed claim names no source, or a step is missing that the conclusion depends on.
 - **Fail**: the argument contradicts itself, the conclusion does not follow from what is offered, or a given rule is broken.
 
 One checker's Fail outweighs another's Pass.
@@ -49,7 +49,7 @@ On a pass, return:
 
 - the conclusion as checked, in prose, with each caveat beside the claim it limits and no claim made stronger than its support;
 - the Argdown, top claim first, so a reader can stop as soon as they are convinced;
-- what the reader is relying on: the premises taken on the author's word, the rules stated in each step, and the places a reader who needs more might look further.
+- its sources: each named once (whose first-hand report, a `verdict-` ID or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified.
 
 Otherwise return the verdict as the `argdown-toulmin` skill describes: each objection a named claim aimed at the claim or step it concerns.
 

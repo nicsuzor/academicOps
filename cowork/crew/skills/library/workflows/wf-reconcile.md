@@ -1,19 +1,13 @@
 ---
-description: "Crew: bring the task graph back in line with reality (needs PKB, GitHub and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
 id: wf-reconcile
-alias: [wf-queue-sweep]
-tags:
-  - wf-template
-  - reconcile
 title: Graph reconciliation
 type: template
+alias: [wf-queue-sweep]
+description: "Crew: bring the task graph back in line with reality (needs PKB, GitHub and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
+tags: [wf-template, reconcile]
 ---
 
-## What this step does
-
 Makes the graph true to the world, from the record alone. Never re-runs or re-reviews work. Scope: what changed since the last run, plus open asks and `review` tasks.
-
-## Steps
 
 1. **Open asks**: check each against the PKB, pull requests, issues, releases and traces; release finished parts `done` and queue the next agent step. A closure the user made stands.
 2. **Pull requests and releases**: match a PR to its task by the task id in its branch, title or body. Merged or released means `done` at once. Closed unmerged: report it for routing. Requeue a `done` task only on requested changes or failing checks.

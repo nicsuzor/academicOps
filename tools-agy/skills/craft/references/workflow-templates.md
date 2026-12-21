@@ -1,17 +1,14 @@
 # Workflow Templates
 
-Workflow templates (`type: template`, target 30-60 lines, hard ceiling 100 lines) govern repeatable multi-stage execution and task composition.
-
-## Tier Placement
-
-Universal plugin templates cover domain-independent processes applicable across any project. Project-specific or user-specific workflows belong in project (`project: <slug>`) or user PKB workflow tiers rather than universal plugin templates.
+Workflow templates (`type: work` with `genre: template`; `type: template` normalized alias; target 30-60 lines, hard ceiling 100) govern repeatable multi-stage execution and task composition. Universal plugin templates cover domain-independent processes; project- or user-specific workflows belong in target-repo `.agents/templates/*.md` or PKB tiers.
 
 ## Schema
 
 ```yaml
 ---
 title: <human name>
-type: template
+type: work
+genre: template  # type: template normalized alias
 description: <one line: what class of work this covers, so a composer can select it>
 tags: [...]
 ---

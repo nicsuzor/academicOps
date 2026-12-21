@@ -27,10 +27,11 @@ Before dispatching reviewers, load the artifact, its originating request, and an
 
 ### 2. Parallel Specialist Dispatch
 
-Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
+Read [references/lenses.md](references/lenses.md) before dispatching specialist lenses for lens-specific checks and output contracts. Dispatch the selected specialist lenses concurrently in one turn as separate invocations using a shared briefing (originating request, calibrated contextual standard, and explicit requirements before the artifact or diff), awaiting all child runs before handing back once. Specialist lenses include:
 
-- **Rule compliance**: Axiom, rule, and authority compliance.
+- **Rule compliance (`wf-rbg`)**: Axiom, rule, and authority compliance.
 - **Strategic fit**: Core premise, strategic direction, and knowledge-base congruence.
+- **Fact check**: Factual, empirical, and citation claims checked against their primary sources (skip for pure judgment or style).
 - **Quality**: Qualitative excellence and audience resonance across live rendered outputs (evaluating qualitative standards directly with reasons; never linters, functional QA, or fake numeric proxies).
 
 - **Proportionality & bounded deference**: Every reviewer judges whether the artifact builds unnecessary machinery, whether each requested change justifies its cost, and whether discretionary choices within authorial remit are reasonable (not clearly wrong).

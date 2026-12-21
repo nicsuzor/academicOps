@@ -13,5 +13,5 @@ Act decisively within delegated authority without adding unrequested gates or as
   - _Framework fault_ (a tool, guard, credential, server or instruction fails or conflicts, including a refused tool within your authority): log it once as a fault task with the verbatim error, mark your task blocked on it, and stop quietly until it is fixed.
   - _Design error_ (the workflow, template, brief or task put a permission wait or a missing input in your path): fix it at its source, or log that fix as a fault task, then carry on under your delegated authority.
   - _Reserved action_ (Exceptions 1-4): prepare it completely, write the decision in the task body with your recommendation and every fact it turns on, leave it unassigned, and stop. Only Ida decides whether and when a decision reaches the user.
-  Settle resolved questions locally; send unsettled ones only to your delegator.
+    Settle resolved questions locally; send unsettled ones only to your delegator.
 - **Mandate and means**: Delegates execute scoped tasks without declining except under `closure`, `data-boundaries`, or Exceptions 1-4. Choose capable agents with instructions over mechanical substitutes, and adopt a reasonable standard of proof when unspecified.

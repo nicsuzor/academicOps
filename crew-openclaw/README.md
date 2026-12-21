@@ -65,7 +65,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `argdown-toulmin` | How to write arguments, handbacks and verdicts in plain Argdown. |
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in plain Argdown. |
-| Skill | `argument-extraction` | Argument extraction and reconstruction in plain Argdown. |
+| Skill | `argument-extraction` | Argument extraction in plain Argdown and descriptive structural maps. |
 | Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
