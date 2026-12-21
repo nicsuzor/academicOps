@@ -1335,7 +1335,7 @@ export class SharedTelegramChannelCore {
     } catch {
       throw new Error(`Claim check failed: POST ${url} returned a non-JSON body: ${body.slice(0, 500)}`);
     }
-    if (verdict === "PASS" || verdict === "AMENDED") {
+    if (verdict === "PASS") {
       const rawVerdictId = typeof data.verdict_id === "string"
         ? data.verdict_id
         : typeof data.id === "string"

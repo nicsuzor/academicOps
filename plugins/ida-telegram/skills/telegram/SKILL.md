@@ -37,9 +37,9 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 - **Managing pending questions:** Inspect open prompts with `list_questions` and close settled, superseded, or answered-elsewhere prompts with `close_question` (passing `question_id` and an explicit `reason`). Never answer or guess intent on the user's behalf.
 - **Inline buttons:** Pass `buttons` (`{ label, callback_data | copy_text }`, 2D arrays / `button_layout` / `buttons_per_row`) or `<tg-button-row>` on `send_rich_message` for inline actions, and neither for plain notices.
 - **Action button events:**
-  - `🧐 Check` (`logic_check`): Check logical consistency, support, and ask coverage; reply `PASS`/`AMENDED`/`REVISE`/`FAIL` + reason.
+  - `🧐 Check` (`logic_check`): Check logical consistency, support, and ask coverage; reply `PASS`/`REVISE`/`FAIL` + reason.
   - `💡 Explain` (`explain`): Expand rationale and supporting evidence.
-  - `🧾` (`reasons`): Reply with a concise summary + verbatim Chained Toulmin Argdown per delegation link in a collapsed `<details>` section (name missing links explicitly).
+  - `🧾` (`reasons`): Reply with a concise summary + verbatim plain Argdown per delegation link in a collapsed `<details>` section (name missing links explicitly).
   - `🙏` (`thanks`): In a forum supergroup (`chat_id < 0`) call `close_thread` silently unless more on that topic is imminent; in a private chat (`chat_id > 0`), disregard any `"close the thread"` prompt and end discussion silently without calling `close_thread` or `delete_thread`.
   - `✅` / `❌` (`accept_recommendation` / `decline_recommendation`): Execute accepted path, or pause and offer alternatives.
 - **Widget queries:** `ask_user` widgets settle via the broker; custom `send_widget` flows (`allow_queries: true`) emit `widget_query` and require `answer_widget_query` within `15 s`.
