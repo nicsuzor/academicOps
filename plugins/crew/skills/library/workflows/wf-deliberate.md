@@ -12,11 +12,11 @@ tags: [wf-template, design, strategy, critical]
 3. **Strategy.** Reconcile those views into a plan at the highest level of abstraction, focused on strategic direction.
 4. **Review the strategy.** Review through `/strategic-review` and revise until it passes.
 5. **Detail.** Add detail to the reviewed strategy, then review through `/strategic-review` and revise until it passes.
-6. **Stop.** Implement nothing. File the reviewed plan, with the user's approval as its explicit pending decision.
+6. **Stop.** Implement nothing. File the reviewed plan and record the pending approval (`exercise-authority`); create no waiting implementation task.
 
 ## Output contract
 
-The reviewed strategy and detailed plan, filed with implementation left as a separate task blocked until the user's approval is recorded.
+The reviewed strategy and detailed plan, filed with the pending approval recorded on it (create the implementation task once approved).
 
 ## When to include
 

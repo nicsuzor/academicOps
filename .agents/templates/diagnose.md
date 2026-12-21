@@ -16,7 +16,7 @@ Diagnoses a framework fault as a bare worker would, with no plugin skills. It ca
 2. **Name the fault in active voice**: Name the acting role or component, quote the exact instruction, contract or tool gap that led to the failure, and state the framework defect. An agent's own explanation of why it acted is a story to check against the record, never the cause. Auth failures are configuration failures: stop and report, file nothing.
 3. **Generalise**: State the general bug (the mechanism that will produce more like this instance) and the verification miss (the existing control that should have caught the class, and why it did not; search before claiming none exists).
 4. **Remedy at the lowest effective tier**: Classify each remedy as a bug fix at source or a recurring local-rule proposal. Tiers, lowest first: project workflow or instruction; user-tier workflow; universal workflow; framework enforcement issue (last resort). Fix or route each remedy as a task or pull request; never leave an unrouted prose proposal. Issues or pull requests outside the owner's GitHub organisation are a reserved action (Exception 1 in `exercise-authority`): draft them scrubbed of names, credentials, private paths and PKB or session IDs, and record them as a reserved action, as `plugins/crew/rules/allow/exercise-authority.md` says (read it there: workers load no rules).
-5. **Record**: Write the findings (evidence, root cause, verification miss, typed remedy with its destination) onto the task. Knowledge notes never hold bug logs.
+5. **Record**: Return findings (evidence, root cause, verification miss, typed remedy with its destination) in the run report or release summary (or the task's `## Output` destination if named; never write logs into the task body). Knowledge notes never hold bug logs.
 
 ## Completion
 
@@ -30,7 +30,7 @@ Release `done` once remedies or follow-ups are recorded and routed; `failed` if 
 
 **Input:** a window (default: the last 2 days, AEST). A run brief needs only: "Read `aops-wf-instruction-trace` from the PKB and follow its steps for <window>."
 
-**Output:** the trace table and run report on the run's task. Nothing else on the graph changes.
+**Output:** the trace table and run report in the release summary (or the task's `## Output` destination if named; never written into the task body). Nothing else on the graph changes.
 
 ### Steps
 
@@ -58,7 +58,7 @@ For each task found, read its `## Appendix: Sources` section and list the workfl
 
 #### 5. Report
 
-Write the trace onto the run's task:
+Include the trace table in the run report:
 
 | Ask (recomposed, with source, id and AEST time) | Tasks (title, id, status) | Workflows |
 | - | - | - |

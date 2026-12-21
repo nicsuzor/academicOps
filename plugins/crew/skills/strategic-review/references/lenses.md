@@ -1,6 +1,6 @@
 # Specialist Review Lenses
 
-Test the work independently without reading other reviews first. Lenses review and report findings without editing files in place or minting tasks.
+Test the work independently without reading other reviews first. Write-permitted reviewers with no conflicting restriction apply and commit unambiguous fixes in place (`fix(review): <description>`); read-only reviewers report findings without editing files or minting tasks.
 
 ## Rule compliance (`wf-rbg`)
 
