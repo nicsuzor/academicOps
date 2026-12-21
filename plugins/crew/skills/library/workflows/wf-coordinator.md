@@ -2,6 +2,7 @@
 id: wf-coordinator
 title: Coordinator jobs
 type: template
+alias: [wf-interactive, wf-lookup]
 description: "Crew: the index of coordinator jobs -- which one workflow or skill does each. Start here for any coordinator ask."
 tags: [wf-template, workflow, coordinator, fast-path]
 ---
