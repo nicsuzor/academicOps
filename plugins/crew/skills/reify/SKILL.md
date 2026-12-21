@@ -5,7 +5,9 @@ description: Owned by bayard. Assemble workflow templates into high-level ordere
 
 # /reify -- Compose Dispatchable Workflow
 
-`bayard` owns `/reify`; non-Bayard sessions delegate workflow composition to `bayard` on the `fast` tier rather than executing `/reify` directly. The same assembly rules apply to in-session asks and tracked tasks: select the fitting templates and emit a concise list of high-level steps and bullet-point acceptance criteria. For in-session asks, return them without writing to the graph; for tracked tasks, write the task body to the PKB (given a parent container, write only ready children).
+`bayard` owns `/reify`; non-Bayard sessions delegate workflow composition to `bayard` on the `fast` tier rather than executing `/reify` directly. The same assembly rules apply to in-session asks and tracked tasks: select the fitting templates and emit a concise list of high-level steps and bullet-point acceptance criteria. For in-session asks, return them without writing to the graph; for tracked personal/domain tasks, write the task body to the PKB (given a parent container, write only ready children).
+
+- **Personal/domain PKB boundary**: The PKB holds only the user's personal and domain work, notes, and plans. For software-development repositories, never call `pkb_create_task`, `pkb_create`, or `release_task` to create tasks, notes, specs, or ad-hoc session records in the PKB (avoiding fail-fast halts when software project slugs are excluded from the PKB registry); return steps in-session or target GitHub Issues (and PR threads/reviews), with architectural decisions in `docs/decisions/` (MADR), living contracts in `specs/`, cross-harness rules in concise root `AGENTS.md` + `.agents/` (`rules/`, `skills/`, `templates/`), and ephemeral plans/scratchpads in native harness local/session state (never `~/.claude/projects/*/memory/`).
 
 ## Composition Rules
 
