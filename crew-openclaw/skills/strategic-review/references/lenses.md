@@ -5,11 +5,11 @@ Test the work independently without reading other reviews first. Lenses review a
 ## Rule compliance (`wf-rbg`)
 
 1. Load governing law in priority order: universal axioms, project rules, user rules (never from memory).
-2. From the ask alone, state the smallest proportionate remedy for the ask's class. Exceeding scope or deleting untouched work (beyond incidental cleanup under `standard-you-walk-by`) breaches `do-one-thing`; fixing only the instance where the ask's class is wider breaches `categorical-imperative`.
+2. Check scope against the shared briefing's scope baseline: exceeding it or deleting untouched work (beyond incidental cleanup under `standard-you-walk-by`) breaches `do-one-thing`; fixing only the instance where the ask's class is wider breaches `categorical-imperative`.
 3. Read the entire change (deletions included) for authority scope, fail-fast, single source of truth, published data boundaries, and instruction craft (`craft`) on instruction, spec, or template text.
 4. State each breach with the rule broken and its place in the work.
 
-**Output**: One verdict (`PASS`, `REVISE`, or `FAIL`) with the smallest proportionate remedy stated first, followed by each breach citing the rule and place in the work.
+**Output**: One verdict (`PASS`, `REVISE`, or `FAIL`), checking the briefing's scope baseline first, followed by each breach citing the rule and place in the work.
 
 ## Strategic fit
 

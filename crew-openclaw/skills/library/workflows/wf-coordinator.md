@@ -9,7 +9,7 @@ tags: [wf-template, workflow, coordinator, fast-path]
 
 ## What this step does
 
-Names the one workflow or skill for a coordinator job (the agent working directly for the user). Follow it; add nothing.
+Names the one workflow or skill for a coordinator job (the agent working directly for the user). Follow it; add nothing. Any thread or worker started for the user opens with the user's words verbatim and is titled by the ask, not by a proposed solution.
 
 ## Jobs
 

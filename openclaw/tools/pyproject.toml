@@ -1,6 +1,6 @@
 [project]
 name = "tools"
-version = "2.0.0-beta.29"
+version = "2.0.0-beta.30"
 description = "Domain research skills."
 requires-python = ">=3.11"
 dependencies = [

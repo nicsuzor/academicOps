@@ -3,7 +3,7 @@ id: wf-pr-sweep
 title: PR and issue sweep
 type: template
 alias: [wf-pr-attention-sweep, aops-triage-open-issues, wf-issue-triage]
-description: "Crew: triage the open pull requests and issues in one or more repositories (needs GitHub access), queue the next step for each, and record merge decisions for Ida to route on unruled merges."
+description: "Crew: triage the open pull requests and issues in one or more repositories (needs GitHub access), queue the next step for each, and record merge decisions on unruled merges."
 tags: [wf-template, pr, issues, sweep, triage]
 ---
 
@@ -14,7 +14,7 @@ Triage only: decide each item's next step without merging, pushing fixes, or reb
 1. List open pull requests, leaving out work-in-progress drafts and automated release pull requests.
 2. Classify each against the repository's merge rules: needs review, needs its feedback addressed, ready to land under a ruling, or ready for an unruled-merge decision.
 3. For each that needs agent work, find its open task by pull request or branch, or have `/q` place one.
-4. For each unruled merge (Exception 2 in `exercise-authority`): write the decision on its task (unassigned, for Ida to route) with what it changes, what to watch, and a recommended action with a one-sentence reason. Never assign it to the user or hand them something to read.
+4. For each unruled merge (Exception 2 in `exercise-authority`): record it on its task as a reserved action (`exercise-authority`), naming what it changes and what to watch.
 
 ## Issues
 

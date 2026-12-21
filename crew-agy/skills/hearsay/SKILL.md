@@ -31,7 +31,7 @@ Each checker follows the same discipline:
 
 - Judge what is written. Do not look anything up, open what is cited, or redo the work.
 - Do not ask for more depth than the author chose. A premise the author asks the reader to accept is not a defect. List it for the reader.
-- A plain admission ("I did not test this") stands as written.
+- A plain admission that something was not done ("I did not test this") stands as written. A claim that something could not be done stands only if it says what was tried and why it failed.
 - Ignore layout and formatting.
 - Say which claim or step is at fault and what is wrong with it. Do not say how to fix it.
 
