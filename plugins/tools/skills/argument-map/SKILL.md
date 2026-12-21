@@ -44,3 +44,9 @@ The rebuild runs through four stages:
 - **Sound & complete**: Argdown parses cleanly; every `#missing` item has a reason; every quote has a locator; every source relation is drawn, noted on a box, or listed under skipped attributions; spot-check three links back to the text.
 - **Readable & faithful**: Inspect rendered SVGs and the overview page at desktop and mobile widths until visually clear; verify all prose cross-references match page order and confirm the output answers the ask.
 - **One home & rebuild-only**: Persist the Argdown source and one-line-per-decision log; file any PKB note beside the artefact. Never hand-edit derived renders; rebuild from source.
+
+## Known Toolchain Caveats
+
+- `@argdown/cli` JSON export turns escaped underscores (`\_`) inside `{...}` data fields (such as element IDs in `locator`) into non-breaking spaces (`U+00A0`), breaking round-trips, whereas `\_` in statement text round-trips as `_`; unquoted `: ` inside `===` YAML frontmatter values also aborts export.
+- `scripts/render.py` does not halt on every downstream failure; inspect command output and exit status carefully.
+- `pkb-excalidraw` `connect` writes centre-to-centre arrow points, `add-node`/`connect` can emit invalid fractional index keys, and `check` can misreport hyphen line-wraps.

@@ -14,6 +14,9 @@
 !.agents/skills/
 !.agents/rules
 !.agents/workflows
+!.agents/templates/
+.agents/templates/*
+!.agents/templates/*.md
 
 # ============================================================================
 # Python
