@@ -14,7 +14,7 @@ Answers a bounded question in-session with minimal ceremony.
 
 ## Boundary
 
-In-session work skips unsupervised ceremony and independent reviews. If the ask requires repository edits, sustained multi-step execution, or independent review, hand it to a polecat task instead of running it in-session.
+In-session work skips unsupervised ceremony. If the ask requires repository edits, sustained multi-step execution, or a separate isolated session, hand it to a worker task instead of running it in-session.
 
 ## Output contract
 

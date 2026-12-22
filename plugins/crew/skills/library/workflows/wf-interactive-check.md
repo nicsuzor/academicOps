@@ -14,7 +14,7 @@ Gives a fast, grounded judgment on an artifact or warning in-session without mul
 
 ## Boundary
 
-Do not run independent multi-lens reviews or make repository edits in-session. Any work that needs independent review, formal sign-off, or repository changes belongs in a polecat task.
+Do not make repository edits in-session. Any work that needs a separate isolated session, formal sign-off, or repository changes belongs in a worker task.
 
 ## Output contract
 
@@ -22,4 +22,4 @@ Concise cited assessment returned in-session (nothing written to the task graph)
 
 ## When to include
 
-In-session sanity checks, triage of a warning or PR, or quick artifact inspection where the user wants a direct read rather than a formal independent review.
+In-session sanity checks, triage of a warning or PR, or quick artifact inspection where the user wants a direct read rather than a full review workflow.

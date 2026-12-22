@@ -8,7 +8,7 @@ Principles every change is judged against (end state only).
 
 ## Purpose
 
-Delegate execution without delegating judgment across devices, private data, and minimal setup. Breakdowns drive change; planning prevents errors; independent review and human decisions catch what tests cannot.
+Delegate execution without delegating judgment across devices, private data, and minimal setup. Breakdowns drive change; planning prevents errors; workflow-governed review and human decisions catch what tests cannot.
 
 **Success:** nothing lost; fit for purpose; boundary QA; fail fast; survives neglect.
 
@@ -24,6 +24,6 @@ Delegate execution without delegating judgment across devices, private data, and
 6. **Say what and why, not how.** Give goals, criteria, sized tasks; leave execution to the harness.
 7. **Authority is what was asked.** Act within the ask; fix owned failures lightest-first; propose unasked features ([do one thing](../plugins/crew/rules/soft_deny/do-one-thing.md)).
 8. **Know before changing.** Read authoritative sources and decision records first ([doc taxonomy](meta/doc-taxonomy.md)).
-9. **Nothing certifies itself.** Independent review certifies work; behaviour changes are proven where they run.
+9. **Nothing certifies itself.** Workflow-composed review certifies work where required; behaviour changes are proven where they run.
 10. **Core is small; the rest is replaceable.** Task, memory, review are core; domain skills shrink as outside tools improve.
 11. **Current state only.** Specs state current truth; rationale lives in git.

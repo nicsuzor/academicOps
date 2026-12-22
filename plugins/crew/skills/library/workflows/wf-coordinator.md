@@ -8,7 +8,7 @@ tags: [wf-template, workflow, coordinator, fast-path]
 
 ## What this step does
 
-Routes a coordinator ask (working directly for the user) to the single function that fits it. Add nothing extra. Work that needs independent reviews, sustained execution, or repository edits goes to an autonomous worker task rather than in-session execution.
+Routes a coordinator ask (working directly for the user) to the single function that fits it. Add nothing extra. Work that needs sustained execution, repository edits, or a separate isolated session goes to an autonomous worker task rather than in-session execution.
 
 ## Functions
 

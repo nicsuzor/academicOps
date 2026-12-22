@@ -14,7 +14,7 @@ Handles lightweight scoping or coordination in-session without unsupervised task
 
 ## Boundary
 
-Any implementation, repository change, or work requiring independent review belongs in a polecat task rather than in-session execution.
+Any implementation, repository change, or work requiring a separate isolated session belongs in a worker task rather than in-session execution.
 
 ## Output contract
 
