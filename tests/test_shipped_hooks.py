@@ -149,10 +149,10 @@ def dist_root(build_once) -> Path:
 
     This is the tree the execution tests run hooks out of, and ida's cope
     hook has nothing to do unless at least one rule is live —
-    `test_every_axiom_is_live_in_the_built_clients` holds that the shipped
-    axioms are. Assertions about what the build EMITS use `pristine_dist`,
-    because executing hooks dirties this tree. Built once per run and shared
-    by every worker, so each plugin's `.venv/` is created once, not per worker.
+    `test_always_on_rules_are_live` holds that the shipped rules are. Assertions
+    about what the build EMITS use `pristine_dist`, because executing hooks
+    dirties this tree. Built once per run and shared by every worker, so each
+    plugin's `.venv/` is created once, not per worker.
     """
     return build_once("shipped-dist", _build_real_plugins)
 
@@ -762,7 +762,7 @@ def test_ida_shipped_hook_traces_every_rule_evaluated_not_only_the_matches(
     dist_root, stub_evaluator_env, tmp_path
 ):
     """End-to-end proof that tracing is wired into the shipped artifact: set
-    ``COPE_EVALUATOR_TRACE_PATH``, run the real hook against the real 23-rule
+    ``COPE_EVALUATOR_TRACE_PATH``, run the real hook against the shipped live
     axiom set, and check that every live rule shows up in the trace — not just
     ``halt-on-failure``, which is the one the stub evaluator flags. A tuning
     set built from the flags alone could never show what an unflagged rule was
@@ -873,38 +873,34 @@ def _is_artifact(name: str) -> bool:
     return name in EXCLUDE_NAMES or name.endswith((".pyc", ".pyo"))
 
 
-def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, monkeypatch):
-    """The axioms marked `trigger: always_on` reach every client's rule channel
-    and cope, the rest ship as files only, and the always-on set stays small.
-
-    `build/axioms.py` and `rules.py` both admit only `trigger: always_on`. Every
-    session pays for those files at startup, so their combined size is capped by
-    `[axioms] always_on_max_bytes`; an axiom with any other marker still ships in
-    full under `skills/axioms/` for agents to load when a decision turns on it.
-    The README index must state each file's real trigger, so a misspelt marker
-    that silently drops an axiom from the rule channel fails here.
+def test_always_on_rules_are_live(pristine_dist, tmp_path, monkeypatch):
+    """Plugin rules in `plugins/crew/rules/{bucket}/*.md` ship flattened to every
+    client's `rules/*.md` channel with `trigger: always_on` frontmatter (for agy
+    validation and cope's `rules.py`), without `skills/axioms/` or `axioms.jsonl`.
     """
-    source = _REPO_ROOT / "plugins" / "crew" / "skills" / "axioms"
-    files = {p.stem: p for p in source.glob("*.md") if p.stem not in {"README", "SKILL"}}
-    triggers = {
-        slug: re.search(r"^trigger: (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-        for slug, path in files.items()
-    }
-    assert all(triggers.values()), "every axiom file declares a trigger"
-    triggers = {slug: m.group(1) for slug, m in triggers.items() if m}
-    assert set(triggers.values()) <= {"always_on", "off"}
-    always_on = {slug for slug, trigger in triggers.items() if trigger == "always_on"}
-    assert always_on, "at least one axiom is always on"
+    rules_source = _REPO_ROOT / "plugins" / "crew" / "rules"
+    assert not (_REPO_ROOT / "plugins" / "crew" / "skills" / "axioms").exists()
 
-    ceiling = _policy["axioms"]["always_on_max_bytes"]
-    total = sum(files[slug].stat().st_size for slug in always_on)
-    assert total < ceiling, f"always_on axioms total {total} bytes; the ceiling is {ceiling}"
+    rule_files = {p.stem: p for p in rules_source.rglob("*.md")}
+    assert len(rule_files) >= 23, "expected all crew rules in plugins/crew/rules/*/"
+    for slug, path in rule_files.items():
+        text = path.read_text(encoding="utf-8")
+        assert re.search(r"^trigger: always_on$", text, re.MULTILINE), (
+            f"{slug}: expected trigger: always_on frontmatter in plugins/crew/rules/"
+        )
 
-    jsonl = (pristine_dist / "crew-claude" / "axioms.jsonl").read_text(encoding="utf-8")
-    assert {json.loads(line)["slug"] for line in jsonl.splitlines()} == always_on
-    assert {p.stem for p in (pristine_dist / "crew-agy" / "rules").glob("*.md")} == always_on
-    shipped = pristine_dist / "crew-claude" / "skills" / "axioms"
-    assert {p.stem for p in shipped.glob("*.md")} - {"README", "SKILL"} == set(files)
+    assert not (pristine_dist / "crew-claude" / "axioms.jsonl").exists()
+    assert not (pristine_dist / "crew-agy" / "axioms.jsonl").exists()
+
+    for client in _CLIENTS:
+        shipped_dir = pristine_dist / f"crew-{client}" / "rules"
+        assert not any(p.is_dir() for p in shipped_dir.iterdir()), (
+            f"crew-{client}/rules/ must be flattened (no subdirectories)"
+        )
+        shipped_rules = {p.stem: p for p in shipped_dir.glob("*.md")}
+        assert set(shipped_rules) == set(rule_files)
+        for slug, src_path in rule_files.items():
+            assert shipped_rules[slug].read_bytes() == src_path.read_bytes()
 
     monkeypatch.delenv("COPE_USER_RULES_DIR", raising=False)
     spec = importlib.util.spec_from_file_location(
@@ -916,11 +912,7 @@ def test_always_on_axioms_are_live_and_within_budget(pristine_dist, tmp_path, mo
     spec.loader.exec_module(rules)
 
     loaded = rules.load(pristine_dist / "crew-claude", tmp_path)
-    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == always_on
-
-    readme = (source / "README.md").read_text(encoding="utf-8")
-    rows = dict(re.findall(r"^\| `([\w-]+)` +\|.*\| (\S+) +\|$", readme, re.MULTILINE))
-    assert rows == triggers
+    assert {s for s, r in loaded.items() if r.trigger == rules.TRIGGER_ON} == set(rule_files)
 
 
 def test_no_build_artifacts_in_dist_tree(pristine_dist):
@@ -1062,16 +1054,17 @@ def test_hook_bearing_plugins_all_present(dist_root):
     assert hook_plugins.isdisjoint(hookless)
 
 
-def test_ida_telegram_session_start_hook_injects_core_md(dist_root):
-    """Runtime execution of ida-telegram's shipped session-start.js injects its CORE.md."""
+def test_ida_telegram_ships_mcp_instructions_without_session_start_hook(dist_root):
+    """ida-telegram ships instructions/instructions.md for MCP server delivery instead of CORE.md or SessionStart hooks."""
     tg_dir = dist_root / "ida-telegram-claude"
-    tg_cmd = _command_for("claude", tg_dir, "SessionStart")
-    proc = _run_shipped_hook("claude", tg_dir, tg_cmd, _PAYLOADS["SessionStart"])
-    assert proc.returncode == 0, proc.stderr
-    expected_core = (
-        (_REPO_ROOT / "plugins" / "ida-telegram" / "CORE.md").read_text(encoding="utf-8").strip()
-    )
-    assert json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"] == expected_core
+    assert not (tg_dir / "CORE.md").exists()
+    assert not (tg_dir / "hooks" / "hooks.json").exists()
+    assert not (tg_dir / "hooks" / "session-start.js").exists()
+    instructions_file = tg_dir / "instructions" / "instructions.md"
+    assert instructions_file.is_file()
+    assert instructions_file.read_text(encoding="utf-8") == (
+        _REPO_ROOT / "plugins" / "ida-telegram" / "instructions" / "instructions.md"
+    ).read_text(encoding="utf-8")
 
 
 def test_every_shipped_python_hook_command_uses_uv_run_python(dist_root):

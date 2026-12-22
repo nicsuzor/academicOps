@@ -1,6 +1,6 @@
 # academicOps — build & install.
 
-.PHONY: help build build-test install-dev uninstall-dev install clean clean-plugins test lint format
+.PHONY: help build build-test install clean clean-plugins test lint format
 
 ROOT := $(shell pwd)
 DIST := $(ROOT)/dist
@@ -15,9 +15,7 @@ help:
 	@echo "make build          - assemble dist/ for every plugin, clients (Claude, agy, openclaw)"
 	@echo "make build-test     - build, then validate every dist/ plugin dir with"
 	@echo "                      'claude plugin validate' and 'agy plugin validate'"
-	@echo "make install-dev    - build, then install dist/ as the local '$(LOCAL_MARKETPLACE)' marketplace"
-	@echo "make uninstall-dev  - alias for make install"
-	@echo "make install        - clean and switch to the claude.ai catalog release channel"
+	@echo "make install        - clean stale local plugin caches"
 	@echo "make test           - run unit tests (excludes slow and integration)"
 	@echo "make test-integration - run integration tests"
 	@echo "make test-all       - run the entire test suite"
@@ -84,48 +82,11 @@ build-test: build
 
 # --- Install ---
 
-define claude_install
-	command claude plugin install $(1)@$(2) && echo "✓ $(1)@$(2) installed" \
-		|| { echo "x $(1)@$(2) install failed" >&2; exit 1; }
-endef
-
-install-dev: build clean-plugins
-	@command claude plugin marketplace remove $(LOCAL_MARKETPLACE) >/dev/null 2>&1 || true
-	@command claude plugin marketplace add $(DIST)
-	@for p in $(STALE_PLUGIN_NAMES); do \
-		command claude plugin uninstall $$p@$(LOCAL_MARKETPLACE) >/dev/null 2>&1 || true; \
-		command claude plugin uninstall $$p@academicOps >/dev/null 2>&1 || true; \
-		command -v agy >/dev/null 2>&1 && agy plugin uninstall $$p >/dev/null 2>&1 || true; \
-		rm -rf ~/.gemini/config/plugins/$$p; \
-	done
-	@for p in $(PLUGIN_NAMES); do \
-		command claude plugin uninstall $$p@$(LOCAL_MARKETPLACE) >/dev/null 2>&1 || true; \
-		command claude plugin uninstall $$p@academicOps >/dev/null 2>&1 || true; \
-		command claude plugin uninstall aops-$$p@$(LOCAL_MARKETPLACE) >/dev/null 2>&1 || true; \
-		command claude plugin uninstall aops-$$p@academicOps >/dev/null 2>&1 || true; \
-		$(call claude_install,$$p,$(LOCAL_MARKETPLACE)); \
-	done
-	@mkdir -p ~/.gemini/config/plugins
-	@for p in $(PLUGIN_NAMES); do \
-		command -v agy >/dev/null 2>&1 && (agy plugin uninstall "$$p" >/dev/null 2>&1 || true); \
-		rm -rf ~/.gemini/config/plugins/$$p ~/.gemini/config/plugins/aops-$$p; \
-		if [ -d "$(DIST)/$$p-agy" ]; then \
-			cp -R "$(DIST)/$$p-agy" ~/.gemini/config/plugins/$$p && echo "✓ ~/.gemini/config/plugins/$$p installed"; \
-			command -v agy >/dev/null 2>&1 && (agy plugin install "$(DIST)/$$p-agy" >/dev/null 2>&1 && agy plugin enable "$$p" >/dev/null 2>&1 && echo "✓ agy $$p installed and enabled" || true); \
-		fi; \
-	done || true
-	@uv run python -m build.install install --dist-root $(DIST)
-	@uv run pre-commit install >/dev/null 2>&1 || true
-	@uv run python -c "import json, pathlib; m = pathlib.Path('$(DIST)/.claude-plugin/marketplace.json'); print(json.loads(m.read_text())['plugins'][0]['version'])"
-
-uninstall-dev: install
-
 install: clean-plugins
 	@command claude plugin marketplace remove $(LOCAL_MARKETPLACE) >/dev/null 2>&1 || true
 	@command claude plugin marketplace remove academicOps >/dev/null 2>&1 || true
 	@uv run python scripts/clean_plugins.py --remove-marketplaces $(LOCAL_MARKETPLACE) academicOps
-	@uv run python -m build.install uninstall
-	@echo "Install the aops plugins from the claude.ai org catalog in the app."
+	@echo "Install plugins from GitHub beta releases or setup-ai-tools.sh."
 
 # --- Maintenance ---
 

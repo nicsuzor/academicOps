@@ -93,7 +93,7 @@ def test_consolidated_three_plugins_build_structure(built_real):
         has_core = (src_dir / "CORE.md").is_file()
         has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
         has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
-        has_axioms = (src_dir / "skills" / "axioms").is_dir()
+        has_rules = (src_dir / "rules").is_dir()
         has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
         if name in hookless_policy:
             assert not has_hooks, f"{name}: policy requires hookless plugin"
@@ -145,11 +145,15 @@ def test_consolidated_three_plugins_build_structure(built_real):
                 assert not (build_dir / "hooks").exists()
                 assert not (build_dir / "hooks.json").exists()
 
-            if has_axioms:
-                if client == "agy":
-                    assert (build_dir / "rules").is_dir()
-                else:
-                    assert (build_dir / "axioms.jsonl").is_file()
+            assert not (build_dir / "axioms.jsonl").exists()
+            if has_rules:
+                assert not any(p.is_dir() for p in (build_dir / "rules").iterdir())
+                for rule_file in (src_dir / "rules").rglob("*.md"):
+                    shipped_rule = build_dir / "rules" / rule_file.name
+                    assert shipped_rule.is_file()
+                    assert shipped_rule.read_bytes() == rule_file.read_bytes()
+            else:
+                assert not (build_dir / "rules").exists()
 
             if client == "claude":
                 assert (build_dir / "auto-mode.json").is_file() == has_auto_mode
@@ -499,9 +503,9 @@ def test_agy_agent_tool_names_are_translated(built):
 
 
 def test_agent_no_tools_key_semantics(built_real):
-    """marsha.md sets no `tools:` key in source frontmatter.
+    """pauli.md sets no `tools:` key in source frontmatter.
     Claude: leaves tools unset (inherits everything).
-    agy: emits full 21 accepted tools vocabulary.
+    agy: emits full accepted tools vocabulary.
     """
     import yaml
 
@@ -509,11 +513,11 @@ def test_agent_no_tools_key_semantics(built_real):
 
     accepted_tools, _ = load_tool_config()
 
-    claude_agent = built_real / "crew-claude" / "agents" / "marsha.md"
+    claude_agent = built_real / "crew-claude" / "agents" / "pauli.md"
     claude_fm = yaml.safe_load(claude_agent.read_text().split("---")[1])
     assert "tools" not in claude_fm
 
-    agy_agent = built_real / "crew-agy" / "agents" / "marsha.md"
+    agy_agent = built_real / "crew-agy" / "agents" / "pauli.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == accepted_tools
 
@@ -524,12 +528,12 @@ def test_agy_agent_carries_source_color_through_unmodified(built_real):
     file, not restated, so this only fails if the build actually changes it."""
     import yaml
 
-    source_marsha = PROJECT_ROOT / "plugins" / "crew" / "agents" / "marsha.md"
-    source_fm = yaml.safe_load(source_marsha.read_text().split("---")[1])
+    source_pauli = PROJECT_ROOT / "plugins" / "crew" / "agents" / "pauli.md"
+    source_fm = yaml.safe_load(source_pauli.read_text().split("---")[1])
 
-    agy_marsha = built_real / "crew-agy" / "agents" / "marsha.md"
-    agy_marsha_fm = yaml.safe_load(agy_marsha.read_text().split("---")[1])
-    assert agy_marsha_fm["color"] == source_fm["color"]
+    agy_pauli = built_real / "crew-agy" / "agents" / "pauli.md"
+    agy_pauli_fm = yaml.safe_load(agy_pauli.read_text().split("---")[1])
+    assert agy_pauli_fm["color"] == source_fm["color"]
 
 
 def test_agy_agent_body_carries_source_body_unchanged(built):
@@ -602,7 +606,7 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
     agents_dir = plugin_dir / "agents"
     agents_dir.mkdir(parents=True)
     (agents_dir / "noeq.md").write_text(
-        "---\nname: noeq\ndescription: No eq agent\ntools:\n  - Monitor\n  - TodoWrite\n---\n\nBody",
+        "---\nname: noeq\ndescription: No eq agent\ntools:\n  - Monitor\n  - ListAgents\n---\n\nBody",
         encoding="utf-8",
     )
 
@@ -621,6 +625,55 @@ def test_agent_all_no_equivalent_tools_raises_build_error(tmp_path):
 
     with pytest.raises(BuildError, match="yielded 0 tools"):
         adapt_agy(plugin_dir, ctx)
+
+
+def test_todowrite_translates_to_update_steps_for_agy(tmp_path):
+    import yaml
+
+    from build.clients.agy import adapt as adapt_agy
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    source_text = "---\nname: todo\ndescription: Todo agent\ntools:\n  - AskUserQuestion\n  - TodoWrite\n---\n\nBody"
+    claude_dir = tmp_path / "todo-claude"
+    (claude_dir / "agents").mkdir(parents=True)
+    (claude_dir / "agents" / "todo.md").write_text(source_text, encoding="utf-8")
+
+    agy_dir = tmp_path / "todo-agy"
+    (agy_dir / "agents").mkdir(parents=True)
+    (agy_dir / "agents" / "todo.md").write_text(source_text, encoding="utf-8")
+
+    ctx_claude = BuildContext(
+        plugin=Plugin(
+            directory="todo-plugin",
+            marketplace_name="todo",
+            description="desc",
+            category="productivity",
+            source_dir=claude_dir,
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "todo"}},
+    )
+    adapt_claude(claude_dir, ctx_claude)
+    claude_fm = yaml.safe_load((claude_dir / "agents" / "todo.md").read_text().split("---")[1])
+    assert claude_fm["tools"] == ["AskUserQuestion", "TodoWrite"]
+
+    ctx_agy = BuildContext(
+        plugin=Plugin(
+            directory="todo-plugin",
+            marketplace_name="todo",
+            description="desc",
+            category="productivity",
+            source_dir=agy_dir,
+        ),
+        client="agy",
+        version=VERSION,
+        manifests={"plugin": {"name": "todo"}},
+    )
+    adapt_agy(agy_dir, ctx_agy)
+    agy_fm = yaml.safe_load((agy_dir / "agents" / "todo.md").read_text().split("---")[1])
+    assert agy_fm["tools"] == ["ask_question", "update_steps"]
 
 
 def test_agent_partial_no_equivalent_tools_drops_them_and_succeeds(tmp_path):
@@ -784,20 +837,22 @@ def test_agent_tools_serialised_as_yaml_list(built):
     )
 
 
-def test_axioms_always_on_wired_per_client(built):
-    claude_jsonl = (built / "fixture-alpha-claude" / "axioms.jsonl").read_text().splitlines()
-    assert len(claude_jsonl) == 1
-    axiom = json.loads(claude_jsonl[0])
-    assert axiom == {
-        "slug": "always-on-rule",
-        "description": "Fixture always-on rule.",
-        "body": "Body of the always-on rule.",
-        "source_file": "always-on-rule.md",
-    }
+def test_rules_and_skills_pass_directly_to_clients(built):
+    src_rule = TESTDATA / "plugins" / "alpha" / "rules" / "always-on-rule.md"
+    src_axiom = TESTDATA / "plugins" / "alpha" / "skills" / "axioms" / "reference-rule.md"
 
-    agy_rules = built / "fixture-alpha-agy" / "rules"
-    assert (agy_rules / "always-on-rule.md").is_file()
-    assert not (agy_rules / "reference-rule.md").exists()
+    for client in ("claude", "agy"):
+        client_dir = built / f"fixture-alpha-{client}"
+        assert not (client_dir / "axioms.jsonl").exists()
+
+        shipped_rule = client_dir / "rules" / "always-on-rule.md"
+        assert shipped_rule.is_file()
+        assert shipped_rule.read_bytes() == src_rule.read_bytes()
+        assert not (client_dir / "rules" / "reference-rule.md").exists()
+
+        shipped_axiom = client_dir / "skills" / "axioms" / "reference-rule.md"
+        assert shipped_axiom.is_file()
+        assert shipped_axiom.read_bytes() == src_axiom.read_bytes()
 
 
 # --- stage 5: packaging ------------------------------------------------------
@@ -1109,6 +1164,14 @@ def test_mcpservers_dropped_for_agy_kept_for_claude(tmp_path):
     assert "hidden" not in res_agy
     assert "includeSections" not in res_agy
 
+    (agents_dir / "mcpagent.md").write_text(
+        "---\nname: mcpagent\ndescription: MCP agent\nmcpServers:\n  - name: browser\n    command: npx\n---\n\nBody",
+        encoding="utf-8",
+    )
+    adapt_agy(plugin_dir, ctx_agy)
+    res_agy = yaml.safe_load((agents_dir / "mcpagent.md").read_text().split("---")[1])
+    assert res_agy["mcpServers"] == [{"name": "browser", "command": "npx"}]
+
 
 @pytest.mark.integration
 def test_openclaw_dist_built_and_packaged(tmp_path):
@@ -1271,8 +1334,8 @@ def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
 
 
 def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
-    """Curated Claude Code autoMode rules ship in crew-claude/auto-mode.json
-    and are not emitted to agy."""
+    """Curated Claude Code autoMode rules compile from rules/{environment,allow,soft_deny,hard_deny}
+    plus manifest/auto-mode.json into crew-claude/auto-mode.json and are not emitted to agy."""
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
@@ -1287,7 +1350,197 @@ def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
     data = json.loads(claude_auto_mode.read_text(encoding="utf-8"))["autoMode"]
     # A settings fragment usable as a managed-settings.d drop-in: every
     # section keeps Claude Code's built-in rules via "$defaults".
-    for section in ("allow", "soft_deny", "hard_deny"):
+    for section in ("environment", "allow", "soft_deny", "hard_deny"):
         assert data[section][0] == "$defaults"
         assert len(data[section]) > 1
+    assert not any(entry.startswith("No SSH") for entry in data["hard_deny"])
+    assert any(entry.startswith("No Outbound Email Sending") for entry in data["hard_deny"])
+    # Compiled rule bodies have frontmatter stripped.
+    assert any("## Don't Make Shit Up" in entry for entry in data["environment"])
+    assert all("trigger: always_on" not in entry for entries in data.values() for entry in entries)
     assert not (dist_root / "crew-agy" / "auto-mode.json").exists()
+
+    # Both clients ship flattened rules/ with no nested bucket directories.
+    source_rules = {p.name for p in (PROJECT_ROOT / "plugins" / "crew" / "rules").rglob("*.md")}
+    for client in ("claude", "agy"):
+        rules_dir = dist_root / f"crew-{client}" / "rules"
+        assert not any(p.is_dir() for p in rules_dir.iterdir())
+        assert {p.name for p in rules_dir.glob("*.md")} == source_rules
+
+
+def test_flatten_rules_raises_on_duplicate_basename(tmp_path):
+    from build.tree import flatten_rules
+
+    rules_dir = tmp_path / "rules"
+    (rules_dir / "environment").mkdir(parents=True)
+    (rules_dir / "soft_deny").mkdir(parents=True)
+    (rules_dir / "environment" / "dup.md").write_text("env", encoding="utf-8")
+    (rules_dir / "soft_deny" / "dup.md").write_text("deny", encoding="utf-8")
+
+    with pytest.raises(BuildError, match="duplicate rule filename"):
+        flatten_rules(rules_dir, "crew")
+
+
+def test_compile_auto_mode_skips_none_bucket(tmp_path):
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    src_dir = tmp_path / "src"
+    (src_dir / "rules" / "allow").mkdir(parents=True)
+    (src_dir / "rules" / "none").mkdir(parents=True)
+    (src_dir / "rules" / "allow" / "do-thing.md").write_text(
+        "---\ndescription: Allow\ntrigger: always_on\n---\n\nAllow body.", encoding="utf-8"
+    )
+    (src_dir / "rules" / "none" / "note.md").write_text(
+        "---\ndescription: None\ntrigger: always_on\n---\n\nNot compiled.", encoding="utf-8"
+    )
+    build_dir = tmp_path / "build"
+    (build_dir / "rules" / "allow").mkdir(parents=True)
+    (build_dir / "rules" / "none").mkdir(parents=True)
+    (build_dir / "rules" / "allow" / "do-thing.md").write_text("Allow body.", encoding="utf-8")
+    (build_dir / "rules" / "none" / "note.md").write_text("Not compiled.", encoding="utf-8")
+
+    ctx = BuildContext(
+        plugin=Plugin(
+            directory="test",
+            marketplace_name="test",
+            description="desc",
+            category="productivity",
+            source_dir=src_dir,
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "test"}},
+    )
+    adapt_claude(build_dir, ctx)
+
+    auto_mode = json.loads((build_dir / "auto-mode.json").read_text(encoding="utf-8"))["autoMode"]
+    assert auto_mode == {"allow": ["$defaults", "Allow body."]}
+    assert not any("Not compiled." in e for entries in auto_mode.values() for e in entries)
+    assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}
+
+
+def _make_sample_skill_repo(tmp_path: Path, skill_dir: str, frontmatter: str) -> tuple[Path, Path]:
+    """Create a minimal plugin repo with one SKILL.md and return (project_root, marketplace)."""
+    root = tmp_path / "repo"
+    marketplace = root / "marketplace.toml"
+    plugin_manifest = root / "plugins" / "sample" / "manifest" / "plugin.json"
+    skill_md = root / "plugins" / "sample" / "skills" / skill_dir / "SKILL.md"
+    plugin_manifest.parent.mkdir(parents=True, exist_ok=True)
+    skill_md.parent.mkdir(parents=True, exist_ok=True)
+    marketplace.write_text(
+        'name = "sample-mkt"\n'
+        'description = "Sample marketplace"\n'
+        '\n[owner]\nname = "Test"\nemail = "test@example.invalid"\n'
+        "\n[[plugins]]\n"
+        'directory = "sample"\n'
+        'name = "sample"\n'
+        'description = "Sample plugin"\n'
+        'category = "productivity"\n',
+        encoding="utf-8",
+    )
+    plugin_manifest.write_text(
+        json.dumps(
+            {
+                "manifestVersion": "1.0",
+                "name": "sample",
+                "clients": {"__base__": {}, "claude": {}, "agy": {}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    skill_md.write_text(f"---\n{frontmatter}\n---\n\n# Sample\n", encoding="utf-8")
+    return root, marketplace
+
+
+def test_skill_frontmatter_rejects_nonstandard_type_field(tmp_path):
+    root, marketplace = _make_sample_skill_repo(
+        tmp_path,
+        "q",
+        "name: q\ntype: command\ndescription: Sample intake skill.",
+    )
+    with pytest.raises(BuildError, match="type"):
+        build_all(
+            root,
+            tmp_path / "dist",
+            marketplace_path=marketplace,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+
+def test_skill_frontmatter_rejects_name_mismatch_and_missing_description(tmp_path):
+    root_mismatch, mkt_mismatch = _make_sample_skill_repo(
+        tmp_path / "mismatch",
+        "dir-name",
+        "name: other-name\ndescription: Sample skill.",
+    )
+    with pytest.raises(BuildError, match="does not match directory name"):
+        build_all(
+            root_mismatch,
+            tmp_path / "mismatch" / "dist",
+            marketplace_path=mkt_mismatch,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+    root_nodesc, mkt_nodesc = _make_sample_skill_repo(
+        tmp_path / "nodesc",
+        "no-desc",
+        "name: no-desc",
+    )
+    with pytest.raises(BuildError, match="description"):
+        build_all(
+            root_nodesc,
+            tmp_path / "nodesc" / "dist",
+            marketplace_path=mkt_nodesc,
+            clients=("claude",),
+            version=VERSION,
+        )
+
+
+def test_skill_frontmatter_accepts_valid_standard_and_claude_fields(tmp_path):
+    import subprocess
+
+    root, marketplace = _make_sample_skill_repo(
+        tmp_path,
+        "sample-skill",
+        "\n".join(
+            [
+                "name: sample-skill",
+                "description: Sample skill with valid standard and Claude Code fields.",
+                "allowed-tools: [Read, mcp__pkb__*]",
+                'argument-hint: "[target]"',
+                "disable-model-invocation: true",
+                "user-invocable: true",
+            ]
+        ),
+    )
+    subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "init",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    dist_root = tmp_path / "dist"
+    build_all(
+        root,
+        dist_root,
+        marketplace_path=marketplace,
+        clients=("claude", "agy"),
+        version=VERSION,
+    )
+    assert (dist_root / "sample-claude" / "skills" / "sample-skill" / "SKILL.md").is_file()
+    assert (dist_root / "sample-agy" / "skills" / "sample-skill" / "SKILL.md").is_file()

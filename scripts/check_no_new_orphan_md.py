@@ -46,6 +46,7 @@ ALLOWED_ROOT_FILES = {
     "CONTRIBUTING.md",
     "AGENTS.md",
     "RULES.md",
+    "SURFACE-INIT.md",
 }
 
 

@@ -44,13 +44,13 @@ def staged_hooks(tmp_path: Path) -> Path:
 def test_is_ida_variants():
     from dispatch import HookContext
 
-    for valid_agent in ("ida", "crew:ida", "plugin:ida", "ida-prime", "ida_prime"):
+    for valid_agent in ("ida", "ida:ida", "plugin:ida", "ida-prime", "ida_prime"):
         ctx = HookContext(client="claude", event="Stop", agent_type=valid_agent)
         assert handlers._is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_ida(ctx) is True, f"failed for {valid_agent}"
         assert handlers.is_agent(ctx, "ida") is True, f"failed for {valid_agent}"
 
-    for invalid_agent in ("crew:james", "james", "pauli", "marsha", "bayard", "crew:custom", ""):
+    for invalid_agent in ("crew:james", "james", "pauli", "bayard", "crew:custom", ""):
         ctx = HookContext(client="claude", event="Stop", agent_type=invalid_agent)
         assert handlers._is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
         assert handlers.is_ida(ctx) is False, f"falsely matched for {invalid_agent}"
@@ -95,9 +95,7 @@ def test_normalize_resolves_agent_from_aliases_and_env(
     # 1. From snake_case and camelCase keys
     assert normalize("claude", "Stop", {"agent_name": "ida"}, hooks_dir).agent_type == "ida"
     assert normalize("claude", "Stop", {"agent": "ida-prime"}, hooks_dir).agent_type == "ida-prime"
-    assert (
-        normalize("claude", "Stop", {"agentType": "crew:ida"}, hooks_dir).agent_type == "crew:ida"
-    )
+    assert normalize("claude", "Stop", {"agentType": "ida:ida"}, hooks_dir).agent_type == "ida:ida"
     assert normalize("claude", "Stop", {"agentName": "ida"}, hooks_dir).agent_type == "ida"
     assert (
         normalize("claude", "Stop", {"subagentType": "crew:pauli"}, hooks_dir).agent_type
@@ -240,7 +238,7 @@ def test_user_messages_get_pkb_hydration(prompt, expected_query):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -270,7 +268,7 @@ def test_agent_messages_get_no_pkb_hydration(peer_prompt):
     ctx = HookContext(
         client="claude",
         event="UserPromptSubmit",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         session_id=session_id,
         hooks_dir=IDA_HOOKS,
         cwd="/workspace",
@@ -287,7 +285,7 @@ def test_agent_messages_get_no_pkb_hydration(peer_prompt):
 def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
-    """SessionStart warns about unreachable PKB when PKB_MCP_URL is unset and still loads CORE.md."""
+    """SessionStart warns that PKB_MCP_URL is unset and still loads CORE.md."""
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TELEMETRY_FAILURE_MODE", "warn")
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "session_pointer"))
@@ -311,7 +309,7 @@ def test_session_start_reports_missing_pkb_url_and_still_loads_core_md(
 
     for text in (result.inject_text, result.user_text):
         assert "PKB_MCP_URL" in text
-        assert "not reachable" in text.lower()
+        assert "grounding is off" in text.lower()
 
     crew_core = (IDA_HOOKS.parent / "CORE.md").read_text(encoding="utf-8").strip()
     assert crew_core
@@ -415,7 +413,7 @@ def test_agy_session_start_renders_metadata_system_message(monkeypatch: pytest.M
     if len(steps) > 1:
         eph_step = steps[1]
         assert "ephemeralMessage" in eph_step
-        assert "# Ida Core" in eph_step["ephemeralMessage"]
+        assert "# Crew Core" in eph_step["ephemeralMessage"]
         assert "Pass active `session_id`" not in eph_step["ephemeralMessage"]
 
 
@@ -520,7 +518,7 @@ def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
     start_ctx = normalize("agy", "SessionStart", start_payload, IDA_HOOKS)
     start_res = handlers.session_start(start_ctx)
     assert start_res is not None
-    assert "# Ida Core" in start_res.inject_text
+    assert "# Crew Core" in start_res.inject_text
 
     transcript = tmp_path / "transcript.jsonl"
     transcript.write_text(json.dumps({"type": "SYSTEM_MESSAGE", "content": "started"}) + "\n")
@@ -533,7 +531,7 @@ def test_session_start_followed_by_user_prompt_submit_emits_pointer_once(
     prompt_ctx = normalize("agy", "UserPromptSubmit", prompt_payload, IDA_HOOKS)
     prompt_res = handlers.user_prompt_submit(prompt_ctx)
     if prompt_res is not None:
-        assert "# Ida Core" not in prompt_res.inject_text
+        assert "# Crew Core" not in prompt_res.inject_text
 
 
 def test_ida_session_start_omits_retired_pkb_session_pointer(monkeypatch: pytest.MonkeyPatch):
@@ -768,7 +766,7 @@ def test_session_start_omits_ida_core_for_james_polecat_worker(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" not in res.inject_text
+    assert "# Crew Core" not in res.inject_text
     assert "# Workspace Core Rules" in res.inject_text
     assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
 
@@ -796,7 +794,7 @@ def test_session_start_omits_ida_core_for_non_ida_named_agents(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" not in res.inject_text
+    assert "# Crew Core" not in res.inject_text
     assert not (pointer_dir / f"s-{agent_type}.ida.delivered").exists()
 
 
@@ -824,7 +822,7 @@ def test_session_start_omits_ida_core_for_non_crew_polecat_role(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" not in res.inject_text
+    assert "# Crew Core" not in res.inject_text
     assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
 
 
@@ -861,7 +859,7 @@ def test_session_start_omits_ida_core_for_unnamed_polecat_task_env(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" not in res.inject_text
+    assert "# Crew Core" not in res.inject_text
     assert not (pointer_dir / f"{ctx.session_id}.ida.delivered").exists()
 
 
@@ -869,7 +867,7 @@ def test_session_start_omits_ida_core_for_unnamed_polecat_task_env(
     ("agent_type", "polecat_role"),
     [
         ("ida", None),
-        ("crew:ida", None),
+        ("ida:ida", None),
         ("", "crew"),
         ("", None),
     ],
@@ -900,7 +898,7 @@ def test_session_start_injects_ida_core_for_interactive_ida_and_crew_role(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" in res.inject_text
+    assert "# Crew Core" in res.inject_text
     assert (pointer_dir / f"{ctx.session_id}.ida.delivered").is_file()
 
 
@@ -926,5 +924,5 @@ def test_session_start_omits_ida_core_for_james_when_polecat_role_is_crew(
     res = handlers.session_start(ctx)
 
     assert res is not None
-    assert "# Ida Core" not in res.inject_text
+    assert "# Crew Core" not in res.inject_text
     assert not (pointer_dir / "s-james-crew-role.ida.delivered").exists()

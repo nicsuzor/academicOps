@@ -5,6 +5,8 @@ parent_skill: deep-research
 
 # Capturing Deep Research into PKB
 
+Follow `pkb://guides/capture`, `pkb://guides/task-graph`, and `mem` server instructions for PKB note schemas, frontmatter, and task-linking conventions.
+
 ## Workflow
 
 ### 1. Pre-flight & Download
@@ -14,7 +16,7 @@ parent_skill: deep-research
   ```bash
   scripts/fetch.sh <gdoc-url-or-id> /tmp/deep-research-<date>/<slug>
   ```
-  Produces `<slug>.md`, `<slug>.docx`, and extracted raw images in `figures/`.
+  Produces `doc.md`, `doc.docx`, and extracted raw images in `figures/`.
 
 ### 2. Transcribe Figures (Local Vision)
 
@@ -33,31 +35,10 @@ Google Docs rasterizes equations and math. Recover using local agent vision:
   ```
 - Verify zero untranscribed image tags remain (`grep -c '!\[\]\[image' <output.md>` equals 0).
 
-### 4. Create Knowledge Note
+### 4. Create Knowledge Note & Update Task
 
-Assemble the note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when PKB capture is selected), applying PKB frontmatter when storing in the PKB:
-
-```yaml
----
-id: <topic>-<task-id>-<slug>
-title: <title>
-type: knowledge
-topic: <topic>
-source: <tool-name> -- <gdoc-url>
-gdoc_id: <doc-id>
-date: <YYYY-MM-DD>
-probe: <task-id>
-feeds: [<downstream-task-ids>]
-tags: [deep-research, <topic-tags>]
----
-```
-
-Body layout: one-paragraph context block (with `[[wikilinks]]` to tasks when PKB-tracked), separator `---`, and raw markdown with preserved citations.
-
-### 5. Update Task & Cleanup
-
-- When the composed workflow directs sourcing-task updates, update the sourcing task per workflow instructions (e.g., setting `research_output` to the note ID, status as directed such as `done`, and completion evidence).
-- Remove working files from `/tmp/`.
+- Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when PKB capture is selected), following `pkb://guides/capture`, citing the source document URL and any sourcing task, with citations preserved.
+- Update any sourcing PKB task per the composed workflow (a link to the captured note, status, and completion evidence), then remove `/tmp/` working files.
 
 ## Failure Handling
 

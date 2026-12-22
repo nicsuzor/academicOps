@@ -19,7 +19,7 @@ Follow `instructions/init.md` to construct the repository:
 - Git hygiene: `.gitignore`, pre-commit hooks, immutable `data/raw/`.
 - Documentation stubs and issue templates.
 - Provision no secrets or credentials; report commands for the user to run.
-- Defer follow-up planning and task creation to what the composed workflow directs.
+- Do not create follow-up plans or tasks.
 
 ## Report
 

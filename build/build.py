@@ -36,9 +36,11 @@ from build.marketplace import (
     generate_production_marketplace,
     load_marketplace_toml,
 )
+from build.skills import validate_skills
 from build.tree import (
     assert_no_build_artifacts,
     copytree_filtered,
+    flatten_rules,
     ignore,
     mark_shebangs_executable,
 )
@@ -113,6 +115,8 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     stage_dir.mkdir(parents=True)
 
     copytree_filtered(plugin.source_dir, stage_dir, exclude_top=_STAGE_EXCLUDE_TOP)
+    flatten_rules(stage_dir / "rules", plugin.directory)
+    validate_skills(stage_dir, plugin.directory)
 
     repo_root = plugin.source_dir.parent.parent
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
@@ -125,7 +129,8 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     for hook_name in ("claude_code_tracer.py", "dispatch.py", "otel_headers_helper.py"):
         shared_hook = repo_root / "lib" / "hooks" / hook_name
         staged_hook = staged_hooks_dir / hook_name
-        if staged_hooks_dir.is_dir() and shared_hook.is_file() and not staged_hook.exists():
+        uses_dispatch = (staged_hooks_dir / "handlers.py").is_file()
+        if uses_dispatch and shared_hook.is_file() and not staged_hook.exists():
             shutil.copy2(shared_hook, staged_hook)
 
     if plugin_pyproject.exists():

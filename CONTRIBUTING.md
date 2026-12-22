@@ -14,7 +14,9 @@ make install-dev   # build, install the local marketplace, activate pre-commit
 ## Before you change anything
 
 Read [`.agents/CORE.md`](.agents/CORE.md) for the layout, plugin boundaries, and
-rules that bind agents and people working in this repository.
+rules that bind agents and people working in this repository, and
+[`specs/FRAMEWORK-CHANGE.md`](specs/FRAMEWORK-CHANGE.md) for the framework
+change, review, and live-tuning guide.
 
 ## Checks
 
@@ -32,7 +34,11 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `main`, the single trunk. Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set. Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
-Releases are cut by release-please on `main`: merging its release pull request tags the version, and the tag builds every plugin and uploads the `<plugin>-claude.tar.gz` and `<plugin>-agy.tar.gz` archives to the GitHub Release. No branch holds built output. `CHANGELOG.md` is generated, never
+- Required PR checks run via [`.github/workflows/pr-pipeline.yml`](.github/workflows/pr-pipeline.yml) (`Lint`, `Type Check`, `Pytest`) on `dev`, `main`, `v[0-9]*`, and `release/**`.
+- The `dev` ruleset requires one approving code-owner review (with stale reviews dismissed on push and extra approval for unattributed changes) plus passing `Lint` and `Pytest`. Answer every review comment before merge.
+- See [`specs/build-and-install.md`](specs/build-and-install.md) for branch topology, pre-release lines, automated release publishing, and stray-PR retargeting.
+
+Releases are cut by release-please on `dev`: merging its release pull request tags the version, and the tag builds every plugin and uploads the `<plugin>-claude.tar.gz` and `<plugin>-agy.tar.gz` archives to the GitHub Release. The release pipeline publishes the built plugins to `main`; no other branch holds built output. `CHANGELOG.md` is generated, never
 hand-edited.

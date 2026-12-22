@@ -2,7 +2,7 @@ name: Pytest
 
 on:
   push:
-    # The trunk AND the release lines, matched by PATTERN rather than
+    # The source branch (`dev`) AND the release lines, matched by PATTERN rather than
     # enumerated — the same rule, and for the same reason, as pr-pipeline.yml's
     # base allow-list (see that file's header for the two silent losses that
     # forced it). The gap this closes: pr-pipeline.yml already covered PRs
@@ -11,7 +11,7 @@ on:
     # CI run against it. A release line is now checked
     # from the day it is cut, not the day someone notices.
     branches:
-      - main
+      - dev
       - 'v[0-9]*'
       - 'release/**'
   workflow_call:

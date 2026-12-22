@@ -1164,7 +1164,7 @@ def test_handlers_hydrate_propagates_native_traceparent_and_prompt_id_baggage(
         client="claude",
         event="UserPromptSubmit",
         session_id=f"{SESSION}-hydrate",
-        agent_type="crew:ida",
+        agent_type="ida:ida",
         prompt_id="prompt-native-001",
         raw=raw,
         hooks_dir=IDA_HOOKS,

@@ -5,13 +5,35 @@ Lightweight Telegram group channel plugin for pushing MCP server events into loc
 ## How it works
 
 ```mermaid
-flowchart LR
-  BotAPI["Telegram Bot API getUpdates"] -->|"Group message"| Filter["Validate chat, sender, bot policy, thread"]
-  Filter -->|"Allowed"| Channel["Emit notifications/claude/channel"]
-  Filter -->|"Disallowed"| Drop["Drop update"]
-  BotAPI -->|"409 Conflict"| Exit["Log to stderr and exit non-zero"]
-  Session["Agent calls send_group_message"] -->|"chat_id in allowlist"| SendAPI["Telegram Bot API sendMessage"]
+flowchart TD
+    Group(["Telegram Group / Topic"])
+    BotAPI[("Telegram Bot API")]
+    Offset[("STATE_DIR/offset.json")]
+
+    subgraph S1["1. Session Start"]
+        Claude["Claude Code"] -->|"Spawn bun server.ts (stdio)"| Server["GroupMcpServer + GroupPoller"]
+        Server -->|"Validate env vars + read offset"| Offset
+        Server -->|"Register channel + send_group_message"| Agent["Agent Session"]
+    end
+
+    subgraph S2["2. Continuous Inbound Poll"]
+        Filter{"Allowed group, sender, bot, thread?"}
+    end
+
+    subgraph S3["3. Voluntary Outbound Post"]
+        Agent -.->|"Voluntary: call send_group_message"| SendTool["send_group_message Handler"]
+    end
+
+    Group -->|"Group message"| BotAPI
+    Server -->|"Poll getUpdates (409 -> exit)"| BotAPI
+    BotAPI -->|"Updates batch"| Filter
+    Filter -->|"Allowed: save offset + emit event"| Agent
+    Filter -->|"Disallowed: save offset + drop"| Offset
+    SendTool -->|"Check allowlist + POST sendMessage"| BotAPI
+    BotAPI -->|"Deliver group message"| Group
 ```
+
+Solid arrows (`-->`) mark mechanical stdio MCP, file-offset, and Bot API operations; dashed arrows (`-.->`) mark voluntary agent tool calls.
 
 ## What it provides
 

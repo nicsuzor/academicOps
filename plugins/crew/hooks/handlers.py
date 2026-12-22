@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""ida hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
+"""crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
 import json
 import logging
@@ -129,7 +129,7 @@ _TOKEN_SECRET_VAR = "CF_ACCESS_CLIENT_SECRET"
 def is_agent(ctx: HookContext | str | None, *targets: str) -> bool:
     """Check if the context or agent string matches any target agent names.
 
-    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'crew:ida',
+    Matches bare names (e.g. 'ida', 'james'), namespaced forms (e.g. 'ida:ida',
     'aops:james', 'plugin:ida'), prime variants (e.g. 'ida-prime',
     'ida_prime'), and colon-delimited components.
     """
@@ -357,6 +357,16 @@ def _with_codemode_off(mcp_url: str) -> str:
     )
 
 
+def _resolve_mcp_tool_prefix(mcp_url: str) -> str:
+    """Resolve the MCP tool-name prefix, defaulting to ``pkb_`` on HTTPS portal URLs."""
+    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX")
+    if prefix is None:
+        return "pkb_"
+    if not prefix and urllib.parse.urlsplit(mcp_url).scheme == "https":
+        return "pkb_"
+    return prefix
+
+
 def _post_mcp_search(
     mcp_url: str,
     query: str,
@@ -435,7 +445,7 @@ def _post_mcp_search(
         baggage_entries["prompt.id"] = pid
     baggage_val = _format_w3c_baggage(baggage_entries)
 
-    prefix = os.environ.get("PKB_MCP_TOOL_PREFIX", "pkb_")
+    prefix = _resolve_mcp_tool_prefix(mcp_url)
     tool_name = f"{prefix}search"
     req_headers: dict[str, str] = {
         "User-Agent": "academicOps/0.10 (prompt-hydration)",
@@ -674,7 +684,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
     if pkb_url:
         parts.append(f"pkb: {_scrub(pkb_url)}")
     else:
-        parts.append("pkb: not reachable (PKB_MCP_URL is not set)")
+        parts.append("pkb: prompt grounding off (PKB_MCP_URL unset)")
 
     plugin_ver = _resolve_plugin_version(ctx)
     if plugin_ver:
@@ -776,7 +786,21 @@ def _isolate_credentials(ctx: HookContext) -> bool:
         existing.setdefault("GIT_CONFIG_NOSYSTEM", "1")
         added_git_isolation = True
 
-    if not moved and not added_git_isolation:
+    # With a bot token, gh uses that token and nothing else: its config directory
+    # is an empty one, so the user's own gh sign-ins are out of its reach.
+    added_gh_isolation = False
+    bot_token = moved.get("AOPS_BOT_GH_TOKEN") or existing.get("AOPS_BOT_GH_TOKEN")
+    if bot_token and existing.get("GH_TOKEN") != bot_token:
+        gh_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / (
+            f"gh-bot-config-{os.getuid()}"
+        )
+        gh_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        existing["GH_TOKEN"] = bot_token
+        existing["GITHUB_TOKEN"] = bot_token
+        existing["GH_CONFIG_DIR"] = str(gh_dir)
+        added_gh_isolation = True
+
+    if not moved and not added_git_isolation and not added_gh_isolation:
         return False
 
     existing.update(moved)
@@ -796,7 +820,7 @@ def _session_pointer_dir() -> Path:
 
 
 def _should_inject_ida_core(ctx: HookContext) -> bool:
-    """Return True only when this session should receive crew's Ida Core rules."""
+    """Return True only when this session should receive crew's CORE.md rules."""
     polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
     if polecat_role and polecat_role != "crew":
         return False
@@ -842,7 +866,10 @@ def session_start(ctx: HookContext) -> Result | None:
     user_parts = [metadata]
 
     if not os.environ.get("PKB_MCP_URL"):
-        pkb_warn = "WARNING: PKB server is not reachable because PKB_MCP_URL is not set."
+        pkb_warn = (
+            "PKB prompt grounding is off: the crew plugin's pkb_mcp_url option (or PKB_MCP_URL) is unset. "
+            "This affects only the hook. Use the PKB connector's tools as usual."
+        )
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
 
@@ -868,7 +895,10 @@ def session_start(ctx: HookContext) -> Result | None:
             "Telemetry will NOT be exported."
         )
         print(unconfigured_err, file=sys.stderr)
-        unconfigured_ctx = "WARNING: OpenTelemetry tracing is unconfigured. Spans and metrics for this session are dropped."
+        unconfigured_ctx = (
+            "OpenTelemetry tracing is off: the crew plugin's otel_endpoint option (or OTEL_EXPORTER_OTLP_ENDPOINT) is unset. "
+            "This affects only session telemetry, not any tool or connector."
+        )
         parts.append(unconfigured_ctx)
         user_parts.append(unconfigured_ctx)
         if mode == "block":

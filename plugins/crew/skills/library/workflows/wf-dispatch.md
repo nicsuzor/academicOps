@@ -1,24 +1,19 @@
 ---
 id: wf-dispatch
 title: Dispatch
-type: template
-description: "Crew: dispatch a prepared task to run in a worker container under the composed workflow, with no child tasks."
+type: workflow
+alias: [wf-dispatch-queue]
+description: "Crew: send prepared queued tasks to disposable worker containers, then catch up from the feed without polling."
 tags: [wf-template, workflow, dispatch, worker, fast-path]
 ---
 
-## What this step does
+Sends prepared tasks to disposable polecat workers and leaves them to run. Task selection and feed catch-up follow `pkb://instructions` and `pkb://guides/task-graph`; container readiness, credentials, and launch mechanics follow `polecat://guides/dispatch`.
 
-Sends a prepared task to an isolated disposable polecat container (baked read-only plugin build, worker-scoped credentials, zero interactive `scratch` access, persisting only to GitHub or the PKB).
-
-## Requirements
-
-1. Verify the task already carries standalone instructions prepared per the composed workflow with durable GitHub or PKB outputs (no local-only or interactive `scratch` paths).
-2. When the deployment routes completions through the unhandled-completion feed, ensure `origin_agent` is stamped on the task with the owning coordinator handle before launch (preserving any handle already set by the caller).
-3. Resolve any concrete model ID strictly at container launch from the deployment's configured launch policy.
-4. Launch the worker container asynchronously against the existing task; mint no child tasks.
-5. Leave claim and release to the framework's release boundary, with no extra worker ceremony.
-6. Report the dispatch outcome and end the turn immediately without blocking or polling: an external container job cannot be awaited in-session (unlike child runs inside your own session).
+1. **Choose** (when moving queued work): review ready queued tasks in ranked order (`pkb://guides/task-graph`), each with `dispatch` or `hold` and a one-clause reason. Dispatch every ready task within delegated authority without asking; hold only for an unapproved reserved action, recorded per `exercise-authority`.
+2. **Verify and launch**: confirm task readiness and launch per `polecat://guides/dispatch`; mint no extra child tasks. Report each as started, or its error verbatim.
+3. **End the turn.** Never poll; the reactor advances chains.
+4. **Catch up** on the next turn from the PKB task feed and task list per `pkb://instructions` and `pkb://guides/task-graph`.
 
 ## When to include
 
-When the composed workflow routes a prepared task to an isolated disposable worker container.
+Any job a worker container runs.

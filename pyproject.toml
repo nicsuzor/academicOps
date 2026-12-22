@@ -134,6 +134,7 @@ include = [
   "CONTRIBUTING.md",
   "README.md",
   "INSTALL.md",
+  "SURFACE-INIT.md",
   "AGENTS.md",
   ".github/copilot-instructions.md",
   "specs/VISION.md",
@@ -143,8 +144,7 @@ include = [
   "specs/observability/*.md",
   "specs/polecat/*.md",
   "specs/telegram/*.md",
-  "specs/agents/prompt-hydration.md",
-  "specs/agents/startup-core-routing.md",
+  "specs/agents/*.md",
 ]
 
 [[tool.refcheck.allow]]
@@ -158,7 +158,7 @@ refs = [
   "docs/ETHICS.md",
   "dbt_project/dbt_project.yml",
   "dbt_project/profiles.yml",
-  "dbt_project/models/schema.yml",
+  "dbt/models/schema.yml",
   "manuscript/_quarto.yml",
 ]
 reason = "Paths in the research project being scaffolded, not in this repository."
@@ -172,15 +172,6 @@ refs = [
   "methods/diff_in_diff.md",
   "analyses/did_estimation.py",
   "dbt/schema.yml",
-]
-reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
-
-[[tool.refcheck.allow]]
-docs = "plugins/tools/skills/dbt/**"
-refs = [
-  ".github/workflows/ci.yml",
-  "scripts/export_parquet.py",
-  "dbt/profiles.yml",
 ]
 reason = "The research-project layout this skill prescribes — paths in the researcher's own repository."
 

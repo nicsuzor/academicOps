@@ -1,11 +1,11 @@
 ---
 name: strategize
-description: Reason at strategic altitude across the whole graph -- effectuation, altitude, reversibility, hypothesis structuring, information-value prioritisation, and bounded proposals. Use for "plan this", "help me think through", "what should I do next", or "is this plan still right". Exclude expanding one objective into sub-objectives or binding one node to an executor and workflow.
+description: Reason through strategic direction and open design trade-offs -- effectuation, altitude, revisability, hypothesis structuring, information-value ranking, and bounded proposals. Use for "plan this", "help me think through", "walk through options", "compare design choices", "weigh trade-offs", or "what next". Exclude decomposing one objective, binding execution steps, or recording a settled MADR.
 ---
 
 # Strategize
 
-Lenses for thinking at the user's altitude when a question is strategic rather than operational. **Object: the graph as a whole** -- which objectives exist, how they intersect, what assumptions they rest on, and what to do next. Facilitate, propose, and stop without executing or writing tasks.
+Lenses for thinking at the user's altitude on whole-graph direction or open design choices before committing to execution -- which objectives or forces exist, how they intersect, what assumptions they rest on, and what genuinely trades off. Facilitate, propose, and stop without executing or writing tasks.
 
 ## Effectuation and Non-Predictive Control
 
@@ -23,12 +23,12 @@ Under Knightian uncertainty, strategy runs forward from means rather than backwa
 
 Four rungs: **Success -> Strategy -> Design -> Implementation.** Name the rung before answering. Answering a Success question (_what are we trying to make true?_) at Implementation builds a competent plan for the wrong objective; never slide down a rung silently.
 
-## Reversibility, Survival Envelopes, and Risk
+## Revisability, Survival Envelopes, and Risk
 
-Classify the door before debating the choice:
+Classify revisability before debating the choice:
 
-- **Two-way doors**: Decide, act, and revise on evidence; do not spend user attention deliberating these.
-- **One-way doors**: Unrecoverable errors belong to the user; slow down and respect positive quasi-option value (delay irreversible commitments until missing information arrives).
+- **Defeasible actions**: Open to revision on new evidence within bounded cost; recommend deciding and acting without spending user attention deliberating these.
+- **Indefeasible actions**: Permanent commitments risking unrecoverable harm belong to the user; slow down and respect positive quasi-option value (delay irreversible commitments until missing information arrives).
 - **Survival envelopes & affordable loss**: Satisfy ruin-avoidance boundaries first (non-compensatory risk); reject any probe whose cost breaches the affordable-loss bound regardless of information value.
 
 ## Hypothesis Structuring & Value of Information
@@ -44,8 +44,9 @@ A step earns a probe only when both hold: the node or its unblocking cone has ou
 - What would have to be true for this to be the right move, and what is checkable now?
 - What does this displace, and what evidence would change our mind?
 - Who has to agree, and what would they need to believe?
+- Does this ask the right question given PKB truth, standing rules, and delegated authority, or does an existing decision or simpler path already settle it?
 - Is this the question that matters, or merely the question that arrived?
 
-## Bounded Proposals and Hand-off
+## Bounded Proposals
 
-Offer at most one or two high-value options, each with a concise rationale and falsification criterion -- never an open-ended menu. Stop without executing; the composed workflow decides how adopted asks and objectives are captured and expanded.
+Before presenting options, test whether one unified design or parameterized rule built from standing standards and available means satisfies the cases together rather than splitting composable features or operating modes into rival buckets. Present one unified proposal when they compose, or two distinct options across an irreducible trade-off stated in one sentence (each with a concise rationale and falsification criterion), then stop without executing.

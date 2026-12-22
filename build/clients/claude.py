@@ -4,21 +4,21 @@
 - manifest/hooks.json     -> hooks/hooks.json (the ONLY path Claude Code reads —
   a root-level hooks.json is silently ignored)
 - manifest/mcp.json       -> .mcp.json
-- manifest/auto-mode.json -> auto-mode.json (curated autoMode classifier rules,
+- manifest/auto-mode.json + rules/{environment,allow,soft_deny,hard_deny}/*.md
+                          -> auto-mode.json (curated autoMode classifier rules,
   as a settings fragment Claude Code reads as-is from a managed-settings.d
   drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
-- axioms with `trigger: always_on` -> axioms.jsonl and rules/*.md
+- rules/**/*.md         -> rules/<filename>.md (flattened)
+- skills/**             -> passed through directly from plugin source
 """
 
 import json
 import re
-import shutil
 from pathlib import Path
 
 import yaml
 
 from build.agents import resolve_client_agents
-from build.axioms import AXIOMS_SUBDIR, load_always_on_axioms
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -26,8 +26,54 @@ from build.tools import (
     process_agent_tools_claude,
     validate_agent_name_and_desc,
 )
+from build.tree import flatten_rules
 
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
+_AUTO_MODE_BUCKETS = ("environment", "allow", "soft_deny", "hard_deny")
+
+
+def _strip_frontmatter(text: str) -> str:
+    m = _FRONTMATTER_RE.match(text)
+    if m:
+        return m.group(2).strip()
+    return text.strip()
+
+
+def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
+    """Compile Claude Code autoMode sections from bucketed rules/ and manifest/auto-mode.json."""
+    manifest_auto = ctx.manifests.get("auto-mode") or {}
+    rules_dir = ctx.plugin.source_dir / "rules"
+    sections: list[str] = list(_AUTO_MODE_BUCKETS)
+    for sec in manifest_auto:
+        if sec not in sections:
+            sections.append(sec)
+
+    compiled: dict[str, list[str]] = {}
+    for section in sections:
+        entries: list[str] = []
+        seen: set[str] = set()
+
+        bucket_dir = rules_dir / section
+        if section in _AUTO_MODE_BUCKETS and bucket_dir.is_dir():
+            for md_file in sorted(bucket_dir.glob("*.md")):
+                if not md_file.is_file():
+                    continue
+                body = _strip_frontmatter(md_file.read_text(encoding="utf-8"))
+                if body and body not in seen:
+                    seen.add(body)
+                    entries.append(body)
+
+        for entry in manifest_auto.get(section, []):
+            if entry and entry not in seen:
+                seen.add(entry)
+                entries.append(entry)
+
+        if entries:
+            # "$defaults" first in every section: a section written without it
+            # replaces Claude Code's built-in rules instead of adding to them.
+            compiled[section] = ["$defaults", *entries]
+
+    return compiled
 
 
 def adapt(build_dir: Path, ctx: BuildContext) -> None:
@@ -48,28 +94,12 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         mcp_str = json.dumps(manifests["mcp"]).replace("${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}")
         _write_json(build_dir / ".mcp.json", json.loads(mcp_str))
 
-    if manifests.get("auto-mode"):
-        # "$defaults" first in every section: a section written without it
-        # replaces Claude Code's built-in rules instead of adding to them.
-        auto_mode = {
-            section: ["$defaults", *rules] for section, rules in manifests["auto-mode"].items()
-        }
+    auto_mode = _compile_auto_mode(ctx)
+    if auto_mode:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
     _adapt_agents(build_dir)
-
-    always_on = load_always_on_axioms(build_dir / AXIOMS_SUBDIR)
-    if always_on:
-        jsonl_path = build_dir / "axioms.jsonl"
-        with jsonl_path.open("w", encoding="utf-8") as f:
-            for axiom in always_on:
-                f.write(json.dumps(axiom) + "\n")
-        rules_dir = build_dir / "rules"
-        rules_dir.mkdir(parents=True, exist_ok=True)
-        for axiom in always_on:
-            shutil.copy2(
-                build_dir / AXIOMS_SUBDIR / axiom["source_file"], rules_dir / axiom["source_file"]
-            )
+    flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
 def _adapt_agents(build_dir: Path) -> None:

@@ -1,5 +1,6 @@
-# PR pipeline: the required checks for every pull request into the trunk
-# (`main`) or a release line.
+# PR pipeline: the required checks for every pull request into the source
+# branch (`dev`) or a release line. `main` is distribution only; it stays in
+# the list so a stray PR diverted from it still gets checks.
 #
 # Lint, Type Check, and Pytest are defined once each in their own workflow and
 # reused here via workflow_call, so a PR and a push to the base run identical
@@ -24,9 +25,6 @@ on:
     branches:
       - dev
       - main
-      # `beta` was the integration branch before the trunk moved to `main`.
-      # Remove this entry once `beta` is retired.
-      - beta
       # Release lines: v0.8, v0.8.2, v1.0, ... Deliberately patterns, so a new
       # line is covered the day it is cut rather than the day someone notices.
       - 'v[0-9]*'

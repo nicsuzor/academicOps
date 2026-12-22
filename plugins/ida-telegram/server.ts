@@ -29,7 +29,15 @@ async function main() {
   });
 
   // Stdio MCP server
-  const mcpServer = new StdioMcpServer(config, store, broker, null, permRelay, channelCore);
+  const mcpServer = new StdioMcpServer(
+    config,
+    store,
+    broker,
+    null,
+    permRelay,
+    channelCore,
+    join(import.meta.dir, "instructions")
+  );
 
   if (!config.isPrimary) {
     console.error("[ida-telegram] Non-primary instance: registering 0 tools, no poller, no web server.");

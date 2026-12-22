@@ -95,3 +95,36 @@ def assert_no_build_artifacts(root: Path) -> None:
         raise BuildError(
             f"{root.name}: build artifacts leaked into the shipped tree: {', '.join(leaked)}"
         )
+
+
+def flatten_rules(rules_dir: Path, plugin_name: str = "") -> None:
+    """Flatten ``rules/**/*.md`` into ``rules/<filename>.md``.
+
+    Raises BuildError if two files share the same basename across subdirectories.
+    Drops non-markdown placeholder files inside subdirectories (e.g. ``.gitkeep``)
+    and removes all subdirectories under ``rules/``.
+    """
+    if not rules_dir.is_dir():
+        return
+
+    seen: dict[str, Path] = {}
+    for md_file in sorted(rules_dir.rglob("*.md")):
+        if not md_file.is_file():
+            continue
+        if md_file.name in seen:
+            prefix = f"{plugin_name}: " if plugin_name else ""
+            prev = seen[md_file.name].relative_to(rules_dir)
+            curr = md_file.relative_to(rules_dir)
+            raise BuildError(
+                f"{prefix}duplicate rule filename {md_file.name!r} under rules/: {prev} and {curr}"
+            )
+        seen[md_file.name] = md_file
+
+    for name, src in seen.items():
+        dst = rules_dir / name
+        if src != dst:
+            shutil.move(str(src), str(dst))
+
+    for item in sorted(rules_dir.iterdir()):
+        if item.is_dir():
+            shutil.rmtree(item)

@@ -1,6 +1,6 @@
 ---
 name: phoenix
-description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or tmux attachment (use debug); never falls back to local .jsonl logs.
+description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or tmux attachment; never falls back to local .jsonl logs.
 ---
 
 # Phoenix Telemetry & Session Outlines
@@ -11,7 +11,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
 
 - **Authenticated MCP perimeter**: Execute all reads through the Phoenix MCP tools in a code-mode sandbox. Surface errors verbatim; never fall back to local `.jsonl` files, invent default URLs, or guess project names.
 - **Two sandbox surfaces, one call shape**: Use whichever is attached; both take `describeSqlSchema`, `executeSql` (`sql`), and `executeGraphqlQuery` (`query`, `variables`).
-  - _Behind the `services` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
+  - _Behind the `ops` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
   - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.
   - If a name is rejected, look it up with `portal_codemode_search` before retrying (filtering specific tool names and returning `{name, params}` rather than dumping `codemode.tools()` or broad prefixes).
 - **Read the result shape**: `executeSql` returns an `error` object rather than raising, so check for `error` before reading `rows`. Each result echoes its rewritten SQL under `applied` (~2.5 KB); drop it before returning rows.
@@ -54,5 +54,5 @@ Generate a single condensed outline `<slug>.outline.md` using the layout below (
 
 ### Durable Persistence & Targeted Drill-Down
 
-- **Durable persistence**: Save `<slug>.outline.md` to the durable destination specified by the task or workflow (e.g., a PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
+- **Durable persistence**: Save `<slug>.outline.md` to the target durable destination (e.g., a PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
 - **Targeted drill-down**: When answering a decision question requires untruncated payload text at step `#t<n>-<m>`, execute Query 3 in `resources/cross-session-search.sql` for that `span_id` only and cite `#t<n>-<m>`.

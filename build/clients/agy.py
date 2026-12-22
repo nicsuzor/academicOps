@@ -10,7 +10,8 @@
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
 - agents/<name>.md      -> agents/<name>.md (agy's own read format)
-- axioms with `trigger: always_on` -> rules/<source_file>
+- rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
+- skills/**             -> passed through directly from plugin source
 """
 
 import json
@@ -21,7 +22,6 @@ from pathlib import Path
 import yaml
 
 from build.agents import resolve_client_agents
-from build.axioms import AXIOMS_SUBDIR, load_always_on_axioms
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -29,6 +29,7 @@ from build.tools import (
     process_agent_tools_agy,
     validate_agent_name_and_desc,
 )
+from build.tree import flatten_rules
 
 _PLUGIN_ROOT_RE = re.compile(r'"?\$\{AGY_PLUGIN_ROOT\}/([^"\s]*)"?')
 _PLUGIN_ROOT_BARE_RE = re.compile(r'"\$\{AGY_PLUGIN_ROOT\}"')
@@ -69,15 +70,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     _convert_commands_to_skills(build_dir)
     _adapt_agents(build_dir, ctx)
-
-    always_on = load_always_on_axioms(build_dir / AXIOMS_SUBDIR)
-    if always_on:
-        rules_dir = build_dir / "rules"
-        rules_dir.mkdir(parents=True, exist_ok=True)
-        for axiom in always_on:
-            shutil.copy2(
-                build_dir / AXIOMS_SUBDIR / axiom["source_file"], rules_dir / axiom["source_file"]
-            )
+    flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
 def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:
@@ -321,6 +314,10 @@ def _adapt_agents(build_dir: Path, ctx: BuildContext | None = None) -> None:
             **extra_fields,
         }
         agy_frontmatter["tools"] = processed_tools
+
+        # agy takes full server definitions; bare names refer to Claude Code's own config.
+        if servers := [s for s in frontmatter.get("mcpServers") or [] if isinstance(s, dict)]:
+            agy_frontmatter["mcpServers"] = servers
 
         if not body.startswith("# Agent System Instructions"):
             body = f"# Agent System Instructions\n\n{body}"

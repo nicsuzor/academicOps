@@ -23,12 +23,12 @@ accepted_tools = [
   "manage_subagents",
   "manage_task",
   "notebook_edit",
-  "read_url_content",
   "replace_file_content",
   "run_command",
   "schedule",
   "search_web",
   "send_message",
+  "update_steps",
   "view_file",
   "wait",
   "write_to_file",
@@ -43,7 +43,7 @@ Grep = ["grep_search"]
 Glob = ["find_by_name"]
 AskUserQuestion = ["ask_question"]
 WebSearch = ["search_web"]
-WebFetch = ["read_url_content"]
+WebFetch = []
 NotebookEdit = ["notebook_edit"]
 Agent = ["invoke_subagent", "manage_subagents", "send_message"]
 SendMessage = ["send_message"]
@@ -55,7 +55,7 @@ TaskStop = ["manage_task"]
 Skill = []
 ToolSearch = []
 ListMcpResourcesTool = []
-TodoWrite = []
+TodoWrite = ["update_steps"]
 Monitor = []
 ListAgents = []
 CronCreate = ["schedule"]

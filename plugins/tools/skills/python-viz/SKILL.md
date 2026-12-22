@@ -5,10 +5,9 @@ description: Python plotting and statistical modelling (matplotlib, seaborn, sta
 
 # Python Visualisation & Statistical Modelling
 
-Implements the presentation and statistical methodology layers for the `analyst` skill.
+Presentation and statistical modelling layers.
 
 ## Usage Boundaries
 
 - **Presentation layer**: Render figures strictly from pre-computed data. Transformations and aggregations belong in the data layer.
-- **Statistical methodology**: Fit and diagnose models in Python using tests selected per the analyst skill's methodology principles.
-- **Documentation**: Fetch current API documentation for matplotlib, seaborn, and statsmodels at point of use.
+- **Statistical methodology**: Fit and diagnose models in Python using pre-specified tests.

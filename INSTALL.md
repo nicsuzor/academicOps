@@ -125,11 +125,11 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `PKB_MCP_URL` -- PKB MCP endpoint; `SessionStart` raises without it | `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | required | required | required | required | required |
+| `PKB_MCP_URL` -- PKB MCP endpoint for prompt grounding; unset turns grounding off. On Claude Code, the `pkb_mcp_url` plugin option sets it | `lib/hooks/dispatch.py` `apply_plugin_options`; `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | for grounding | for grounding | for grounding | for grounding | for grounding |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
 | `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
 | `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
-| `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
+| `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`, where it also becomes `GH_TOKEN` and `GITHUB_TOKEN` with `GH_CONFIG_DIR` set to an empty directory, so `gh` runs only as the bot; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`, `_isolate_credentials`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
 | `AOPS_GIT_CONFIG_GLOBAL` -- becomes session-scoped `GIT_CONFIG_GLOBAL` | `plugins/crew/hooks/handlers.py` `_isolate_credentials` | optional | optional | optional | optional | not set |
 | `AOPS_SURFACE` -- surface tag on PKB search requests | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` -- baked-image metadata | `plugins/crew/hooks/handlers.py` `_resolve_plugin_version`, `session_start` | not set | not set | optional | not set | not set |
@@ -137,11 +137,11 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
 | `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Claim check before user-facing replies (crew, ida-telegram)
+### Claim check before sending (ida-telegram)
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; unset turns both checks off | `plugins/crew/hooks/claude_stop.py`; `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
+| `HEARSAY_URL` -- base URL of the claim-checking service; optional for `ida-telegram` (`ida` does not read it) | `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
 
 ### Telegram channel (ida-telegram)
 
@@ -226,14 +226,10 @@ To confirm the PKB itself is up, call `pkb_search` through the client's own
 ```bash
 git clone git@github.com:nicsuzor/academicOps.git && cd academicOps
 uv sync
-make install-dev
+make build
 ```
 
-`make install-dev` builds `dist/`, registers it as a local marketplace named
-`aops`, installs every plugin from it into Claude Code (and Antigravity when
-`agy` is on `PATH`), and activates pre-commit.
-
-`make uninstall-dev` reverses it and restores the release channel.
+Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
 
 ## Polecat
 
