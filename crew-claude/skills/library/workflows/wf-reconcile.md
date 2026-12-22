@@ -1,7 +1,7 @@
 ---
 id: wf-reconcile
 title: Graph reconciliation
-type: template
+type: workflow
 alias: [wf-queue-sweep]
 description: "Crew: bring the task graph back in line with reality (needs PKB, GitHub and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
 tags: [wf-template, reconcile]
@@ -10,12 +10,12 @@ tags: [wf-template, reconcile]
 Makes the graph true to the world, from the record alone. Never re-runs or re-reviews work. Scope: what changed since the last run, plus open asks and `review` tasks.
 
 1. **Open asks**: check each against the PKB, pull requests, issues, releases and traces; release finished parts `done` and queue the next agent step. A closure the user made stands.
-2. **Pull requests and releases**: match a PR to its task by the task id in its branch, title or body. Merged or released means `done` at once. Closed unmerged: report it for routing. Requeue a `done` task only on requested changes or failing checks.
+2. **Pull requests and releases**: match a PR to its task by the task id in its branch, title or body, or--when public-repo rules omit task ids--by the PR URL in task pointers/body or by repository plus title, summary, or commits. Merged or released means `done` at once. Closed unmerged: report it for routing. Requeue a `done` task only on requested changes or failing checks.
 3. **`review`**: keep it only for a prepared reserved action (`exercise-authority`); clear any user assignee, and move every other `review` task to `done`, `queued` or `partial`.
 4. **Evidence on its face**: a `done` whose evidence does not meet its criteria goes back to `queued`.
 5. **Failed**: read the reason, then queue a fix, cancel what the failure made moot, or record a reserved action (`exercise-authority`) as a `review` decision.
 6. **Stale**: `in_progress` with no live worker for about a day goes back to `queued`. Cancel only on evidence in the body (superseded, premise gone, user dropped it), never on age.
-7. Write each task's body before its status, one task at a time; follow-on tasks go through `/q`.
+7. Write each task's body before its status, one task at a time; route any new follow-on or fix tasks (in the PKB or repository GitHub Issues) through `/q`, consolidated into actionable single-session tasks stopping dependent branches at unresolved forks and relying on `/q`'s single independent in-session task-plan review before creation.
 
 ## Output contract
 

@@ -1,7 +1,7 @@
 ---
 id: wf-research-output
 title: Research output
-type: template
+type: workflow
 alias: [wf-research-project, wf-research-prove-readonly]
 description: "Planning: the stages of an academic output (paper, report, essay, talk, dataset) from question to finished draft. Used to decompose an initiative, not as one worker task."
 tags: [wf-template, composite, research, output]
@@ -26,7 +26,7 @@ Submitting, publishing or sending it to an external audience is a reserved actio
 
 ## Composition
 
-Cut the chain into separate tasks only at a stage 4 approval, the design sign-off, an unbounded-cost scaling boundary, or another choice the user reserved, while non-gated work continues. Return to an earlier stage when a later one changes what it rests on. Stages overlap and inform each other; workbook construction and drafting may run alongside prior work, design and evidence, with workbook updates leaving any existing draft untouched.
+Cut the chain into separate tasks only at a stage 4 approval, the design sign-off, an unbounded-cost scaling boundary, or another choice the user reserved, stopping task creation on the dependent branch at each unresolved gate (recording the reserved decision per `exercise-authority` without pre-minting waiting or post-fork tasks), while non-gated work continues. Fold same-session, same-surface steps into one task's checklist, and obtain one independent in-session review of the decomposed task plan before creating tasks (never as a tracked task itself). Return to an earlier stage when a later one changes what it rests on. Stages overlap and inform each other; workbook construction and drafting may run alongside prior work, design and evidence, with workbook updates leaving any existing draft untouched.
 
 ## When to include
 

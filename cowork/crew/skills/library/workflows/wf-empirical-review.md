@@ -1,7 +1,7 @@
 ---
 id: wf-empirical-review
 title: Performance review on real traces
-type: template
+type: workflow
 alias: [wf-performance-review, wf-meta-eval]
 description: "Review: measure how agents, workflows, checks or tools perform, from the trace store of real sessions only -- never synthetic, constructed or simulated runs, or earlier reports' figures."
 tags: [wf-template, evaluation, performance, traces]

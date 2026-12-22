@@ -53,14 +53,14 @@ describe("Native Telegram bot commands for Ida (FR-8.1)", () => {
       { command: "status", description: "Reserved status filtered" },
       { command: "pull", description: "Worker command filtered" },
       { command: "dump", description: "Worker command filtered" },
-      { command: "strategic-review", description: "Hyphen normalised" },
+      { command: "qualitative-review", description: "Hyphen normalised" },
       { command: "q", description: "Custom capture" },
     ]);
     const res = resolveBotCommands(customJson);
     expect(res).toEqual([
       { command: "decide", description: "Custom decide" },
       { command: "q", description: "Custom capture" },
-      { command: "strategic_review", description: "Hyphen normalised" },
+      { command: "qualitative_review", description: "Hyphen normalised" },
     ]);
     for (const reserved of [...RESERVED_COMMANDS, ...WORKER_COMMANDS]) {
       expect(res.map((c) => c.command)).not.toContain(reserved);
@@ -379,13 +379,13 @@ describe("Native Telegram bot commands for Ida (FR-8.1)", () => {
       expect(registeredMenus[0]?.map((c) => c.command)).toEqual(["nudge"]);
 
       // Add a new skill before next poller start
-      createSkillFixture(join(projectDir, ".agents", "skills", "strategic-review"), {
-        name: "strategic-review",
-        description: "Dialectical review",
+      createSkillFixture(join(projectDir, ".agents", "skills", "qualitative-review"), {
+        name: "qualitative-review",
+        description: "Qualitative review",
       });
       await bot.registerCommands();
 
-      expect(registeredMenus[1]?.map((c) => c.command)).toEqual(["nudge", "strategic_review"]);
+      expect(registeredMenus[1]?.map((c) => c.command)).toEqual(["nudge", "qualitative_review"]);
     } finally {
       globalThis.fetch = origFetch;
     }

@@ -38,7 +38,7 @@ What each step actually did, and where the tree departs from its templates' cont
 ### Steps
 
 1. For each step whose record is terminal, state in one line what it produced, with a pointer to the artefact.
-2. Check each template's stage and output contracts against the tree. List each departure in one line naming the contract term and the steps concerned: a stage no step fills, a stage filled by work of another kind, a required independent review run in one session, a step recording no template.
+2. Check each template's stage and output contracts against the tree. List each departure in one line naming the contract term and the steps concerned: a stage no step fills, a stage filled by work of another kind, an isolated-session review collapsed into the builder's session, a step recording no template.
 3. Attach the full text of each template used, collapsible where the medium allows.
 
 ### Output contract

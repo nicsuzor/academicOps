@@ -24,7 +24,7 @@ flowchart TD
     end
 
     subgraph S3["3. Delegation and Tool Hooks"]
-        Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james, marsha)"]
+        Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
         Sub -.->|"Argdown handback or send back"| Session
         Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
@@ -56,9 +56,8 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Kind | Name | Purpose |
 | - | - | - |
 | Agent | `ida` | Antigravity only: user-facing coordinator. On Claude Code, Ida ships in the `ida` plugin. |
-| Agent | `james` | Lead executor coordinating in-session work and dialectical reviews. |
-| Agent | `pauli` | Knowledge base custodian, task creator, and strategy/rule reviewer. |
-| Agent | `marsha` | Qualitative quality and excellence reviewer. |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews. |
+| Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
 | Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
@@ -69,13 +68,12 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
-| Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
+| Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
-| Skill | `q` | Captures natural-language asks onto the PKB task graph. |
+| Skill | `q` | Captures natural-language asks onto the PKB task graph or repository GitHub Issues with pre-mint plan review. |
+| Skill | `qualitative-review` | Qualitative review of finished outputs against user experience and design intent. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
-| Skill | `strategic-review` | Multi-agent dialectical review coordinator across specialist lenses. |
 | Skill | `strategize` | Strategic and design-choice reasoning, hypothesis structuring, and trade-off synthesis. |
-| Skill | `verify` | Qualitative verification across live rendered outputs. |
 | Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, and OpenTelemetry span tracing. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
 

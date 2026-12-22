@@ -771,7 +771,7 @@ describe("Mini App Tabs (specification FR-4.3 to FR-4.7)", () => {
           focus: "Fixing Mini App tabs",
           taskId: "demo_00000001",
           waitingOn: ["PR #2920 review", "Tailscale funnel check"],
-          delegations: ["marsha: runtime QA", "rbg: axiom review"],
+          delegations: ["qualitative-review: output review", "rbg: axiom review"],
           contextTokens: {
             usedTokens: 84000,
             totalTokens: 200000,
@@ -806,7 +806,7 @@ describe("Mini App Tabs (specification FR-4.3 to FR-4.7)", () => {
     expect(text).toContain("Tailscale funnel check");
 
     // Running delegations
-    expect(text).toContain("marsha: runtime QA");
+    expect(text).toContain("qualitative-review: output review");
     expect(text).toContain("rbg: axiom review");
 
     // Pending questions

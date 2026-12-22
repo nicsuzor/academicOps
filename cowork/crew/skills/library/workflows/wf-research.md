@@ -1,7 +1,7 @@
 ---
 id: wf-research
 title: Research
-type: template
+type: workflow
 alias: [wf-research-and-implement, wf-trace-decision, wf-channel-recover]
 description: "Worker: find something out -- answer a question about a system, field or option set from primary evidence, with a recommendation where one is asked for."
 tags: [wf-template, research]

@@ -24,7 +24,7 @@ Evaluate candidate commands for the shared menu:
 
 - **Shared allocation**: Prioritize high-frequency triage, capture, decision walk-throughs, queueing, disambiguation, briefings, and dispatch.
 - **Composite commands**: Propose single-tap composite commands for recurring multi-step patterns.
-- **Platform constraints**: Convert kebab-case names to `snake_case` by replacing hyphens with underscores (e.g., `strategic-review` -> `/strategic_review`, `menu-proposal` -> `/menu_proposal`). Every identifier must match `/^[a-z0-9_]{1,32}$/`, carry a 1-256 character description, and stay within 100 total commands.
+- **Platform constraints**: Convert kebab-case names to `snake_case` by replacing hyphens with underscores (e.g., `qualitative-review` -> `/qualitative_review`, `menu-proposal` -> `/menu_proposal`). Every identifier must match `/^[a-z0-9_]{1,32}$/`, carry a 1-256 character description, and stay within 100 total commands.
 
 ### 3. Present Proposal Matrix
 

@@ -1,7 +1,7 @@
 ---
 id: wf-research-analysis-book
 title: Research workbook
-type: template
+type: workflow
 alias: [wf-keep-analysis-data]
 description: "Worker: build or extend an empirical research project's stage-by-stage workbook as an analytical instrument -- live pipeline logic, data-quality checks, statistical indicators, and full inspectable data without agent interpretation."
 tags: [wf-template, template, research, analysis, workbook]

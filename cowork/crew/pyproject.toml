@@ -1,7 +1,7 @@
 [project]
 name = "crew"
-version = "2.0.0-beta.30"
-description = "Core framework plugin: the crew (james, pauli, marsha, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing."
+version = "2.0.0-rc.1"
+description = "Core framework plugin: the crew (james, pauli, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.0",
