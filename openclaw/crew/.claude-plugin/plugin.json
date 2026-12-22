@@ -38,5 +38,5 @@
       "description": "OTLP endpoint for session traces. Leave empty to turn tracing off; an environment OTEL_EXPORTER_OTLP_ENDPOINT overrides it."
     }
   },
-  "version": "2.0.0-rc.1"
+  "version": "2.0.0"
 }
