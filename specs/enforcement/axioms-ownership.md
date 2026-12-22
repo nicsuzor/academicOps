@@ -1,0 +1,26 @@
+---
+id: enforcement-axioms-ownership
+title: Universal Axioms Ownership
+type: spec
+status: ready
+tags: [enforcement, axioms, rules, build-sync]
+---
+
+# Universal Axioms Ownership
+
+Defines the single canonical source, delivery surfaces, and fail-fast build/sync invariants for universal framework axioms.
+
+## Single Canonical Source
+
+- **Canonical home**: [`plugins/crew/rules/`](../../plugins/crew/rules/) organized by enforcement tier (`allow/`, `environment/`, `hard_deny/`, `soft_deny/`, `none/`), as `<tier>/<slug>.md`.
+- **Required frontmatter**: Every axiom file carries `description` and `trigger: always_on` in YAML frontmatter (verified by [`tests/test_shipped_hooks.py`](../../tests/test_shipped_hooks.py)).
+- **Local harness delivery**: Loaded directly by the harness as always-on rules at Turn 1 (never as lazy-loaded skills). Plugin builds flatten `plugins/crew/rules/<tier>/*.md` into each client's `rules/*.md` channel.
+- **`hearsay` MCP server delivery (`hearsay://rules/axioms`)**: Synced one-way at container build time from `plugins/crew/rules/` into the server's gitignored config rules directory, loaded at startup into the server's policy registry, and served as `hearsay://rules/axioms` with `<!-- axiom: <slug> -->` headers for `verify_claims` (see [mcp-server-instructions.md](../agents/mcp-server-instructions.md)).
+
+## Hard Prohibitions and Fail-Fast Sync
+
+1. **Never in `skills/`**: Universal axioms do NOT live under `plugins/<plugin>/skills/axioms/` or any other `skills/` directory, and no `axioms.jsonl` index is generated.
+2. **Never duplicated in PKB**: PKB holds no authoritative copy of universal axioms; PKB references point to `plugins/crew/rules/` (or `hearsay://rules/axioms` for server-enforced checks).
+3. **No build/sync fallbacks**: Sync scripts reading universal axioms MUST read exclusively from `plugins/crew/rules/` and fail non-zero if the directory is missing or empty--no fallback to legacy `crew-claude/` or `skills/axioms/`.
+4. **Unique slugs across tiers**: Duplicate axiom filenames across enforcement subdirectories must fail the build.
+5. **Strict metadata validation**: Required YAML frontmatter (`description`, `trigger: always_on`) must be validated strictly, failing the build on parse error or missing required fields.

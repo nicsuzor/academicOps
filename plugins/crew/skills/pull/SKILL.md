@@ -9,7 +9,7 @@ Claim a PKB task, do the job it specifies, then `/dump`.
 
 ## Claim and Assemble
 
-- Look up the task by exact ID or title and claim it as your agent/role; if untracked, place it on the graph first. Name the session after the task summary.
+- Look up and claim the task per `pkb://instructions` and `pkb://guides/task-graph`; if untracked, place it on the graph first. Name the session after the task summary.
 - Treat `## Goal` and `## Acceptance` as fixed (tick boxes only). If `## Instructions` or template-backed `## Appendix: Sources` is missing (and the task is not `invoke /<skill>`), delegate composition to `bayard` on the `fast` tier; never self-compose. Follow those steps only.
 
 ## Do the Job
