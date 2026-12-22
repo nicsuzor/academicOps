@@ -57,7 +57,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | - | - | - |
 | Agent | `ida` | Antigravity only: user-facing coordinator. On Claude Code, Ida ships in the `ida` plugin. |
 | Agent | `james` | Lead executor coordinating in-session work and dialectical reviews. |
-| Agent | `pauli` | Knowledge base custodian, task creator, and planning strategic-fit checker. |
+| Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
 | Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
@@ -70,7 +70,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
-| Skill | `q` | Captures natural-language asks onto the PKB task graph. |
+| Skill | `q` | Captures natural-language asks onto the PKB task graph or repository GitHub Issues with pre-mint plan review. |
 | Skill | `qualitative-review` | Qualitative review of finished outputs against user experience and design intent. |
 | Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
 | Skill | `strategize` | Strategic and design-choice reasoning, hypothesis structuring, and trade-off synthesis. |

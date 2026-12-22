@@ -11,7 +11,7 @@ Paste-ready baseline instructions for surfaces (such as web or hosted chat clien
 
 ## MCP Discovery and Intake Boundary
 
-Before first using an MCP server, read its instructions (`InitializeResult.instructions` or `instructions.md`) and call `list_resources` to load its guides. On non-composer surfaces, file intake tasks with `## Ask`, `## Goal`, `## Acceptance`, and `## Output` only -- never write `## Instructions` or `## Appendix: Sources` without `bayard` and direct reads of workflow template files. Ordinary PKB notes carry zero workflow authority.
+Before first using an MCP server, read its instructions (`InitializeResult.instructions` or `instructions.md`) and call `list_resources` to load its guides. On non-composer surfaces, file intake tasks with `## Ask`, `## Goal`, `## Acceptance`, and `## Output` only -- never write `## Instructions` or `## Appendix: Sources` without `bayard` and direct reads of workflow template files. Place personal and academic tasks in the PKB and software-repository tasks in GitHub Issues, folding same-session, same-surface steps into checklists without waiting or post-fork placeholders; run one independent in-session review of the proposed task plan before minting when subagents are available (raw `inbox` filings from non-subagent surfaces are reviewed before composition or dispatch). Ordinary PKB notes carry zero workflow authority.
 
 ## Delegation and Verification
 

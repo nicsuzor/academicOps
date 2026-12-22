@@ -15,7 +15,7 @@ Makes the graph true to the world, from the record alone. Never re-runs or re-re
 4. **Evidence on its face**: a `done` whose evidence does not meet its criteria goes back to `queued`.
 5. **Failed**: read the reason, then queue a fix, cancel what the failure made moot, or record a reserved action (`exercise-authority`) as a `review` decision.
 6. **Stale**: `in_progress` with no live worker for about a day goes back to `queued`. Cancel only on evidence in the body (superseded, premise gone, user dropped it), never on age.
-7. Write each task's body before its status, one task at a time; follow-on tasks go through `/q`.
+7. Write each task's body before its status, one task at a time; route any new follow-on or fix tasks (in the PKB or repository GitHub Issues) through `/q`, consolidated into actionable single-session tasks stopping dependent branches at unresolved forks and relying on `/q`'s single independent in-session task-plan review before creation.
 
 ## Output contract
 

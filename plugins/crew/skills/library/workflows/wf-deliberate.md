@@ -16,7 +16,7 @@ tags: [wf-template, design, strategy, critical]
 
 ## Output contract
 
-The reviewed strategy and detailed plan, filed with the pending approval recorded on it (create the implementation task once approved).
+The reviewed strategy and detailed plan, filed with the pending approval recorded on it. Once approved, decomposed implementation tasks fold same-session, same-surface steps into checklists and pass one independent in-session review of the proposed task plan before creation (never as a tracked task itself).
 
 ## When to include
 

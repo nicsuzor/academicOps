@@ -14,6 +14,7 @@
 - [decisions/0006-telegram-claim-check-ask-resolution.md](decisions/0006-telegram-claim-check-ask-resolution.md) -- MADR resolving `send_rich_message` claim-check `ask` from `reply_to`, explicit `ask`, or thread/chat history with a fail-closed proactive route.
 - [decisions/0007-template-only-workflow-composition.md](decisions/0007-template-only-workflow-composition.md) -- MADR keeping constructed workflows strictly assembled from workflow template files via `bayard` and fixing lookup, publish, dispatch-config, and telemetry defects.
 - [decisions/0008-reserved-decisions-reach-the-user-once.md](decisions/0008-reserved-decisions-reach-the-user-once.md) -- MADR giving reserved decisions one route to the user (the agent that speaks with them) and one recording procedure in `exercise-authority`.
+- [decisions/0009-reverse-reify-and-reviewed-task-plans.md](decisions/0009-reverse-reify-and-reviewed-task-plans.md) -- MADR adding Reverse Reify for mid-flight asks, actionable single-session consolidation with stop-at-fork bounds, and independent in-session plan review before creating tasks on GitHub or in the PKB.
 
 ## Agents
 
