@@ -1,29 +1,23 @@
 ---
 id: wf-coordinator
-title: Coordinator jobs
-type: template
-description: "Crew: the index of coordinator jobs -- which one workflow or skill does each. Start here for any coordinator ask."
+title: Coordinator routing
+type: workflow
+description: "Crew: match a coordinator ask to the one workflow function or skill it needs, keeping in-session work lightweight and handing review-heavy or multi-step work to autonomous workers."
 tags: [wf-template, workflow, coordinator, fast-path]
 ---
 
 ## What this step does
 
-Names the one workflow or skill for a coordinator job (the agent working directly for the user). Follow it; add nothing. Any work needing independent reviews or repository changes goes to a polecat task rather than in-session execution.
+Routes a coordinator ask (working directly for the user) to the single function that fits it. Add nothing extra. Work that needs independent reviews, sustained execution, or repository edits goes to an autonomous worker task rather than in-session execution.
 
-## Jobs
+## Functions
 
-- Quick question or live-state lookup: `wf-interactive-answer`.
-- Quick in-session check of a PR, warning, diff, or artifact: `wf-interactive-check`.
-- Lightweight in-session scoping or coordination: `wf-interactive-plan` (or `/strategize` for deeper strategic trade-offs).
-- Run work in a worker, or move queued work: `wf-dispatch`.
-- Catch up, "where are we", re-engaging after an absence: `wf-reconcile`.
-- Open pull requests or issues in a repository: `wf-pr-sweep`. One pull request to merge: `wf-pr-move-along`.
-- A new ask to record: `/q`. Overlapping or stale tasks: `pkb://workflows/task-consolidation`.
-- "Sleep", "dreaming" or "gardening" the PKB: `pkb://workflows/curation`.
-- The daily note or another of the user's recurring jobs: the PKB template for it (such as `wf-daily`).
-- Critical work, or "explore this properly": `wf-deliberate`.
-- Deep primary-source research (polecat): `wf-research`. End the session: `/dump`.
-
-## When to include
-
-Any coordinator ask that is not a one-line answer.
+- **Bounded in-session question or live-state lookup**: answer directly from primary sources with citations.
+- **Quick in-session check of an artifact or warning**: inspect primary evidence and give a direct judgment without multi-lens review ceremony.
+- **Lightweight in-session scoping or coordination**: ground trade-offs in primary sources and present a recommendation.
+- **Autonomous worker execution**: dispatch ready tasks to worker containers and catch up asynchronously.
+- **Graph reconciliation**: bring the task graph back in line with reality after an absence or before a briefing.
+- **Knowledge-base curation and consolidation**: tidy recent changes, consolidate overlapping notes or tasks, or remove a falsified idea.
+- **Recurring user routines**: follow the user's personal workflow for that routine (such as a daily note or correspondence sweep).
+- **Deep research or critical deliberation**: run primary-source research or multi-stage deliberation before implementation.
+- **Task intake or session exit**: invoke `/q` to record an ask, `/strategize` for strategic trade-offs, or `/dump` to end the session.

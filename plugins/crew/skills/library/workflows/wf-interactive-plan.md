@@ -1,7 +1,7 @@
 ---
 id: wf-interactive-plan
 title: Interactive planning and coordination
-type: template
+type: workflow
 alias: [wf-interactive-work]
 description: "Crew: lightweight in-session scoping, option comparison, or non-repo coordination directly with the user."
 tags: [wf-template, interactive, crew, planning]

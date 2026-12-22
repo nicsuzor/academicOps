@@ -1,7 +1,7 @@
 ---
 id: wf-research-output
 title: Research output
-type: template
+type: workflow
 alias: [wf-research-project, wf-research-prove-readonly]
 description: "Planning: the stages of an academic output (paper, report, essay, talk, dataset) from question to finished draft. Used to decompose an initiative, not as one worker task."
 tags: [wf-template, composite, research, output]

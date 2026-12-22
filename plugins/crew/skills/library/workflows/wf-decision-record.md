@@ -1,7 +1,7 @@
 ---
 id: wf-decision-record
 title: Decision record
-type: template
+type: workflow
 description: "Worker: any design or change to how a mechanism, policy or component behaves -- read its decision record before deciding and rewrite it in place after."
 tags: [wf-template, design, decision-record]
 ---

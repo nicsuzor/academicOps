@@ -1,7 +1,7 @@
 ---
 id: wf-reconcile
 title: Graph reconciliation
-type: template
+type: workflow
 alias: [wf-queue-sweep]
 description: "Crew: bring the task graph back in line with reality (needs PKB, GitHub and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
 tags: [wf-template, reconcile]
