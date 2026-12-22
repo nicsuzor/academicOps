@@ -1,0 +1,43 @@
+---
+title: Hook enforcement surface per client
+status: ready
+---
+
+# Hook enforcement surface per client
+
+A hook is a **delivery channel, never a verdict**: it injects context, routes events, and blocks structurally impossible actions while qualitative judgment remains with agents (see [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md)). Shared handler dispatch lives in `lib/hooks/dispatch.py`; client registration lives in `plugins/crew/manifest/hooks.json` and the adapters under `build/clients/` (`claude.py`, `agy.py`, `openclaw.py`).
+
+Note: `build/manifest.py` merges client manifests; an omitted `clients.openclaw` block inherits from `clients.claude`, so `Stop` hooks registered for Claude inherit into OpenClaw unless overridden.
+
+## Canonical events: Claude Code vs Antigravity (`agy`)
+
+| Event | Trigger | Claude Code | `agy` | Dispositions | Key notes |
+| :- | :- | :- | :- | :- | :- |
+| `SessionStart` | Session boot | Nested matcher | Flat list | `advise` (`additionalContext` / `ephemeralMessage`, `systemMessage`) | Injects startup `CORE.md` and env metadata; silent in Claude Cowork. |
+| `UserPromptSubmit` | Pre-turn input | Nested matcher | `PreInvocation` | `advise`, `refuse` | Runs prompt hydration. On `agy`, `PreInvocation` fires on every LLM step (no turn-only hook) and lacks sender metadata. |
+| `PreToolUse` | Before tool call | `matcher` regex | `matcher` | `refuse` (`deny`), `advise`, `updatedInput` (Claude) | `refuse` only for structural impossibility. `agy` wraps MCP calls in `call_mcp_tool`. Cowork blocks `updatedInput`. |
+| `PostToolUse` | After tool call | `matcher` regex | `matcher` | `advise` | Claude includes output payload; `agy` omits output payload. |
+| `PostToolUseFailure` | Tool error | `matcher` | Unmapped (`PostToolUse.error`) | `advise` | Telemetry error capture. |
+| `PostToolBatch` | Parallel batch end | Flat list | None | `advise` | Cross-batch review prompts; Claude Code only. |
+| `SubagentStart` | Child init | Flat list | None | `advise` | Subagent-only reminders. |
+| `Stop` / `SubagentStop` | Turn / child stop | Flat list | `Stop` only | Claude `block` / `advise`; `agy` `advise` only | `block` grants one extra turn (`stop_hook_active` anti-loop). `SubagentStop` reaches only the stopping child, never the parent. `agy` downgrades `block` to advice. |
+| `SessionEnd` | Session exit | Supported | None | Silent | Flushes telemetry. |
+
+Auxiliary Claude Code events registered in `CANONICAL_EVENTS` (`PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `StopFailure`) emit diagnostic or telemetry `advise`.
+
+## Dispositions and channel boundaries
+
+1. **`refuse`**: denies execution outright (`permissionDecision: "deny"` / `decision: "deny"`) strictly for structural impossibility, never prose quality.
+2. **`block`**: legal only on `Stop` and `SubagentStop` (`BLOCKABLE_EVENTS` in `lib/hooks/dispatch.py`); downgraded to advice elsewhere and on `agy`, and guarded once per chain by `stop_hook_active`.
+3. **`advise`**: agent context (`additionalContext`, capped at 10,000 chars per hook on Claude Code with overflow spilled to a file and 2,000-char preview; `ephemeralMessage` silent in `agy` JSONL) versus terminal user notices (`systemMessage`).
+
+## Verified client boundaries
+
+- **`prompt` hooks (Claude Code)**: do not return `additionalContext` or `updatedInput`; `impossible` / `continueOnBlock` apply only to `prompt` hooks.
+- **`agent` hooks (Claude Code)**: execute in `dontAsk` mode (commands requiring approval are denied unless allow-listed), carry a 50-turn cap and `{ ok, reason }` schema, run with a 60s timeout (30s on `UserPromptSubmit`, `Interrupt`, `PreModelSwitch`, `PostModelSwitch`), and return neither `additionalContext` nor `updatedInput`.
+- **`if` pre-filters**: `Tool(pattern)` syntax applies only to `Bash`, `PowerShell`, `Monitor`, `Read`, `Edit`, `Write`, `NotebookEdit`, `Grep`, and `Glob`; agent/message/MCP matchers accept bare tool names only.
+- **`http` hooks**: Claude Code requires a literal URL (`$VAR` / `${VAR}` interpolation works only in headers via `allowedEnvVars` and MCP URLs, not hook URLs; `claude plugin validate --strict` rejects templated URLs). `agy` rejects `type: "http"` hooks outright.
+- **MCP and subagent limits**: Claude Code enforces a 16 MiB general MCP cap (versus 10,000 chars for hook `additionalContext`). `SubagentHandback` is `auto`-mode-only (3-denial cutoff) and absent from `SubagentStop.last_assistant_message`.
+- **Environment scrubbing and Cowork**: Claude Code scrubs credentials when `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` and strips `OTEL_*` variables from hook and stdio MCP subprocesses. Cowork (`CLAUDE_CODE_IS_COWORK=1`) skips hooks via `lib/hooks/dispatch.py`.
+- **`agy` quirks**: runs hooks with `cwd` at the plugin root, omits `PLANNER_RESPONSE.thinking` hooks, and fires `PreInvocation` before `NewConversationLogHook` flushes `transcript.jsonl`.
+- **Delivery is not adoption**: hook logs prove computation only; verify rendered transcript presence when testing injection, and verify live installed build contents against repository source.

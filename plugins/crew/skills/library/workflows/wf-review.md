@@ -2,7 +2,7 @@
 id: wf-review
 title: Independent review
 type: workflow
-alias: [wf-dialectical-review, wf-rbg, wf-qa]
+alias: [wf-dialectical-review, wf-rbg]
 description: "Review: judge finished work against its commissioning ask, acceptance criteria, and applicable standards, returning PASS, REVISE, or FAIL with concrete evidence."
 tags: [wf-template, workflow, review]
 ---
@@ -21,7 +21,7 @@ Omit authoring scratchpads and parent conversation history.
 
 ## Procedure
 
-1. Inspect the real artifact directly: the full diff including deletions for repository changes, and live rendered or executed output where user-facing or testable. Invoke the fitting review skill where applicable (`/qualitative-review` for user-facing quality and design intent; `/hearsay` for reasoning, attribution, and supplied rules).
+1. Inspect the real artifact directly: the full diff including deletions for repository changes, and live rendered or executed output where user-facing or testable. Invoke `/qualitative-review` where applicable for user-facing quality and design intent.
 2. Judge the artifact against the ask, acceptance criteria, and applicable standards, separating material defects from phrasing or layout preferences within reasonable authorial discretion.
 3. Report each defect with concrete quoted evidence. Apply and commit unambiguous fixes in place (`fix(review): <description>`) only when running in a write-permitted isolated review session whose workflow explicitly authorizes editing; in-session review subagents are read-only and report findings without modifying the working tree.
 

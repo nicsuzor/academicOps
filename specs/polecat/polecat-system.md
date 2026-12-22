@@ -5,7 +5,7 @@ status: ready
 
 # Polecat System: Ephemeral Agent Containers
 
-Polecat runs a single headless or interactive agent invocation inside a disposable Docker container (`docker run --rm --pull=never`) on an isolated throwaway git clone so dispatched work never touches the host checkout, host credentials, or interactive-container `scratch` mounts. The container launcher (`scripts/polecat`), worker image, and Docker MCP server (`polecat_run_container`, `polecat://guides/dispatch`) live outside this repository; in-repo boundaries are [`plugins/crew/skills/library/workflows/wf-dispatch.md`](../../plugins/crew/skills/library/workflows/wf-dispatch.md) (workflow dispatch stage), [spec-partial-work-tight-loop-delivery.md](spec-partial-work-tight-loop-delivery.md) (`partial` delivery), and [../observability/observability.md](../observability/observability.md) (cross-surface telemetry).
+Polecat runs a single headless or interactive agent invocation inside a disposable Docker container (`docker run --rm --pull=never`) on an isolated throwaway git clone so dispatched work never touches the host checkout, host credentials, or interactive-container `scratch` mounts. The container launcher (`scripts/polecat`), worker image, and Docker MCP server (`polecat_run_worker`, `polecat://guides/dispatch`) live outside this repository; in-repo boundaries are [`plugins/crew/skills/library/workflows/wf-dispatch.md`](../../plugins/crew/skills/library/workflows/wf-dispatch.md) (workflow dispatch stage), [spec-partial-work-tight-loop-delivery.md](spec-partial-work-tight-loop-delivery.md) (`partial` delivery), and [../observability/observability.md](../observability/observability.md) (cross-surface telemetry).
 
 ## Isolation and delivery contract
 

@@ -56,7 +56,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Kind | Name | Purpose |
 | - | - | - |
 | Agent | `ida` | Antigravity only: user-facing coordinator. On Claude Code, Ida ships in the `ida` plugin. |
-| Agent | `james` | Lead executor coordinating in-session work and dialectical reviews. |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews. |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
@@ -68,7 +68,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
-| Skill | `library` | Workflow template management across PKB, user, and universal tiers. |
+| Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
 | Skill | `q` | Captures natural-language asks onto the PKB task graph or repository GitHub Issues with pre-mint plan review. |
 | Skill | `qualitative-review` | Qualitative review of finished outputs against user experience and design intent. |

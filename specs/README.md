@@ -4,6 +4,7 @@
 
 - [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
 - [FRAMEWORK-CHANGE.md](FRAMEWORK-CHANGE.md) -- process for carrying repository and enforcement changes from ask to reviewed merge, adding components, and live-agent tuning.
+- [build-and-install.md](build-and-install.md) -- branch topology (`main` distribution, `dev` source, pre-release lines), PR protection, automated release publishing, and stray-PR retargeting.
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
 - [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR replacing the client-side hook engine with thin adapters that check user-facing replies against an external service.
@@ -21,6 +22,8 @@
 - [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
 - [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 - [agents/mcp-server-instructions.md](agents/mcp-server-instructions.md) -- owned MCP server instruction/resource namespaces, tight-coupling and fail-fast YAML rules, and unsupported harness features.
+- [agents/hook-enforcement-surface.md](agents/hook-enforcement-surface.md) -- hook event mapping, dispositions, and verified client boundaries for Claude Code and Antigravity (`agy`).
+- [agents/agy-headless.md](agents/agy-headless.md) -- headless `agy` worker profile, sandboxing, and build-time tool translation rules.
 
 ## Enforcement
 
