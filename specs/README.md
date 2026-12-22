@@ -3,6 +3,7 @@
 ## Architecture
 
 - [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
+- [FRAMEWORK-CHANGE.md](FRAMEWORK-CHANGE.md) -- process for carrying repository and enforcement changes from ask to reviewed merge, adding components, and live-agent tuning.
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.
 - [meta/doc-taxonomy.md](meta/doc-taxonomy.md) -- the document kinds and where each lives.
 - [decisions/0001-proven-hearsay-checks-on-handbacks.md](decisions/0001-proven-hearsay-checks-on-handbacks.md) -- MADR replacing the client-side hook engine with thin adapters that check user-facing replies against an external service.

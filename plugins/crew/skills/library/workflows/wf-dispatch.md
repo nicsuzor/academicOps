@@ -1,7 +1,7 @@
 ---
 id: wf-dispatch
 title: Dispatch
-type: template
+type: workflow
 alias: [wf-dispatch-queue]
 description: "Crew: send prepared queued tasks to disposable worker containers, then catch up from the feed without polling."
 tags: [wf-template, workflow, dispatch, worker, fast-path]

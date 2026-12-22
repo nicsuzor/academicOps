@@ -14,7 +14,9 @@ make install-dev   # build, install the local marketplace, activate pre-commit
 ## Before you change anything
 
 Read [`.agents/CORE.md`](.agents/CORE.md) for the layout, plugin boundaries, and
-rules that bind agents and people working in this repository.
+rules that bind agents and people working in this repository, and
+[`specs/FRAMEWORK-CHANGE.md`](specs/FRAMEWORK-CHANGE.md) for the framework
+change, review, and live-tuning guide.
 
 ## Checks
 

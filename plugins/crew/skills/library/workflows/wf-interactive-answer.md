@@ -1,7 +1,7 @@
 ---
 id: wf-interactive-answer
 title: Interactive answer
-type: template
+type: workflow
 alias: [wf-interactive, wf-lookup]
 description: "Crew: answer a bounded question or look up live state in-session from primary sources, without unsupervised ceremony or reviews."
 tags: [wf-template, interactive, crew, fast-path]

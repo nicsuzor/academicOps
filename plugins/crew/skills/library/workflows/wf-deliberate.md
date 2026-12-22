@@ -1,7 +1,7 @@
 ---
 id: wf-deliberate
 title: Deliberate on critical work
-type: template
+type: workflow
 alias: [wf-critical]
 description: "Planning: for critically important work, study the subject and what it serves, gather conflicting approaches, settle the strategy and then the detail, each independently reviewed and revised, and stop before implementation."
 tags: [wf-template, design, strategy, critical]

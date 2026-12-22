@@ -1,7 +1,7 @@
 ---
 id: wf-interactive-check
 title: Interactive check
-type: template
+type: workflow
 alias: [wf-interactive-review]
 description: "Crew: quick in-session check of a PR, warning, diff, or artifact against primary evidence, without multi-lens review ceremony."
 tags: [wf-template, interactive, crew, check]
