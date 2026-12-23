@@ -2,7 +2,7 @@
 # Documented re-extraction step:
 # 1. Test candidate tool names in an agent's `tools:` frontmatter and check the exit code and declared tools of `agy --no-server --agent <name>`.
 # 2. Omit unregistered tools and alias names that collide with canonical agy 1.6.2 tools (view_file/write_to_file/replace_file_content collide with read_file/write_file/edit_file).
-# 3. Save the 16 empirically verified native tool names below.
+# 3. Save the 17 empirically verified native tool names below.
 
 [provenance]
 agy_version = "1.6.2"
@@ -20,6 +20,7 @@ accepted_tools = [
   "manage_subagents",
   "manage_task",
   "read_file",
+  "read_url_content",
   "run_command",
   "run_workflow",
   "schedule",
@@ -38,7 +39,7 @@ Grep = []
 Glob = []
 AskUserQuestion = ["ask_question"]
 WebSearch = ["search_web"]
-WebFetch = []
+WebFetch = ["read_url_content"]
 NotebookEdit = []
 Agent = ["invoke_subagent", "manage_subagents", "send_message"]
 SendMessage = ["send_message"]
