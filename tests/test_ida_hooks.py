@@ -615,12 +615,13 @@ def test_dispatch_normalize_env_session_id_precedence(monkeypatch: pytest.Monkey
     assert normalize("agy", "PreToolUse", agy_raw, IDA_HOOKS).session_id == "stdin-agy"
 
 
-def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_caller_session_once(
+def test_agy_user_prompt_submit_injects_no_caller_session_line(
     pointer_state: Path,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """agy SessionStart (.ida.delivered) must not suppress the subagent caller_session line on first PreInvocation."""
+    """No caller_session line reaches the model: its id is the trace root, the same for a top-level
+    session launched from another session and for every subagent, so it cannot say who spawned whom."""
     from dispatch import normalize
 
     tracer_dir = tmp_path / "tracer_state"
@@ -652,7 +653,7 @@ def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_call
     assert start_res is not None
     assert (pointer_state / f"{sub_sess}.ida.delivered").is_file()
 
-    # 2. First PreInvocation / UserPromptSubmit on the subagent STILL delivers caller_session
+    # 2. PreInvocation / UserPromptSubmit carries no caller_session line
     transcript = tmp_path / "sub_transcript.jsonl"
     transcript.write_text(
         json.dumps(
@@ -676,22 +677,7 @@ def test_agy_session_start_followed_by_subagent_user_prompt_submit_delivers_call
         IDA_HOOKS,
     )
     first_res = handlers.user_prompt_submit(first_ctx)
-    assert first_res is not None
-    assert f"caller_session: {parent_sess} | agent_id: {sub_sess}" in first_res.inject_text
-    assert (pointer_state / f"{sub_sess}.agy_subagent.delivered").is_file()
-
-    # 3. Subsequent invocation on the same subagent does not repeat it
-    later_ctx = normalize(
-        "agy",
-        "UserPromptSubmit",
-        {
-            "conversationId": sub_sess,
-            "invocationNum": 1,
-            "transcriptPath": str(transcript),
-        },
-        IDA_HOOKS,
-    )
-    assert handlers.user_prompt_submit(later_ctx) is None
+    assert first_res is None or "caller_session" not in (first_res.inject_text or "")
 
 
 def _clear_polecat_session_env(monkeypatch: pytest.MonkeyPatch) -> None:
