@@ -50,8 +50,8 @@ Chosen option: **Option 3**.
 
 When the claim checker is unreachable or times out, existing repository text disagrees:
 
-- **Deliver labelled as unchecked**: current behaviour in `plugins/ida/agents/ida.md:31,39,53`.
-- **Withhold / fail closed**: current wording in `specs/enforcement/evidence-contract.md:26` and `plugins/crew/agents/ida.agy.md:20`.
+- **Deliver labelled as unchecked**: current behaviour in `plugins/ida/agents/ida.md` (the twin labels unchecked parts with their standing) and the `ida` plugin bullet of `specs/enforcement/evidence-contract.md`.
+- **Withhold / fail closed**: current behaviour of the Telegram `send_rich_message` gate in `specs/enforcement/evidence-contract.md` (an HTTP error, timeout, or reply with no verdict fails the tool call and nothing is sent).
 
 **No option is chosen here.** What an interactive agent or adapter does when the claim checker is down is reserved for the owner. Existing wording on that point stays untouched until the owner decides.
 
@@ -80,7 +80,7 @@ When the claim checker is unreachable or times out, existing repository text dis
 - Good, because `edit_message` receives the same pre-send check as `send_rich_message`, and an unset `HEARSAY_URL` fails visibly instead of skipping silently.
 - Good, because the checker-down behaviour stays explicitly open for the owner rather than being pre-decided in this record.
 - Bad, because `send_rich_message` and `edit_message` fail whenever `HEARSAY_URL` is unset, trading silent bypass for visible failure.
-- Bad, because checker-down behaviour remains inconsistent across `plugins/ida/agents/ida.md:31,39,53`, `specs/enforcement/evidence-contract.md:26`, and `plugins/crew/agents/ida.agy.md:20` until the owner rules.
+- Bad, because checker-down behaviour remains inconsistent between the `ida` plugin and the Telegram gate (both in `specs/enforcement/evidence-contract.md`) until the owner rules.
 - Bad, because other outbound Telegram tools (`send_message_draft`, `ask_user`, `send_widget`, media captions, `send_poll`) remain instruction-governed rather than transport-gated.
 
 ### What Would Show This Decision Wrong

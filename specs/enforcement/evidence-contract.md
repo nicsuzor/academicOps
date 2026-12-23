@@ -3,7 +3,7 @@ id: enforcement-evidence-contract
 title: Evidence Contract and Claim Checks
 type: spec
 status: ready
-decisions: [ADR-0001, ADR-0005, ADR-0006]
+decisions: [ADR-0001, ADR-0005, ADR-0006, ADR-0009, ADR-0011]
 tags: [enforcement, verification, evidence-contract, hearsay, hooks]
 ---
 

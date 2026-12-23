@@ -17,6 +17,7 @@
 - [decisions/0008-reserved-decisions-reach-the-user-once.md](decisions/0008-reserved-decisions-reach-the-user-once.md) -- MADR giving reserved decisions one route to the user (the agent that speaks with them) and one recording procedure in `exercise-authority`.
 - [decisions/0009-reverse-reify-and-reviewed-task-plans.md](decisions/0009-reverse-reify-and-reviewed-task-plans.md) -- MADR adding Reverse Reify for mid-flight asks, actionable single-session consolidation with stop-at-fork bounds, and independent in-session plan review before creating tasks on GitHub or in the PKB.
 - [decisions/0010-unified-reply-and-handover-checking.md](decisions/0010-unified-reply-and-handover-checking.md) -- MADR (proposed) aligning `plugins/ida-telegram` (`send_rich_message` and `edit_message`) to the `claims`-only contract, removing `0006`'s `ask`/`proactive`/`inbound_prompts` machinery, failing visibly when `HEARSAY_URL` is unset, and leaving checker-down behaviour as an open question for the owner (superseding `0006`).
+- [decisions/0011-receivers-send-back-unfaithful-briefs.md](decisions/0011-receivers-send-back-unfaithful-briefs.md) -- MADR: a receiving agent sends back a brief unfaithful to its ask or conflicting with the axioms, never one that covers only part of the ask (`do-one-thing`).
 
 ## Agents
 
@@ -29,7 +30,7 @@
 ## Enforcement
 
 - [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, and claim checks at user-facing boundaries.
-- [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract (`claim_task` → `release_task`), task-server predicate floor, and `polecat` vs `/pull` boundary.
+- [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract: PKB tasks and GitHub-issue work, reconciliation as the boundary check, and `polecat` vs `/pull` boundary.
 - [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
 - [enforcement/axioms-ownership.md](enforcement/axioms-ownership.md) -- single canonical source (`plugins/crew/rules/`), delivery surfaces, and fail-fast build/sync rules for universal axioms.
 
