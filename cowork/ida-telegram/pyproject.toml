@@ -1,6 +1,6 @@
 [project]
 name = "ida-telegram"
-version = "2.0.1-rc.11"
+version = "2.0.1-rc.12"
 description = "Ida's custom Telegram channel and Mini App plugin for Claude Code."
 requires-python = ">=3.11"
 dependencies = [
