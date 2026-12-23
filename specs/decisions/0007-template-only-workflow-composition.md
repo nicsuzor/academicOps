@@ -6,7 +6,7 @@ A 7-day workflow composition audit found 0 of 72 constructed workflows clean (`N
 
 ### Goal, Principles, and Classification
 
-- **Goal**: Every constructed workflow is assembled strictly from actual workflow template files (precedence: target-repo `.agents/templates/*.md` > PKB `type: work` with `genre: template` [`type: template` normalized alias] > universal `plugins/crew/skills/library/workflows/*.md`) through `bayard`, with net-negative total instruction lines across all in-scope instruction files (modified, added, and deleted/retired) and deterministic plumbing defects fixed.
+- **Goal**: Every constructed workflow is assembled strictly from workflow records (`type: workflow`) in the single configured workflow store through `bayard` (the universal ones ship as seed files in `plugins/crew/skills/library/workflows/*.md`, which a deployment loads into that store; project-local workflow directories are not used), with net-negative total instruction lines across all in-scope instruction files (modified, added, and deleted/retired) and deterministic plumbing defects fixed.
 - **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Govern process, not substance`, `Agents judge; mechanisms deliver`, `Know before changing`, `Nothing certifies itself`, and `Current state only`.
 - **Classification**: **Rule / Mechanism** (zero universal axiom changes under `plugins/crew/rules/`).
 - **Enforcement check (`.agents/rules/enforcement-changes.md`)**: Lightest-first intervention justified by the 0 of 72 baseline. Clarify and net-subtract instructions first, add zero prose-parsing hooks and zero new universal axioms, and fix only deterministic plumbing bugs (template query filters, distribution branch pruning, branch configuration, HTTP `User-Agent`, and OpenTelemetry attribute promotion).
@@ -28,9 +28,9 @@ Chosen option: "Clarify and net-subtract instructions across every authoring sur
 Planned changes by layer:
 
 - **Framework plugin instructions and publish script (this repository)**:
-  - Net-negative updates aligning `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/library/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/dump/SKILL.md`, and `plugins/crew/skills/q/SKILL.md` with template-only assembly, tier precedence, and non-composer boundaries.
+  - Net-negative updates aligning `plugins/crew/skills/reify/SKILL.md`, `plugins/crew/skills/library/SKILL.md`, `plugins/crew/skills/pull/SKILL.md`, `plugins/crew/skills/dump/SKILL.md`, and `plugins/crew/skills/q/SKILL.md` with template-only assembly, single-store lookup, and non-composer boundaries.
   - Net-negative updates to `plugins/crew/agents/bayard.md`, `plugins/crew/agents/james.md`, `plugins/crew/agents/ida.agy.md`, and `plugins/crew/agents/pauli.md` so crew parents delegate composition to `bayard` rather than self-executing `/reify`, and `bayard` assembles strictly from read templates without ad-libbing, metadata leakage, or caller-injected gates.
-  - Update `SURFACE-INIT.md` (removing deployment-only naming and stating the non-composer boundary), `specs/meta/doc-taxonomy.md:13` (adding Tier 0 target-repo `.agents/templates/*.md` and stating the PKB template discriminator as `type: work` with `genre: template`, noting `type: template` as the normalized alias), and `plugins/tools/skills/craft/references/workflow-templates.md:3,14` (aligning `type: template` with the normalized discriminator).
+  - Update `SURFACE-INIT.md` (removing deployment-only naming and stating the non-composer boundary), `specs/meta/doc-taxonomy.md:13` (stating the PKB template discriminator as `type: work` with `genre: template`, noting `type: template` as the normalized alias), and `plugins/tools/skills/craft/references/workflow-templates.md:3,14` (aligning `type: template` with the normalized discriminator).
   - Add universal `plugins/crew/skills/library/workflows/wf-orient.md` (stripping any deployment- or user-specific naming), and slim duplicated boilerplate, retired terms, and note-lifting references across universal `plugins/crew/skills/library/workflows/wf-*.md`.
   - Delete `plugins/crew/skills/qualitative-review/SKILL.md` and carry its judgment standard in the review template (`plugins/crew/skills/library/workflows/wf-review.md`), so how a qualitative judgment is reached is stated in one template (owner direction, 2026-12-23). Personas and other templates name no particular review skill or template; the composer assembles a review proportionate to the stakes, which leaves room for a better-fitting substitute.
   - Update `scripts/publish-dist-to-main.sh:40-67` to prune stale `.agents/` leftovers on distribution `main` (distinguishing them from active target-repo `.agents/templates/` files in other repositories).
@@ -66,12 +66,12 @@ Planned changes by layer:
   - Placing template-only composition mechanics inside `plugins/crew/rules/` would tax every startup session, including non-composing workers; keeping them in `reify`, `library`, `bayard.md`, and parent personas delivers them where decisions occur with minimal ambient weight.
   - Fixing only `bayard.md` misses parent self-execution, `/pull`/`/dump`/`/q`, and non-plugin MCP intake surfaces.
   - Fixing lookup filters, stale distribution pruning, HTTP `User-Agent`, `default_branch`, and OTel attribute promotion in prose fails silently because those defects originate in deterministic code and config.
-  - Keeping `wf-orient.md` outside `plugins/crew/skills/library/workflows/` breaks universal fallback when higher tiers miss.
+  - Keeping `wf-orient.md` outside `plugins/crew/skills/library/workflows/` leaves deployments without its universal seed.
   - Putting composer internals inside `SURFACE-INIT.md` duplicates `reify` instead of stating the crisp non-composer intake boundary.
 
 ### Consequences
 
-- Good, because constructed workflows draw strictly from actual template files across all three tiers with `bayard` as the single composition surface.
+- Good, because constructed workflows draw strictly from workflow records in one store with `bayard` as the single composition surface.
 - Good, because deterministic filter, branch-pruning, config, HTTP header, and OpenTelemetry span/attribute fixes remove failure causes that prose cannot solve.
 - Good, because net-negative edits reduce duplicated boilerplate, retired terms, and startup bloat across authoring surfaces.
 - Bad, because enforcement of template fidelity remains judgment-based rather than mechanically blocked at task-write time, relying on clear instructions and periodic audits.

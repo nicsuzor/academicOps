@@ -10,7 +10,7 @@ Four kinds of document, partitioned by who reads them.
 
 ## 1. Instructions -- for agents executing
 
-Live in `plugins/<plugin>/agents/*.md` (personas), `plugins/<plugin>/skills/<name>/SKILL.md` (skills), `plugins/crew/skills/library/workflows/*.md` (universal `type: workflow` templates alongside records in the single configured workflow store), and `.agents/CORE.md` + `.agents/rules/*.md` (always-on repo rules).
+Live in `plugins/<plugin>/agents/*.md` (personas), `plugins/<plugin>/skills/<name>/SKILL.md` (skills), `plugins/crew/skills/library/workflows/*.md` (seed files for the universal `type: workflow` records; agents read workflows only from the single configured workflow store, into which a deployment loads these seeds), and `.agents/CORE.md` + `.agents/rules/*.md` (always-on repo rules).
 
 - Shipped instructions under `plugins/` are generic: no personal names, organisations, local paths, or private PKB/session IDs.
 - Keep instructions modular and self-contained; do not add back-pointers when removing references. Authoring standards live in `craft` (`plugins/tools/skills/craft/SKILL.md`).
