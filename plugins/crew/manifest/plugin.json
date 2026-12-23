@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "crew",
-      "description": "Core framework plugin: the crew (james, pauli, bayard, worker, headless-bare, and ida on Antigravity), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing.",
+      "description": "Core framework plugin: the crew (james, pauli, bayard, worker, and headless-bare), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing.",
       "author": {
         "name": "Nicolas Suzor"
       },

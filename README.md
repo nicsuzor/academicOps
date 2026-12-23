@@ -56,7 +56,7 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida) | Ida, the agent you talk to. She never answers directly: her twin does the work, checks its answer with the claim-checking service, and she relays it. Also your accommodations. Claude Code only. |
+| [`ida`](plugins/ida) | Ida, the agent you talk to. She never answers directly: her twin does the work and checks its answer with the claim-checking service, and Ida drafts and checks the executive summary. Also your accommodations. |
 | [`crew`](plugins/crew/README.md) | Ida's helpers, the shared rules they follow, workflows for planning and reviewing work, knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools) | Skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
 | [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with a small web dashboard. Claude Code only. |

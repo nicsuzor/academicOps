@@ -492,13 +492,12 @@ def test_agy_agent_tool_names_are_translated(built):
     agy_agent = built / "fixture-alpha-agy" / "agents" / "alpha-agent.md"
     agy_fm = yaml.safe_load(agy_agent.read_text().split("---")[1])
     assert agy_fm["tools"] == [
-        "view_file",
-        "write_to_file",
+        "read_file",
+        "write_file",
         "invoke_subagent",
         "manage_subagents",
         "send_message",
         "ask_question",
-        "grep_search",
     ]
 
 
@@ -538,8 +537,8 @@ def test_agy_agent_carries_source_color_through_unmodified(built_real):
 
 def test_agy_agent_body_carries_source_body_unchanged(built):
     """_adapt_agents prepends the '# Agent System Instructions' heading when absent
-    and otherwise carries the source agent body through unmodified, even when
-    translated tools include send_message."""
+    and otherwise carries the source agent body through without unprefixed non-plugin text
+    changes, even when translated tools include send_message."""
     source_raw = (TESTDATA / "plugins" / "alpha" / "agents" / "alpha-agent.md").read_text(
         encoding="utf-8"
     )
@@ -551,6 +550,74 @@ def test_agy_agent_body_carries_source_body_unchanged(built):
     agy_body = agy_raw.split("---", 2)[2].strip()
 
     assert agy_body == f"# Agent System Instructions\n\n{source_body}"
+
+
+def test_agy_agent_body_strips_ida_crew_prefixes_only_on_agy(tmp_path):
+    """Claude Code requires `plugin:name` for Agent; agy resolves bare names.
+    _adapt_agents strips `ida:` and `crew:` prefixes from agent/skill names in
+    agent bodies on agy while leaving URLs untouched and Claude Code unchanged."""
+    from build.clients.agy import adapt as adapt_agy
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    source_text = (
+        "---\n"
+        "name: prefix-agent\n"
+        "description: Prefix rewrite check\n"
+        "tools:\n"
+        "  - Read\n"
+        "---\n\n"
+        "Load `ida:rewrite`, delegate to `ida:ida`, `crew:pauli`, `crew:james`, "
+        "and `crew:bayard`. Keep https://example.com/ida:foo and pkb://guides/capture."
+    )
+
+    claude_dir = tmp_path / "prefix-claude"
+    (claude_dir / "agents").mkdir(parents=True)
+    (claude_dir / "agents" / "prefix-agent.md").write_text(source_text, encoding="utf-8")
+    adapt_claude(
+        claude_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="prefix",
+                marketplace_name="prefix",
+                description="desc",
+                category="productivity",
+                source_dir=claude_dir,
+            ),
+            client="claude",
+            version=VERSION,
+            manifests={"plugin": {"name": "prefix"}},
+        ),
+    )
+    claude_body = (claude_dir / "agents" / "prefix-agent.md").read_text().split("---", 2)[2]
+    assert "`ida:rewrite`" in claude_body
+    assert "`crew:bayard`" in claude_body
+
+    agy_dir = tmp_path / "prefix-agy"
+    (agy_dir / "agents").mkdir(parents=True)
+    (agy_dir / "agents" / "prefix-agent.md").write_text(source_text, encoding="utf-8")
+    adapt_agy(
+        agy_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="prefix",
+                marketplace_name="prefix",
+                description="desc",
+                category="productivity",
+                source_dir=agy_dir,
+            ),
+            client="agy",
+            version=VERSION,
+            manifests={"plugin": {"name": "prefix"}},
+        ),
+    )
+    agy_body = (agy_dir / "agents" / "prefix-agent.md").read_text().split("---", 2)[2]
+    for bare in ("`rewrite`", "`ida`", "`pauli`", "`james`", "`bayard`"):
+        assert bare in agy_body
+    for prefixed in ("ida:rewrite", "ida:ida", "crew:pauli", "crew:james", "crew:bayard"):
+        assert prefixed not in agy_body
+    assert "https://example.com/ida:foo" in agy_body
+    assert "pkb://guides/capture" in agy_body
 
 
 def test_agent_empty_tools_list_raises_build_error(tmp_path):
@@ -705,7 +772,7 @@ def test_agent_partial_no_equivalent_tools_drops_them_and_succeeds(tmp_path):
 
     adapt_agy(plugin_dir, ctx)
     res = yaml.safe_load((agents_dir / "partial.md").read_text().split("---")[1])
-    assert res["tools"] == ["view_file"]
+    assert res["tools"] == ["read_file"]
 
 
 def test_agent_emitted_tool_not_in_vocabulary_raises_build_error(tmp_path):
@@ -718,7 +785,7 @@ def test_agent_emitted_tool_not_in_vocabulary_raises_build_error(tmp_path):
             agent_name="test-agent",
             file_path=tmp_path / "test.md",
             accepted_tools=["run_command"],
-            tool_map={"Read": ["view_file"]},
+            tool_map={"Read": ["read_file"]},
         )
 
 
@@ -831,8 +898,8 @@ def test_agent_tools_serialised_as_yaml_list(built):
         or "\ntools:\n-" in claude_raw
     )
     assert (
-        "tools:\n- view_file" in agy_raw
-        or "tools:\n  - view_file" in agy_raw
+        "tools:\n- read_file" in agy_raw
+        or "tools:\n  - read_file" in agy_raw
         or "\ntools:\n-" in agy_raw
     )
 
@@ -1033,10 +1100,10 @@ def test_disallowed_tools_subtraction(tmp_path):
     )
     adapt_agy(plugin_dir1, ctx1)
     res1 = yaml.safe_load((agents_dir1 / "agent1.md").read_text().split("---")[1])
-    assert res1["tools"] == ["view_file"]
+    assert res1["tools"] == ["read_file"]
     assert "disallowedTools" not in res1
 
-    # Case 2: no tools key + disallowedTools (subtraction from all 54)
+    # Case 2: no tools key + disallowedTools (subtraction from accepted_tools)
     plugin_dir2 = tmp_path / "disallowed-implicit"
     agents_dir2 = plugin_dir2 / "agents"
     agents_dir2.mkdir(parents=True)
@@ -1058,9 +1125,7 @@ def test_disallowed_tools_subtraction(tmp_path):
     )
     adapt_agy(plugin_dir2, ctx2)
     res2 = yaml.safe_load((agents_dir2 / "agent2.md").read_text().split("---")[1])
-    expected_tools = [
-        t for t in accepted_tools if t not in ("write_to_file", "replace_file_content")
-    ]
+    expected_tools = [t for t in accepted_tools if t not in ("write_file", "edit_file")]
     assert res2["tools"] == expected_tools
     assert len(res2["tools"]) == len(expected_tools)
     assert "disallowedTools" not in res2
@@ -1544,3 +1609,104 @@ def test_skill_frontmatter_accepts_valid_standard_and_claude_fields(tmp_path):
     )
     assert (dist_root / "sample-claude" / "skills" / "sample-skill" / "SKILL.md").is_file()
     assert (dist_root / "sample-agy" / "skills" / "sample-skill" / "SKILL.md").is_file()
+
+
+def test_mcp_tools_dropped_on_agy_with_warning(tmp_path, capsys):
+    import yaml
+
+    from build.clients.agy import adapt as adapt_agy
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    source_text = (
+        "---\n"
+        "name: mcp-scoped\n"
+        "description: Scoped MCP agent\n"
+        "tools:\n"
+        "  - Skill\n"
+        "  - mcp__pkb__pkb_search\n"
+        "disallowedTools:\n"
+        "  - mcp__pkb__pkb_delete\n"
+        "---\n\nBody"
+    )
+
+    agy_dir = tmp_path / "mcp-agy"
+    (agy_dir / "agents").mkdir(parents=True)
+    (agy_dir / "agents" / "mcp-scoped.md").write_text(source_text, encoding="utf-8")
+    adapt_agy(
+        agy_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="mcp-plug",
+                marketplace_name="mcp-plug",
+                description="desc",
+                category="productivity",
+                source_dir=agy_dir,
+            ),
+            client="agy",
+            version=VERSION,
+            manifests={"plugin": {"name": "mcp-plug"}},
+        ),
+    )
+    captured = capsys.readouterr().out
+    assert "scoping dropped because MCP tools attach unfiltered on agy" in captured
+    assert "mcp__pkb__pkb_search" in captured
+    assert "mcp__pkb__pkb_delete" in captured
+    agy_fm = yaml.safe_load((agy_dir / "agents" / "mcp-scoped.md").read_text().split("---")[1])
+    assert agy_fm["tools"] == ["read_file"]
+
+    claude_dir = tmp_path / "mcp-claude"
+    (claude_dir / "agents").mkdir(parents=True)
+    (claude_dir / "agents" / "mcp-scoped.md").write_text(source_text, encoding="utf-8")
+    adapt_claude(
+        claude_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="mcp-plug",
+                marketplace_name="mcp-plug",
+                description="desc",
+                category="productivity",
+                source_dir=claude_dir,
+            ),
+            client="claude",
+            version=VERSION,
+            manifests={"plugin": {"name": "mcp-plug"}},
+        ),
+    )
+    claude_fm = yaml.safe_load(
+        (claude_dir / "agents" / "mcp-scoped.md").read_text().split("---")[1]
+    )
+    assert claude_fm["tools"] == ["Skill", "mcp__pkb__pkb_search"]
+
+
+def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
+    import yaml
+
+    ida_agy = built_real / "ida-agy"
+    assert (ida_agy / "plugin.json").is_file()
+    assert (ida_agy / "skills" / "rewrite" / "SKILL.md").is_file()
+
+    ida_agy_raw = (ida_agy / "agents" / "ida.md").read_text(encoding="utf-8")
+    ida_agy_fm = yaml.safe_load(ida_agy_raw.split("---")[1])
+    assert ida_agy_fm["tools"] == [
+        "ask_question",
+        "read_file",
+        "update_steps",
+        "invoke_subagent",
+        "manage_subagents",
+        "send_message",
+    ]
+    assert not any(t.startswith("mcp_") for t in ida_agy_fm["tools"])
+
+    ida_agy_body = ida_agy_raw.split("---", 2)[2]
+    for prefixed in ("ida:ida", "ida:rewrite", "crew:pauli", "crew:james", "crew:bayard"):
+        assert prefixed not in ida_agy_body
+    for bare in ("`ida`", "`rewrite`", "`pauli`", "`james`", "`bayard`"):
+        assert bare in ida_agy_body
+
+    ida_claude_body = (built_real / "ida-claude" / "agents" / "ida.md").read_text(encoding="utf-8")
+    for prefixed in ("ida:ida", "ida:rewrite", "crew:pauli", "crew:james", "crew:bayard"):
+        assert prefixed in ida_claude_body
+
+    assert not (built_real / "crew-agy" / "agents" / "ida.md").exists()
+    assert not (built_real / "crew-claude" / "agents" / "ida.md").exists()

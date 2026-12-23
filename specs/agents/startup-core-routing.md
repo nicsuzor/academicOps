@@ -10,7 +10,7 @@ Defines how ambient core instructions reach framework agents at session start ac
 ## Workspace Startup Contract
 
 - **Single workspace entry point**: Root startup files (`AGENTS.md`, or `CLAUDE.md` where Claude Code expands `@<path>` imports up to 4 hops) link to workspace `.agents/CORE.md`. Antigravity and OpenClaw ingest `AGENTS.md` / `CLAUDE.md` natively at startup.
-- **Raw persona pass-through**: Agent definitions under `plugins/*/agents/*.md` contain persona-specific instructions only; client build adapters pass agent markdown bodies through raw without inlining shared core text.
+- **Raw persona pass-through**: Agent definitions under `plugins/*/agents/*.md` contain persona-specific instructions only; client build adapters pass agent markdown bodies through without inlining shared core text (`build/clients/agy.py` performs only a narrow `ida:`/`crew:` prefix strip on agent/skill names in agent bodies because Claude Code requires `plugin:name` prefixes for `Agent` while `agy` resolves bare names).
 - **Agent `tools:` token cost and translation**: Leave `tools:` unset on general agents so MCP tools stay deferred (~8 tokens per name versus ~296 tokens eagerly per tool schema; Code Mode portals expose a fixed handful of generic tools regardless of upstream count). `build/tools.py` translates only `tools` and `disallowedTools` (other permission keys pass through inert). On `agy`, an unrecognized `model` key drops the agent definition so `--agent` falls back to an unnamed session.
 
 ## Plugin-Scoped `SessionStart` Injection

@@ -53,34 +53,6 @@ def validate_agent_name_and_desc(name: Any, description: Any, file_path: Path) -
     return name
 
 
-def translate_mcp_tool_to_agy(tool_name: str, plugin_name: str = "") -> str:
-    """Translates Claude Code MCP tool notation (mcp__server__tool) to agy format (mcp_server_tool or mcp_server_*)."""
-    raw = tool_name[5:] if tool_name.startswith("mcp__") else tool_name
-    parts = raw.split("__")
-    if not parts or not parts[0]:
-        return ""
-    server_raw = parts[0]
-    if ":" in server_raw:
-        server_name = server_raw.split(":")[-1]
-    elif plugin_name and server_raw.startswith(f"plugin_{plugin_name}_"):
-        server_name = server_raw[len(f"plugin_{plugin_name}_") :]
-    elif server_raw.startswith("plugin_"):
-        subparts = server_raw.split("_")
-        server_name = subparts[-1] if len(subparts) >= 3 else server_raw
-    elif plugin_name and server_raw.startswith(f"{plugin_name}_"):
-        server_name = server_raw[len(f"{plugin_name}_") :]
-    else:
-        server_name = server_raw
-
-    rest = parts[1:]
-    if not rest or any("*" in p for p in rest):
-        tool_suffix = "*"
-    else:
-        tool_suffix = "_".join(rest)
-
-    return f"mcp_{server_name}_{tool_suffix}"
-
-
 def process_agent_tools_agy(
     raw_tools: Any,
     has_tools_key: bool,
@@ -95,6 +67,7 @@ def process_agent_tools_agy(
     """Translates source agent frontmatter 'tools' and 'disallowedTools' into agy's accepted tool list."""
 
     rejected: set[str] = set()
+    dropped_mcp: list[str] = []
 
     # Parse disallowed_list upfront if present
     disallowed_list: list[str] = []
@@ -138,9 +111,7 @@ def process_agent_tools_agy(
                 else:
                     rejected.add(tool_name)
             elif base_name.startswith("mcp__"):
-                translated_mcp = translate_mcp_tool_to_agy(base_name, plugin_name)
-                if translated_mcp:
-                    expanded.append(translated_mcp)
+                dropped_mcp.append(tool_name)
             elif base_name in tool_map:
                 mapped = tool_map[base_name]
                 if has_scope:
@@ -180,9 +151,7 @@ def process_agent_tools_agy(
                 for k in matches:
                     denied_tools.extend(tool_map[k])
             elif base_name.startswith("mcp__"):
-                translated_mcp = translate_mcp_tool_to_agy(base_name, plugin_name)
-                if translated_mcp:
-                    denied_tools.append(translated_mcp)
+                dropped_mcp.append(tool_name)
             elif base_name in tool_map:
                 mapped = tool_map[base_name]
                 denied_tools.extend(mapped)
@@ -190,6 +159,12 @@ def process_agent_tools_agy(
                 denied_tools.append(base_name)
             else:
                 rejected.add(tool_name)
+
+    if dropped_mcp:
+        prefix = f"{plugin_name}/" if plugin_name else ""
+        print(
+            f"warning: {prefix}{agent_name}: {sorted(set(dropped_mcp))} scoping dropped because MCP tools attach unfiltered on agy"
+        )
 
     if rejected:
         prefix = f"{plugin_name}/" if plugin_name else ""
@@ -205,7 +180,7 @@ def process_agent_tools_agy(
         raise BuildError(f"{file_path}: agent {agent_name!r} tool expansion yielded 0 tools")
 
     for t in final_tools:
-        if t not in accepted_tools and not t.startswith("mcp_"):
+        if t not in accepted_tools:
             raise BuildError(
                 f"{file_path}: agent {agent_name!r} emitted tool {t!r} which is not in agy accepted tool vocabulary"
             )
