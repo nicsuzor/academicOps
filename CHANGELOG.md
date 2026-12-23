@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.1.0](https://github.com/nicsuzor/academicOps/compare/v2.0.0...v2.1.0) (2026-12-23)
+
+
+### Features
+
+* **ida,crew,build:** ship ida on agy and fix crew orchestration ([56fdbb6](https://github.com/nicsuzor/academicOps/commit/56fdbb698e220a93f0ec57627d202e56042ad0cb))
+* **ida,crew,build:** ship ida on agy and fix crew orchestration ([c1c0e19](https://github.com/nicsuzor/academicOps/commit/c1c0e1917b0bfdd8db180e241c2e8bf953752d8f))
+
+
+### CI/CD
+
+* remove unused @argdown/cli install from pytest workflow ([c05a9fb](https://github.com/nicsuzor/academicOps/commit/c05a9fbfaa4303d70d97b979b179cd36fbeb05be))
+* remove unused @argdown/cli install from pytest workflow ([bbf0005](https://github.com/nicsuzor/academicOps/commit/bbf0005d249316b6433d565d236121b6a29aa1d1))
+
+
+### Build System
+
+* **agy:** add read_url_content and map WebFetch to it ([cf2c47c](https://github.com/nicsuzor/academicOps/commit/cf2c47c2239f8d3963df538afdc0033a7dc1a7e2))
+* **ida:** use explicit ida.agy.yaml frontmatter overlay with shared body ([3a19376](https://github.com/nicsuzor/academicOps/commit/3a1937657dabc7d5e62561ccb2502716656dd0ed))
+
 ## [2.0.0](https://github.com/nicsuzor/academicOps/compare/v1.19.0...v2.0.0) (2026-12-16)
 
 ### ⚠ BREAKING CHANGES
