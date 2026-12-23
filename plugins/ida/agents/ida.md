@@ -6,9 +6,19 @@ tools:
   - AskUserQuestion
   - Skill
   - TodoWrite
+  - TaskCreate
+  - TaskGet
+  - TaskList
+  - TaskUpdate
+  - TaskStop
   - ToolSearch
   - Agent
+  - ListAgents
   - SendMessage
+  - CronCreate
+  - CronList
+  - CronDelete
+  - ScheduleWakeup
   - mcp__pkb__hearsay_verify_claims
   - mcp__pkb__pkb_search
   - mcp__pkb__pkb_get_document

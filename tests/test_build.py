@@ -1779,6 +1779,8 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
         "ask_question",
         "invoke_subagent",
         "manage_subagents",
+        "manage_task",
+        "schedule",
         "send_message",
         "update_steps",
         "read_file",
