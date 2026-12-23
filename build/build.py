@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Assembles dist/<marketplace-name>-<client>/ for every plugin and client.
+"""Assembles dist/<marketplace-name>-<client>/ (or dist/<marketplace-name>/ when unified)
+for every plugin and client.
 
-Assembles dist/<marketplace-name>-<client>/ for each plugin and client. Stages, in order: inject, render
+Assembles dist/ output for each plugin and client. Stages, in order: inject, render
 manifests, adapt to client, package. Then generate the marketplace manifests.
 
 Usage (always as a module -- `python build/build.py` breaks the `build.*`
@@ -103,6 +104,7 @@ def discover_plugins(
                 category=declared[directory]["category"],
                 source_dir=source_dir,
                 clients=tuple(declared[directory].get("clients", CLIENTS)),
+                unified=declared[directory].get("unified", False),
             )
         )
     return plugins
@@ -180,13 +182,23 @@ def _prune_empty_dirs(build_dir: Path) -> None:
             dirpath.rmdir()
 
 
-def _package(build_dir: Path, client: str, dist_root: Path) -> Path:
-    """Stage 5: tar per client. Both claude and agy tarballs contain the
-    directory itself at the archive root."""
+def _package(build_dir: Path, dist_root: Path) -> Path:
+    """Stage 5: tar per build dir. Tarballs contain the directory itself at the
+    archive root."""
     archive_path = dist_root / f"{build_dir.name}.tar.gz"
     with tarfile.open(archive_path, "w:gz") as tar:
         tar.add(build_dir, arcname=build_dir.name)
     return archive_path
+
+
+def _finalize_and_package(build_dir: Path, dist_root: Path) -> Path:
+    _prune_empty_dirs(build_dir)
+    # A shipped `#!` file is an entry point; copy2 would otherwise ship it with
+    # whatever mode the source repo happened to commit.
+    mark_shebangs_executable(build_dir)
+    assert_no_build_artifacts(build_dir)
+    _package(build_dir, dist_root)  # stage 5
+    return build_dir
 
 
 def _build_plugin_client(
@@ -208,13 +220,49 @@ def _build_plugin_client(
     ctx = BuildContext(plugin=plugin, client=client, version=version, manifests=manifests)
     adapter(build_dir, ctx)  # stage 4
 
-    _prune_empty_dirs(build_dir)
-    # A shipped `#!` file is an entry point; copy2 would otherwise ship it with
-    # whatever mode the source repo happened to commit.
-    mark_shebangs_executable(build_dir)
-    assert_no_build_artifacts(build_dir)
-    _package(build_dir, client, dist_root)  # stage 5
-    return build_dir
+    return _finalize_and_package(build_dir, dist_root)
+
+
+def _build_unified_plugin(
+    plugin: Plugin,
+    stage_dir: Path,
+    dist_root: Path,
+    version: str,
+    owner: dict[str, Any],
+) -> Path:
+    """Assemble one client-agnostic dist/<name>/ carrying both `.claude-plugin/plugin.json`
+    and root `plugin.json`."""
+    build_dir = dist_root / plugin.marketplace_name
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    shutil.copytree(stage_dir, build_dir, ignore=ignore())
+
+    if (build_dir / "agents").is_dir() or (build_dir / "commands").is_dir():
+        raise BuildError(
+            f"{plugin.directory}: unified plugins cannot ship client-specific agents/ or commands/"
+        )
+
+    claude_manifests = _render_manifests(plugin, "claude", version, owner)
+    agy_manifests = _render_manifests(plugin, "agy", version, owner)
+    if any(
+        manifests.get(key)
+        for manifests in (claude_manifests, agy_manifests)
+        for key in ("hooks", "mcp", "auto-mode")
+    ):
+        raise BuildError(
+            f"{plugin.directory}: unified plugins cannot ship client-specific hooks, mcp, or auto-mode manifests"
+        )
+
+    claude_manifest_path = build_dir / ".claude-plugin" / "plugin.json"
+    claude_manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    claude_manifest_path.write_text(
+        json.dumps(claude_manifests["plugin"], indent=2) + "\n", encoding="utf-8"
+    )
+    (build_dir / "plugin.json").write_text(
+        json.dumps(agy_manifests["plugin"], indent=2) + "\n", encoding="utf-8"
+    )
+
+    return _finalize_and_package(build_dir, dist_root)
 
 
 def generate_image_metadata(
@@ -296,6 +344,23 @@ def build_all(
         for plugin in discover_plugins(project_root, decl, plugins):
             stage_dir = stage_root / plugin.directory
             _stage_plugin(plugin, stage_dir, resolved_version)
+            if plugin.unified:
+                # Clean up stale per-client distributions left from before this
+                # plugin became unified so they are not published or installed.
+                for stale_client in CLIENTS:
+                    shutil.rmtree(
+                        dist_root / f"{plugin.marketplace_name}-{stale_client}",
+                        ignore_errors=True,
+                    )
+                    (dist_root / f"{plugin.marketplace_name}-{stale_client}.tar.gz").unlink(
+                        missing_ok=True
+                    )
+                if any(c in plugin.clients for c in clients):
+                    build_dir = _build_unified_plugin(
+                        plugin, stage_dir, dist_root, resolved_version, decl["owner"]
+                    )
+                    built.setdefault(plugin.marketplace_name, []).append(build_dir)
+                continue
             for client in clients:
                 if client not in plugin.clients:
                     # A dist left from before the plugin dropped this client

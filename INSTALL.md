@@ -14,14 +14,14 @@ claude mcp add --transport http --scope user services <your PKB MCP endpoint>
 
 # 2. Download the built plugins from the latest GitHub Release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
-gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
-for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
+gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz' --pattern 'tools.tar.gz'
+for archive in *.tar.gz; do tar -xzf "$archive"; done
 
 # 3. Start Claude Code with the plugins you want:
-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
+claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools
 ```
 
-Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
+Each release carries `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity (or `<plugin>.tar.gz` for unified plugins such as `tools`). The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
 
 The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
@@ -229,7 +229,7 @@ uv sync
 make build
 ```
 
-Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
+Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (or `dist/<plugin>` for unified plugins such as `tools`; load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
 
 ## Polecat
 

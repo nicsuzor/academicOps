@@ -59,23 +59,34 @@ build-cowork:
 # manifest error surfaces here instead of at install or first use.
 build-test: build
 	@for p in $(PLUGIN_NAMES); do \
-		command claude plugin validate "$(DIST)/$$p-claude" \
-			&& echo "✓ claude $$p validated" \
-			|| { echo "x claude $$p validate failed" >&2; exit 1; }; \
+		if [ -d "$(DIST)/$$p" ]; then \
+			command claude plugin validate "$(DIST)/$$p" \
+				&& echo "✓ claude $$p (unified) validated" \
+				|| { echo "x claude $$p validate failed" >&2; exit 1; }; \
+			if command -v agy >/dev/null 2>&1; then \
+				agy plugin validate --strict "$(DIST)/$$p" \
+					&& echo "✓ agy $$p (unified) validated" \
+					|| { echo "x agy $$p validate failed" >&2; exit 1; }; \
+			fi; \
+		else \
+			command claude plugin validate "$(DIST)/$$p-claude" \
+				&& echo "✓ claude $$p validated" \
+				|| { echo "x claude $$p validate failed" >&2; exit 1; }; \
+			if command -v agy >/dev/null 2>&1 && [ -d "$(DIST)/$$p-agy" ]; then \
+				agy plugin validate "$(DIST)/$$p-agy" \
+					&& echo "✓ agy $$p validated" \
+					|| { echo "x agy $$p validate failed" >&2; exit 1; }; \
+			fi; \
+			if command -v claude >/dev/null 2>&1 && [ -d "$(DIST)/$$p-openclaw" ]; then \
+				claude plugin validate "$(DIST)/$$p-openclaw" \
+					&& echo "✓ openclaw $$p validated" \
+					|| { echo "x openclaw $$p validate failed" >&2; exit 1; }; \
+			fi; \
+		fi; \
 		if [ -d "$(DIST)/cowork/$$p" ]; then \
 			command claude plugin validate "$(DIST)/cowork/$$p" \
 				&& echo "✓ cowork $$p validated" \
 				|| { echo "x cowork $$p validate failed" >&2; exit 1; }; \
-		fi; \
-		if command -v agy >/dev/null 2>&1 && [ -d "$(DIST)/$$p-agy" ]; then \
-			agy plugin validate "$(DIST)/$$p-agy" \
-				&& echo "✓ agy $$p validated" \
-				|| { echo "x agy $$p validate failed" >&2; exit 1; }; \
-		fi; \
-		if command -v claude >/dev/null 2>&1 && [ -d "$(DIST)/$$p-openclaw" ]; then \
-			claude plugin validate "$(DIST)/$$p-openclaw" \
-				&& echo "✓ openclaw $$p validated" \
-				|| { echo "x openclaw $$p validate failed" >&2; exit 1; }; \
 		fi; \
 	done
 	@echo "✓ dist/ validated for every plugin and client target"

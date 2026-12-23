@@ -11,15 +11,18 @@
 
     [[plugins]]
     directory = "aops"     # plugins/<directory> — source dir, matches build.py's discovery
-    name = "aops"           # marketplace name; ships as dist/<name>-<client>
+    name = "aops"           # marketplace name; ships as dist/<name>-<client> (or dist/<name> when unified = true)
     description = "..."
     category = "productivity"
     clients = ["claude", "openclaw"]  # optional; omitted means every client
+    unified = true                    # optional; emit one dist/<name> with both manifests
 
 `name`, `description`, `owner`, and `plugins` are all required top-level keys.
 Every `[[plugins]]` entry requires `directory`, `name`, `description`, `category`.
 `clients` limits the plugin to the listed clients: a build for any other client
 skips it and deletes a stale dist/<name>-<client>, so nothing installs it there.
+`unified = true` emits a single `dist/<name>/` directory carrying both
+`.claude-plugin/plugin.json` and root `plugin.json` instead of per-client copies.
 """
 
 import json
@@ -49,6 +52,17 @@ def load_marketplace_toml(path: Path) -> dict[str, Any]:
         for key in _REQUIRED_PLUGIN:
             if key not in entry:
                 raise BuildError(f"{path}: [[plugins]] entry missing '{key}': {entry}")
+        if "unified" in entry:
+            if not isinstance(entry["unified"], bool):
+                raise BuildError(
+                    f"{path}: [[plugins]] '{entry['directory']}' has unified {entry['unified']!r}; "
+                    "expected a boolean"
+                )
+            if entry["unified"] and "clients" in entry:
+                raise BuildError(
+                    f"{path}: [[plugins]] '{entry['directory']}' cannot set both "
+                    "'unified = true' and 'clients'"
+                )
         if "clients" in entry:
             listed = entry["clients"]
             if (
@@ -63,6 +77,12 @@ def load_marketplace_toml(path: Path) -> dict[str, Any]:
     return data
 
 
+def _source_dir_name(entry: dict[str, Any], client: str) -> str:
+    """Return the built dist subdirectory name for a marketplace entry and client."""
+    name = entry["name"]
+    return name if entry.get("unified") else f"{name}-{client}"
+
+
 def _plugin_entries(
     decl: dict[str, Any],
     version: str,
@@ -74,7 +94,8 @@ def _plugin_entries(
     plugins = []
     for entry in decl["plugins"]:
         name = entry["name"]
-        if not (dist_root / f"{name}-claude").exists():
+        dir_name = _source_dir_name(entry, "claude")
+        if not (dist_root / dir_name).exists():
             continue  # not built this run — reflect only what actually shipped
         plugins.append(
             {
@@ -82,7 +103,7 @@ def _plugin_entries(
                 "description": entry["description"],
                 "version": version,
                 "author": {"name": owner.get("name", "")},
-                "source": f"./{source_prefix}{name}-claude",
+                "source": f"./{source_prefix}{dir_name}",
                 "category": entry["category"],
             }
         )
@@ -132,7 +153,7 @@ def generate_cowork_dist(decl: dict[str, Any], version: str, dist_root: Path) ->
     plugins = []
     for entry in decl["plugins"]:
         name = entry["name"]
-        src = dist_root / f"{name}-claude"
+        src = dist_root / _source_dir_name(entry, "claude")
         if not src.exists():
             continue
 
@@ -181,9 +202,9 @@ def generate_openclaw_dist(decl: dict[str, Any], version: str, dist_root: Path) 
     plugins = []
     for entry in decl["plugins"]:
         name = entry["name"]
-        src = dist_root / f"{name}-openclaw"
+        src = dist_root / _source_dir_name(entry, "openclaw")
         if not src.exists():
-            src = dist_root / f"{name}-claude"
+            src = dist_root / _source_dir_name(entry, "claude")
         if not src.exists():
             continue
 
@@ -241,7 +262,7 @@ def generate_agy_dist(decl: dict[str, Any], dist_root: Path) -> Path:
 
     for entry in decl["plugins"]:
         name = entry["name"]
-        src = dist_root / f"{name}-agy"
+        src = dist_root / _source_dir_name(entry, "agy")
         if not src.exists():
             continue
 

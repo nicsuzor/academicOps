@@ -19,6 +19,7 @@ directory = "tools"
 name = "tools"
 description = "Domain research skills."
 category = "productivity"
+unified = true
 
 [[plugins]]
 directory = "ida-telegram"
