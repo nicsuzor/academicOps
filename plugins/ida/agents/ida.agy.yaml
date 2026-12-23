@@ -5,6 +5,8 @@ tools:
   - ask_question
   - invoke_subagent
   - manage_subagents
+  - manage_task
+  - schedule
   - send_message
   - update_steps
   - read_file
