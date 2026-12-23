@@ -26,7 +26,6 @@ from dispatch import (
     Result,
     _agy_turn_start,
     _is_subagent_conversation,
-    _merge,
     _run_handler,
     prompt_text,
     refuse,
@@ -941,40 +940,6 @@ def session_start(ctx: HookContext) -> Result | None:
     return warn("\n\n".join(parts), "\n\n".join(user_parts))
 
 
-def agy_session_pointer(ctx: HookContext) -> Result | None:
-    """Deliver caller metadata to an agy subagent once."""
-    if ctx.client != "agy" or not ctx.session_id:
-        return None
-    safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
-    marker = _session_pointer_dir() / f"{safe_session}.agy_subagent.delivered"
-    if marker.exists():
-        return None
-
-    parts: list[str] = []
-    try:
-        tracer_file = _tracer_state_dir() / f"{ctx.session_id}.json"
-        if tracer_file.is_file():
-            tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
-            phx_sid = tdata.get("phoenix_session_id")
-            if phx_sid:
-                phx_root = str(phx_sid).split("/", 1)[0]
-                if phx_root and phx_root != ctx.session_id:
-                    parts.append(f"caller_session: {phx_root} | agent_id: {ctx.session_id}")
-    except Exception:
-        pass
-
-    if not parts:
-        return None
-
-    try:
-        with marker.open("x", encoding="utf-8") as f:
-            f.write(datetime.now().astimezone().isoformat())
-    except (FileExistsError, OSError):
-        return None
-
-    return warn("\n\n".join(parts))
-
-
 def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
     """Extract and normalize payload dictionary for claude_code_tracer."""
     data = dict(ctx.raw)
@@ -1147,7 +1112,7 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
 
 
 def user_prompt_submit(ctx: HookContext) -> Result | None:
-    """Handle UserPromptSubmit / PreInvocation: tracing, pointer, PKB grounding."""
+    """Handle UserPromptSubmit / PreInvocation: tracing and PKB grounding."""
     prompt_id = (
         getattr(ctx, "prompt_id", None) or ctx.raw.get("prompt_id") or ctx.raw.get("promptId")
     )
@@ -1177,8 +1142,7 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     extra = {"_aops_prompt_id_fallback": True} if is_fallback_prompt_id else None
     _run_claude_tracer(ctx, "handle_user_prompt_submit", extra_data=extra)
     agy_user_prompt_submit(ctx)
-    steps = (agy_session_pointer, hydrate)
-    return _merge([_run_handler(step, ctx) for step in steps])
+    return _run_handler(hydrate, ctx)
 
 
 def pre_tool(ctx: HookContext) -> Result | None:
