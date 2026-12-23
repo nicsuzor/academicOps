@@ -16,7 +16,7 @@
 - [decisions/0007-template-only-workflow-composition.md](decisions/0007-template-only-workflow-composition.md) -- MADR keeping constructed workflows strictly assembled from workflow template files via `bayard` and fixing lookup, publish, dispatch-config, and telemetry defects.
 - [decisions/0008-reserved-decisions-reach-the-user-once.md](decisions/0008-reserved-decisions-reach-the-user-once.md) -- MADR giving reserved decisions one route to the user (the agent that speaks with them) and one recording procedure in `exercise-authority`.
 - [decisions/0009-reverse-reify-and-reviewed-task-plans.md](decisions/0009-reverse-reify-and-reviewed-task-plans.md) -- MADR adding Reverse Reify for mid-flight asks, actionable single-session consolidation with stop-at-fork bounds, and independent in-session plan review before creating tasks on GitHub or in the PKB.
-- [decisions/0010-unified-reply-and-handover-checking.md](decisions/0010-unified-reply-and-handover-checking.md) -- MADR (proposed) unifying interactive reply claim checks, Telegram transport checking, and two-layer worker handover checking under the face-value objections-and-reference contract (superseding `0001` and `0006`).
+- [decisions/0010-unified-reply-and-handover-checking.md](decisions/0010-unified-reply-and-handover-checking.md) -- MADR (proposed) aligning `plugins/ida-telegram` (`send_rich_message` and `edit_message`) to the `claims`-only contract, removing `0006`'s `ask`/`proactive`/`inbound_prompts` machinery, failing visibly when `HEARSAY_URL` is unset, and leaving checker-down behaviour as an open question for the owner (superseding `0006`).
 
 ## Agents
 
