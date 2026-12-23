@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- [VISION.md](VISION.md) -- what the framework is for and the design principles every change is judged against.
+- [VISION.md](VISION.md) -- what the framework is for, what it comprises, and the design principles every change is judged against.
 - [FRAMEWORK-CHANGE.md](FRAMEWORK-CHANGE.md) -- process for carrying repository and enforcement changes from ask to reviewed merge, adding components, and live-agent tuning.
 - [build-and-install.md](build-and-install.md) -- branch topology (`main` distribution, `dev` source, pre-release lines), PR protection, automated release publishing, and stray-PR retargeting.
 - [observability/observability.md](observability/observability.md) -- cross-surface OTel correlation, span invariants, stateless MCP caller tracing, and telemetry failure surfacing.

@@ -49,6 +49,14 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
 10. **Full review.** Have a reviewer who did not build the change judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the craft standard for agent-facing text, and the delivery and leakage check, and check that each step above left its mark. Size its depth to the change's risk. Post its report on the pull request as a review.
 11. **Merge.** Nothing merges, into any branch, the release branch included, before the full review passes. A merge the repository's rulings allow without the user still waits for it.
 
+## When a Rule Looks Wrong
+
+Agents obey the rules as written and never set a rule aside on their own judgment. When a rule looks wrong, trace it to its source, have the relevant records searched, and correct the rule there through this process.
+
+## Directed Audit vs. Other Work
+
+Directed audit work (acting on the owner's direct instruction) may read and correct specs as it goes. For all other work, proposed changes to upstream repositories still go to that repository's queue for consideration. The two cases do not conflict: direct owner authorization governs the directed audit; every other change follows the queue.
+
 ## Adding a New Component
 
 For net-new framework capabilities (hook, skill, script, or command):

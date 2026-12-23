@@ -14,6 +14,18 @@ Delegate execution without delegating judgment across devices, private data, and
 
 **Not:** autonomous researcher, expert substitute, speed over quality, or heavy coordination.
 
+## What the framework comprises
+
+- The shipped plugins (rules, `CORE` files, agents, skills, workflow templates, hooks, and specs).
+- The workflow records in the knowledge base.
+- The knowledge-base server.
+- The claim checker.
+- Polecat and crew dispatch.
+- The reconciliation process.
+- The knowledge base's content, its agent instructions, and CI.
+- The deployment.
+- The other tool repositories.
+
 ## Design principles
 
 1. **Simple wins.** Components earn their keep, survive neglect, and avoid heavy coordination.
