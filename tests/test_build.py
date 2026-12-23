@@ -14,6 +14,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from build.build import CLIENT_ADAPTERS, build_all, discover_plugins
 from build.context import CLIENTS
@@ -888,6 +889,57 @@ def test_resolve_client_agents_unknown_client_raises(tmp_path):
         resolve_client_agents(agents_dir, "unknown")
 
 
+def test_resolve_client_agents_merges_yaml_overlay_and_deletes_other(tmp_path):
+    from build.agents import resolve_client_agents
+
+    agents_dir = tmp_path / "agents"
+    agents_dir.mkdir()
+    (agents_dir / "ida.md").write_text(
+        "---\nname: ida\ndescription: Shared Ida.\ncolor: cyan\ntools:\n  - Agent\n---\n\nShared body.\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "ida.agy.yaml").write_text(
+        "tools:\n  - invoke_subagent\n  - read_file\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "ida.claude.yaml").write_text(
+        "tools:\n  - Skill\n",
+        encoding="utf-8",
+    )
+
+    resolve_client_agents(agents_dir, "agy")
+
+    merged = (agents_dir / "ida.md").read_text(encoding="utf-8")
+    fm = yaml.safe_load(merged.split("---\n", 2)[1])
+    assert fm["name"] == "ida"
+    assert fm["color"] == "cyan"
+    assert fm["tools"] == ["invoke_subagent", "read_file"]
+    assert "Shared body." in merged
+    assert not (agents_dir / "ida.agy.yaml").exists()
+    assert not (agents_dir / "ida.claude.yaml").exists()
+
+
+def test_resolve_client_agents_yaml_overlay_errors(tmp_path):
+    from build.agents import resolve_client_agents
+
+    # Missing shared <name>.md
+    missing_dir = tmp_path / "missing"
+    missing_dir.mkdir()
+    (missing_dir / "ida.agy.yaml").write_text("tools:\n  - read_file\n", encoding="utf-8")
+    with pytest.raises(BuildError, match="requires shared ida.md"):
+        resolve_client_agents(missing_dir, "agy")
+
+    # Collision with per-client <name>.<client>.md
+    collision_dir = tmp_path / "collision"
+    collision_dir.mkdir()
+    (collision_dir / "ida.agy.md").write_text(
+        "---\nname: ida\ndescription: agy ida\n---\n\nbody\n", encoding="utf-8"
+    )
+    (collision_dir / "ida.agy.yaml").write_text("tools:\n  - read_file\n", encoding="utf-8")
+    with pytest.raises(BuildError, match="cannot combine ida.agy.yaml"):
+        resolve_client_agents(collision_dir, "agy")
+
+
 def test_agent_tools_serialised_as_yaml_list(built):
     claude_raw = (built / "fixture-alpha-claude" / "agents" / "alpha-agent.md").read_text()
     agy_raw = (built / "fixture-alpha-agy" / "agents" / "alpha-agent.md").read_text()
@@ -1623,7 +1675,7 @@ def test_mcp_tools_dropped_on_agy_with_warning(tmp_path, capsys):
         "name: mcp-scoped\n"
         "description: Scoped MCP agent\n"
         "tools:\n"
-        "  - Skill\n"
+        "  - Read\n"
         "  - mcp__pkb__pkb_search\n"
         "disallowedTools:\n"
         "  - mcp__pkb__pkb_delete\n"
@@ -1676,25 +1728,24 @@ def test_mcp_tools_dropped_on_agy_with_warning(tmp_path, capsys):
     claude_fm = yaml.safe_load(
         (claude_dir / "agents" / "mcp-scoped.md").read_text().split("---")[1]
     )
-    assert claude_fm["tools"] == ["Skill", "mcp__pkb__pkb_search"]
+    assert claude_fm["tools"] == ["Read", "mcp__pkb__pkb_search"]
 
 
 def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
-    import yaml
-
     ida_agy = built_real / "ida-agy"
     assert (ida_agy / "plugin.json").is_file()
     assert (ida_agy / "skills" / "rewrite" / "SKILL.md").is_file()
+    assert not (ida_agy / "agents" / "ida.agy.yaml").exists()
 
     ida_agy_raw = (ida_agy / "agents" / "ida.md").read_text(encoding="utf-8")
     ida_agy_fm = yaml.safe_load(ida_agy_raw.split("---")[1])
     assert ida_agy_fm["tools"] == [
         "ask_question",
-        "read_file",
-        "update_steps",
         "invoke_subagent",
         "manage_subagents",
         "send_message",
+        "update_steps",
+        "read_file",
     ]
     assert not any(t.startswith("mcp_") for t in ida_agy_fm["tools"])
 
@@ -1704,9 +1755,14 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     for bare in ("`ida`", "`rewrite`", "`pauli`", "`james`", "`bayard`"):
         assert bare in ida_agy_body
 
-    ida_claude_body = (built_real / "ida-claude" / "agents" / "ida.md").read_text(encoding="utf-8")
+    ida_claude = built_real / "ida-claude"
+    assert not (ida_claude / "agents" / "ida.agy.yaml").exists()
+    ida_claude_raw = (ida_claude / "agents" / "ida.md").read_text(encoding="utf-8")
+    ida_claude_fm = yaml.safe_load(ida_claude_raw.split("---")[1])
+    assert "mcp__pkb__hearsay_verify_claims" in ida_claude_fm["tools"]
+    assert "Skill" in ida_claude_fm["tools"]
     for prefixed in ("ida:ida", "ida:rewrite", "crew:pauli", "crew:james", "crew:bayard"):
-        assert prefixed in ida_claude_body
+        assert prefixed in ida_claude_raw
 
     assert not (built_real / "crew-agy" / "agents" / "ida.md").exists()
     assert not (built_real / "crew-claude" / "agents" / "ida.md").exists()
