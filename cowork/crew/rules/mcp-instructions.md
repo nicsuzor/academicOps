@@ -1,8 +1,8 @@
 ---
-description: "Load an MCP server's instructions or resources before first using it in a session."
+description: "Load an MCP server's instructions or needed resources before first using that server."
 trigger: always_on
 ---
 
 ## Read MCP Instructions First
 
-Before first using an MCP server in a session, read its `instructions.md` (if present) or call `list_resources` to load its authoritative workflows and guides.
+Before first calling a given MCP server in a session, read that server's `instructions.md` if present; otherwise call `list_resources` for that server once only if its guides or resources are needed.

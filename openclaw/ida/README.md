@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She never answers directly. She passes each message to her twin, which gets the answer from the crew, checks it with hearsay, and hands it back. Ida passes it on word for word or sends it back.
+Ida is the user's single point of contact. She never answers directly. She passes each message to her twin, which gets the answer from the crew, checks it with hearsay, and hands it back. Ida writes and checks a short executive summary with `/rewrite` before delivering, or sends back an unlabelled bare handback.
 
 ```mermaid
 flowchart TD
@@ -8,11 +8,11 @@ flowchart TD
     Hearsay[("Hearsay MCP Server")]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code"] -->|"Load agents/ida.md (no hooks)"| Ida["Main Ida (ida:ida)"]
+        Harness["Claude Code / Antigravity"] -->|"Load agents/ida.md (no hooks)"| Ida["Main Ida (ida:ida / ida)"]
     end
 
     subgraph S2["2. Inbound Turn"]
-        Ida -.->|"Instructed: forward words verbatim"| Twin["Foreground Twin (ida:ida)"]
+        Ida -.->|"Instructed: forward words + context"| Twin["Foreground Twin (ida:ida / ida)"]
     end
 
     subgraph S3["3. In-Turn Delegation"]
@@ -22,23 +22,24 @@ flowchart TD
     end
 
     subgraph S4["4. Check and Relay"]
-        Twin -.->|"Instructed: return answer + check"| Gate{"Check present?"}
-        Gate -.->|"Missing: send back"| Twin
-        Gate -.->|"Present: relay unchanged"| Out["Turn Output"]
+        Twin -.->|"Instructed: return answer + check"| Gate{"Check or label present?"}
+        Gate -.->|"Missing both: send back"| Twin
+        Gate -.->|"Present: draft + check summary"| Out["Turn Output"]
     end
 
     User -->|"Deliver prompt or event"| Ida
     Ida -.->|"Unblocked if instruction skipped"| Out
-    Crew -.->|"Optional: log claims (no ask)"| Hearsay
-    Twin -.->|"Instructed: verify_claims (ask + claims)"| Hearsay
-    Hearsay -->|"Passed, Revise, Fail, Could not check"| Twin
-    Twin -.->|"Revise or Fail: fix and re-call"| Hearsay
+    Crew -.->|"Optional: verify_claims(claims)"| Hearsay
+    Twin -.->|"Instructed: verify_claims(claims)"| Hearsay
+    Ida -.->|"Instructed: verify_claims(claims)"| Hearsay
+    Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin
+    Twin -.->|"Gaps or objections: fix and re-call"| Hearsay
     Out -->|"Deliver reply"| User
 ```
 
 Solid arrows (`-->`) mark mechanical harness or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
 
-Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Ida sends back any reply that arrives without a check, but a reply that skips it can still reach the user.
+Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Ida sends back any reply that arrives with neither a check handle nor a standing label, and runs `verify_claims` on her own executive summary, though an instruction-only gate can still be skipped.
 
 ## What it provides
 

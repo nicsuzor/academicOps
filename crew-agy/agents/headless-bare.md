@@ -8,9 +8,9 @@ inheritMcp: false
 inheritCustomizations: false
 commandExecutionPolicy: sandbox
 tools:
-- view_file
-- write_to_file
-- replace_file_content
+- read_file
+- write_file
+- edit_file
 - run_command
 - search_web
 mcpServers:
