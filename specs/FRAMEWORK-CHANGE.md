@@ -55,7 +55,7 @@ Agents obey the rules as written and never set a rule aside on their own judgmen
 
 ## Directed Audit vs. Other Work
 
-Directed audit work (acting on the owner's direct instruction) may read and correct specs as it goes. For all other work, proposed changes to upstream repositories still go to that repository's queue for consideration. The two cases do not conflict: direct owner authorization governs the directed audit; every other change follows the queue.
+Directed audit work (acting on the owner's direct instruction) may read and correct specs as it goes, through the steps above. For all other work, proposed changes to upstream repositories still go to that repository's queue for consideration. The two cases do not conflict: direct owner authorization governs the directed audit; every other change follows the queue.
 
 ## Adding a New Component
 
