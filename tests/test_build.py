@@ -1498,6 +1498,39 @@ def test_flatten_rules_raises_on_duplicate_basename(tmp_path):
         flatten_rules(rules_dir, "crew")
 
 
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [
+        ("no frontmatter\n", "has no YAML frontmatter"),
+        ("---\ntrigger: always_on\n---\nbody\n", "non-empty description"),
+        ("---\ndescription: d\ntrigger: manual\n---\nbody\n", "trigger: always_on"),
+        ("---\ndescription: [unclosed\n---\nbody\n", "invalid YAML frontmatter"),
+    ],
+)
+def test_flatten_rules_fails_build_on_bad_rule_frontmatter(tmp_path, text, error):
+    """axioms-ownership.md: rule frontmatter is validated strictly at build time."""
+    from build.tree import flatten_rules
+
+    rules_dir = tmp_path / "rules"
+    (rules_dir / "environment").mkdir(parents=True)
+    (rules_dir / "environment" / "r.md").write_text(text, encoding="utf-8")
+
+    with pytest.raises(BuildError, match=error):
+        flatten_rules(rules_dir, "crew")
+
+
+def test_flatten_rules_accepts_valid_rule_frontmatter(tmp_path):
+    from build.tree import flatten_rules
+
+    rules_dir = tmp_path / "rules"
+    (rules_dir / "environment").mkdir(parents=True)
+    (rules_dir / "environment" / "r.md").write_text(
+        "---\ndescription: d\ntrigger: always_on\n---\nbody\n", encoding="utf-8"
+    )
+    flatten_rules(rules_dir, "crew")
+    assert (rules_dir / "r.md").is_file()
+
+
 def test_compile_auto_mode_skips_none_bucket(tmp_path):
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
@@ -1514,8 +1547,11 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path):
     build_dir = tmp_path / "build"
     (build_dir / "rules" / "allow").mkdir(parents=True)
     (build_dir / "rules" / "none").mkdir(parents=True)
-    (build_dir / "rules" / "allow" / "do-thing.md").write_text("Allow body.", encoding="utf-8")
-    (build_dir / "rules" / "none" / "note.md").write_text("Not compiled.", encoding="utf-8")
+    # The staged build copy is the source verbatim (frontmatter included), as in a real build.
+    for rel in ("allow/do-thing.md", "none/note.md"):
+        (build_dir / "rules" / rel).write_text(
+            (src_dir / "rules" / rel).read_text(encoding="utf-8"), encoding="utf-8"
+        )
 
     ctx = BuildContext(
         plugin=Plugin(
