@@ -23,4 +23,4 @@ One report: the window covered, then task ids for every status change, surfaced 
 
 ## When to include
 
-Catching up after an absence, before a briefing, or on demand.
+Catching up after an absence, before a briefing, on demand, or whenever finished work is checked against its acceptance criteria (step 4 alone, read-only, when the user asks for no changes).

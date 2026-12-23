@@ -24,7 +24,7 @@ tags: [wf-template, evaluation, performance, traces]
 - The yardstick is the user's own words that started the work, quoted with their locator, never a brief's restatement. Quality means it was good to use, not that it ran; running is a cost line.
 - Freeze the window and record the spawn tree and telemetry gaps before judging.
 - Cover what the question needs: outcome and cost per delivered unit; problems grouped into classes, each traced to the instruction or tool that produced it; handbacks (format, whether review caught real defects, readability); searches (episodes, misses, tool-surface faults); delegation briefs (length, outcome, shortest brief that would have worked).
-- For week-on-week comparisons, two blind readers rate every item and an adjudicator settles disagreements; compare windows only under the same rubric.
+- Where items need a qualitative judgment (including week-on-week comparisons), assemble a review process proportionate to what turns on the answer, and compare windows only under the same standard. This workflow does not say how the judgment is reached.
 
 ## Output contract
 
