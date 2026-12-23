@@ -1,5 +1,7 @@
 # Framework Agent Instructions
 
+Repository layout, plugin boundaries and contributor rules: [.agents/CORE.md](.agents/CORE.md).
+
 Universal operational invariants:
 
 - **Axioms**: Universal axioms form the baseline governing all operations; project rules narrow but never weaken them. Never set a rule aside on your own judgment; if a rule looks wrong, follow [specs/FRAMEWORK-CHANGE.md](specs/FRAMEWORK-CHANGE.md) to trace and correct it at its source.

@@ -8,7 +8,8 @@ at [`README.md`](README.md).
 ```bash
 git clone git@github.com:nicsuzor/academicOps.git && cd academicOps
 uv sync
-make install-dev   # build, install the local marketplace, activate pre-commit
+make build         # assemble every plugin for both clients
+uv run pre-commit install
 ```
 
 ## Before you change anything
@@ -24,7 +25,7 @@ change, review, and live-tuning guide.
 make test             # uv run pytest tests/ (unit tests only; fast)
 make test-integration # uv run pytest -m integration tests/ (runs integration tests)
 make test-all         # uv run pytest -m "" tests/ (runs all tests)
-make lint             # ruff check
+make lint             # ruff check, reference check, basedpyright, gitleaks
 make format           # ruff format + dprint fmt
 make build            # must assemble every plugin for both clients without error
 ```

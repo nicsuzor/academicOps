@@ -21,7 +21,7 @@ for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
 ```
 
-Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
+Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. Source lives on `dev`; `main` carries only the built distribution that clients auto-update from. Use a release archive (or a local `make build`) to get a built plugin.
 
 The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
@@ -128,10 +128,10 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `PKB_MCP_URL` -- PKB MCP endpoint for prompt grounding; unset turns grounding off. On Claude Code, the `pkb_mcp_url` plugin option sets it | `lib/hooks/dispatch.py` `apply_plugin_options`; `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | for grounding | for grounding | for grounding | for grounding | for grounding |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
 | `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
-| `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
+| `POLECAT_HOME` -- worktree root exported by the macOS launchd environment; no hook reads it | `scripts/macos-launchd/launchd-env.sh` | optional | optional | optional | optional | not set |
 | `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`, where it also becomes `GH_TOKEN` and `GITHUB_TOKEN` with `GH_CONFIG_DIR` set to an empty directory, so `gh` runs only as the bot; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`, `_isolate_credentials`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
 | `AOPS_GIT_CONFIG_GLOBAL` -- becomes session-scoped `GIT_CONFIG_GLOBAL` | `plugins/crew/hooks/handlers.py` `_isolate_credentials` | optional | optional | optional | optional | not set |
-| `AOPS_SURFACE` -- surface tag on PKB search requests | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
+| `AOPS_SURFACE` -- overrides the detected surface, which picks the session-id variable PKB search requests carry | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` -- baked-image metadata | `plugins/crew/hooks/handlers.py` `_resolve_plugin_version`, `session_start` | not set | not set | optional | not set | not set |
 | `AOPS_SESSION_POINTER_DIR` | `plugins/crew/hooks/handlers.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |

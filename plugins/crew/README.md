@@ -16,7 +16,7 @@ flowchart TD
         Harness["Claude Code / Antigravity"] -->|"Load rules/*.md + auto-mode.json"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
         SS -->|"Isolate env + pin bot GH_TOKEN"| Env
-        SS -->|"Inject metadata, CORE.md, warnings"| Session
+        SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
     end
 
     subgraph S2["2. Inbound Prompt"]
@@ -99,6 +99,6 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 ## What it depends on
 
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
-- **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `decompose`).
+- **PKB MCP server (`pkb`)**: Used at runtime for prompt grounding (`SessionStart` only reports whether it is configured), and PKB task/note skills (`q`, `pull`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
 - **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.
