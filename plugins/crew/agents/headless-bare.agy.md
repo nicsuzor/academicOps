@@ -4,9 +4,9 @@ description: Does one bounded job for another agent and returns the result, conf
 mainAgent: true
 subagent: false
 tools:
-  - view_file
-  - write_to_file
-  - replace_file_content
+  - read_file
+  - write_file
+  - edit_file
   - run_command
   - search_web
 inheritMcp: false

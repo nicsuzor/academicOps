@@ -37,6 +37,7 @@ _COMMAND_TYPE_RE = re.compile(r"(?m)^type:\s*command\s*$")
 _PLACEHOLDER_RE = re.compile(r"\$\{[^}]*\}")
 _SHELL_VAR_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*")
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
+_PLUGIN_PREFIX_RE = re.compile(r"(?<![A-Za-z0-9_:/-])(?:ida|crew):([a-z][a-z0-9-]*)")
 
 # agy's hook events, split by the structure each one takes. The tool
 # events group their handlers under a `matcher` regex; the rest take a flat
@@ -265,7 +266,7 @@ def _adapt_agents(build_dir: Path, ctx: BuildContext | None = None) -> None:
         description = frontmatter.get("description")
         name = validate_agent_name_and_desc(name, description, md_file)
 
-        body = m.group(2).lstrip("\n")
+        body = _PLUGIN_PREFIX_RE.sub(r"\1", m.group(2).lstrip("\n"))
 
         # Carry every source field through except those handled explicitly below:
         # (name, description, tools, hidden, includeSections, model, disallowedTools, mcpServers).
