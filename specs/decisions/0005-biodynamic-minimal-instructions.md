@@ -39,6 +39,7 @@ Chosen option: **Option 3: Concise startup rules placed directly in `plugins/*/r
   - `.agents/CORE.md`: Referenced by `AGENTS.md` and injected at `SessionStart` by `plugins/crew/hooks/handlers.py`.
 - **Leakage**: Zero private PKB/task/session IDs, zero personal hosts, and zero hardcoded endpoints across `CORE.md`, `rules/`, `axioms/`, `agents/`, and `.agents/CORE.md` (`data-boundaries`, `specs/meta/doc-taxonomy.md`).
 - **Placement**: Ambient session core belongs in `plugins/crew/CORE.md`; always-loaded rules live directly in `plugins/*/rules/*.md` (the 5 universal rules in `plugins/crew/rules/`); on-demand universal axioms live in `plugins/crew/skills/axioms/`; persona identities belong in `plugins/*/agents/*.md`; repo-local rules stay in `.agents/CORE.md`.
+- **Briefing rule at the point of use** (owner direction, 2026-12-23): the rule against micromanaging sits in the persona lines that invoke subagents (`plugins/crew/agents/james.md`, `plugins/ida/agents/ida.md`), not only in the general rules. A brief gives the ask and its purpose, paraphrased or not, and adds no steps, detail, method, workflows, or constraints of the briefer's own.
 
 ### Consequences
 

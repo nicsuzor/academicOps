@@ -57,7 +57,7 @@ Chosen: **Option 4**.
 
 ### Explicit Exclusions
 
-- Review-execution skills (`plugins/crew/skills/qualitative-review/SKILL.md`) and `specs/FRAMEWORK-CHANGE.md`: reviewers emit verdicts only; dispatchers route `REVISE` follow-on tasks.
+- Review-execution templates (the review workflows under `plugins/crew/skills/library/workflows/`) and `specs/FRAMEWORK-CHANGE.md`: reviewers emit verdicts only; dispatchers route `REVISE` follow-on tasks.
 - Worker execution and dispatch docs (`plugins/crew/skills/pull/SKILL.md` and deployment dispatch rules): handled separately in dispatch instructions.
 - Legacy CI workflow `.github/workflows/issue-sweep.yml`: references a removed triage skill path (`${{ github.workspace }}/_aops/.agents/skills/triage/SKILL.md`) and writes repository task files directly without crew skills; tracked separately for retirement/repoint and out of scope here.
 - Universal axioms under `plugins/crew/rules/`: unchanged.
