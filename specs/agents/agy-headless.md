@@ -12,7 +12,7 @@ Runtime constraints and repository configuration for headless Antigravity CLI (`
 `plugins/crew/agents/headless-bare.agy.md` defines the repository's `agy`-only headless worker profile:
 
 - **Isolation flags**: `mainAgent: true`, `subagent: false`, `inheritMcp: false`, `inheritCustomizations: false`, and `commandExecutionPolicy: sandbox`.
-- **Tools**: `view_file`, `write_to_file`, `replace_file_content`, `run_command`, and `search_web`, plus a headless isolated `chrome-devtools` MCP server blocking localhost URLs and file navigations.
+- **Tools**: `read_file`, `write_file`, `edit_file`, `run_command`, and `search_web`, plus a headless isolated `chrome-devtools` MCP server blocking localhost URLs and file navigations.
 - **Scope enforcement**: because `run_command` is passed through without tool-level read-only enforcement by `build/tool_map.toml` and `build/tools.py`, any read-only restriction in a caller brief is instruction-only unless bounded by the container or OS sandbox.
 
 ## Invocation and sandboxing

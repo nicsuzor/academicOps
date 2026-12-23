@@ -1,6 +1,6 @@
 # crew
 
-Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing. Ida herself, and the claim check on every message, live in the [`ida`](../ida) plugin (Claude Code).
+Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing. Ida herself, and the claim check on every message, live in the [`ida`](../ida) plugin.
 
 ## How it works
 
@@ -42,7 +42,7 @@ flowchart TD
     Session -->|"Tool or subagent event"| THooks
     Sub -->|"Tool or subagent event"| THooks
     THooks -->|"Export spans"| OTel
-    Session -.->|"Instructed (agy Ida): verify_claims"| Hearsay
+    Session -.->|"Instructed (Ida): verify_claims"| Hearsay
     Hearsay -->|"Return check result"| Session
     Session -.->|"Optional (/dump): save handover"| PKB
     StopH -->|"Flush turn and session spans"| OTel
@@ -55,7 +55,6 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `ida` | Antigravity only: user-facing coordinator. On Claude Code, Ida ships in the `ida` plugin. |
 | Agent | `james` | Lead executor coordinating in-session work and independent reviews. |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
