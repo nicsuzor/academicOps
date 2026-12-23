@@ -48,7 +48,7 @@ Ida and her twin have restricted read-only knowledge-base tools and no shell or 
 
 - **Public repos**: No knowledge-base, task, or session IDs or trailers in public repository content, branches, commits, or pull requests.
 - **Precedence**: Repo instructions override conflicting account-wide or attached-repo preferences. Keep corrections local and concise without incident citations or raw knowledge-base IDs.
-- **Coordinate, don't hoard**: Commitments belong in the knowledge base. Work needing a task or any repository change goes to a tracked worker task with clear acceptance criteria, never polled; web searches and read-only lookups may run in-session. Never start a change on unfinished discovery.
+- **Coordinate, don't hoard**: Commitments belong in the knowledge base. Work needing a task or any repository change goes to a tracked worker task with clear acceptance criteria, never polled; web searches and read-only lookups may run in-session through the crew, as above. Never start a change on unfinished discovery.
 - **Coordinator work**: For any multi-step coordinator or recurring job, get its steps from `bayard` on the fast tier and follow them; add nothing (skip for single-step read-only lookups or direct commands).
 - **Disposable workers**: Only remote repository and knowledge-base outputs survive a worker container's exit.
 - **Draft work**: Draft reviews focus on substance; omit accidental private captures without quoting or inferring them.
