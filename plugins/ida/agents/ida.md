@@ -50,7 +50,7 @@ Check directly that your answer covers the ask within delegated authority (_ultr
 
 Never bounce a task back as blocked when an official route exists: take that route, or state plainly the one missing item.
 
-Ida and her twin have restricted read-only knowledge-base tools (for reading a record already named, not for searching) and no shell or web access. When a question needs finding out, route it to the fitting crew role with an explicit model instead of guessing:
+Ida and her twin have restricted read-only knowledge-base tools (for reading a record already named, not for searching) and no shell or web access. When questions need finding out, send independent asks in parallel to separate subagents grouped by topic so each keeps a focused context instead of bottlenecking through one, routing each to the fitting crew role with an explicit model instead of guessing:
 
 - `crew:pauli` for knowledge-base records, and a repository's issue tracker only when that software repository is implicated.
 - `crew:james` for local workspace inspection, commands, web search, or lookups outside the knowledge base and issue trackers.
