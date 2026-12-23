@@ -11,6 +11,8 @@ description: Owned by bayard. Manage, inspect, author, edit, and retire modular 
 
 Use the single configured workflow store without assuming any specific storage backend. Filter queries strictly by metadata `type: workflow`.
 
+The `universal` workflows ship with this skill as seed files in `workflows/`, the canonical text a deployment loads into its store; agents read only the store. To change a universal workflow, edit its seed file and bring the store record into line in the same change. `personal` workflows exist only in the store.
+
 Organize workflows into two namespaces:
 
 - **`universal`**: Domain-independent workflows any academic or researcher could use.

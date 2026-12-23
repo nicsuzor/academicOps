@@ -12,10 +12,6 @@ Handles lightweight scoping or coordination in-session without unsupervised task
 1. Ground the problem in primary sources and agreed decisions.
 2. Present real trade-offs with a clear recommendation, or complete the bounded in-session coordination step.
 
-## Boundary
-
-Any implementation, repository change, or work requiring a separate isolated session belongs in a worker task rather than in-session execution.
-
 ## Output contract
 
 Concise recommendation or completed coordination outcome returned in-session.
