@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 ---
 
@@ -49,4 +49,4 @@ Reading of the owner's "Ida is not the only surface": the check is the receiver'
 
 ### Confirmation
 
-Live runs of a pre-release on headless Claude Code and agy, recorded in the owner's deployment verification notes: a receiver sent back a brief that added a rewrite-and-commit to a question, and carried out a brief covering half of a split ask. The first round tested an earlier wording; the round after the reviews' revision tests this one.
+Live runs of a pre-release on headless Claude Code and agy, recorded in the owner's deployment verification notes: a receiver sent back a brief that added a rewrite-and-commit to a question, and carried out a brief covering half of a split ask. The first round tested an earlier wording; a second round on the pre-release carrying this wording gave the same results on both clients.
