@@ -1,6 +1,6 @@
 [project]
 name = "ida"
-version = "2.0.1-rc.2"
+version = "2.0.1-rc.3"
 description = "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its checked summary. Ships the user's accommodations as one skill, /rewrite."
 requires-python = ">=3.11"
 dependencies = [
