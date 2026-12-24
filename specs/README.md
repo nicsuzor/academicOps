@@ -18,6 +18,7 @@
 - [decisions/0009-reverse-reify-and-reviewed-task-plans.md](decisions/0009-reverse-reify-and-reviewed-task-plans.md) -- MADR adding Reverse Reify for mid-flight asks, actionable single-session consolidation with stop-at-fork bounds, and independent in-session plan review before creating tasks on GitHub or in the PKB.
 - [decisions/0010-unified-reply-and-handover-checking.md](decisions/0010-unified-reply-and-handover-checking.md) -- MADR (proposed) aligning `plugins/ida-telegram`'s `send_rich_message` to the `claims`-only contract (with the `edit_message` check held until the owner rules on checker-down behaviour), removing `0006`'s `ask`/`proactive`/`inbound_prompts` machinery, failing visibly when `HEARSAY_URL` is unset, and leaving checker-down behaviour as an open question for the owner (superseding `0006`).
 - [decisions/0011-receivers-send-back-unfaithful-briefs.md](decisions/0011-receivers-send-back-unfaithful-briefs.md) -- MADR: a receiving agent sends back a brief unfaithful to its ask or conflicting with the axioms, never one that covers only part of the ask (`do-one-thing`).
+- [decisions/0012-remove-ida-pkb-search-tool-grants.md](decisions/0012-remove-ida-pkb-search-tool-grants.md) -- MADR (proposed): remove stale `mcp__pkb__pkb_search` and `mcp__pkb__pkb_locate` grants from `plugins/ida/agents/ida.md` so Claude Code and OpenClaw enforce the existing "not for searching" delegation rule while leaving `agy` instruction-governed (unbuilt pending Step 6 review).
 
 ## Agents
 
