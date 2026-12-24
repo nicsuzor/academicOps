@@ -1573,6 +1573,127 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path):
     assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}
 
 
+def _expected_receiver_check_paragraph() -> str:
+    from build.clients.claude import _strip_frontmatter
+
+    body = _strip_frontmatter(
+        (PROJECT_ROOT / "plugins" / "crew" / "rules" / "none" / "do-one-thing.md").read_text(
+            encoding="utf-8"
+        )
+    )
+    return [p.strip() for p in body.split("\n\n") if p.strip()][-1]
+
+
+def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_auto_mode(tmp_path):
+    """ADR 0011: crew-claude agents receive the verbatim closing receiver-check
+    paragraph from rules/none/do-one-thing.md; agy and other Claude plugins do
+    not; moved prose axioms leave auto-mode.json while remaining in rules/."""
+    dist_root = tmp_path / "dist"
+    build_all(
+        PROJECT_ROOT,
+        dist_root,
+        marketplace_path=REAL_MARKETPLACE,
+        clients=("claude", "agy"),
+        plugins=["crew", "ida", "ida-telegram"],
+        version=VERSION,
+    )
+
+    receiver_check = _expected_receiver_check_paragraph()
+
+    crew_claude_agents = sorted((dist_root / "crew-claude" / "agents").glob("*.md"))
+    assert [p.name for p in crew_claude_agents] == [
+        "bayard.md",
+        "james.md",
+        "pauli.md",
+        "worker.md",
+    ]
+    for agent_path in crew_claude_agents:
+        assert agent_path.read_text(encoding="utf-8").strip().endswith(receiver_check), agent_path
+
+    # agy and other Claude plugins must not receive the injected paragraph.
+    for agent_path in sorted((dist_root / "crew-agy" / "agents").glob("*.md")):
+        assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
+    for other_agent in (
+        dist_root / "ida-claude" / "agents" / "ida.md",
+        dist_root / "ida-telegram-claude" / "agents" / "telegram-ida.md",
+    ):
+        assert receiver_check not in other_agent.read_text(encoding="utf-8"), other_agent
+
+    # Non-per-action prose axioms are excluded from auto-mode.json but stay flattened in rules/.
+    auto_mode = json.loads(
+        (dist_root / "crew-claude" / "auto-mode.json").read_text(encoding="utf-8")
+    )["autoMode"]
+    all_entries = [entry for entries in auto_mode.values() for entry in entries]
+    for heading in ("## Do One Thing", "## Closure", "## Fail Fast"):
+        assert not any(heading in entry for entry in all_entries), heading
+    assert len(auto_mode["soft_deny"]) == 5  # "$defaults" + 4 remaining per-action rules
+    for client in ("claude", "agy"):
+        rule_names = {p.name for p in (dist_root / f"crew-{client}" / "rules").glob("*.md")}
+        assert {"do-one-thing.md", "closure.md", "fail-fast.md"} <= rule_names
+
+
+@pytest.mark.parametrize(
+    ("rule_content", "error_match"),
+    [
+        (None, "missing rules/none/do-one-thing.md"),
+        (
+            "---\ndescription: d\ntrigger: always_on\n---\n\n## Do One Thing\n\nBody only.\n",
+            "missing its closing receiver-check paragraph",
+        ),
+    ],
+)
+def test_claude_crew_build_fails_closed_when_receiver_check_missing(
+    tmp_path, rule_content, error_match
+):
+    """ADR 0011: crew Claude build fails closed if rules/none/do-one-thing.md or
+    its closing receiver-check paragraph is missing; non-crew plugins do not."""
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    if rule_content is not None:
+        rule_file = src_dir / "rules" / "none" / "do-one-thing.md"
+        rule_file.parent.mkdir(parents=True)
+        rule_file.write_text(rule_content, encoding="utf-8")
+
+    build_dir = tmp_path / "build"
+    (build_dir / "agents").mkdir(parents=True)
+    (build_dir / "agents" / "pauli.md").write_text(
+        "---\nname: pauli\ndescription: Keeper.\n---\n\nBody.\n", encoding="utf-8"
+    )
+
+    crew_ctx = BuildContext(
+        plugin=Plugin(
+            directory="crew",
+            marketplace_name="crew",
+            description="desc",
+            category="productivity",
+            source_dir=src_dir,
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "crew"}},
+    )
+    with pytest.raises(BuildError, match=error_match):
+        adapt_claude(build_dir, crew_ctx)
+
+    ida_ctx = BuildContext(
+        plugin=Plugin(
+            directory="ida",
+            marketplace_name="ida",
+            description="desc",
+            category="productivity",
+            source_dir=tmp_path / "ida_src",
+        ),
+        client="claude",
+        version=VERSION,
+        manifests={"plugin": {"name": "ida"}},
+    )
+    adapt_claude(build_dir, ida_ctx)
+    assert (build_dir / "agents" / "pauli.md").is_file()
+
+
 def _make_sample_skill_repo(tmp_path: Path, skill_dir: str, frontmatter: str) -> tuple[Path, Path]:
     """Create a minimal plugin repo with one SKILL.md and return (project_root, marketplace)."""
     root = tmp_path / "repo"

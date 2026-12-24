@@ -7,8 +7,11 @@
 - manifest/auto-mode.json + rules/{environment,allow,soft_deny,hard_deny}/*.md
                           -> auto-mode.json (curated autoMode classifier rules,
   as a settings fragment Claude Code reads as-is from a managed-settings.d
-  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
-- rules/**/*.md         -> rules/<filename>.md (flattened)
+  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`; rules/none/*.md
+  is excluded from auto-mode.json)
+- agents/*.md             -> for crew only, appends the closing receiver-check
+  paragraph from rules/none/do-one-thing.md verbatim (fails closed if missing)
+- rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
 """
 
@@ -30,6 +33,7 @@ from build.tree import flatten_rules
 
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 _AUTO_MODE_BUCKETS = ("environment", "allow", "soft_deny", "hard_deny")
+_RECEIVER_CHECK_PREFIX = "**Check every incoming brief before acting**:"
 
 
 def _strip_frontmatter(text: str) -> str:
@@ -76,6 +80,29 @@ def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
     return compiled
 
 
+def _extract_crew_receiver_check(ctx: BuildContext) -> str:
+    """Read the closing receiver-check paragraph from crew's rules/none/do-one-thing.md.
+
+    Reads from `ctx.plugin.source_dir` because `_stage_plugin` flattens the staged
+    `rules/` tree before client adapters run. Fails closed if the file or its
+    closing receiver-check paragraph is missing.
+    """
+    rule_path = ctx.plugin.source_dir / "rules" / "none" / "do-one-thing.md"
+    if not rule_path.is_file():
+        raise BuildError(
+            f"{ctx.plugin.directory}: missing rules/none/do-one-thing.md required for "
+            "Claude crew agent receiver-check injection"
+        )
+    body = _strip_frontmatter(rule_path.read_text(encoding="utf-8"))
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    if not paragraphs or not paragraphs[-1].startswith(_RECEIVER_CHECK_PREFIX):
+        raise BuildError(
+            f"{ctx.plugin.directory}: rules/none/do-one-thing.md is missing its closing "
+            "receiver-check paragraph"
+        )
+    return paragraphs[-1]
+
+
 def adapt(build_dir: Path, ctx: BuildContext) -> None:
     manifests = ctx.manifests
     if "plugin" not in manifests:
@@ -98,11 +125,12 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     if auto_mode:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
-    _adapt_agents(build_dir)
+    receiver_check = _extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
+    _adapt_agents(build_dir, append_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
-def _adapt_agents(build_dir: Path) -> None:
+def _adapt_agents(build_dir: Path, *, append_body: str | None = None) -> None:
     """Validate and rewrite each agent under `agents/` for Claude Code."""
     agents_dir = build_dir / "agents"
     if not agents_dir.is_dir():
@@ -161,7 +189,8 @@ def _adapt_agents(build_dir: Path) -> None:
             claude_frontmatter["tools"] = processed_tools
 
         target = agents_dir / f"{name}.md"
-        _write_agent_md(target, claude_frontmatter, body.strip())
+        final_body = f"{body.strip()}\n\n{append_body}" if append_body else body.strip()
+        _write_agent_md(target, claude_frontmatter, final_body)
         if md_file != target:
             md_file.unlink()
             if (

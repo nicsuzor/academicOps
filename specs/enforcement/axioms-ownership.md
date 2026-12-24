@@ -14,7 +14,7 @@ Defines the single canonical source, delivery surfaces, and fail-fast build/sync
 
 - **Canonical home**: [`plugins/crew/rules/`](../../plugins/crew/rules/) organized by enforcement tier (`allow/`, `environment/`, `hard_deny/`, `soft_deny/`, `none/`), as `<tier>/<slug>.md`.
 - **Required frontmatter**: Every axiom file carries `description` and `trigger: always_on` in YAML frontmatter (checked at build time by `flatten_rules` in [`build/tree.py`](../../build/tree.py), which fails the build on a missing field or unparseable frontmatter).
-- **Local harness delivery**: Loaded directly by the harness as always-on rules at Turn 1 (never as lazy-loaded skills). Plugin builds flatten `plugins/crew/rules/<tier>/*.md` into each client's `rules/*.md` channel.
+- **Local harness delivery**: Loaded directly by the harness as always-on rules at Turn 1 (never as lazy-loaded skills). Plugin builds flatten `plugins/crew/rules/<tier>/*.md` into each client's `rules/*.md` channel; additionally, for `crew` only, [`build/clients/claude.py`](../../build/clients/claude.py) appends the verbatim closing receiver-check paragraph from `plugins/crew/rules/none/do-one-thing.md` to built `crew-claude/agents/*.md` system prompts (failing closed if missing, per [ADR 0011](../decisions/0011-receivers-send-back-unfaithful-briefs.md)).
 - **`hearsay` MCP server delivery (`hearsay://rules/axioms`)**: Synced one-way at container build time from `plugins/crew/rules/` into the server's gitignored config rules directory, loaded at startup into the server's policy registry, and served as `hearsay://rules/axioms` with `<!-- axiom: <slug> -->` headers for `verify_claims` (see [mcp-server-instructions.md](../agents/mcp-server-instructions.md)).
 
 ## Hard Prohibitions and Fail-Fast Sync

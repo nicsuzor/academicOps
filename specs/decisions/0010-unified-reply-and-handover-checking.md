@@ -48,7 +48,7 @@ Chosen option: **Option 3**.
    - **`edit_message` is held until the owner rules.** It is unchecked today (`plugins/ida-telegram/src/core/channel-core.ts:290-320`), so no existing text says what a checked edit does when the checker is down, and choosing would answer the reserved question for that path. Running the same pre-send check on `edit_message` is built only after the ruling. Until then it stays as it is: unchecked by the adapter, and denied to the only agent instructed to call Telegram tools (`plugins/ida-telegram/agents/telegram-ida.md:4`, `plugins/ida-telegram/instructions/instructions.md:3`).
 3. **Fail visibly when `HEARSAY_URL` is unset**:
    - Remove the silent skip (`if (!base) return null;`) at `plugins/ida-telegram/src/core/channel-core.ts:1312` so an unconfigured `HEARSAY_URL` fails loudly rather than sending unchecked.
-   - An unset `HEARSAY_URL` is a configuration error, separate from the reserved case of a configured checker that is down. Failing visibly on it follows `fail-fast` (`plugins/crew/rules/soft_deny/fail-fast.md`: no silent failures or fallbacks) and the governing issues' ask to fail visibly when the checker URL is unset.
+   - An unset `HEARSAY_URL` is a configuration error, separate from the reserved case of a configured checker that is down. Failing visibly on it follows `fail-fast` (`plugins/crew/rules/none/fail-fast.md`: no silent failures or fallbacks) and the governing issues' ask to fail visibly when the checker URL is unset.
 
 ### Open Question Reserved for the Owner: Checker-Down Behaviour
 
