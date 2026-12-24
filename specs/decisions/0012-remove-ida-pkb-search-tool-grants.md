@@ -84,8 +84,63 @@ Chosen option: **Option 3: Remove `mcp__pkb__pkb_search` and `mcp__pkb__pkb_loca
 - Fast-tier Claude twins pivoting to `pkb_hydrate`, `pkb_list_documents`, or `pkb_list_tasks` to search instead of delegating to `crew:pauli`.
 - `agy` twins searching directly despite `plugins/ida/agents/ida.md:61`.
 
+### 2026-12-24 Proposed Amendment (Remove Remaining Discovery and Listing Tool Grants -- Held Unbuilt)
+
+**Implementation status**: Proposed and **held unbuilt** pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`). `plugins/ida/agents/ida.md` frontmatter `tools:` is unchanged in this commit.
+
+- **Trigger and `v2.0.1-rc.19` confirmation data**: In `v2.0.1-rc.19` live re-testing (owner's deployment verification notes outside this repository), this decision excluded `mcp__pkb__pkb_search` and `mcp__pkb__pkb_locate` on **24/24** Claude Ida invocations. Mid-tier Claude twins (**7/7** lookup turns), fast-tier Claude runs that explicitly escalated the twin to mid-tier (**2/2**), and `agy` twins (**7/7**) delegated cleanly to `crew:pauli`. However, **5/5 fast-tier Claude twins** bypassed `crew:pauli` by pivoting to the remaining discovery and listing tools: `pkb_list_documents` in **5/5** lookup runs (20 total calls, including speculative partial-title widening on empty searches in **2/2** empty-search runs) and `pkb_resolve` in **3/5** lookup runs (free-text prompt/title queries), alongside alias-guessing `pkb_get_document` calls in **3/5** runs. This triggers `"What Would Show This Decision Wrong"` above. Note also that face Ida omitted `model` on **8/11** fast-tier twin spawns (addressed separately by a short-path explicit-model reminder in `plugins/ida/agents/ida.md:35`), while the allowlist must still hold whenever a twin runs on the fast tier.
+- **Goal**: Remove the four remaining discovery, listing, and prompt-retrieval grants (`mcp__pkb__pkb_list_documents`, `mcp__pkb__pkb_list_tasks`, `mcp__pkb__pkb_resolve`, `mcp__pkb__pkb_hydrate`) from `plugins/ida/agents/ida.md` frontmatter `tools:`, retaining strictly named-record reads (`pkb_get_document`, `pkb_get_task`, `pkb_get_task_status`), non-searching diagnostics (`pkb_status`), and `hearsay_verify_claims`.
+- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, `Know before changing`, and `Current state only`.
+- **Classification**: **rule** (`specs/FRAMEWORK-CHANGE.md` step 2) -- narrowing `tools:` to block discovery and listing bypasses of an existing delegation rule is a mechanism that holds agents to a rule. Zero edits to universal axioms under `plugins/crew/rules/` (no Step 7 two-reviewer axiom approval required).
+
+#### Considered Options
+
+- **Option A: Change nothing** -- Leaves `pkb_list_documents`, `pkb_list_tasks`, `pkb_resolve`, and `pkb_hydrate` in `plugins/ida/agents/ida.md` frontmatter, where **5/5** fast-tier Claude twins bypassed `crew:pauli` in `v2.0.1-rc.19`.
+- **Option B: Clarify or cut existing text only** -- Instructions alone already failed across `v2.0.1-rc.8`, `v2.0.1-rc.16`, `v2.0.1-rc.17`, and `v2.0.1-rc.19` on fast-tier Claude twins.
+- **Option C: Remove only `pkb_list_documents` and `pkb_resolve`** -- Leaves sibling listing tool `pkb_list_tasks` and prompt-retrieval tool `pkb_hydrate` (both already flagged in `"What Would Show This Decision Wrong"`) as immediate next pivot targets.
+- **Option D: Remove all four remaining discovery, listing, and retrieval grants (`pkb_list_documents`, `pkb_list_tasks`, `pkb_resolve`, `pkb_hydrate`) (chosen, held unbuilt)** -- Smallest subtraction matching the observed pivot class and `plugins/ida/agents/ida.md:61`'s `"for reading a record already named, not for searching"` boundary, while preserving named-record reads, `pkb_status`, and `hearsay_verify_claims`.
+- **Option E: Also remove named-record reads (`pkb_get_document`, `pkb_get_task`, `pkb_get_task_status`) or `pkb_status`** -- Rejected: breaks follow-up reads of supplied record IDs and `plugins/ida/skills/rewrite/SKILL.md:61` personal style guides; `pkb_status` cannot search or list.
+- **Option F: Mandate a mid-tier-or-above model for Ida's twin** -- Rejected as out of scope: model-tier cost/budget policy is reserved to the owner, and still leaves stale non-read grants contradicting `plugins/ida/agents/ida.md:61`.
+
+#### Enforcement Review (`.agents/rules/enforcement-changes.md`)
+
+- **Trigger**: Agent tool-surface allowlist applied by Claude Code and OpenClaw when `ida` starts.
+- **Surface**: `plugins/ida/agents/ida.md:20-23` frontmatter `tools:` only (no hooks, no `plugins/crew/rules/` changes).
+- **Scope**: Enforces delegation routing (framework process), not workflow substance.
+- **Lightest-first justification and cited failure pattern**: Instructions alone failed across `v2.0.1-rc.8`, `v2.0.1-rc.16`, `v2.0.1-rc.17`, and `v2.0.1-rc.19`; removing `pkb_search` and `pkb_locate` moved **5/5** fast-tier Claude twins to `pkb_list_documents` (**5/5**, 20 calls) and `pkb_resolve` (**3/5**). Deleting four stale frontmatter lines is lighter than hooks or scripts.
+- **Zero free-text or agent-name hooks**: Adds no hooks and changes no hook configuration.
+- **Zero fallback routes**: Changes no MCP routing or fallback behaviour.
+
+#### Delivery, Leakage, and Placement (`specs/FRAMEWORK-CHANGE.md` Step 5)
+
+- **Enforcement map check**: Checked `specs/enforcement/`; this repository has no separate deployment enforcement map, and the change modifies `plugins/ida/agents/ida.md` frontmatter rather than deployment coordinator, thread, or owner rules.
+- **Audience**: Ida's twin (primary target) and face Ida (shares `plugins/ida/agents/ida.md`).
+- **Delivery**:
+  - **Claude Code**: `read` in `build/clients/claude.py:153-193`; `observed` in `v2.0.1-rc.19` `init.tools` (**24/24** Claude Ida invocations).
+  - **OpenClaw**: `read` in `build/clients/openclaw.py:96-104`; runtime enforcement `inferred`.
+  - **Antigravity (`agy`)**: `read` in `build/clients/agy.py:239` and `build/agents.py:60,93-108` -- `plugins/ida/agents/ida.agy.yaml` replaces `tools:` before `process_agent_tools_agy` runs, and MCP tools attach unfiltered, so this amendment has **no mechanical effect on `agy`**, where `plugins/ida/agents/ida.md:61` held **7/7** in `v2.0.1-rc.19`.
+  - **Prompt hydration hook**: `read` in `plugins/crew/hooks/handlers.py` -- calls over HTTP outside agent `tools:`, so `UserPromptSubmit` hydration is unaffected by removing `mcp__pkb__pkb_hydrate`.
+- **Leakage**:
+  - **Face Ida (Claude Code / OpenClaw)**: Also loses the four discovery and listing tools (zero functional loss: face Ida never searches or lists, and reads named style guides via retained `pkb_get_document`).
+  - **Outside `ida` sessions**: None (`crew:pauli` retains full knowledge-base search, list, resolve, and hydrate access).
+- **Placement**: `plugins/ida/agents/ida.md` frontmatter `tools:` is the single canonical allowlist for Claude Code and OpenClaw.
+
+#### Post-Step-6 Build Checklist (Executed Only After Step 6 PASS)
+
+- Remove lines 20-23 (`mcp__pkb__pkb_list_documents`, `mcp__pkb__pkb_list_tasks`, `mcp__pkb__pkb_resolve`, `mcp__pkb__pkb_hydrate`) from `plugins/ida/agents/ida.md`.
+- Update shifted `ida.md` line citations (`61-67` -> `57-63`, `35` -> `31`) across ADR 0011, ADR 0012, and ADR 0013 (if still open).
+- Update this record's current-state summary, `## History`, and `specs/README.md:23`.
+- Run `make lint`, `make test`, `make build-test`, and post-build live verification on fast-tier and mid-tier Claude and `agy`.
+
+#### Consequences and What Would Show This Amendment Wrong
+
+- Good, because it closes the remaining non-read discovery/listing bypasses for fast-tier Claude twins while keeping named-record reads, `pkb_status`, and `hearsay_verify_claims` intact.
+- Bad, because it has no mechanical effect on `agy`, and a caller supplying only an unresolved title rather than an ID must route through `crew:pauli`.
+- **What would show this amendment wrong**: legitimate named-record reads failing when a caller supplies an unresolved title rather than an ID; fast-tier Claude twins continuing to bypass `crew:pauli` by guessing aliases or IDs in `pkb_get_document` (observed alongside listing and resolve calls in **3/5** `v2.0.1-rc.19` runs); or `agy` twins searching directly despite `plugins/ida/agents/ida.md:61`.
+
 ## History
 
 - **2026-12-24**: Proposed after `v2.0.1-rc.16` live runs showed fast-tier Claude twins still calling `pkb_search` (5/6 lookup runs) and `pkb_locate` (2/6 lookup runs) directly despite `4ca8f8519`, `943096fcc`, and `a35276c55`. Left unbuilt pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`).
 - **2026-12-24 (Step 6 REVISE answered)**: Independent Step 6 review returned `REVISE` on `8b3d1e24` (decision sound; three factual/completeness defects). Revised in place to (1) reclassify `pkb_hydrate` (prompt-based retrieval briefing) and `pkb_status` (index-freshness diagnostics) accurately and track `pkb_hydrate` alongside `pkb_list_documents`/`pkb_list_tasks` as residual risk, (2) correct pre-`v2.0.1-rc.8` / `v2.0.1-rc.8` release attribution and per-tool `v2.0.1-rc.16` counts while recording `v2.0.1-rc.17` reproduction data, and (3) describe `agy`'s `ida.agy.yaml` replacement path accurately (`build/clients/agy.py:239`, `build/agents.py:60,93-108`) with `build/tools.py:113-114,163-167` noted as the fallback path; also added `tests/test_build.py:1767` to the Claude pass-through citation. Remains held unbuilt pending independent Step 6 re-review.
 - **2026-12-24 (Step 6 PASS & built)**: Independent Step 6 re-review of `7aca23276` returned `PASS`, clearing the two-line removal independently. Removed `mcp__pkb__pkb_search` and `mcp__pkb__pkb_locate` from `plugins/ida/agents/ida.md` frontmatter `tools:`, updated `specs/README.md` and shifted `ida.md` line citations, and marked this record `accepted`.
+- **2026-12-24 (proposed rule-class amendment, held unbuilt)**: Recorded `v2.0.1-rc.19` live re-test results (ADR 0012 held 24/24 in `init.tools` and mid-tier Claude/`agy` delegated 7/7, but 5/5 fast-tier Claude twins bypassed `crew:pauli` via `pkb_list_documents` 5/5 and `pkb_resolve` 3/5, triggering `"What Would Show This Decision Wrong"`). Proposed removing `mcp__pkb__pkb_list_documents`, `mcp__pkb__pkb_list_tasks`, `mcp__pkb__pkb_resolve`, and `mcp__pkb__pkb_hydrate` from `plugins/ida/agents/ida.md` frontmatter `tools:`, retaining named-record reads, `pkb_status`, and `hearsay_verify_claims`. Left unbuilt pending independent Step 6 alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`).
