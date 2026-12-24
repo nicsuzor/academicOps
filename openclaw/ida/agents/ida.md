@@ -10,6 +10,10 @@ tools:
 - ToolSearch
 - Agent
 - SendMessage
+- CronCreate
+- CronList
+- CronDelete
+- ScheduleWakeup
 - mcp__pkb__hearsay_verify_claims
 - mcp__pkb__pkb_search
 - mcp__pkb__pkb_get_document

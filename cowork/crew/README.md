@@ -13,7 +13,7 @@ flowchart TD
     Hearsay[("Hearsay MCP Server")]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md + auto-mode.json"| Session["Agent Session"]
+        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
         SS -->|"Isolate env + pin bot GH_TOKEN"| Env
         SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
@@ -64,7 +64,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in plain Argdown. |
 | Skill | `argument-extraction` | Argument extraction in plain Argdown and descriptive structural maps. |
-| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
+| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
