@@ -8,6 +8,7 @@ import { PermissionRelay } from "../src/mcp/permissions.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { CLEAN_HEARSAY_RESPONSE, HEARSAY_TEST_URL, isHearsayAdjudicateUrl } from "./helpers/mock-hearsay.js";
 
 describe("Message Actions: Recommendation Buttons (AC1, AC2)", () => {
   const allowFrom = 1111111111;
@@ -21,6 +22,7 @@ describe("Message Actions: Recommendation Buttons (AC1, AC2)", () => {
       ALLOWED_USER_IDS: String(allowFrom),
       STATE_DIR: stateDir,
       VOICE_REPLIES: "off",
+      HEARSAY_URL: HEARSAY_TEST_URL,
     });
 
     const store = new PluginStore(config.stateDir);
@@ -31,6 +33,7 @@ describe("Message Actions: Recommendation Buttons (AC1, AC2)", () => {
     const apiCalls: Array<{ method: string; body: any }> = [];
     const origFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
       const method = String(url).split("/").pop() || "";
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       apiCalls.push({ method, body });

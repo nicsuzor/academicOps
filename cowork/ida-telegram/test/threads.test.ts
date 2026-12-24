@@ -10,6 +10,7 @@ import { buildVoiceInEvent } from "../src/telegram/voice.js";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { CLEAN_HEARSAY_RESPONSE, HEARSAY_TEST_URL, isHearsayAdjudicateUrl } from "./helpers/mock-hearsay.js";
 
 describe("Threaded Conversations Support", () => {
   const allowFrom = [12345678];
@@ -123,6 +124,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -132,6 +134,7 @@ describe("Threaded Conversations Support", () => {
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         const body = init?.body ? (typeof init.body === "string" ? JSON.parse(init.body) : init.body) : {};
         apiCalls.push({ method, body });
@@ -208,6 +211,7 @@ describe("Threaded Conversations Support", () => {
         STATE_DIR: stateDir,
         VOICE_SPEAK_CMD: mockSpeakScript,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -217,6 +221,7 @@ describe("Threaded Conversations Support", () => {
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         let body: any = {};
         if (init?.body instanceof FormData) {
@@ -654,6 +659,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -663,6 +669,7 @@ describe("Threaded Conversations Support", () => {
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         const body = init?.body ? JSON.parse(String(init.body)) : {};
         apiCalls.push({ method, body });
@@ -990,6 +997,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -999,6 +1007,7 @@ describe("Threaded Conversations Support", () => {
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         const body = init?.body ? (typeof init.body === "string" ? JSON.parse(init.body) : init.body) : {};
         apiCalls.push({ method, body });
@@ -1059,11 +1068,13 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         const body = init?.body ? (typeof init.body === "string" ? JSON.parse(init.body) : init.body) : {};
         apiCalls.push({ method, body });
@@ -1142,6 +1153,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -1150,7 +1162,8 @@ describe("Threaded Conversations Support", () => {
 
       // Mock Telegram returning message placed in thread 1 (the General / "#" thread)
       const origFetch = globalThis.fetch;
-      globalThis.fetch = (async () => {
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         return new Response(
           JSON.stringify({
             ok: true,
@@ -1210,6 +1223,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -1217,6 +1231,11 @@ describe("Threaded Conversations Support", () => {
       (store as any).updateChatState?.(12345678, { topicsEnabled: true });
       const broker = new QuestionBroker(config.stateDir);
       const permRelay = new PermissionRelay();
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
+        return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+      }) as typeof fetch;
 
       try {
         const bot = new TelegramBotClient(config, broker, permRelay, () => {}, store);
@@ -1240,6 +1259,7 @@ describe("Threaded Conversations Support", () => {
         expect(parsed.success).toBe(false);
         expect(parsed.error).toContain("requires message_thread_id");
       } finally {
+        globalThis.fetch = origFetch;
         rmSync(stateDir, { recursive: true, force: true });
       }
     });
@@ -1253,6 +1273,7 @@ describe("Threaded Conversations Support", () => {
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
         VOICE_REPLIES: "off",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -1260,7 +1281,8 @@ describe("Threaded Conversations Support", () => {
       const permRelay = new PermissionRelay();
 
       const origFetch = globalThis.fetch;
-      globalThis.fetch = (async () => {
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         return new Response(
           JSON.stringify({
             ok: true,
@@ -1320,6 +1342,7 @@ describe("Threaded Conversations Support", () => {
         IDA_TELEGRAM_ROLE: "primary",
         ALLOWED_USER_IDS: "12345678",
         STATE_DIR: stateDir,
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
 
       const store = new PluginStore(config.stateDir);
@@ -1329,6 +1352,7 @@ describe("Threaded Conversations Support", () => {
       const apiCalls: Array<{ method: string; body: any }> = [];
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
         const method = String(url).split("/").pop() || "";
         const body = init?.body ? JSON.parse(String(init.body)) : {};
         apiCalls.push({ method, body });

@@ -26,7 +26,7 @@ export interface PluginConfig {
   cfAccessAllowedEmails?: string[];
   cfAccessCertsUrl?: string;
   cfAccessKeys?: any;
-  /** Base URL of the claim-checking service; unset disables the pre-send check. */
+  /** Base URL of the claim-checking service; required for send_rich_message (unset fails visibly). */
   hearsayUrl?: string;
   env?: Record<string, string>;
 }

@@ -51,5 +51,5 @@ Nothing enforces the check mechanically. The plugin is one agent instruction, `a
 
 ## What it depends on
 
-- **Hearsay server**: its `verify_claims` MCP tool, which the twin calls. `ida` reads no URL itself.
+- **Hearsay server**: its `verify_claims` MCP tool, which Ida and her twin call. `ida` reads no URL itself.
 - **`crew` plugin**: supplies `pauli`, `bayard` and `james`.

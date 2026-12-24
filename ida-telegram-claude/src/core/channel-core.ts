@@ -1250,66 +1250,22 @@ export class SharedTelegramChannelCore {
     };
   }
 
-  private resolveClaimCheckAsk(options: {
-    chatId: number;
-    messageThreadId?: number;
-    replyTo?: number;
-    ask?: string;
-    proactive?: boolean;
-  }): { ok: true; ask: string } | { ok: false; error: string } {
-    const explicitAsk = typeof options.ask === "string" ? options.ask.trim() : "";
-    if (options.proactive) {
-      if (!explicitAsk) {
-        return {
-          ok: false,
-          error:
-            "Proactive send_rich_message requires a non-empty ask stating the standing instruction or mandate that authorizes the message",
-        };
-      }
-      return {
-        ok: true,
-        ask: `Proactive message (no inbound ask; standing instruction): ${explicitAsk}`,
-      };
-    }
-    if (options.replyTo !== undefined) {
-      const byReply = this.store.getInboundPromptForMessage(options.chatId, options.replyTo);
-      if (byReply) {
-        return { ok: true, ask: byReply };
-      }
-    }
-    if (explicitAsk) {
-      return { ok: true, ask: explicitAsk };
-    }
-    const effectiveThreadId =
-      options.messageThreadId ??
-      (options.replyTo !== undefined ? this.bot?.getMessageThread(options.replyTo) : undefined) ??
-      this.bot?.getLastThreadId(options.chatId);
-    if (effectiveThreadId !== undefined) {
-      const byThread = this.store.getLatestInboundPromptForThread(options.chatId, effectiveThreadId);
-      if (byThread) {
-        return { ok: true, ask: byThread };
-      }
-    }
-    const byChat = this.store.getLatestInboundPromptForChat(options.chatId);
-    if (byChat) {
-      return { ok: true, ask: byChat };
-    }
-    return { ok: true, ask: this.store.lastInboundPrompt };
-  }
-
   /**
-   * Pre-send claim check. Returns null when HEARSAY_URL is unset, a passing
-   * trace (verdict, verdict_id, reasons, summary) when the draft may be sent,
-   * or a refusal when the service rejects it.
-   * A failed or unreadable response throws: the message is never sent unchecked.
+   * Pre-send claim check against the claims-only checker contract.
+   * Throws when HEARSAY_URL is unset, the HTTP request fails, the response is
+   * unreadable/unrecognised, or the check is incomplete so nothing is sent.
+   * Returns ok: false when input is rejected or gaps/objections are reported.
    */
-  private async checkClaimsBeforeSend(draft: string, ask: string): Promise<
-    | { ok: true; verdict: string; verdict_id?: string; reasons?: string[]; summary?: string }
+  private async checkClaimsBeforeSend(draft: string): Promise<
+    | { ok: true; clean: true; ref_id?: string; exchange_id?: string }
     | { ok: false; refusal: string }
-    | null
   > {
     const base = this.config.hearsayUrl;
-    if (!base) return null;
+    if (!base) {
+      throw new Error(
+        "Claim check failed: HEARSAY_URL is not configured; set HEARSAY_URL in the environment or $STATE_DIR/.env before calling send_rich_message"
+      );
+    }
     const url = `${base}/adjudicate`;
     const res = await fetch(url, {
       method: "POST",
@@ -1317,7 +1273,6 @@ export class SharedTelegramChannelCore {
       // Give up before the tool deadline so a slow check fails loudly instead of sending late.
       signal: AbortSignal.timeout(TOOL_TIMEOUT_MS - 5_000),
       body: JSON.stringify({
-        ask,
         claims: draft,
       }),
     });
@@ -1326,75 +1281,98 @@ export class SharedTelegramChannelCore {
       throw new Error(`Claim check failed: POST ${url} returned HTTP ${res.status}: ${body.slice(0, 500)}`);
     }
     let data: Record<string, unknown>;
-    let verdict: string;
     try {
       const parsed = JSON.parse(body);
-      const rawData = parsed.result ?? parsed;
-      data = rawData && typeof rawData === "object" ? (rawData as Record<string, unknown>) : {};
-      verdict = String(data.verdict ?? "").toUpperCase();
-    } catch {
+      const rawData = parsed && typeof parsed === "object" && "result" in parsed ? parsed.result : parsed;
+      if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
+        throw new Error(`Claim check failed: POST ${url} returned an unreadable response: ${body.slice(0, 500)}`);
+      }
+      data = rawData as Record<string, unknown>;
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Claim check failed:")) {
+        throw err;
+      }
       throw new Error(`Claim check failed: POST ${url} returned a non-JSON body: ${body.slice(0, 500)}`);
     }
-    if (verdict === "PASS") {
-      const rawVerdictId = typeof data.verdict_id === "string"
-        ? data.verdict_id
-        : typeof data.id === "string"
-        ? data.id
-        : "";
-      const verdict_id = rawVerdictId.trim() || undefined;
+    if (typeof data.clean !== "boolean" || typeof data.incomplete !== "boolean") {
+      throw new Error(`Claim check failed: POST ${url} returned an unrecognised claims-only response: ${body.slice(0, 500)}`);
+    }
 
-      let reasons: string[] | undefined;
-      if (Array.isArray(data.reasons)) {
-        const extracted = data.reasons
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .filter(Boolean);
-        if (extracted.length > 0) reasons = extracted;
-      } else if (Array.isArray(data.findings)) {
-        const extracted = data.findings
-          .map((item) => {
-            if (typeof item === "string") return item.trim();
-            if (item && typeof item === "object") {
-              const rec = item as Record<string, unknown>;
-              const candidate = rec.reason ?? rec.message ?? rec.detail;
-              return typeof candidate === "string" ? candidate.trim() : "";
-            }
-            return "";
-          })
-          .filter(Boolean);
-        if (extracted.length > 0) reasons = extracted;
+    const ref_id = typeof data.ref_id === "string" && data.ref_id.trim() ? data.ref_id.trim() : undefined;
+    const exchange_id =
+      typeof data.exchange_id === "string" && data.exchange_id.trim() ? data.exchange_id.trim() : undefined;
+    const argdown = typeof data.argdown === "string" && data.argdown.trim() ? data.argdown.trim() : undefined;
+    const rejection_reason =
+      typeof data.rejection_reason === "string" && data.rejection_reason.trim()
+        ? data.rejection_reason.trim()
+        : undefined;
+
+    const rawFindings = Array.isArray(data.module_findings) ? data.module_findings : [];
+    const incompleteModules: string[] = [];
+    const objections: string[] = [];
+    for (const item of rawFindings) {
+      if (!item || typeof item !== "object") continue;
+      const rec = item as Record<string, unknown>;
+      const moduleId = typeof rec.module_id === "string" && rec.module_id.trim() ? rec.module_id.trim() : "unknown";
+      const status = typeof rec.status === "string" ? rec.status.trim().toUpperCase() : "";
+      if (status === "TIMEOUT" || status === "PROVIDER_ERROR") {
+        const detail = typeof rec.error_detail === "string" && rec.error_detail.trim() ? `: ${rec.error_detail.trim()}` : "";
+        incompleteModules.push(`${moduleId} (${status}${detail})`);
       }
+      if (typeof rec.objections_argdown === "string" && rec.objections_argdown.trim()) {
+        objections.push(`[${moduleId}] ${rec.objections_argdown.trim()}`);
+      }
+    }
 
-      const rawSummary = typeof data.summary === "string"
-        ? data.summary
-        : typeof data.reason === "string"
-        ? data.reason
-        : "";
-      const summary = rawSummary.trim() || undefined;
+    const metaParts: string[] = [];
+    if (ref_id) metaParts.push(`ref_id=${ref_id}`);
+    if (exchange_id) metaParts.push(`exchange_id=${exchange_id}`);
+    const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join(", ")})` : "";
 
+    if (data.format_valid === false) {
+      const details = [rejection_reason, argdown].filter(Boolean).join("\n").slice(0, 2000);
       return {
-        ok: true,
-        verdict,
-        ...(verdict_id ? { verdict_id } : {}),
-        ...(reasons ? { reasons } : {}),
-        ...(summary ? { summary } : {}),
+        ok: false,
+        refusal: `Not sent: the claim check rejected the input${metaSuffix}.${details ? ` ${details}` : ""}`,
       };
     }
-    if (verdict === "REVISE" || verdict === "FAIL") {
-      return { ok: false, refusal: `Not sent: the claim check returned ${verdict}. ${body.slice(0, 2000)}` };
+
+    if (data.incomplete === true || incompleteModules.length > 0) {
+      const parts: string[] = [];
+      if (incompleteModules.length > 0) parts.push(`incomplete modules: ${incompleteModules.join("; ")}`);
+      if (argdown) parts.push(argdown.slice(0, 500));
+      throw new Error(
+        `Claim check failed: incomplete claim check${metaSuffix}${parts.length > 0 ? `: ${parts.join(" | ")}` : ""}`
+      );
     }
-    throw new Error(`Claim check failed: POST ${url} returned no recognised verdict: ${body.slice(0, 500)}`);
+
+    if (data.clean === true && objections.length === 0) {
+      return {
+        ok: true,
+        clean: true,
+        ...(ref_id ? { ref_id } : {}),
+        ...(exchange_id ? { exchange_id } : {}),
+      };
+    }
+
+    const detailParts: string[] = [];
+    if (argdown) detailParts.push(argdown);
+    for (const obj of objections) {
+      const bare = obj.replace(/^\[[^\]]+\]\s*/, "");
+      if (!argdown || !argdown.includes(bare)) {
+        detailParts.push(obj);
+      }
+    }
+    const detail = (detailParts.length > 0 ? detailParts.join("\n") : body).slice(0, 2000);
+    return {
+      ok: false,
+      refusal: `Not sent: the claim check found gaps or objections${metaSuffix}. ${detail}`,
+    };
   }
 
   public async sendRichMessage(args: Record<string, unknown>): Promise<Record<string, unknown>> {
     if (!this.bot) {
       return { success: false, error: "Telegram bot client is not available" };
-    }
-    if (args.ask !== undefined && typeof args.ask !== "string") {
-      return { success: false, error: "send_rich_message ask must be a string" };
-    }
-    if (args.proactive !== undefined && typeof args.proactive !== "boolean") {
-      return { success: false, error: "send_rich_message proactive must be a boolean" };
     }
     const chatId = (args.chat_id as number) || this.getDefaultChatId();
     const richMessage: InputRichMessageSpec = {
@@ -1412,22 +1390,10 @@ export class SharedTelegramChannelCore {
       ? args.quote_rich_texts.map((q) => String(q))
       : undefined;
 
-    const askResolution = this.resolveClaimCheckAsk({
-      chatId,
-      messageThreadId: explicitThreadId,
-      replyTo,
-      ask: typeof args.ask === "string" ? args.ask : undefined,
-      proactive: args.proactive === true,
-    });
-    if (!askResolution.ok) {
-      return { success: false, error: askResolution.error };
-    }
-
     const check = await this.checkClaimsBeforeSend(
-      extractRichMessageText(richMessage, { includeDetails: true }),
-      askResolution.ask,
+      extractRichMessageText(richMessage, { includeDetails: true })
     );
-    if (check && !check.ok) {
+    if (!check.ok) {
       return { success: false, error: check.refusal };
     }
 
@@ -1454,16 +1420,11 @@ export class SharedTelegramChannelCore {
       ...(res.effectiveThreadId !== undefined ? { message_thread_id: res.effectiveThreadId } : {}),
       ...(res.voiceMessageId !== undefined ? { voice_message_id: res.voiceMessageId, voice_sent: true } : {}),
       ...(res.voiceError ? { voice_error: res.voiceError } : {}),
-      ...(check?.ok
-        ? {
-          claim_check: {
-            verdict: check.verdict,
-            ...(check.verdict_id ? { verdict_id: check.verdict_id } : {}),
-            ...(check.reasons ? { reasons: check.reasons } : {}),
-            ...(check.summary ? { summary: check.summary } : {}),
-          },
-        }
-        : {}),
+      claim_check: {
+        clean: check.clean,
+        ...(check.ref_id ? { ref_id: check.ref_id } : {}),
+        ...(check.exchange_id ? { exchange_id: check.exchange_id } : {}),
+      },
     };
   }
 

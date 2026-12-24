@@ -10,6 +10,7 @@ import { StdioMcpServer } from "../src/mcp/server.js";
 import { MCP_TOOLS } from "../src/mcp/tools.js";
 import { TelegramBotClient, buildInlineKeyboardRows } from "../src/telegram/bot.js";
 import { LONG_RUNNING_TOOLS, ToolTimeoutError, withToolDeadline } from "../src/mcp/timeout.js";
+import { CLEAN_HEARSAY_RESPONSE, HEARSAY_TEST_URL, isHearsayAdjudicateUrl } from "./helpers/mock-hearsay.js";
 
 describe("Tool call deadline for basically-instant tools", () => {
   test("every exempt tool is a real tool", () => {
@@ -119,6 +120,7 @@ describe("Tool call deadline for basically-instant tools", () => {
         ALLOWED_USER_IDS: "1111111111",
         STATE_DIR: dir,
         MINI_APP_URL: "https://miniapp.example.com",
+        HEARSAY_URL: HEARSAY_TEST_URL,
       });
       const store = new PluginStore(config.stateDir);
       const broker = new QuestionBroker(config.stateDir);
@@ -128,14 +130,16 @@ describe("Tool call deadline for basically-instant tools", () => {
       const mcp = new StdioMcpServer(config, store, broker, bot, permRelay);
 
       // 1. Hung fetch aborts via AbortSignal and surfaces timeout error
-      globalThis.fetch = ((_url: string | URL | Request, init?: RequestInit) =>
-        new Promise((_resolve, reject) => {
+      globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
+        if (isHearsayAdjudicateUrl(url)) return Promise.resolve(Response.json(CLEAN_HEARSAY_RESPONSE));
+        return new Promise((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => {
             const err = new Error("The operation was aborted");
             err.name = "AbortError";
             reject(err);
           });
-        })) as typeof fetch;
+        });
+      }) as typeof fetch;
 
       const closeTimeoutRes = await mcp.handleMessage({
         jsonrpc: "2.0",
@@ -164,11 +168,13 @@ describe("Tool call deadline for basically-instant tools", () => {
       expect(replyTimeoutPayload.error).toContain("timed out");
 
       // 2. Bot API error response is preserved verbatim on send_rich_message and close_thread
-      globalThis.fetch = (async () =>
-        new Response(
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
+        return new Response(
           JSON.stringify({ ok: false, error_code: 400, description: "Bad Request: TOPIC_NOT_MODIFIED" }),
           { status: 400, headers: { "Content-Type": "application/json" } }
-        )) as typeof fetch;
+        );
+      }) as typeof fetch;
 
       const closeApiErrRes = await mcp.handleMessage({
         jsonrpc: "2.0",
