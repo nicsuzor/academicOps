@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadConfig } from "../src/config.js";
@@ -11,9 +11,9 @@ import { StdioMcpServer } from "../src/mcp/server.js";
 
 /**
  * Pre-send claim check on send_rich_message, exercised end to end through the
- * MCP server against a local mock of the claim-checking service. No request
- * leaves this machine: the service is a Bun.serve listener on a free port and
- * the Telegram API call is stubbed on the bot client.
+ * MCP server against a local mock of the claims-only checking service. No
+ * request leaves this machine: the service is a Bun.serve listener on a free
+ * port and the Telegram API call is stubbed on the bot client.
  */
 describe("send_rich_message pre-send claim check", () => {
   const cleanups: Array<() => void> = [];
@@ -84,115 +84,183 @@ describe("send_rich_message pre-send claim check", () => {
     return { isError: result?.isError === true, text: String(result?.content?.[0]?.text ?? "") };
   }
 
-  const longPrompt = "Please check whether the build passed. ".repeat(40).trim();
-
-  test("posts the full inbound prompt as ask and sends when the verdict is PASS", async () => {
+  test("posts only claims and sends on a clean response with metadata", async () => {
     const service = mockService(() =>
       Response.json({
-        verdict: "PASS",
-        verdict_id: "v-1",
-        reasons: ["All claims cite primary build output."],
+        ref_id: "hearsay-a1b2c3d4",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_01",
+        argdown: "[Build]: Build passed.",
+        module_findings: [{ module_id: "logic", status: "COMPLETED", objections_argdown: null }],
       })
     );
-    const { mcp, store, sent } = makeServer({ HEARSAY_URL: `${service.url}/` });
+    const { mcp, sent } = makeServer({ HEARSAY_URL: `${service.url}/` });
 
-    mcp.emitChannelNotification(longPrompt, {});
     const out = await sendRichMessage(mcp, "The build passed.");
 
-    expect(longPrompt.length).toBeGreaterThan(240);
-    expect(store.getRecentTurns(1)[0].text.length).toBeLessThanOrEqual(240);
+    expect(out.isError).toBe(false);
     expect(service.requests).toHaveLength(1);
     expect(service.requests[0].path).toBe("/adjudicate");
     expect(service.requests[0].body).toEqual({
-      ask: longPrompt,
       claims: "The build passed.",
     });
     const payload = JSON.parse(out.text);
     expect(payload.success).toBe(true);
     expect(payload.claim_check).toEqual({
-      verdict: "PASS",
-      verdict_id: "v-1",
-      reasons: ["All claims cite primary build output."],
+      clean: true,
+      ref_id: "hearsay-a1b2c3d4",
+      exchange_id: "ex_01",
     });
     expect(sent).toContain("sendRichMessage");
   });
 
-  test("returns verdict trace and summary from a wrapped PASS result payload", async () => {
+  test("sends and returns claim_check metadata from a wrapped JSON-RPC result payload", async () => {
     const service = mockService(() =>
       Response.json({
         result: {
-          verdict: "PASS",
-          id: "v-2",
-          summary: "Core claim matches primary build output.",
-          findings: [{ reason: "Source confirms exit code 0." }],
+          ref_id: "hearsay-b2c3d4e5",
+          clean: true,
+          incomplete: false,
+          format_valid: true,
+          exchange_id: "ex_02",
+          argdown: "[Build]: Build passed.",
+          module_findings: [],
         },
       })
     );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("did the build pass?", {});
     const out = await sendRichMessage(mcp, "The build passed.");
 
+    expect(out.isError).toBe(false);
     const payload = JSON.parse(out.text);
     expect(payload.success).toBe(true);
     expect(payload.claim_check).toEqual({
-      verdict: "PASS",
-      verdict_id: "v-2",
-      reasons: ["Source confirms exit code 0."],
-      summary: "Core claim matches primary build output.",
+      clean: true,
+      ref_id: "hearsay-b2c3d4e5",
+      exchange_id: "ex_02",
     });
     expect(sent).toContain("sendRichMessage");
   });
 
-  test("fails closed and does not send on an unrecognised verdict", async () => {
+  test("does not send when clean is false and returns ref_id and objections", async () => {
     const service = mockService(() =>
       Response.json({
-        verdict: "UNKNOWN",
-        summary: "Unrecognised status.",
+        ref_id: "hearsay-c3d4e5f6",
+        clean: false,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_03",
+        argdown: "[Build]: Build passed.\n// hearsay objections\n[Unsourced]: No source is given for the build result.",
+        module_findings: [
+          {
+            module_id: "hearsay",
+            status: "COMPLETED",
+            objections_argdown: "[Unsourced]: No source is given for the build result.",
+          },
+        ],
       })
     );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("did the build pass?", {});
     const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
-    expect(out.text).toContain("no recognised verdict");
-    expect(sent).not.toContain("sendRichMessage");
-  });
-
-  test("does not send when the verdict is REVISE and returns the service's reasons", async () => {
-    const service = mockService(() =>
-      Response.json({ verdict: "REVISE", findings: ["No source is given for the build result."] })
-    );
-    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("did the build pass?", {});
-    const out = await sendRichMessage(mcp, "The build passed.");
-
-    expect(out.isError).toBe(true);
-    expect(out.text).toContain("REVISE");
+    expect(out.text).toContain("hearsay-c3d4e5f6");
     expect(out.text).toContain("No source is given for the build result.");
     expect(sent).not.toContain("sendRichMessage");
   });
 
-  test("makes no request and sends normally when HEARSAY_URL is unset", async () => {
-    const service = mockService(() => Response.json({ verdict: "FAIL" }));
-    const { mcp, sent } = makeServer({});
+  test("does not send when format_valid is false and surfaces rejection_reason", async () => {
+    const service = mockService(() =>
+      Response.json({
+        ref_id: null,
+        clean: false,
+        incomplete: true,
+        format_valid: false,
+        exchange_id: "ex_04",
+        rejection_reason: "input is whitespace-only",
+        argdown: "[Input-Rejected]: The submission was rejected before review ran: input is whitespace-only",
+        module_findings: [],
+      })
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("did the build pass?", {});
+    const out = await sendRichMessage(mcp, "   ");
+
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("whitespace-only");
+    expect(sent).not.toContain("sendRichMessage");
+  });
+
+  test("fails closed and does not send when a Stage 2 lens is incomplete", async () => {
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-d4e5f607",
+        clean: false,
+        incomplete: true,
+        format_valid: true,
+        exchange_id: "ex_05",
+        argdown: "[Check-Incomplete-logic]: The logic lens could not complete: timeout.",
+        module_findings: [
+          {
+            module_id: "logic",
+            status: "TIMEOUT",
+            error_detail: "50s exceeded",
+            objections_argdown: null,
+          },
+        ],
+      })
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
     const out = await sendRichMessage(mcp, "The build passed.");
 
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("incomplete");
+    expect(out.text).toContain("logic");
+    expect(sent).not.toContain("sendRichMessage");
+  });
+
+  test("fails closed and does not send on Stage 1 failure", async () => {
+    const service = mockService(() =>
+      Response.json({
+        ref_id: null,
+        clean: false,
+        incomplete: true,
+        format_valid: true,
+        exchange_id: "ex_06",
+        argdown: "[Restate-Failed]: provider returned empty response",
+        module_findings: [],
+      })
+    );
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    const out = await sendRichMessage(mcp, "The build passed.");
+
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("Restate-Failed");
+    expect(sent).not.toContain("sendRichMessage");
+  });
+
+  test("fails visibly and does not send when HEARSAY_URL is unset", async () => {
+    const service = mockService(() => Response.json({ clean: true, incomplete: false }));
+    const { mcp, sent } = makeServer({});
+
+    const out = await sendRichMessage(mcp, "The build passed.");
+
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("HEARSAY_URL");
     expect(service.requests).toHaveLength(0);
-    expect(JSON.parse(out.text).success).toBe(true);
-    expect(sent).toContain("sendRichMessage");
+    expect(sent).not.toContain("sendRichMessage");
   });
 
   test("surfaces an HTTP error from the service and does not send", async () => {
     const service = mockService(() => new Response("upstream exploded", { status: 503 }));
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("did the build pass?", {});
     const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
@@ -202,11 +270,10 @@ describe("send_rich_message pre-send claim check", () => {
   });
 
   test("surfaces an unreachable service and does not send", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
+    const service = mockService(() => Response.json({ clean: true, incomplete: false }));
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
-    service.stop(); // the port now refuses connections
+    service.stop();
 
-    mcp.emitChannelNotification("did the build pass?", {});
     const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
@@ -214,288 +281,134 @@ describe("send_rich_message pre-send claim check", () => {
     expect(sent).not.toContain("sendRichMessage");
   });
 
-  test("treats a response with no verdict as a failure and does not send", async () => {
+  test("fails visibly on a non-JSON response body and does not send", async () => {
+    const service = mockService(() => new Response("not-json", { status: 200 }));
+    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
+
+    const out = await sendRichMessage(mcp, "The build passed.");
+
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("non-JSON");
+    expect(sent).not.toContain("sendRichMessage");
+  });
+
+  test("fails visibly on a malformed response missing clean or incomplete booleans", async () => {
     const service = mockService(() => Response.json({ ok: true }));
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
     const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
-    expect(out.text).toContain("no recognised verdict");
+    expect(out.text).toContain("unrecognised");
     expect(sent).not.toContain("sendRichMessage");
   });
 
-  test("uses the replied-to inbound prompt even when newer messages arrive in the same and another thread", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-10" }));
+  test("fails closed when clean is true but module_findings contains objections_argdown", async () => {
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-e5f60718",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_07",
+        argdown: "[Build]: Build passed.",
+        module_findings: [
+          {
+            module_id: "hearsay",
+            status: "COMPLETED",
+            objections_argdown: "[Gap]: Claim lacks citation.",
+          },
+        ],
+      })
+    );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    const dispatchAsk = "Rename this thread to dispatch and post dispatch reports here.";
-    mcp.emitChannelNotification(dispatchAsk, { chat_id: "1111111111", message_thread_id: "500", message_id: "100" });
-    mcp.emitChannelNotification("Why were backticks not used for that identifier?", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "105",
-    });
-    mcp.emitChannelNotification("List every delayed review item from yesterday.", {
-      chat_id: "1111111111",
-      message_thread_id: "600",
-      message_id: "110",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Dispatched worker for the formatting fix.",
-      message_thread_id: 500,
-      reply_to: 100,
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body).toEqual({
-      ask: dispatchAsk,
-      claims: "Dispatched worker for the formatting fix.",
-    });
-    expect(sent).toContain("sendRichMessage");
-  });
-
-  test("persists inbound prompt lookup for reply_to across a plugin restart", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-11" }));
-    const first = makeServer({ HEARSAY_URL: service.url });
-    const originalAsk = "Send the weekly build summary once the run finishes.";
-    first.mcp.emitChannelNotification(originalAsk, {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "200",
-    });
-
-    const restarted = makeServer({ HEARSAY_URL: service.url }, first.dir);
-    const out = await sendRichMessage(restarted.mcp, {
-      markdown: "Weekly build summary: green.",
-      message_thread_id: 500,
-      reply_to: 200,
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe(originalAsk);
-    expect(restarted.sent).toContain("sendRichMessage");
-  });
-
-  test("uses the target thread's latest inbound prompt when reply_to is unset", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Thread alpha ask.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "300",
-    });
-    mcp.emitChannelNotification("Thread beta ask.", {
-      chat_id: "1111111111",
-      message_thread_id: "600",
-      message_id: "301",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Answer for thread alpha.",
-      message_thread_id: 500,
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Thread alpha ask.");
-  });
-
-  test("falls back to latest inbound prompt in chat when target thread has no recorded prompts", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Latest chat-wide ask.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "310",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Posting into a newly created thread.",
-      message_thread_id: 900,
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Latest chat-wide ask.");
-  });
-
-  test("uses explicit ask when reply_to is unset", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Unrelated latest message.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "400",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Here is a table formatting example.",
-      ask: "Demonstrate table formatting.",
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Demonstrate table formatting.");
-  });
-
-  test("uses explicit ask when reply_to is not in the recorded inbound prompts", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Unrelated latest message.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "401",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Follow-up clarification.",
-      reply_to: 9999,
-      ask: "Clarify the earlier bot message.",
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Clarify the earlier bot message.");
-  });
-
-  test("prefers recorded reply_to prompt over explicit ask when both are provided", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Recorded prompt for message 410.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "410",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Answering message 410.",
-      reply_to: 410,
-      ask: "Caller-supplied fallback ask.",
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Recorded prompt for message 410.");
-  });
-
-  test("proactive mode still runs the claim check against the standing instruction and sends on PASS", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-proactive" }));
-    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Unrelated later question in the same thread.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "500",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Dispatch report: worker finished the documentation update.",
-      message_thread_id: 500,
-      proactive: true,
-      ask: "Post all task dispatches in the dispatch thread.",
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body).toEqual({
-      ask: "Proactive message (no inbound ask; standing instruction): Post all task dispatches in the dispatch thread.",
-      claims: "Dispatch report: worker finished the documentation update.",
-    });
-    expect(sent).toContain("sendRichMessage");
-  });
-
-  test("proactive mode refuses to send when the claim check returns FAIL", async () => {
-    const service = mockService(() => Response.json({ verdict: "FAIL", reasons: ["Missing source."] }));
-    const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Unverified proactive claim.",
-      proactive: true,
-      ask: "Post all task dispatches in the dispatch thread.",
-    });
+    const out = await sendRichMessage(mcp, "The build passed.");
 
     expect(out.isError).toBe(true);
-    expect(out.text).toContain("FAIL");
+    expect(out.text).toContain("Claim lacks citation.");
     expect(sent).not.toContain("sendRichMessage");
   });
 
-  test("proactive mode fails closed without a non-empty ask", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
+  test("fails closed when clean is true but module_findings contains a TIMEOUT lens", async () => {
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-f6071829",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_08",
+        argdown: "[Build]: Build passed.",
+        module_findings: [
+          {
+            module_id: "logic",
+            status: "TIMEOUT",
+            error_detail: "deadline exceeded",
+            objections_argdown: null,
+          },
+        ],
+      })
+    );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    const omitted = await sendRichMessage(mcp, { markdown: "Proactive report.", proactive: true });
-    const blank = await sendRichMessage(mcp, { markdown: "Proactive report.", proactive: true, ask: "   " });
+    const out = await sendRichMessage(mcp, "The build passed.");
 
-    expect(omitted.isError).toBe(true);
-    expect(omitted.text).toContain("requires a non-empty ask");
-    expect(blank.isError).toBe(true);
-    expect(blank.text).toContain("requires a non-empty ask");
-    expect(service.requests).toHaveLength(0);
+    expect(out.isError).toBe(true);
+    expect(out.text).toContain("logic");
+    expect(out.text).toContain("TIMEOUT");
     expect(sent).not.toContain("sendRichMessage");
   });
 
-  test("system notices do not overwrite the recorded inbound prompt", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS" }));
-    const { mcp } = makeServer({ HEARSAY_URL: service.url });
-
-    mcp.emitChannelNotification("Actual user request.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "600",
-    });
-    mcp.emitChannelNotification("Question delivery failed: timeout", {
-      event: "question_delivery_failed",
-      chat_id: "1111111111",
-      message_thread_id: "500",
-    });
-
-    const out = await sendRichMessage(mcp, {
-      markdown: "Answering the user request.",
-      message_thread_id: 500,
-    });
-
-    expect(out.isError).toBe(false);
-    expect(service.requests).toHaveLength(1);
-    expect(service.requests[0].body.ask).toBe("Actual user request.");
-  });
-
-  test("tools/list advertises ask and proactive parameters and precedence on send_rich_message", async () => {
+  test("tools/list omits obsolete proactive machinery and describes HEARSAY_URL pre-send check", async () => {
     const { mcp } = makeServer({});
     const res = await mcp.handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = ((res?.result as any)?.tools ?? []) as Array<any>;
     const sendTool = tools.find((t) => t.name === "send_rich_message");
 
     expect(sendTool).toBeDefined();
-    expect(sendTool.inputSchema.properties.ask).toBeDefined();
-    expect(sendTool.inputSchema.properties.proactive).toBeDefined();
-    expect(sendTool.description).toContain("reply_to");
-    expect(sendTool.description).toContain("proactive");
-    expect(sendTool.description).toContain("ask");
+    expect(sendTool.inputSchema.properties.proactive).toBeUndefined();
+    expect(Object.keys(sendTool.inputSchema.properties)).not.toContain("a" + "sk");
+    expect(sendTool.description).toContain("HEARSAY_URL");
+    expect(sendTool.description).toContain("unset");
+  });
+
+  test("emitChannelNotification does not persist inbound_prompts.json", () => {
+    const { mcp, dir } = makeServer({});
+
+    mcp.emitChannelNotification("Hello from Telegram.", {
+      chat_id: "1111111111",
+      message_thread_id: "500",
+      message_id: "100",
+    });
+
+    expect(existsSync(join(dir, "inbound_prompts.json"))).toBe(false);
   });
 
   test("includes collapsed markdown details section in claim-check claims without stripping angle-bracket URLs or inequalities", async () => {
     const collapsedEvidence = "CI run exit code 0 (0 < 1 failure) at <https://ci.example.test/run/42>.";
     const service = mockService((body) =>
       String(body.claims).includes("CI run exit code 0")
-        ? Response.json({ verdict: "PASS", verdict_id: "v-md-details" })
-        : Response.json({ verdict: "REVISE", findings: ["Missing evidence for build result."] }),
+        ? Response.json({
+            ref_id: "hearsay-11111111",
+            clean: true,
+            incomplete: false,
+            format_valid: true,
+            exchange_id: "ex_md",
+            argdown: "[Build]: Build passed.",
+            module_findings: [],
+          })
+        : Response.json({
+            ref_id: "hearsay-11111112",
+            clean: false,
+            incomplete: false,
+            format_valid: true,
+            exchange_id: "ex_md_fail",
+            argdown: "// hearsay objections\nMissing evidence for build result.",
+            module_findings: [],
+          })
     );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("Did the build pass?", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "700",
-    });
     const out = await sendRichMessage(mcp, {
       markdown: `Build passed.\n\n<details><summary>Evidence</summary>\n${collapsedEvidence}\n</details>`,
       message_thread_id: 500,
@@ -512,14 +425,19 @@ describe("send_rich_message pre-send claim check", () => {
   });
 
   test("includes collapsed html details section in claim-check claims", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-html-details" }));
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-22222222",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_html",
+        argdown: "[Migration]: Succeeded.",
+        module_findings: [],
+      })
+    );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("Did the migration succeed?", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "701",
-    });
     const out = await sendRichMessage(mcp, {
       html: "<p>Migration succeeded.</p><details open><summary>Proof</summary><p>Applied 3 revisions with zero errors.</p></details>",
       message_thread_id: 500,
@@ -534,14 +452,19 @@ describe("send_rich_message pre-send claim check", () => {
   });
 
   test("includes details block content in claim-check claims while excluding thinking blocks", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-blocks-details" }));
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-33333333",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_blocks",
+        argdown: "[Checks]: Green.",
+        module_findings: [],
+      })
+    );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("Summarize the check results.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "702",
-    });
     const out = await sendRichMessage(mcp, {
       blocks: [
         { type: "thinking", text: "Internal draft reasoning to omit." },
@@ -565,14 +488,19 @@ describe("send_rich_message pre-send claim check", () => {
   });
 
   test("strips tg-thinking and tg-button-row while keeping details evidence in claim-check claims", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-strip-transient" }));
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-44444444",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_strip",
+        argdown: "[Status]: Green.",
+        module_findings: [],
+      })
+    );
     const { mcp, sent } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("Report status.", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "703",
-    });
     const out = await sendRichMessage(mcp, {
       markdown:
         "Status: green.\n\n<tg-thinking>Outer transient thought.</tg-thinking>\n\n<details><summary>Evidence</summary>\n<tg-thinking>Nested transient thought.</tg-thinking>\nVerified exit code 0.\n</details>\n\n<tg-button-row>Open report</tg-button-row>",
@@ -590,14 +518,19 @@ describe("send_rich_message pre-send claim check", () => {
   });
 
   test("keeps the recorded outbound turn log free of collapsed details evidence", async () => {
-    const service = mockService(() => Response.json({ verdict: "PASS", verdict_id: "v-turn-log" }));
+    const service = mockService(() =>
+      Response.json({
+        ref_id: "hearsay-55555555",
+        clean: true,
+        incomplete: false,
+        format_valid: true,
+        exchange_id: "ex_turn_log",
+        argdown: "[Tests]: Passed.",
+        module_findings: [],
+      })
+    );
     const { mcp, store } = makeServer({ HEARSAY_URL: service.url });
 
-    mcp.emitChannelNotification("Did tests pass?", {
-      chat_id: "1111111111",
-      message_thread_id: "500",
-      message_id: "704",
-    });
     const out = await sendRichMessage(mcp, {
       markdown: "Tests passed.\n\n<details><summary>Logs</summary>\nDetailed log line 9876.\n</details>",
       message_thread_id: 500,

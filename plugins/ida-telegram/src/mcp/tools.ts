@@ -786,23 +786,13 @@ export const MCP_TOOLS: ToolDefinition[] = [
   {
     name: "send_rich_message",
     description:
-      "Send a structured Telegram Bot API 10.1-10.4 Rich Message (headings, <details>, native tables, math, <aside>, maps, media, in-body buttons) using mutually exclusive markdown, html, or blocks. When HEARSAY_URL is set, runs a pre-send claim check whose ask resolves in order: (1) if proactive is true, the required ask string framed as a standing instruction (answering no inbound ask); (2) the recorded inbound message for reply_to when set and found; (3) the explicit ask argument when provided; (4) the latest recorded inbound prompt in the target thread, falling back to latest in the chat.",
+      "Send a structured Telegram Bot API 10.1-10.4 Rich Message (headings, <details>, native tables, math, <aside>, maps, media, in-body buttons) using mutually exclusive markdown, html, or blocks. Runs a pre-send claim check against HEARSAY_URL before sending and fails visibly if HEARSAY_URL is unset or the check is not clean.",
     inputSchema: {
       type: "object",
       properties: {
         markdown: { type: "string", description: "Rich Markdown content (<= 32768 chars)" },
         html: { type: "string", description: "Rich HTML content (<= 32768 chars)" },
         blocks: { type: "array", description: "InputRichBlock[] array (<= 500 blocks)" },
-        ask: {
-          type: "string",
-          description:
-            "Explicit ask or standing instruction for the pre-send claim check. Used when reply_to is unset or has no recorded inbound prompt, and required when proactive is true.",
-        },
-        proactive: {
-          type: "boolean",
-          description:
-            "Set true for proactive messages that answer no inbound ask (such as a report under a standing instruction). Requires non-empty ask naming the standing instruction; still runs the pre-send claim check.",
-        },
         media: {
           type: "array",
           description: "Up to 50 media attachments referenced as tg://<type>?id=<id>",
