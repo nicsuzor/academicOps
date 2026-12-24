@@ -18,11 +18,14 @@ class Plugin:
     """
 
     directory: str  # plugins/<directory> — source dir name
-    marketplace_name: str  # ships as dist/<marketplace_name>-<client>
+    marketplace_name: (
+        str  # ships as dist/<marketplace_name>-<client> (or dist/<marketplace_name> when unified)
+    )
     description: str
     category: str
     source_dir: Path  # plugins/<directory>
     clients: tuple[str, ...] = CLIENTS  # the clients this plugin ships for
+    unified: bool = False  # ships one dist/<marketplace_name> directory with both manifests
 
 
 @dataclass

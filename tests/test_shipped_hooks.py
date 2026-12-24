@@ -181,7 +181,14 @@ def _marketplace_names() -> list[str]:
 def _build_dirs(dist_root: Path) -> list[tuple[str, str, Path]]:
     """(marketplace name, client, build dir) for everything that got built."""
     out = []
-    for name in _marketplace_names():
+    for entry in _marketplace_entries():
+        name = entry["name"]
+        if entry.get("unified"):
+            build_dir = dist_root / name
+            if build_dir.is_dir():
+                for client in _CLIENTS:
+                    out.append((name, client, build_dir))
+            continue
         for client in _CLIENTS:
             build_dir = dist_root / f"{name}-{client}"
             if build_dir.is_dir():

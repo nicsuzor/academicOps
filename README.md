@@ -72,11 +72,11 @@ claude mcp add --transport http --scope user services <your knowledge base serve
 
 # 2. Download the built plugins from the latest release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
-gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
-for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
+gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz' --pattern 'tools.tar.gz'
+for archive in *.tar.gz; do tar -xzf "$archive"; done
 
 # 3. Start Claude Code with the plugins you want:
-claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
+claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools --agent ida:ida
 ```
 
 Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md) (beta releases and `setup-ai-tools.sh` are the standard install path). For surfaces that do not load plugins (such as web or hosted chat clients), use the paste-ready instructions in [`SURFACE-INIT.md`](SURFACE-INIT.md).

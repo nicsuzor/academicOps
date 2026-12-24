@@ -183,6 +183,7 @@ jobs:
           PRERELEASE_FLAG=""
           [ "$RELEASE_TYPE" = "testing" ] && PRERELEASE_FLAG="--prerelease"
 
+          # Upload both per-client (<plugin>-<client>.tar.gz) and unified (<plugin>.tar.gz) archives.
           ARCHIVES=""
           for f in dist/*.tar.gz; do
             [ -f "$f" ] && ARCHIVES="$ARCHIVES $f"

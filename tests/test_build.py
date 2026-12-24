@@ -64,8 +64,13 @@ def test_pyproject_toml_included_in_built_distributions(built_real):
     decl = load_marketplace_toml(REAL_MARKETPLACE)
     for entry in decl["plugins"]:
         name = entry["name"]
-        for client in entry.get("clients", CLIENTS):
-            build_dir = built_real / f"{name}-{client}"
+        if entry.get("unified"):
+            build_dirs = [built_real / name]
+        else:
+            build_dirs = [
+                built_real / f"{name}-{client}" for client in entry.get("clients", CLIENTS)
+            ]
+        for build_dir in build_dirs:
             pyproject = build_dir / "pyproject.toml"
             assert pyproject.is_file(), f"{build_dir.name} is missing pyproject.toml"
             content = pyproject.read_text(encoding="utf-8")
@@ -103,6 +108,35 @@ def test_consolidated_three_plugins_build_structure(built_real):
 
         plugin_manifest = json.loads((src_dir / "manifest" / "plugin.json").read_text("utf-8"))
         manifest_clients = plugin_manifest.get("clients", {})
+
+        if entry.get("unified"):
+            build_dir = built_real / name
+            assert build_dir.is_dir()
+            assert (built_real / f"{name}.tar.gz").is_file()
+            for client in CLIENTS:
+                assert not (built_real / f"{name}-{client}").exists(), (
+                    f"unified plugin {name} should not emit per-client dir {name}-{client}"
+                )
+                expected_by_client[client].add(name)
+
+            assert (build_dir / "CORE.md").is_file() == has_core
+            assert (build_dir / "plugin.json").is_file()
+            built_manifest = json.loads(
+                (build_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+            )
+            expected_mcp = manifest_clients.get("claude", {}).get("mcpServers", {})
+            for server in expected_mcp:
+                assert server in built_manifest.get("mcpServers", {})
+            assert not (build_dir / "hooks").exists()
+            assert not (build_dir / "hooks.json").exists()
+            assert not (build_dir / "axioms.jsonl").exists()
+            assert not (build_dir / "auto-mode.json").exists()
+            skills_dir = src_dir / "skills"
+            if skills_dir.is_dir():
+                for skill in skills_dir.iterdir():
+                    if (skill / "SKILL.md").is_file():
+                        assert (build_dir / "skills" / skill.name / "SKILL.md").is_file()
+            continue
 
         for client in CLIENTS:
             build_dir = built_real / f"{name}-{client}"
@@ -169,6 +203,12 @@ def test_consolidated_three_plugins_build_structure(built_real):
 
     claude_mkt = json.loads((built_real / ".claude-plugin" / "marketplace.json").read_text())
     assert {p["name"] for p in claude_mkt["plugins"]} == expected_by_client["claude"]
+    sources = {p["name"]: p["source"] for p in claude_mkt["plugins"]}
+    for entry in decl["plugins"]:
+        name = entry["name"]
+        if name in sources:
+            expected_source = f"./{name}" if entry.get("unified") else f"./{name}-claude"
+            assert sources[name] == expected_source
     agy_plugins = {p.name for p in (built_real / "plugins").iterdir() if p.is_dir()}
     assert agy_plugins == expected_by_client["agy"]
 
@@ -1448,6 +1488,86 @@ def test_unknown_client_in_marketplace_is_a_hard_error(tmp_path):
 def test_empty_client_list_in_marketplace_is_a_hard_error(tmp_path):
     with pytest.raises(BuildError, match="clients"):
         load_marketplace_toml(_fixture_marketplace(tmp_path, "[]"))
+
+
+def test_unified_plugin_emits_single_dual_manifest_dist_and_cleans_stale(tmp_path):
+    text = MARKETPLACE.read_text(encoding="utf-8").replace(
+        'name = "fixture-beta"', 'name = "fixture-beta"\nunified = true'
+    )
+    marketplace = tmp_path / "marketplace.toml"
+    marketplace.write_text(text, encoding="utf-8")
+
+    dist_root = tmp_path / "dist"
+    for stale_client in CLIENTS:
+        stale_dir = dist_root / f"fixture-beta-{stale_client}"
+        stale_dir.mkdir(parents=True)
+        (dist_root / f"fixture-beta-{stale_client}.tar.gz").write_bytes(b"stale")
+
+    built = build_all(
+        TESTDATA,
+        dist_root,
+        marketplace_path=marketplace,
+        clients=CLIENTS,
+        version=VERSION,
+    )
+
+    assert [d.name for d in built["fixture-beta"]] == ["fixture-beta"]
+    unified_dir = dist_root / "fixture-beta"
+    assert (unified_dir / ".claude-plugin" / "plugin.json").is_file()
+    assert (unified_dir / "plugin.json").is_file()
+    assert (unified_dir / "pyproject.toml").is_file()
+    assert (dist_root / "fixture-beta.tar.gz").is_file()
+    with tarfile.open(dist_root / "fixture-beta.tar.gz") as tar:
+        names = set(tar.getnames())
+    assert "fixture-beta/.claude-plugin/plugin.json" in names
+    assert "fixture-beta/plugin.json" in names
+
+    for stale_client in CLIENTS:
+        assert not (dist_root / f"fixture-beta-{stale_client}").exists()
+        assert not (dist_root / f"fixture-beta-{stale_client}.tar.gz").exists()
+
+    local_mkt = json.loads((dist_root / ".claude-plugin" / "marketplace.json").read_text())
+    prod_mkt = json.loads((dist_root / "marketplace-production.json").read_text())
+    cowork_mkt = json.loads(
+        (dist_root / "cowork" / ".claude-plugin" / "marketplace.json").read_text()
+    )
+    openclaw_mkt = json.loads(
+        (dist_root / "openclaw" / ".claude-plugin" / "marketplace.json").read_text()
+    )
+    for mkt in (local_mkt, prod_mkt):
+        sources = {p["name"]: p["source"] for p in mkt["plugins"]}
+        assert sources["fixture-beta"] == "./fixture-beta"
+        assert sources["fixture-alpha"] == "./fixture-alpha-claude"
+    for mkt in (cowork_mkt, openclaw_mkt):
+        assert {p["name"]: p["source"] for p in mkt["plugins"]}["fixture-beta"] == "./fixture-beta"
+    assert (dist_root / "plugins" / "fixture-beta" / "plugin.json").is_file()
+    assert (dist_root / "plugins" / "fixture-beta" / ".claude-plugin" / "plugin.json").is_file()
+
+
+def test_unified_validation_errors(tmp_path):
+    bad_type = MARKETPLACE.read_text(encoding="utf-8").replace(
+        'name = "fixture-beta"', 'name = "fixture-beta"\nunified = "yes"'
+    )
+    bad_type_path = tmp_path / "bad_type.toml"
+    bad_type_path.write_text(bad_type, encoding="utf-8")
+    with pytest.raises(BuildError, match="unified"):
+        load_marketplace_toml(bad_type_path)
+
+    both = MARKETPLACE.read_text(encoding="utf-8").replace(
+        'name = "fixture-beta"', 'name = "fixture-beta"\nunified = true\nclients = ["claude"]'
+    )
+    both_path = tmp_path / "both.toml"
+    both_path.write_text(both, encoding="utf-8")
+    with pytest.raises(BuildError, match="clients"):
+        load_marketplace_toml(both_path)
+
+    unified_alpha = MARKETPLACE.read_text(encoding="utf-8").replace(
+        'name = "fixture-alpha"', 'name = "fixture-alpha"\nunified = true'
+    )
+    alpha_path = tmp_path / "alpha_unified.toml"
+    alpha_path.write_text(unified_alpha, encoding="utf-8")
+    with pytest.raises(BuildError, match="unified"):
+        build_all(TESTDATA, tmp_path / "dist", marketplace_path=alpha_path, version=VERSION)
 
 
 def test_ida_auto_mode_manifest_emitted_for_claude_only(tmp_path):
