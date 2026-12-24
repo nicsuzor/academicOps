@@ -16,15 +16,17 @@ Delegate execution without delegating judgment across devices, private data, and
 
 ## What the framework comprises
 
-- The shipped plugins (rules, `CORE` files, agents, skills, workflow templates, hooks, and specs).
-- The workflow records in the knowledge base.
+- The shipped plugins (rules, `CORE` files, agents, skills, workflow templates, hooks, and specs) -- listed with their roles in [`README.md`](../README.md#the-plugins) and indexed in [`specs/README.md`](README.md).
+- The workflow records in the knowledge base (universal seeds ship in `plugins/crew/skills/library/workflows/`; see [doc taxonomy](meta/doc-taxonomy.md) and [ADR 0007](decisions/0007-template-only-workflow-composition.md)).
 - The knowledge-base server.
-- The claim checker.
-- Polecat and crew dispatch.
-- The reconciliation process.
+- The claim checker (caller boundaries in [evidence contract](enforcement/evidence-contract.md); wire contract owned by its own specification).
+- Polecat and crew dispatch ([polecat system](polecat/polecat-system.md); [work-unit contract](enforcement/task-contract.md)).
+- The reconciliation process ([work-unit contract](enforcement/task-contract.md)).
 - The knowledge base's content, its agent instructions, and CI.
 - The deployment.
 - The other tool repositories.
+
+This repository holds only the shipped plugins and the cross-cutting framework specs; components that live outside it are documented in their own repositories (owned MCP servers expose their contracts via `<scheme>://instructions` and `<scheme>://guides/*`, per [MCP server instructions](agents/mcp-server-instructions.md)).
 
 ## Design principles
 

@@ -1,6 +1,6 @@
 # Framework Agent Instructions
 
-Repository layout, plugin boundaries and contributor rules: [.agents/CORE.md](.agents/CORE.md).
+Repository overview and plugins: [README.md](README.md). Layout, plugin boundaries and contributor rules: [.agents/CORE.md](.agents/CORE.md). Specifications and decision records: [specs/README.md](specs/README.md).
 
 Universal operational invariants:
 
