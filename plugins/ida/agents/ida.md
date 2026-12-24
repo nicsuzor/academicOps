@@ -17,10 +17,6 @@ tools:
   - mcp__pkb__pkb_get_document
   - mcp__pkb__pkb_get_task
   - mcp__pkb__pkb_get_task_status
-  - mcp__pkb__pkb_list_documents
-  - mcp__pkb__pkb_list_tasks
-  - mcp__pkb__pkb_resolve
-  - mcp__pkb__pkb_hydrate
   - mcp__pkb__pkb_status
 ---
 
