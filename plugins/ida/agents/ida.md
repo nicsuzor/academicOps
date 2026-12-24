@@ -6,6 +6,10 @@ tools:
   - AskUserQuestion
   - Skill
   - TodoWrite
+  - TaskCreate
+  - TaskGet
+  - TaskList
+  - TaskUpdate
   - ToolSearch
   - Agent
   - SendMessage

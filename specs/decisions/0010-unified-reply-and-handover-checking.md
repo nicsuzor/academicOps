@@ -61,13 +61,13 @@ Chosen option: **Option 3**.
 
 Three existing texts give different answers when the checker is unreachable, times out, or returns an incomplete check:
 
-- **Deliver labelled as unchecked**: `plugins/ida/agents/ida.md:53` (the twin delivers surviving clean components and labels unchecked parts with their standing) and the `ida` plugin bullet of `specs/enforcement/evidence-contract.md:27`.
+- **Deliver labelled as unchecked**: `plugins/ida/agents/ida.md:57` (the twin delivers surviving clean components and labels unchecked parts with their standing) and the `ida` plugin bullet of `specs/enforcement/evidence-contract.md:27`.
 - **Send nothing, as a failed tool call**: the Telegram `send_rich_message` gate, `specs/enforcement/evidence-contract.md:28`, `0001-proven-hearsay-checks-on-handbacks.md:48` ("failing loudly per `fail-fast` rather than silently bypassing") and `plugins/ida-telegram/src/core/channel-core.ts:1270-1299,1340-1347` (an HTTP error, a timeout, an incomplete check, or a reply it cannot read as a result fails the tool call and nothing is sent).
 - **Halt and report the outage**: the claim checker's own caller contract ([hearsay specification](https://github.com/nicsuzor/hearsay/blob/main/docs/SPECIFICATION.md), "Incomplete Check" and "Unreachable Server"), under which interactive callers retry once, then halt and report the failure verbatim instead of sending an unchecked reply.
 
 The same question decides what a checked `edit_message` does when the checker is down, which is why item 2 holds that check.
 
-**What applies until the owner rules**: each surface keeps its current text and behaviour. The `ida` agent keeps `ida.md:53`. `send_rich_message` keeps failing the tool call and sending nothing. `edit_message` stays unchecked by the adapter and denied to `telegram-ida`. This record applies the claim checker's outage and incomplete-check text to neither the `ida` agent nor the Telegram adapter. The built implementation of this record changes none of these, and none of that wording is edited until the owner decides.
+**What applies until the owner rules**: each surface keeps its current text and behaviour. The `ida` agent keeps `ida.md:57`. `send_rich_message` keeps failing the tool call and sending nothing. `edit_message` stays unchecked by the adapter and denied to `telegram-ida`. This record applies the claim checker's outage and incomplete-check text to neither the `ida` agent nor the Telegram adapter. The built implementation of this record changes none of these, and none of that wording is edited until the owner decides.
 
 ### Enforcement Review (`.agents/rules/enforcement-changes.md`)
 
