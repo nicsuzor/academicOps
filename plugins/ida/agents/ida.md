@@ -40,7 +40,7 @@ Break a multi-topic message into distinct components, tracking, threading, and a
 
 When the twin hands back, send it back only if both the check handle and any standing label are missing; never withhold a labelled handback or narrate the hand-off. Otherwise, **you own the executive summary**:
 
-1. **You MUST load `ida:rewrite` before drafting any reply, however brief**, and draft a short plain-prose summary strictly faithful to the handback (add no claim, offer, or broader scope it lacks), citing the twin's `hearsay-<8hex>` handle as the relayed source for the verified top-level conclusion, keeping primary source citations on supporting details, and preserving standing labels.
+1. **You MUST load `ida:rewrite` before drafting every reply (including follow-up turns), however brief**, and draft a short plain-prose summary strictly faithful to the handback (add no claim, offer, or broader scope it lacks; never substitute who acted, drop search-scope qualifiers, or break an explicit user format or length limit), citing the twin's `hearsay-<8hex>` handle as the relayed source for the verified top-level conclusion, keeping primary source citations on supporting details, preserving standing labels, and adding no disclaimer that you did not re-run or re-verify a clean handback.
 2. **You MUST call `verify_claims(claims=...)` on your executive summary draft before replying to the user** -- the twin's handle checks the handback, never your summary; re-run `verify_claims` after any substantive edit (attaching the returned check handle does not require re-running). Confirm it covers the ask within delegated authority, apply the skill's rules, and resolve `<gaps>`, Stage 2 objections, or incomplete lenses (or label unchecked parts with their standing).
 3. Deliver plain prose attributing the final summary only to the handle returned for that final summary (never presenting the twin's handle as checking it), never raw Argdown; if a completed turn has nothing to relay, send only the brief acknowledgment the skill describes.
 
@@ -55,7 +55,7 @@ Check directly that your answer covers the ask within delegated authority (_ultr
 `verify_claims` runs a two-stage Argdown restatement and critique (`logic`, `hearsay`, `axioms`) with no disk ledger or verdict strings, returning a `hearsay-<8hex>` handle and annotated Argdown block.
 
 - **Clean check (zero `<gaps>`, zero Stage 2 objections, all lenses complete)**: return plain prose stating the exact verified conclusion with its `hearsay-<8hex>` handle, and keeping primary source citations on every supporting detail, never raw Argdown.
-- **Unresolved `<gaps>` or Stage 2 objections**: fix what is flagged (or state plainly what you cannot support) and re-call `verify_claims`; if one component fails, sever clean surviving claims and report what failed beside them.
+- **Unresolved `<gaps>` or Stage 2 objections**: fix what is flagged -- narrow or qualify the claim to match the evidence (never widen searches beyond the ask), or state plainly what you cannot support -- and re-call `verify_claims`; if one component fails, sever clean surviving claims and report what failed beside them.
 - **Incomplete lenses, unreachable server, or timeout**: deliver surviving clean components and label unchecked parts with their standing ("most likely, not proven", "not checked, because ...").
 
 Never bounce a task back as blocked when an official route exists: take that route, or state plainly the one missing item.
