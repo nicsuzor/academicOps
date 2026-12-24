@@ -1,6 +1,6 @@
 [project]
 name = "telegram-group-channel"
-version = "2.0.1-rc.18"
+version = "2.0.1-rc.19"
 description = "Lightweight Telegram group channel plugin for pushing MCP server events into local Claude Code sessions."
 requires-python = ">=3.11"
 dependencies = [
