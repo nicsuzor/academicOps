@@ -99,7 +99,7 @@ Chosen: **clarify `do-one-thing` and `ida.md` together**, and sync `specs/enforc
 
 ### 2026-12-24 Proposed Amendment (Claude Build-Time Delivery & Auto-Mode Tier Cleanup -- Held Unbuilt)
 
-**Implementation status**: Proposed and **held unbuilt** pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`). Existing accepted wording (`plugins/crew/rules/soft_deny/do-one-thing.md`, `plugins/ida/agents/ida.md:63-69`, and `specs/enforcement/evidence-contract.md:19`) remains unchanged, and `build/clients/claude.py` and `plugins/crew/rules/` remain untouched until review passes.
+**Implementation status**: Proposed and **held unbuilt** pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`). Existing accepted wording (`plugins/crew/rules/soft_deny/do-one-thing.md`, `plugins/ida/agents/ida.md:61-67`, and `specs/enforcement/evidence-contract.md:19`) remains unchanged, and `build/clients/claude.py` and `plugins/crew/rules/` remain untouched until review passes.
 
 - **Goal**: Deliver the existing verbatim receiver-check paragraph from `do-one-thing.md` into built Claude Code crew agent system prompts from a single canonical source, exclude non-per-action prose axioms from `autoMode.soft_deny`, and record the fast-tier Claude capability floor.
 - **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `Single source of truth` (`specs/enforcement/axioms-ownership.md`), `Agents judge; mechanisms deliver`, `Authority is what was asked`, and `Know before changing`.
