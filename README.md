@@ -44,9 +44,9 @@ On Claude Code and Antigravity, Ida's twin checks its full cited answer with the
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
 | Ida's twin or Ida has an answer | The `ida` plugin, Claude Code and Antigravity | The twin calls `verify_claims` on its cited answer, and Ida calls it on her executive summary. If the service objects, the author revises or states plainly what it cannot support. |
-| A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
+| A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only on a clean result. |
 
-The Telegram check is switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. The `ida` plugin does not read it: Ida and her twin reach the service through the hearsay MCP server.
+The Telegram check reads the `HEARSAY_URL` environment variable (required for `send_rich_message`; fails visibly if unset). The `ida` plugin does not read it: Ida and her twin reach the service through the hearsay MCP server.
 
 Agents hand back a conclusion and its justification and send a weak report back to its author rather than re-checking its facts. The check procedure is in [`hearsay`](plugins/crew/skills/hearsay/SKILL.md), the Argdown form is in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md), and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
