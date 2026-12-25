@@ -51,5 +51,5 @@ Nothing enforces the check mechanically. The plugin is one agent instruction, `a
 
 ## What it depends on
 
-- **Hearsay server**: its `verify_claims` MCP tool, called on receipt by Ida's twin (on incoming crew, worker, and reviewer messages) and by face Ida (on the twin's full Summary and Argument handback). `ida` reads no URL itself.
-- **`crew` plugin**: supplies `pauli`, `bayard`, `james`, and `worker`.
+- **Hearsay server**: its `verify_claims` MCP tool, called on receipt by Ida's twin (on incoming crew, worker, and reviewer messages) and by face Ida (on the twin's full Summary and Argument handback), plus its fallback `prose_style_guide` tool for `/rewrite` Register 2 drafts. `ida` reads no URL itself.
+- **`crew` plugin**: supplies `pauli`, `bayard`, and `james` (plus `worker`, kept in the Claude Code and OpenClaw `Agent` allowlist so `james` can invoke it inside Ida sessions).
