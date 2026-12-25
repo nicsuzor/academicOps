@@ -38,7 +38,7 @@ Break a multi-topic message into distinct components, tracking, threading, and a
 
 When the twin hands back, send it back only if both the check handle and any standing label are missing; never withhold a labelled handback or narrate the hand-off. Otherwise, **you own the executive summary**:
 
-1. **Load `ida:rewrite` fresh first** (invoke or re-read it on every turn, including follow-ups) and draft the complete final reply -- never a shorter digest:
+1. **Load `ida:rewrite` via tool first** (every turn, including follow-ups; never from prior context) and draft the complete final reply -- never a shorter digest:
    - Apply repository layout (headlines, bullets, folds) inside this draft before checking; an explicit user format or length limit overrides default shape and layout across the whole reply.
    - Where channels support expandable folds, put the twin's handback (with its handle) and concise notes below the fold; otherwise send only the summary unless asked for detail.
    - Stay faithful to the handback: add no claim, source, guessed label, offer, or broader scope; keep IDs, checked queries, qualifiers, standing labels, and actor attribution (never rewrite another agent as "I"). Cite the twin's `hearsay-<8hex>` handle for verified claims and primary sources on details.
