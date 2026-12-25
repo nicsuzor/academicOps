@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-25
 decision-makers: framework maintainers
 ---
@@ -75,3 +75,4 @@ Edits: `plugins/crew/agents/bayard.md`, `plugins/crew/skills/reify/SKILL.md`, `p
 ## History
 
 - **2026-12-25**: Proposed; unbuilt pending Step 6 alignment and axiom review. Revised the same day after review: the server marks placed tasks ready automatically, so the order rests on callers and claim-time composition; `/decompose` is named as a creator alongside `/q`; the user's own steps and methods count as part of the ask; recurring jobs' steps are written onto their tracking task by the composer. Then re-based on the ADR 0015 reference-by-function pass and conformed to it; the direct path for one-step asks narrowed to a single lookup or question, with general requests never taking it unless urgent; compose-once also keys on unchanged acceptance. Then: stages a placed task already depends on count as covered; compose-once re-runs when the caller reports a reopened task or changed ask or acceptance; a direct-path write carries a Sources line. Then: the urgency override is limited to work in the user's session, the cost claim no longer attributes acceptance to the owner, and the re-composition report is admitted by the composer's take-list and the coordinator's brief.
+- **2026-12-25 (accepted/built sync & ADR 0017)**: Built on `feat/v2-conformance` in `e7e3161e3`, `bc52ae084`, and `b12886eb8` (status header reconciled to `accepted`). [ADR 0017](0017-two-ida-receipt-checking-chain.md) clarifies that inside an interactive `ida` session, the coordinating twin passes its locked goal and acceptance criteria alongside the user's verbatim request and quoted approvals/limits to `pauli` (carried faithfully without silent modification) and to `bayard` (treated as binding ask/purpose inputs, distinct from ignorable caller-prescribed steps/methods).

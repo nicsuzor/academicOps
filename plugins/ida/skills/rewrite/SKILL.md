@@ -1,6 +1,6 @@
 ---
 name: rewrite
-description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when writing the summary that reaches the user after a report, and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
+description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when Ida's twin authors the Summary returning to face Ida (and when face Ida evaluates that Summary against these rules), and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
 argument-hint: "[text, or 'for <audience>' / 'as me'; empty = last agent message]"
 ---
 

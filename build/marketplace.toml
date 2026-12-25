@@ -39,5 +39,5 @@ clients = ["claude"]
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its checked summary. Ships the user's accommodations as one skill, /rewrite."
+description = "Ida, the user's single point of contact: she never answers directly, hands an assertion plus the user's verbatim request to a twin, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Ships the user's accommodations as one skill, /rewrite."
 category = "productivity"
