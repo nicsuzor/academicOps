@@ -24,8 +24,8 @@ flowchart TD
 
     subgraph S3["3. Delegation and Tool Hooks"]
         Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
-        Sub -.->|"Handback or send back (no peer traffic in twin-coordinated sessions)"| Session
-        Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+        Sub -.->|"Handback or send back (return peer hand-offs to coordinating twin when briefed by one)"| Session
+        Sub -.->|"Optional (james): crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
     end
 
@@ -52,7 +52,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `james` | Lead executor coordinating in-session work and independent reviews (routing peer crew hand-offs through the coordinating twin in twin-coordinated sessions). |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews (returning peer crew hand-offs to a coordinating twin when briefed by one). |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
