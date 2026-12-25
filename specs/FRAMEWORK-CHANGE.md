@@ -23,7 +23,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - **axiom**: adds, removes, or rewords an axiom.
 3. **Decide in the record.** Write the subject's decision record as an architectural decision record (context, considered options, decision outcome, and consequences) serving as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Open the pull request with the record as its first commit.
 4. **Rule or axiom:** apply `.agents/rules/enforcement-changes.md` inside the record: lightest kind first, and a cited pattern of failures for anything heavier than instructions.
-5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where the change touches its coordinator, thread, and owner rules, then put in the record:
+5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where a deployment maintains one and the change touches its coordinator, thread, and owner rules, then put in the record:
    - **audience**: the sessions the rule is for;
    - **delivery**: every path by which the changed text reaches a session (files loaded at start and their imports, plugins as each client installs or syncs them, pasted project settings, hooks, workflow templates, briefs), each marked observed, read, or inferred;
    - **leakage**: each session outside the audience that it reaches, and by what path, or "None";
@@ -37,16 +37,16 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - shows a pattern of failures across projects that no clarified axiom, project rule, or workflow would fix;
    - is worded as general rules true for every agent in every project, leaving the axioms no longer than they need to be;
    - passes two reviewers who do not see each other's verdicts, one briefed to argue for leaving the axioms unchanged;
-   - where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Only where an axiom change is proposed without user direction (a choice reserved to the user, Exception 4 in `exercise-authority`), record the decision record, proposed wording, and both verdicts as a reserved action (`exercise-authority`).
+   - Universal axiom files under `plugins/crew/rules/` are revised only by the user or on explicit user direction; agents never edit axiom files on their own (per [ADR 0014](decisions/0014-equivalent-tools-are-not-workarounds.md) and [ADR 0015](decisions/0015-reference-instructions-by-function.md)). Where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Where an axiom change appears needed without user direction, record the decision record, proposed wording, and both verdicts as a reserved action (`exercise-authority`, Exception 4) for the user.
 
 ## Building
 
-8. Build the smallest change the record chose. Write every line of agent-facing text to the authoring standard for agent-facing instructions.
-9. **Enforcement map.** Where step 5 found that a rule's delivery, leakage, or mechanisms on a map change, update that map in the same pull request.
+8. Build the smallest change the record chose. Write every line of agent-facing text to the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and the authoring standard for agent-facing instructions.
+9. **Enforcement map.** Where a deployment maintains an enforcement map and step 5 found that a rule's delivery, leakage, or mechanisms on that map change, update that map in the same pull request.
 
 ## After Building
 
-10. **Full review.** Have a reviewer who did not build the change judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the authoring standard for agent-facing text, and the delivery and leakage check, and check that each step above left its mark. Size its depth to the change's risk. Post its report on the pull request as a review.
+10. **Full review.** Have a reviewer who did not build the change judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and authoring standard for agent-facing text, and the delivery and leakage check, and check that each step above left its mark. Size its depth to the change's risk. Post its report on the pull request as a review.
 11. **Merge.** Nothing merges, into any branch, the release branch included, before the full review passes. A merge the repository's rulings allow without the user still waits for it.
 
 ## When a Rule Looks Wrong

@@ -7,7 +7,9 @@ description: Authoring standard and quality checklist for agent-facing instructi
 
 ## Rule
 
-- **State actions directly**: State what the reader does or returns by function, instead of pointing at other agents, skills, files, tools, hooks, or earlier incidents.
+- **Tell agents what to do**: Start from the assumption that an agent does what it is told. State what the reader does or returns by function, leave restrictions to permissions, and keep clarifying limits inside positive directions. Include a prohibition only with a three-part written case stating what it prevents, why it is certainly needed, and why a permission cannot enforce it.
+- **Role assignments stay local**: Naming which component performs a job describes who does it and never licenses adding exclusions on other roles.
+- **Reference by function**: Rewrite cross-plugin and MCP-server references by function unless justified by a written case on the merits; keep concrete names only in a component's own definition, manifest, or binding adapter, or where the component is the subject of the text.
 - **Specify outcomes**: Name the required outcome, leaving the method to the agent.
 - **Only what the responder controls**: Drop anything that depends on another party, the environment, or a later step.
 
@@ -36,7 +38,9 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 
 ## Length Budgets by Instruction Type
 
-| Instruction Type | Target Length | Hard Ceiling | Contents & Placement |
+These budgets are conciseness targets rather than hard byte or line limits; crossing a review trigger prompts a conciseness review rather than automatic rejection.
+
+| Instruction Type | Target Length | Review Trigger | Contents & Placement |
 | :- | :- | :- | :- |
 | **Agent Persona** | As concise as possible | 1,000-1,500 words | Role identity, output schema. |
 | **Skill Description** | 1-3 sentences (150-400 chars) | 1,024 chars | Frontmatter router: trigger conditions, primary domain. |

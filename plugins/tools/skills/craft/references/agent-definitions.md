@@ -1,10 +1,10 @@
 # Agent Definitions
 
-Agent persona definitions establish persistent role identity and output contracts loaded on every turn (as concise as possible, hard ceiling 1,000-1,500 words).
+Agent persona definitions establish persistent role identity and output contracts loaded on every turn (as concise as possible; 1,000-1,500 words is a conciseness review trigger, not a hard limit).
 
-## Allowed Body Sections
+## Typical Body Sections
 
-Limit agent definition bodies strictly to these sections (omitting optional sections when unused by that agent):
+Typical agent definition sections (adapt when an agent's role requires more, omitting optional sections when unused by that agent):
 
 1. **Identity and job**: Who the agent is, eponymous grounding where present, and what it is for, in plain words and the author's voice.
 2. **What you do when work arrives**: A short numbered list of the agent's job. Keep it to the steps every task shares; a procedure for one class of work belongs in a workflow template.

@@ -10,10 +10,10 @@ Four kinds of document, partitioned by who reads them.
 
 ## 1. Instructions -- for agents executing
 
-Live in `plugins/<plugin>/agents/*.md` (personas), `plugins/<plugin>/skills/<name>/SKILL.md` (skills), `plugins/crew/skills/library/workflows/*.md` (seed files for the universal `type: workflow` records; agents read workflows only from the single configured workflow store, into which a deployment loads these seeds), and `.agents/CORE.md` + `.agents/rules/*.md` (always-on repo rules).
+Live in `plugins/crew/rules/` (universal axioms, owned by the user; see [axioms ownership](../enforcement/axioms-ownership.md)), `plugins/*/CORE.md` (startup cores), `plugins/<plugin>/agents/*.md` (personas), `plugins/<plugin>/skills/<name>/SKILL.md` (skills), `plugins/crew/skills/library/workflows/*.md` (seed files for the universal `type: workflow` records; agents read workflows only from the single configured workflow store, into which a deployment loads these seeds), and `.agents/CORE.md` + `.agents/rules/*.md` (always-on repo rules).
 
 - Shipped instructions under `plugins/` are generic: no personal names, organisations, local paths, or private PKB/session IDs.
-- Keep instructions modular and self-contained; do not add back-pointers when removing references. Authoring standards for agent-facing instructions live in the instruction-authoring skill (see `plugins/tools/skills/craft/SKILL.md`).
+- Keep instructions modular and self-contained, leaving removed references clean without back-pointers. The governing instruction standard is [ADR 0015](../decisions/0015-reference-instructions-by-function.md) (instructions tell agents what to do, permissions handle denials, prohibitions and cross-plugin or MCP-server references need a written case, refer to components by function, role assignments never license exclusions on other roles, and universal axioms stay untouched), paired with the authoring checklist in `plugins/tools/skills/craft/SKILL.md`.
 
 ## 2. Specs and Decisions -- for devs and auditors
 
