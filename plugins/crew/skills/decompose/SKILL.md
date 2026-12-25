@@ -35,7 +35,7 @@ State what needs doing, never how. Decompose runs nothing; what the record canno
    - **Prerequisites & valuation (`needs` / `addBlockedBy`, `serves`)**: Because personal, academic, and audit work lives in the PKB while software-repository work lives in GitHub Issues with incompatible native edge APIs (single write path per tracker), wire execution prerequisites via `needs: [<task_id>]` (PKB) or GraphQL `addBlockedBy` (GitHub Issues) and a convergence node where forks rejoin. Keep zero `serves` edges on decomposed PKB children (`serves` stays exclusively on the parent Strategic Value Carrier pointing strictly to `type: target` nodes), and place contextual citations under `## Pointers`.
 7. **Write or redraw the plan view and review before materializing**:
    - Read [references/plan-view.md](references/plan-view.md) and write or redraw the `## Plan` section at the objective's target destination (replacing any earlier one in full), showing planned process and structural dependencies only (no status, assignee, progress, or metrics). Include the optional record layer described there only when reviewing a plan that has started executing.
-   - Before materializing a batch of new nodes, run the task-intake pre-mint independent in-session plan review on the assembled plan and `## Plan` view, and revise until it passes. Inside an Ida session, return the assembled draft plan and `## Plan` view to the coordinating twin so it spawns the fresh read-only reviewer and relays the checked verdict back rather than spawning the reviewer yourself.
+   - Before materializing a batch of new nodes, run the task-intake pre-mint independent in-session plan review on the assembled plan and `## Plan` view, and revise until it passes.
 
 ## Output Contract
 

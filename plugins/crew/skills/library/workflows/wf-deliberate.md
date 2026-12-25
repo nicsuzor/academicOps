@@ -14,11 +14,11 @@ tags: [wf-template, design, strategy, critical]
 5. **Detail.** Add detail to the reviewed strategy, then have the detailed plan independently reviewed and revise until it passes.
 6. **Stop.** Implement nothing. File the reviewed plan and record the pending approval (per the delegated-authority rule, `exercise-authority`); create no waiting implementation task.
 
-Assemble each review to suit what turns on the plan; this workflow does not say how the judgment is reached. Inside an Ida session, fresh reviewers are spawned through the coordinating twin (which checks each verdict on receipt) rather than directly by another subagent.
+Assemble each review to suit what turns on the plan; this workflow does not say how the judgment is reached.
 
 ## Output contract
 
-The reviewed strategy and detailed plan, filed with the pending approval recorded on it. Once approved, decomposed implementation tasks fold same-session, same-surface steps into checklists and pass one independent in-session review of the proposed task plan before creation (never as a tracked task itself; inside an Ida session, spawned through the coordinating twin).
+The reviewed strategy and detailed plan, filed with the pending approval recorded on it. Once approved, decomposed implementation tasks fold same-session, same-surface steps into checklists and pass one independent in-session review of the proposed task plan before creation (never as a tracked task itself).
 
 ## When to include
 
