@@ -23,6 +23,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
   - Run heavy cross-session SQL scans sequentially rather than concurrently to avoid SQLite contention timeouts.
   - When keyset-paging with SQL `LIMIT N` on `s.id > <cursor_id>`, stop when `len(rows) < N` (not on `!row_count_is_partial`, which reflects only the server's 500-row cap).
 - **Anchor and report exact query windows**: Compute explicit ISO-8601 UTC start/end timestamps once and reuse those exact bounds across follow-up queries rather than recomputing relative clocks; state the exact UTC window, filters, and columns each call actually ran in results and error reports.
+- **Bounded retry and halt on timeouts**: When a trace-store SQL, GraphQL, or sandbox query times out, try at most one sequentially narrowed retry (smaller time window or leaner query shape). If a query and its one narrowed retry both time out, halt immediately and report every attempted query, its exact error code and message verbatim, and what remains unobtained.
 
 ## 2. Routing to Declarative Resources
 

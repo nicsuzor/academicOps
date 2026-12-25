@@ -12,7 +12,7 @@ Arize Phoenix persists OpenTelemetry traces, spans, evaluations, and datasets.
 
 ## Executing Queries
 
-When querying via Phoenix MCP, call upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) from a code-mode sandbox as `SKILL.md` section 1 sets out. For multi-chunk sweeps, loop sequentially inside one sandbox call rather than firing concurrent heavy SQL scans that contend on SQLite.
+When querying via Phoenix MCP, call upstream tools (`describeSqlSchema`, `executeSql`, `executeGraphqlQuery`, `getSpans`) from a code-mode sandbox as `SKILL.md` section 1 sets out. For multi-chunk sweeps, loop sequentially inside one sandbox call rather than firing concurrent heavy SQL scans that contend on SQLite. On query timeouts, follow the bounded retry and halt rule in `SKILL.md` (`Core Query Discipline`): try at most one sequentially narrowed retry per timed-out query before halting with verbatim errors and unobtained scope.
 
 ## Session Grouping vs Trace ID
 
