@@ -23,7 +23,7 @@ flowchart TD
     User(["You"])
     Face["Face Ida (talks to you)"]
     Twin["Ida's twin (delegates & summarizes)"]
-    Helpers["Helper agents (no peer traffic)"]
+    Helpers["Helper agents (peer hand-offs via twin)"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
     Telegram["Telegram tool: send_rich_message"]

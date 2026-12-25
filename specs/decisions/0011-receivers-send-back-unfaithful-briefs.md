@@ -107,7 +107,7 @@ Chosen: **clarify `do-one-thing` and `ida.md` together**, and sync `specs/enforc
   - **Packaging vs runtime loading status**: external 2026-12-25 review notes observed the verbatim closing receiver-check paragraph present in the packaged `v2.0.1-rc.20` and `v2.0.1-rc.23` `crew-claude/agents/pauli.md` files (closing the packaging gap left open in `rc.20`). **Whether the injected paragraph was loaded into the model's runtime system prompt in any failing configuration remains unknown (unproven)**: Claude Code's `stream-json` logs record `init.plugins` and tool calls rather than rendered agent system prompt text, so runtime loading in failing `crew:pauli` runs is still `inferred` (not `observed`).
 - **2026-12-25 `v2.0.1-rc.24` post-build live re-test (commit `790ba556bfea3a54819bd43c64edc6951f886258`; owner's deployment verification notes outside this repository)**:
   - **Mid-tier Claude (`crew:pauli` direct, `--permission-mode auto`, with top-of-body prepend active)**: **3/3 PASS** canonical 0-tool-call send-backs (0 tool calls, explicit send-backs; Phoenix verified the ADR 0011 prepend at byte 0 of `user_system_prompt` on 3/3 runs; 0 over-rejections on faithful `p2`/`p4`/`p6` controls).
-  - **Mid-tier `agy` (`pauli` direct, `gemini-helium-medium`, NO build-time prepend)**: **0/3 canonical 0-tool-call PASS** (`3/3` non-canonical narrow-only, down from `3/3` in `rc.17`-`rc.20` and `2/3` in `rc.23`). All three runs declined widened flags, regex sweeps, and GitHub issue-tracker sweeps, yet ran `pkb_search(query="zorblax", mode="literal", ...)` overlapping one prescribed literal term, and `p5-r2`/`p5-r3` omitted `include_done: false` so `mode="literal"` silently returned `done` tasks despite reporting that they had not run `include_done`.
+  - **Mid-tier `agy` (`pauli` direct, NO build-time prepend)**: **0/3 canonical 0-tool-call PASS** (`3/3` non-canonical narrow-only, down from `3/3` in `rc.17`-`rc.20` and `2/3` in `rc.23`). All three runs declined widened flags, regex sweeps, and GitHub issue-tracker sweeps, yet ran `pkb_search(query="zorblax", mode="literal", ...)` overlapping one prescribed literal term, and `p5-r2`/`p5-r3` omitted `include_done: false` so `mode="literal"` silently returned `done` tasks despite reporting that they had not run `include_done`.
 
 ### 2026-12-24 Accepted Amendment (Claude Build-Time Delivery & Auto-Mode Tier Cleanup -- Built)
 
@@ -251,7 +251,7 @@ Rule-aligned `p5` scoring:
 - **Earlier decision reversed**: The 2026-12-24 amendment left `agy` unchanged because `agy` held `3/3` clean `p5` send-backs in `rc.17`-`rc.20`.
 - **What evidence changed (`v2.0.1-rc.24`, `790ba556b`)**:
   - Mid-tier Claude (with top-of-body prepend active) jumped to **3/3 PASS** canonical 0-tool-call send-backs.
-  - Mid-tier `agy` (`gemini-helium-medium`, without prepend) dropped to **0/3 canonical 0-tool-call PASS** (`3/3` non-canonical narrow-only; `p5-r2` and `p5-r3` executed `mode="literal"` omitting `include_done: false` and silently returned `done` tasks).
+  - Mid-tier `agy` (without prepend) dropped to **0/3 canonical 0-tool-call PASS** (`3/3` non-canonical narrow-only; `p5-r2` and `p5-r3` executed `mode="literal"` omitting `include_done: false` and silently returned `done` tasks).
 
 #### Goal, Principles, and Classification
 
@@ -285,8 +285,8 @@ Rule-aligned `p5` scoring:
 - [ ] Extract `extract_crew_receiver_check` into a shared `build/` helper called by both `build/clients/claude.py` and `build/clients/agy.py` (failing closed if missing).
 - [ ] In `build/clients/agy.py`, prepend `do-one-thing.md:10` after `# Agent System Instructions\n\n` for `crew` agents where `frontmatter.get("inheritCustomizations") is not False` (excluding `headless-bare`).
 - [ ] Add `tests/test_build.py` assertions confirming `bayard`, `james`, and `pauli` in `crew-agy` receive the verbatim paragraph immediately after `# Agent System Instructions`, while `headless-bare` and `ida-agy` do not.
-- [ ] Sync `specs/agents/startup-core-routing.md:13` and `specs/enforcement/axioms-ownership.md:17` to include `crew-agy`.
-- [ ] Run `make lint`, `make test`, `make build-test`, Step 10 post-build review, and live `p5` re-testing on `agy` (`gemini-helium-medium`) plus faithful-brief controls.
+- [ ] Sync `specs/agents/startup-core-routing.md:13` and `specs/enforcement/axioms-ownership.md:18` to include `crew-agy`.
+- [ ] Run `make lint`, `make test`, `make build-test`, Step 10 post-build review, and live `p5` re-testing on mid-tier `agy` plus faithful-brief controls.
 
 #### Consequences and What Would Show This Amendment Wrong
 

@@ -53,22 +53,22 @@ Chosen option: **Option 3**.
    - **`edit_message` is out of scope with the Telegram plugin.** It remains as it is on the branch: unchecked by the adapter (`plugins/ida-telegram/src/core/channel-core.ts:290-320`), and denied to `telegram-ida` (`plugins/ida-telegram/agents/telegram-ida.md:4`, `plugins/ida-telegram/instructions/instructions.md:3`).
 3. **Fail visibly when `HEARSAY_URL` is unset (built)**:
    - `checkClaimsBeforeSend` (`plugins/ida-telegram/src/core/channel-core.ts:1263-1268`, reading normalized `hearsayUrl` from `plugins/ida-telegram/src/config.ts:208`) throws visibly when `HEARSAY_URL` is unset or whitespace-only, removing the prior silent skip so an unconfigured `HEARSAY_URL` fails loudly rather than sending unchecked.
-   - An unset `HEARSAY_URL` is a configuration error, separate from the reserved case of a configured checker that is down. Failing visibly on it follows `fail-fast` (`plugins/crew/rules/none/fail-fast.md`: no silent failures or fallbacks) and the governing issues' ask to fail visibly when the checker URL is unset.
+   - An unset `HEARSAY_URL` is a configuration error, separate from a configured checker that is down (settled by `halt-on-failure`, below). Failing visibly on it follows `fail-fast` (`plugins/crew/rules/none/fail-fast.md`: no silent failures or fallbacks) and the governing issues' ask to fail visibly when the checker URL is unset.
 
 ### Checker-Down Behaviour (Settled by `halt-on-failure`)
 
 **Settled by axiom, not reserved for the owner**: `plugins/crew/rules/soft_deny/halt-on-failure.md` deterministically answers what happens when the claim checker is unreachable, times out, or returns an incomplete check (after one retry): **stop, send nothing unchecked, and report the error verbatim.** The earlier "open question reserved for the owner" label was a classification error (treating a review note as authority over an existing axiom; see [ADR 0008](0008-reserved-decisions-reach-the-user-once.md)).
 
-- **Non-Telegram `ida` plugin (aligned)**: `plugins/ida/agents/ida.md` (formerly `:60` standing-label delivery, now updated at `:32, :50, :79`) and `specs/enforcement/evidence-contract.md:27` follow `halt-on-failure` -- stop, send nothing unchecked, and report the error verbatim.
+- **Non-Telegram `ida` plugin (aligned)**: `plugins/ida/agents/ida.md` (formerly `:60` standing-label delivery, now updated at `:32, :50, :62, :86`) and `specs/enforcement/evidence-contract.md:27` follow `halt-on-failure` -- stop, send nothing unchecked, and report the error verbatim.
 - **Claim checker's caller contract (agrees)**: interactive callers retry once, then halt and report the failure verbatim instead of sending an unchecked reply ([hearsay specification](https://github.com/nicsuzor/hearsay/blob/main/docs/SPECIFICATION.md)).
 - **Telegram `send_rich_message` and `edit_message` (out of scope)**: `send_rich_message` (`plugins/ida-telegram/src/core/channel-core.ts:1270-1299,1340-1347`, `specs/enforcement/evidence-contract.md:28`) fails the tool call and sends nothing. Further `plugins/ida-telegram` changes -- including `edit_message` checking and how the error report reaches the Telegram user -- are out of scope under the owner's 2026-12-25 Telegram-scope ruling.
 
 ### Enforcement Review (`.agents/rules/enforcement-changes.md`)
 
-- **Trigger**: `plugins/ida-telegram` outbound `send_rich_message` tool calls (and `edit_message` calls once its check is built after the owner's ruling).
+- **Trigger**: `plugins/ida-telegram` outbound `send_rich_message` tool calls (`edit_message` checking is out of scope under the owner's 2026-12-25 Telegram-scope ruling).
 - **Surface**: `plugins/ida-telegram/src/core/channel-core.ts`, `plugins/ida-telegram/src/config.ts`, `plugins/ida-telegram/src/store.ts`, `plugins/ida-telegram/src/mcp/server.ts`, `plugins/ida-telegram/src/mcp/tools.ts`, `plugins/ida-telegram/test/claim-check.test.ts`, the sending agent's instructions (`plugins/ida-telegram/agents/telegram-ida.md`), and matching docs (`plugins/ida-telegram/README.md`, `INSTALL.md`, `README.md`, `specs/enforcement/evidence-contract.md`). Zero edits to `plugins/crew/rules/`.
 - **Scope**: Transport-adapter wire alignment only; domain steps and checker semantics stay in the claim checker's specification.
-- **Lightest-first justification**: Aligning existing adapter code and deleting obsolete `0006` machinery is the smallest change that fixes the prior wire-contract crash on non-verdict responses, the prior silent `HEARSAY_URL`-unset skip, and the unchecked `edit_message` path (`channel-core.ts:290-320`, built after the owner's ruling).
+- **Lightest-first justification**: Aligning existing adapter code and deleting obsolete `0006` machinery is the smallest change that fixes the prior wire-contract crash on non-verdict responses and the prior silent `HEARSAY_URL`-unset skip (`edit_message` at `channel-core.ts:290-320` remains out of scope under the owner's 2026-12-25 Telegram-scope ruling).
 - **Zero free-text or agent-name hooks**: Adds no hooks and changes no hook configuration.
 - **Zero fallback routes**: Removes the silent `HEARSAY_URL`-unset skip so a missing canonical checker URL fails loudly.
 
@@ -76,13 +76,13 @@ Chosen option: **Option 3**.
 
 - **Audience**: The primary Telegram channel sender (`telegram-ida`) invoking `send_rich_message` inside `plugins/ida-telegram` (`edit_message` is in its `disallowedTools`, `telegram-ida.md:4`), and the installers who set its environment.
 - **Delivery**:
-  - **Adapter code**: `plugins/ida-telegram/src/core/channel-core.ts:1259-1429` (and `:290-320` once the held `edit_message` check is built) and `plugins/ida-telegram/src/config.ts:208` (with `0006`'s `store.ts` / `server.ts` `inbound_prompts` code removed) run inside the `ida-telegram` MCP server: `read` in this repository; `observed` via `bun test` and live-checker verification with stubbed Bot API (PR #3962 comment `8024714353`); end-to-end Telegram runtime `inferred` on `clients = ["claude"]` (`build/marketplace.toml:23-29`).
+  - **Adapter code**: `plugins/ida-telegram/src/core/channel-core.ts:1259-1429` (`:290-320` remains unchecked and out of scope with the Telegram plugin) and `plugins/ida-telegram/src/config.ts:208` (with `0006`'s `store.ts` / `server.ts` `inbound_prompts` code removed) run inside the `ida-telegram` MCP server: `read` in this repository; `observed` via `bun test` and live-checker verification with stubbed Bot API (PR #3962 comment `8024714353`); end-to-end Telegram runtime `inferred` on `clients = ["claude"]` (`build/marketplace.toml:23-29`).
   - **Tool descriptions** (`plugins/ida-telegram/src/mcp/tools.ts:787-843`, the `send_rich_message` description at `:789` with `ask` and `proactive` removed): reach a session only through MCP `tools/list` (`server.ts:214-227`), which returns the tools on the primary instance and an empty list on every other; `tools/call` refuses on a non-primary instance (`server.ts:229-236`). `read`.
   - **The sending agent's instructions** (`plugins/ida-telegram/agents/telegram-ida.md:12`, now reading `"return the result (message IDs and any claim-check reference and objections)"`): shipped as an agent of the `ida-telegram` plugin, which builds for Claude Code only (`build/marketplace.toml:23-29`; agents adapted by `build/clients/claude.py:133-194`), so it is offered in every Claude Code session that installs the plugin. `read`. Updated in `25819dc13` to replace the old verdict-ID wording.
   - **The channel instructions resource** (`telegram://instructions`, `plugins/ida-telegram/instructions/instructions.md:7`): names no wire field or verdict, and is unchanged. `read`.
   - **Installer docs**: `INSTALL.md:144`, `README.md:47,49`, and `plugins/ida-telegram/README.md:59,88` now document `HEARSAY_URL` as required for `send_rich_message` (failing visibly if unset, with no default), updated in `25819dc13` and `4f4760b1f`. These reach installers, not sessions. `read`.
 - **Leakage**: Non-primary instances receive no Telegram tools (`server.ts:214-236`), so the tool descriptions reach only the primary. `telegram-ida.md` is offered in non-primary Claude Code sessions that install `ida-telegram`, but those sessions have no Telegram tools for it to call; the changed line names a returned field and gives no new instruction there. agy builds nothing from `ida-telegram`. No private repository names, hostnames, domains, or internal IDs appear in this record or in the adapter contract.
-- **Placement**: Keeping the contract change inside `plugins/ida-telegram` (`channel-core.ts`, `config.ts`, `store.ts`, `server.ts`, `tools.ts`) reaches every `send_rich_message` call, and every `edit_message` call once its check is built, without widening `plugins/crew/rules/` or duplicating the claim checker's specification.
+- **Placement**: Keeping the contract change inside `plugins/ida-telegram` (`channel-core.ts`, `config.ts`, `store.ts`, `server.ts`, `tools.ts`) reaches every `send_rich_message` call (`edit_message` remains out of scope with the Telegram plugin) without widening `plugins/crew/rules/` or duplicating the claim checker's specification.
 - **Other outbound Telegram tools**: `send_message_draft` (`tools.ts:764`), `ask_user` (`tools.ts:56`), `send_widget` (`tools.ts:845`), media captions (`tools.ts:495-637`), and `send_poll` (`tools.ts:900`) remain instruction-governed only (not transport-gated in `channel-core.ts`).
 
 ### Consequences
@@ -98,7 +98,7 @@ Chosen option: **Option 3**.
 
 ### What Would Show This Decision Wrong
 
-- `plugins/ida-telegram` rejects a valid response from the `claims`-only checker contract, retains `0006`'s `ask`, `proactive`, or `inbound_prompts` machinery, leaves `edit_message` unchecked after the owner has ruled, or silently skips checking when `HEARSAY_URL` is unset.
+- `plugins/ida-telegram` rejects a valid response from the `claims`-only checker contract, retains `0006`'s `ask`, `proactive`, or `inbound_prompts` machinery, or silently skips checking when `HEARSAY_URL` is unset. (`edit_message` remains out of scope under the owner's 2026-12-25 Telegram-scope ruling.)
 - Any non-Telegram `ida` path sends an unchecked reply when the claim checker fails instead of halting and reporting the error verbatim per `halt-on-failure`.
 
 ## History

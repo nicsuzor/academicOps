@@ -51,14 +51,14 @@ These budgets are conciseness targets rather than hard byte or line limits; cros
 
 ## The Description Is the Router
 
-Frontmatter descriptions are the primary routing surface (150-400 chars, ceiling 1,024 chars). Consolidate all triggering logic in `description` (avoid non-portable fields such as `when_to_use`) using an affirmative-first structure:
+Frontmatter descriptions are the primary routing surface (target 150-400 chars; 1,024 chars review trigger). Consolidate all triggering logic in `description` (avoid non-portable fields such as `when_to_use`) using an affirmative-first structure:
 
 1. _Core Capability_: Active imperative stating primary domain and outcome.
 2. _Trigger Conditions_: Explicit phrases, asks, and contexts where the skill applies.
 
 ## Body Structure, Density, and Schemas
 
-Hold operational content under the 150-200 line ceiling (target 30-80 lines):
+Keep operational content concise (target 30-80 lines; 150-200 lines review trigger):
 
 - **Structural anchoring & caching**: Place critical invariants first and stopping rules at the start or end (U-shaped attention); emit static rules/templates before variable tail content to maximize prompt caching.
 - **Deletion test & schemas**: Delete or relocate any line whose removal leaves the median task unaffected, provide structural skeletons (`required` fields, `additionalProperties: false`) rather than exhaustive examples, and state current rules only.
