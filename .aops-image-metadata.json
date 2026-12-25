@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
-  "aops_version": "2.0.1-rc.25",
+  "aops_version": "2.0.1-rc.26",
   "dist_source": "local",
-  "commit_sha": "553fb817c367c2148ad808eb2fc410c0aea7bf6e",
-  "short_sha": "553fb817",
+  "commit_sha": "ec0b3e51804e3881036aa579e94ebbe18242b88c",
+  "short_sha": "ec0b3e51",
   "is_dirty": false,
   "dist_ref": "dev",
   "repo_url": "https://github.com/nicsuzor/academicOps.git",
-  "built_at": "2026-12-25T16:12:44Z",
+  "built_at": "2026-12-25T17:11:39Z",
   "plugins": {
-    "crew": "2.0.1-rc.25",
-    "tools": "2.0.1-rc.25",
-    "ida-telegram": "2.0.1-rc.25",
-    "telegram-group-channel": "2.0.1-rc.25",
-    "ida": "2.0.1-rc.25"
+    "crew": "2.0.1-rc.26",
+    "tools": "2.0.1-rc.26",
+    "ida-telegram": "2.0.1-rc.26",
+    "telegram-group-channel": "2.0.1-rc.26",
+    "ida": "2.0.1-rc.26"
   }
 }
