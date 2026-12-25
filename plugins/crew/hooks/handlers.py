@@ -196,10 +196,10 @@ def extract_prompt_query(prompt: str) -> str:
     envelopes are searched. ANSI escape codes are removed and surrounding
     whitespace stripped.
 
-    Skips argument-less slash commands (`/cmd`) as well as `/pull`,
-    `/crew:pull`, and `/ida:pull` (bare or with arguments) by returning an
-    empty string so no PKB search runs. Other slash commands with arguments
-    (`/cmd <arg>`) send `<arg>` whole up to 8 KB.
+    Skips argument-less slash commands (`/cmd`) as well as `/pull` and
+    `/crew:pull` (bare or with arguments) by returning an empty string so no
+    PKB search runs. Other slash commands with arguments (`/cmd <arg>`) send
+    `<arg>` whole up to 8 KB.
     """
     if not prompt:
         return ""
@@ -225,7 +225,7 @@ def extract_prompt_query(prompt: str) -> str:
     if text.startswith("/"):
         parts = text.split(None, 1)
         cmd_base = parts[0].lower().split("@", 1)[0]
-        if cmd_base in ("/pull", "/crew:pull", "/ida:pull") or len(parts) == 1:
+        if cmd_base in ("/pull", "/crew:pull") or len(parts) == 1:
             return ""
         arg = parts[1].strip()
         if not arg:

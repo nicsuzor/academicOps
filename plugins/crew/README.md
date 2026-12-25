@@ -10,7 +10,6 @@ flowchart TD
     Env[("CLAUDE_ENV_FILE and Bot GH")]
     PKB[("PKB MCP (PKB_MCP_URL)")]
     OTel[("OTLP / Arize Phoenix")]
-    Hearsay[("Hearsay MCP Server")]
 
     subgraph S1["1. Session Start"]
         Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
@@ -25,7 +24,7 @@ flowchart TD
 
     subgraph S3["3. Delegation and Tool Hooks"]
         Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
-        Sub -.->|"Handback or send back (no peer traffic in Ida sessions)"| Session
+        Sub -.->|"Handback or send back (no peer traffic in twin-coordinated sessions)"| Session
         Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
     end
@@ -42,8 +41,6 @@ flowchart TD
     Session -->|"Tool or subagent event"| THooks
     Sub -->|"Tool or subagent event"| THooks
     THooks -->|"Export spans"| OTel
-    Session -.->|"On receipt (Ida twin + face Ida): verify_claims"| Hearsay
-    Hearsay -->|"Return check result"| Session
     Session -.->|"Optional (/dump): save handover"| PKB
     StopH -->|"Flush turn and session spans"| OTel
     Session -->|"Deliver reply"| User
@@ -55,7 +52,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `james` | Lead executor coordinating in-session work and independent reviews (routing peer crew hand-offs through Ida's twin in Ida sessions). |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews (routing peer crew hand-offs through the coordinating twin in twin-coordinated sessions). |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
@@ -102,4 +99,3 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
 - **PKB MCP server (`pkb`)**: Used at runtime for prompt grounding (`SessionStart` only reports whether it is configured), and PKB task/note skills (`q`, `pull`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
-- **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.
