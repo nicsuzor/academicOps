@@ -10,14 +10,12 @@ Runs the review procedure inside the current session through a fresh subagent.
 
 ## Requirements
 
-1. **Zero additional context (read-only)**: Spawn a fresh, read-only subagent given only the neutral review brief, with no access to the parent session's conversation history, scratch files or working notes.
+1. **Zero additional context (read-only)**: Spawn a fresh, read-only subagent given only the neutral review brief (passing an explicit allowlisted review-capable agent type when running under a scoped agent allowlist), with no access to the parent session's conversation history, scratch files or working notes.
 2. **Verbatim relay**: Pass the subagent's review and verdict on unchanged; never paraphrase away defects, soften findings, or override its verdict.
 
 ## If any requirement cannot be met
 
-If any requirement cannot be met for any reason (for example: subagent spawning is unavailable, parent context cannot be isolated from the subagent, the subagent cannot inspect the real artifact, or verbatim relay cannot be guaranteed), do not self-review and do not improvise a substitute.
-
-Persist any completed work to the task's durable destination, then release the task as `failed` with a reason naming which requirement could not be met and stating that the task cannot be re-dispatched as-is and must be split into separate implementation and isolated-review tasks before re-dispatch.
+If any requirement cannot be met for any reason (for example: subagent spawning is unavailable, parent context cannot be isolated from the subagent, the subagent cannot inspect the real artifact, or verbatim relay cannot be guaranteed), stop the review step instead of substituting a self-review. Persist any completed work to the task's durable destination, then release the task as `failed` with a reason naming which requirement could not be met and stating that the task must be split into separate implementation and isolated-review tasks before re-dispatch.
 
 ## Output contract
 
