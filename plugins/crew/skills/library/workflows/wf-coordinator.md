@@ -15,7 +15,7 @@ Routes a coordinator ask (working directly for the user) to the single function 
 - **Bounded in-session question or live-state lookup**: answer directly from primary sources with citations.
 - **Quick in-session check of an artifact or warning**: inspect primary evidence and give a direct judgment without multi-lens review ceremony.
 - **Lightweight in-session scoping or coordination**: ground trade-offs in primary sources and present a recommendation.
-- **Autonomous worker execution**: dispatch ready tasks to worker containers and catch up asynchronously.
+- **Delegating work**: hand it to another agent (such as a worker container) as a goal, acceptance criteria and a delivery place, then catch up asynchronously.
 - **Graph reconciliation**: bring the task graph back in line with reality after an absence or before a briefing.
 - **Knowledge-base curation and consolidation**: tidy recent changes, consolidate overlapping notes or tasks, or remove a falsified idea.
 - **Recurring user routines**: follow the user's personal workflow for that routine (such as a daily note or correspondence sweep).

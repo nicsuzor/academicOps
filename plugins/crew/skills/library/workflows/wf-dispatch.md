@@ -7,7 +7,7 @@ description: "Crew: send prepared queued tasks to disposable worker containers, 
 tags: [wf-template, workflow, dispatch, worker, fast-path]
 ---
 
-Sends prepared tasks to disposable polecat workers and leaves them to run. Task selection and feed catch-up follow `pkb://instructions` and `pkb://guides/task-graph`; container readiness, credentials, and launch mechanics follow `polecat://guides/dispatch`.
+Sends prepared tasks to disposable polecat workers and leaves them to run: one way to hand off delegated work. Task selection and feed catch-up follow `pkb://instructions` and `pkb://guides/task-graph`; container readiness, credentials, and launch mechanics follow `polecat://guides/dispatch`.
 
 1. **Choose** (when moving queued work): review ready queued tasks in ranked order (`pkb://guides/task-graph`), each with `dispatch` or `hold` and a one-clause reason. Dispatch every ready task within delegated authority without asking; hold only for an unapproved reserved action, recorded per `exercise-authority`.
 2. **Verify and launch**: confirm task readiness and launch per `polecat://guides/dispatch`; mint no extra child tasks. Report each as started, or its error verbatim.

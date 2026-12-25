@@ -35,4 +35,4 @@ Concrete cited observations and one verdict, passed on verbatim to the destinati
 
 ## When to include
 
-Whenever a composed workflow calls for reviewing finished work (paired with either the in-session or isolated-session review mode according to stakes).
+Before work that others will rely on, or that is hard to reverse, is made final, unless it has already been independently reviewed; and whenever another workflow or a governing rule calls for a review. Pair it with the in-session or isolated-session review mode according to stakes.
