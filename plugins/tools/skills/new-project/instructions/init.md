@@ -4,7 +4,7 @@ Execute after discovery approval, using the user's choices for tooling and layou
 
 ## Operating Principles
 
-- **Check before creating**: Halt and prompt (or report in headless workflows) if the repository or PKB project node already exists -- never overwrite.
+- **Check before creating**: Halt and prompt (or report in headless workflows) if the repository or knowledge-base project node already exists -- never overwrite.
 - **No rollback on partial failure**: Report what succeeded, what failed, and the exact retry command; log created assets for the final report.
 
 ## Step 1: Repository Setup
@@ -17,7 +17,7 @@ Create minimal files matching approved selections:
 
 - **`.agents/CORE.md`** and **`.agents/INDEX.md`**: Project title, one-line purpose, directory layout, commands (`uv sync`, `uv run pytest`, `pre-commit run --all-files`), operational rules (immutable research data, native file edits), and an index listing `README.md`, `.agents/CORE.md`, `docs/METHODOLOGY.md`, and created guides (referenced via `@.agents/INDEX.md`).
 - **`AGENTS.md`**: Universal operational instructions, immutable data notice, and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
-- **`.claude/settings.json`**: Minimal schema-backed client settings (`https://json.schemastore.org/claude-code-settings.json`), adding a default project agent only when needed.
+- **Client settings** (when required by the selected agent client): Minimal schema-backed client configuration, adding a default project agent only when needed.
 - **`README.md`**, **`CHANGELOG.md`**, **`docs/METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.
 - **`.gitignore`**: Ignore `.claude/settings.local.json`, Python caches (`.venv/`, `__pycache__/`), secrets, OS files, and selected tool outputs (`data/raw/`, `*.parquet`, `*.duckdb`, `_site/`, `_freeze/`, `target/`, `dbt_packages/`, `mlruns/`).
 - **`.pre-commit-config.yaml`**, **`.markdownlint-cli2.jsonc`**, **`.markdownlint-rules/no-horizontal-rules.js`**: Standard `pre-commit-hooks` (whitespace, YAML, `--maxkb=500`), `markdownlint-cli2` (banning horizontal dividers via H39), formatter, `ruff-pre-commit`, and `nbstripout` when notebooks are used.
@@ -31,21 +31,15 @@ Create minimal files matching approved selections:
 ## Step 4: Selected Research Tooling
 
 - **Empirical data**: Create `data/raw/` (immutable source data), `data/processed/`, and `src/`.
-- **dbt**: Create `dbt/` with `dbt_project.yml`, `profiles.yml` (DuckDB target at `../data/processed/<name>.duckdb`), `dbt/models/schema.yml` (`sources: [raw]`), `staging/` and `marts/` `.gitkeep`s, `data/cache/.gitignore` (`*`), and executable `scripts/refresh.sh` (`uv run dbt build`).
+- **dbt**: Create `dbt/` with `dbt_project.yml`, `profiles.yml` (DuckDB target at `../data/processed/<name>.duckdb`), `dbt/models/schema.yml` (`sources: [raw]`), `staging/` and `marts/` `.gitkeep`s, `data/cache/.gitignore` (`*`), and executable `scripts/refresh.sh` (running `dbt build` in the project Python environment).
 - **Quarto**: Scaffold `manuscript/_quarto.yml` (`execute: {freeze: true}`, `bibliography: references.bib`), `manuscript/index.qmd`, empty `references.bib`, and optional `_setup.qmd` for read-only DuckDB reads. For empirical research projects, include an analytical workbook part at the start alongside the manuscript, configuring workbook chapters with executed queries and code visible (`echo: true` or folded code blocks rather than `echo: false`) so pipeline logic, data-quality checks, and live statistical indicators are inspectable stage by stage while keeping workbook chapters separate from paper prose.
 - **MLflow / DVC**: Add `mlflow` to dependencies and create `experiments/`, or run `dvc init`, configure remote, and track `data/raw/`.
 
-## Step 5: PKB Registration and Initial Push
+## Step 5: Knowledge-Base Registration and Initial Push
 
-When PKB registration is directed by the composed workflow, search PKB for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project's PKB node (title `Project: <title>`, the description as its body, tag `project-<slug>`, under the governing goal if one is named), taking its type and placement from `pkb://guides/capture`.
+When knowledge-base registration is directed by the composed workflow, search the configured knowledge base for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project's knowledge-base node (title `Project: <title>`, the description as its body, tag `project-<slug>`, under the governing goal if one is named), taking its type and placement from the knowledge base's capture guide.
 
-Sync the environment and create the initial commit; run `git push -u origin main` when directed by the composed workflow and permitted by repository permissions:
-
-```bash
-uv sync && pre-commit install
-git add -A && git commit -m "feat: initial project scaffolding"
-# git push -u origin main  # run when directed by the composed workflow and repository permissions
-```
+Sync the project Python environment, install pre-commit hooks, and create the initial commit (`feat: initial project scaffolding`); push the `main` branch to `origin` when directed by the composed workflow and permitted by repository permissions.
 
 When directed by the composed workflow and host permissions, register the new repository in the environment's project registry (and configure read-only secret mounts if container execution is used).
 
@@ -54,5 +48,5 @@ When directed by the composed workflow and host permissions, register the new re
 Output created assets, any failures with exact retry commands, and manual next steps for the user:
 
 1. Place scoped data credentials in the project's secret mount path if required.
-2. Configure repository CI/GitHub integration tokens.
+2. Configure repository CI and hosting integration tokens.
 3. Open `<path>` in the agent client to begin work.

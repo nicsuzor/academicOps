@@ -26,6 +26,6 @@ labels: ["bug"]
 
 ### Scope & Impact
 
-- **Scope**: [Framework | Project | User/PKB]
+- **Scope**: [Framework | Project | User/knowledge base]
 - **Impact**: [Blocking | Degraded | Intermittent]
 - **Classification**: [General Bug | Verification Miss / Handler Failure]

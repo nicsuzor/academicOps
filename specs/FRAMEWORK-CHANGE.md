@@ -21,7 +21,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - **instruction or feature**: changes what an agent is told or what a component does, and no rule;
    - **rule**: adds, removes, or changes a rule, or a mechanism that holds agents to one. A workflow step that holds agents to a rule, such as a review, is a mechanism;
    - **axiom**: adds, removes, or rewords an axiom.
-3. **Decide in the record.** Use `/madr` to write the subject's decision record as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Open the pull request with the record as its first commit.
+3. **Decide in the record.** Write the subject's decision record as an architectural decision record (context, considered options, decision outcome, and consequences) serving as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Open the pull request with the record as its first commit.
 4. **Rule or axiom:** apply `.agents/rules/enforcement-changes.md` inside the record: lightest kind first, and a cited pattern of failures for anything heavier than instructions.
 5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where the change touches its coordinator, thread, and owner rules, then put in the record:
    - **audience**: the sessions the rule is for;
@@ -41,12 +41,12 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
 
 ## Building
 
-8. Build the smallest change the record chose. Write every line of agent-facing text with `/craft`.
+8. Build the smallest change the record chose. Write every line of agent-facing text to the authoring standard for agent-facing instructions.
 9. **Enforcement map.** Where step 5 found that a rule's delivery, leakage, or mechanisms on a map change, update that map in the same pull request.
 
 ## After Building
 
-10. **Full review.** Have a reviewer who did not build the change judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the craft standard for agent-facing text, and the delivery and leakage check, and check that each step above left its mark. Size its depth to the change's risk. Post its report on the pull request as a review.
+10. **Full review.** Have a reviewer who did not build the change judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the authoring standard for agent-facing text, and the delivery and leakage check, and check that each step above left its mark. Size its depth to the change's risk. Post its report on the pull request as a review.
 11. **Merge.** Nothing merges, into any branch, the release branch included, before the full review passes. A merge the repository's rulings allow without the user still waits for it.
 
 ## When a Rule Looks Wrong
@@ -66,7 +66,7 @@ For net-new framework capabilities (hook, skill, script, or command):
 3. **Build**: One source of truth; reference existing docs rather than copying them; minimal scope.
 4. **Prove**: Executable code: run it end to end (add an integration test where the suite covers that area). A skill: a run following it meets the criteria. Never a test asserting a file's wording.
 5. **Indexes**: Reconcile any registry or index the component belongs in.
-6. **Commit and push** to the GitHub working branch.
+6. **Commit and push** to the repository's working branch.
 
 ### Hook Safety
 
@@ -74,9 +74,9 @@ Hooks load at session start and cannot reload mid-session. Adding one is safe. R
 
 ## Tuning Instructions Against a Live Agent
 
-To verify a framework feature with a live `agy` or `claude` instance one step at a time:
+To verify a framework feature with a live interactive agent client one step at a time:
 
 1. **Plan the steps**: from the specs, skills, and PKB, list the invariants, then break the task into micro-steps, each with its prompt, expected actions, and pass signal.
-2. **Stage**: check `$POLECAT_HOME`, `$GEMINI_CONFIG_DIR`, `$AOPS_SESSIONS`, `$PKB_MCP_URL`; `make build` so `./dist/` is fresh; launch the target in its own tmux session and wait for a ready prompt.
-3. **Loop per step**: send the prompt (`tmux send-keys -l`, then Enter); read the pane and raw transcript. Pass: next step. Deviation: kill the target, work out what in the instructions misled it, fix in place, rebuild, restart, re-test that step.
+2. **Stage**: check the worker-launcher, target-client config, session-archive, and knowledge-base endpoint environment variables (e.g., `$POLECAT_HOME`, `$GEMINI_CONFIG_DIR` for `agy`, `$AOPS_SESSIONS`, `$PKB_MCP_URL`); run `make build` so `./dist/` is fresh; launch the target in its own detached terminal session (e.g., `tmux`, which supports literal key injection and pane capture) and wait for a ready prompt.
+3. **Loop per step**: send the prompt (literal key injection followed by Enter, e.g., `tmux send-keys -l`, then Enter); read the pane and raw transcript. Pass: next step. Deviation: kill the target, work out what in the instructions misled it, fix in place, rebuild, restart, re-test that step.
 4. **Close**: check the end-to-end outcome against the spec, record learnings, tear down the sessions.

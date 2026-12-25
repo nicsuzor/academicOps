@@ -1,6 +1,6 @@
 ---
 name: phoenix
-description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or tmux attachment; never falls back to local .jsonl logs.
+description: Query Arize Phoenix telemetry efficiently -- read built-in token and cost totals via GraphQL/SQL without whole-span fetches, generate condensed <slug>.outline.md session outlines from lean column projections, profile tool and upstream MCP calls, search across sessions, and inspect targeted spans, datasets, annotations, or prompts. Use when investigating session activity, decisions, bottlenecks, or token spend. Exclude for live container driving or interactive terminal attachment; never falls back to local .jsonl logs.
 ---
 
 # Phoenix Telemetry & Session Outlines
@@ -11,9 +11,9 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
 
 - **Authenticated trace-store perimeter**: Query the configured Phoenix trace store through an authorized Phoenix client or interface (such as the Phoenix MCP tools in a code-mode sandbox). Surface errors verbatim; never fall back to local `.jsonl` files (source integrity -- local logs are incomplete and uncorrelated rather than the canonical trace store), invent default URLs, or guess project names.
 - **Two sandbox surfaces, one call shape**: Use whichever is attached; both take `describeSqlSchema`, `executeSql` (`sql`), and `executeGraphqlQuery` (`query`, `variables`).
-  - _Behind the `ops` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
+  - _Behind a code-mode MCP portal_: use the portal's code-execution tool to run a **JavaScript** async function calling the proxied Phoenix `executeSql`, `executeGraphqlQuery`, and `describeSqlSchema` tools (with the same `{ sql }`, `{ query, variables }`, and `{}` argument shapes).
   - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.
-  - If a name is rejected, look it up with `portal_codemode_search` before retrying (filtering specific tool names and returning `{name, params}` rather than dumping `codemode.tools()` or broad prefixes).
+  - If a name is rejected, look it up with the portal's tool-search tool before retrying (filtering specific tool names and returning `{name, params}` rather than dumping the full tool list or broad prefixes).
 - **Read the result shape**: `executeSql` returns an `error` object rather than raising, so check for `error` before reading `rows`. Each result echoes its rewritten SQL under `applied` (~2.5 KB); drop it before returning rows.
 - **Ask for small returns**: Cut long text fields to short excerpts in the query rather than cutting rows, and fetch one row's full text in a follow-up call only when the task needs it (Targeted drill-down, below). Keep each return under `< 8 KB` (clearing ~10 KB client spill thresholds as well as ~24,000-char portal truncation), since every returned byte costs context. Run sequential chunk loops inside one call under ~60s wall time, and return aggregates or assembled text rather than raw pages.
 - **Dialect and schema awareness**: Run `describeSqlSchema()` before writing custom SQL so queries match the active SQL dialect (SQLite vs PostgreSQL) and allowlisted schema (`spans.trace_id` and `spans.project_name` do not exist -- join `project_sessions -> projects -> traces -> spans`).
@@ -54,5 +54,5 @@ Generate a single condensed outline `<slug>.outline.md` using the layout below (
 
 ### Durable Persistence & Targeted Drill-Down
 
-- **Durable persistence**: Save `<slug>.outline.md` to the target durable destination (e.g., a PKB note `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
+- **Durable persistence**: Save `<slug>.outline.md` to the target durable destination (e.g., a note in the configured knowledge base `out-<slug>` passing `out-<slug>` as both `id` and `slug` with `~/...` host paths sanitized, or a committed repository path), never leaving outlines only in ephemeral temporary or scratch directories.
 - **Targeted drill-down**: When answering a decision question requires untruncated payload text at step `#t<n>-<m>`, execute Query 3 in `resources/cross-session-search.sql` for that `span_id` only and cite `#t<n>-<m>`.

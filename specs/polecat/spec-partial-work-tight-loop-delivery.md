@@ -5,11 +5,11 @@ status: ready
 
 # Partial-work tight-loop delivery contract
 
-A worker on any surface (polecat container, in-session subagent, or agent team) may ship a finished component as a discrete reviewable chunk, decompose the remainder into follow-up tasks, and hand back with terminal status `partial`. The same doctrine covers **refuse-and-attempt**: refusing decisions outside delegated authority or available context while attempting everything else and surfacing the refused decisions.
+A worker on any surface (isolated worker container, in-session subagent, or agent team) may ship a finished component as a discrete reviewable chunk, decompose the remainder into follow-up tasks, and hand back with terminal status `partial`. The same doctrine covers **refuse-and-attempt**: refusing decisions outside delegated authority or available context while attempting everything else and surfacing the refused decisions.
 
 ## Governing invariants
 
-- **Never enters the merge/approval queue:** A `partial` deliverable never triggers escalated approval or auto-merge. On GitHub, `partial` projects to a draft PR (`gh pr create --draft`), which structurally blocks merge; non-PR surfaces enforce the invariant on the PKB task record alone (`draft` is never a PKB status).
+- **Never enters the merge/approval queue:** A `partial` deliverable never triggers escalated approval or auto-merge. On GitHub, `partial` projects to a draft PR, which structurally blocks merge; non-PR surfaces enforce the invariant on the PKB task record alone (`draft` is never a PKB status).
 - **Scoped leaf integrity:** Narrows "partial completion is not success" (`do-one-thing` in `plugins/crew/rules/none/do-one-thing.md`) to a single claimed leaf without licensing broken-ship. A worker whose own deliverable is complete releases `done` even when downstream follow-ups (QA, merge, deploy) remain; `partial` is strictly for the worker's own unfinished acceptance items.
 
 ## Five-clause discriminator (`partial` vs broken-ship)

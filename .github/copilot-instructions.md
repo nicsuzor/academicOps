@@ -39,7 +39,7 @@ academicOps/
 │   ├── hooks/               # Shared hook runtime
 │   └── py/                  # Shared Python helpers
 ├── build/                   # Build system (build.py, install.py, client adapters)
-├── plugins/                 # Plugin sources: crew, tools, ida-telegram
+├── plugins/                 # Plugin sources: crew, ida, ida-telegram, telegram-group-channel, tools
 │   └── crew/rules/          # Universal axioms (single source of truth)
 ├── tests/                   # Test suite, mirroring the source structure
 └── specs/                   # Design specifications

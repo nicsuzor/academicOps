@@ -20,7 +20,7 @@ Delegate execution without delegating judgment across devices, private data, and
 - The workflow records in the knowledge base (universal seeds ship in `plugins/crew/skills/library/workflows/`; see [doc taxonomy](meta/doc-taxonomy.md) and [ADR 0007](decisions/0007-template-only-workflow-composition.md)).
 - The knowledge-base server.
 - The claim checker (caller boundaries in [evidence contract](enforcement/evidence-contract.md); wire contract owned by its own specification).
-- Polecat and crew dispatch ([polecat system](polecat/polecat-system.md); [work-unit contract](enforcement/task-contract.md)).
+- Isolated worker-container and coordinator dispatch ([polecat system](polecat/polecat-system.md); [work-unit contract](enforcement/task-contract.md)).
 - The reconciliation process ([work-unit contract](enforcement/task-contract.md)).
 - The knowledge base's content, its agent instructions, and CI.
 - The deployment.

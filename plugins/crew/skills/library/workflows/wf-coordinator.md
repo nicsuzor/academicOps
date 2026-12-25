@@ -20,4 +20,4 @@ Routes a coordinator ask (working directly for the user) to the single function 
 - **Knowledge-base curation and consolidation**: tidy recent changes, consolidate overlapping notes or tasks, or remove a falsified idea.
 - **Recurring user routines**: follow the user's personal workflow for that routine (such as a daily note or correspondence sweep).
 - **Deep research or critical deliberation**: run primary-source research or multi-stage deliberation before implementation.
-- **Task intake or session exit**: invoke `/q` to record an ask, `/strategize` for strategic trade-offs, or `/dump` to end the session.
+- **Task intake or session exit**: invoke the task-intake skill to record an ask, the strategic-reasoning skill for strategic trade-offs, or the session-exit and handover skill to end the session.

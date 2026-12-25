@@ -18,7 +18,7 @@ Runtime constraints and repository configuration for headless Antigravity CLI (`
 ## Invocation and sandboxing
 
 - Run headless lookups from the target working directory with explicit agent selection (`agy --sandbox --agent headless-bare --disable-slash-commands --print-timeout 5m`, escalating timeout up to 10 minutes when justified).
-- On host runs, pass `--sandbox`. Inside an already-isolated Docker worker container, `--sandbox` is unnecessary because the container itself provides the isolation boundary.
+- On host runs, pass `--sandbox`. Inside an already-isolated worker container, `--sandbox` is unnecessary because the container itself provides the isolation boundary.
 - Select models by capability tier (`fast`, escalating to `mid-tier` or `flagship` only when warranted by task complexity). Do not hardcode concrete vendor model IDs into general instructions or defaults.
 
 ## Build translation rules

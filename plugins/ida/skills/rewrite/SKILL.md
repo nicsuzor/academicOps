@@ -59,5 +59,5 @@ Their working memory, not time, is the binding constraint. They are the taste la
 ## Register 2: outside readers, and writing as the user
 
 - Before drafting, read the user's personal writing style guide and its quick reference from their knowledge base, and choose the register for the audience first. Their repository rules name the exact records where they do.
-- Where they hold nothing for the genre, call hearsay's `prose_style_guide` with the nearest register (`collegial_email`, `academic`, `reference_testimonial`, `grant_assessor`, `technical_readme`).
+- Where they hold nothing for the genre, call the claim-checking service's fallback prose style-guide tool (`prose_style_guide`, the only source of these built-in genre guides) with the nearest register (`collegial_email`, `academic`, `reference_testimonial`, `grant_assessor`, `technical_readme`).
 - Produce a draft only. Anything reaching an outside audience goes to the user to send.

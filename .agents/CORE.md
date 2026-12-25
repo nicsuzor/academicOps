@@ -7,4 +7,4 @@ This repository holds the `academicOps` (`aops`) framework.
 - **Branches**: `dev` is the source branch and `main` is distribution only. Branch from and open pull requests against the dispatched or task base branch when one is set (such as `$POLECAT_BASE`), otherwise `dev`.
 - **Shared code**: Put code shared across plugins in `lib/` (injected at build time; duplicates fail the build). A plugin never reads another plugin's files.
 - **No hardcoded defaults**: Read endpoints, URLs, hosts, paths, tokens, and credentials from the environment or client `userConfig`; never hardcode them in shipped files.
-- **Installed plugins are read-only**: Edit only this source repository, never `~/.gemini/config/plugins/` or `~/.claude/plugins/`.
+- **Installed plugins are read-only**: Edit only this source repository, never any client's installed plugin directory (for example, `~/.gemini/config/plugins/` or `~/.claude/plugins/`).

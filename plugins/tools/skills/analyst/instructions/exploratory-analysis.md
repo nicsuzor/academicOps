@@ -15,11 +15,11 @@ Exploratory analysis builds inspectable, multi-angle views of clean modelled dat
 1. **Load modelled marts via canonical path and verify source parity**:
    ```python
    from pathlib import Path
-   import duckdb
+   import <db_driver>
 
    PROJECT_ROOT = Path(__file__).resolve().parent
-   DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
-   conn = duckdb.connect(str(DB_PATH), read_only=True)
+   DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
+   conn = <db_driver>.connect(str(DB_PATH), read_only=True)
    df = conn.execute("SELECT * FROM fct_cases").df()
    ```
    Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.

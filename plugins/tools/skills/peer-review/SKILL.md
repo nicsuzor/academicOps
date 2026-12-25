@@ -26,7 +26,7 @@ Prepare evidence-based, signable peer reviews matching current round criteria. T
 1. Capture metadata: scheme, round, application ID, candidate, title, role (`references/reviewer-roles.md`), deadline.
 2. Check conflicts of interest (CoI) once across participants and references; flag any found.
 3. Fetch scheme criteria, score bands, and character limits from the current handbook.
-4. Extract text to the target review directory (e.g., `${ACA_DATA}/reviews/{scheme}/{appid}/` when configured) via `pdftotext -layout`. Inspect tables and budgets directly from the PDF.
+4. Extract text to the target review directory (e.g., `${ACA_DATA}/reviews/{scheme}/{appid}/` when configured) using a layout-preserving PDF text extractor. Inspect tables and budgets directly from the PDF.
 
 ### Stage 1: PREP (Probe-Driven Draft)
 
@@ -39,7 +39,7 @@ Prepare evidence-based, signable peer reviews matching current round criteria. T
 
 Execute an independent cold check per `references/verification.md`:
 
-- Run quote-existence greps, recompute arithmetic with tools, and verify absence claims.
+- Run exact-string quote searches, recompute arithmetic with tools, and verify absence claims.
 - Classify findings: CONFIRMED, UNSUPPORTED, or WRONG; assign severity (BLOCKER, FIX, NIT).
 - Triage and apply fixes using narrow edits; verify diffs directly.
 
@@ -51,7 +51,7 @@ Execute an independent cold check per `references/verification.md`:
 
 ### Stage 4: Final Check & Submit
 
-1. Execute pre-ready checklist: verbatim-quote grep, spelling check, and budget verification.
+1. Execute pre-ready checklist: verbatim-quote exact-string search, spelling check, and budget verification.
 2. Verification attaches to the verified artifact snapshot; re-verify if text is edited or regenerated afterward.
 
 ## Scribe Mode (Collegial Review)

@@ -5,13 +5,13 @@ parent_skill: deep-research
 
 # Capturing Deep Research into PKB
 
-Follow `pkb://guides/capture`, `pkb://guides/task-graph`, and `mem` server instructions for PKB note schemas, frontmatter, and task-linking conventions.
+Follow the configured knowledge-base server's instructions and capture/task-graph guides for note schemas, frontmatter, and task-linking conventions.
 
 ## Workflow
 
 ### 1. Pre-flight & Download
 
-- When the composed workflow tracks a sourcing PKB task, verify it exists (via PKB search); verify `rclone lsd gdrive:` succeeds.
+- When the composed workflow tracks a sourcing task, verify it exists (in the task tracker); verify `rclone lsd gdrive:` succeeds (required by `scripts/fetch.sh` as the sole Google Docs export route).
 - Download artifacts to temporary workspace:
   ```bash
   scripts/fetch.sh <gdoc-url-or-id> /tmp/deep-research-<date>/<slug>
@@ -28,20 +28,20 @@ Google Docs rasterizes equations and math. Recover using local agent vision:
 
 ### 3. Stage Figures & Rewrite Markdown
 
-- Stage non-formula images in the workflow-specified figure directory (default `knowledge/<topic>/figures/<note-id>/` when PKB capture is selected).
+- Stage non-formula images in the workflow-specified figure directory (default `knowledge/<topic>/figures/<note-id>/` when knowledge-base capture is selected).
 - Rewrite markdown references:
   ```bash
-  uv run python scripts/rewrite.py <source.md> <note-id> <map.json> <output.md>
+  python3 scripts/rewrite.py <source.md> <note-id> <map.json> <output.md>
   ```
 - Verify zero untranscribed image tags remain (`grep -c '!\[\]\[image' <output.md>` equals 0).
 
 ### 4. Create Knowledge Note & Update Task
 
-- Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when PKB capture is selected), following `pkb://guides/capture`, citing the source document URL and any sourcing task, with citations preserved.
-- Update any sourcing PKB task per the composed workflow (a link to the captured note, status, and completion evidence), then remove `/tmp/` working files.
+- Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when knowledge-base capture is selected), following the knowledge base's capture conventions, citing the source document URL and any sourcing task, with citations preserved.
+- Update any sourcing task in the task tracker per the composed workflow (a link to the captured note, status, and completion evidence), then remove `/tmp/` working files.
 
 ## Failure Handling
 
-- **Rclone failure**: Halt and report verbatim (in interactive workflows, prompt the user to run `rclone config`).
+- **Download client (`rclone`) failure**: Halt and report verbatim (in interactive workflows, prompt the user to run `rclone config` so `scripts/fetch.sh` can access the `gdrive` remote).
 - **Missing task**: When a sourcing task is required by the composed workflow and missing, halt and request the target task ID (from the user in interactive workflows or the supervisor in headless workflows) before proceeding.
 - **Unclear formula**: Transcribe best-effort and flag for verification (to the user in interactive workflows, or in task/handback notes in headless workflows).

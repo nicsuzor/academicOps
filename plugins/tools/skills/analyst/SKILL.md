@@ -26,17 +26,17 @@ Core principles for reproducible empirical research pipelines.
 
 ## Canonical path resolution
 
-Always resolve database, cache, and data connections from absolute project roots. Never use bare cwd-relative paths (`duckdb.connect("data/...")`).
+Always resolve database, cache, and data connections from absolute project roots. Never use bare cwd-relative paths (e.g., relative database paths such as "data/...").
 
 ```python
 from pathlib import Path
-import duckdb
+import <db_driver>
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
+DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
 if not DB_PATH.is_file():
     raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
-conn = duckdb.connect(str(DB_PATH), read_only=True)
+conn = <db_driver>.connect(str(DB_PATH), read_only=True)
 ```
 
 Keep `data/` completely separate from build output directories (`output/`, `_book/`, `_site/`).
