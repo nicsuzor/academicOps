@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-26
 decision-makers: framework maintainers
 ---
 
 # Include Source Citations Below the Fold in Ida's Replies
 
-**Implementation status**: **Proposed (unbuilt)**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`). This revision answers its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and awaits re-review by a reviewer briefed with that verdict. Nothing is built until that review returns `PASS`. Merging PR #3962 into `dev` is reserved to the owner.
+**Implementation status**: **Accepted and built**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`); the revision (`16206d659`) answered its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and passed re-review (`#issuecomment-8078605575`). It awaits the step 10 review and a live check. Merging PR #3962 into `dev` is reserved to the owner.
 
 ## Context and Problem Statement
 
@@ -53,7 +53,7 @@ Choose **Option 6**. [`plugins/ida/README.md:56`](../../plugins/ida/README.md) c
 - **Sources are real**: she already rejects any source absent from **Argument** (`ida.md:54`).
 - **User format and length limits win**: the skill already puts them above any fold layout and folds a needed citation inline (`rewrite/SKILL.md:29`).
 
-### Proposed Wording (Unbuilt Until Step 6 `PASS`)
+### Wording
 
 1. **`plugins/ida/skills/rewrite/SKILL.md`, Register 1, "Shape"**:
    - Add after `:32`:
@@ -62,7 +62,7 @@ Choose **Option 6**. [`plugins/ida/README.md:56`](../../plugins/ida/README.md) c
      - **Citations below the fold**: When a reply to the user rests on identifiable sources, end it with a short list of them below the fold.
        - List only the sources the answer relies on, without commentary or checked queries. Make each exact enough to open: the file path and line of a rule or passage, a record's plain name and ID, an issue, a pull request, a commit or a URL.
        - Put the list in a collapsed section on collapsible-fold channels, or in plain Markdown under a `---` divider on non-fold channels, following **Fold the rest** for spacing and layout.
-       - A reply that rests on no such source ends without a list or divider. An independent review verdict relayed verbatim needs no list, and none is added to it.
+       - A reply that rests on no such source ends without a list. An independent review verdict relayed verbatim needs no list, and none is added to it.
      ```
 
    - In `:32`, change `"when nothing actionable sits below the fold"` to `"when no source citations and nothing actionable sit below the fold"`. The rest of `:32` stays, including where it sends evidence: its `"in the **Argument** or below the fold"` already allows the list.
@@ -74,7 +74,7 @@ Choose **Option 6**. [`plugins/ida/README.md:56`](../../plugins/ida/README.md) c
 `ida.md:58` stays as it is. It rejects what fails the judgment made at `:56`, so the clarification there carries over, and its exemption for verbatim review verdicts keeps its present scope.
 
 3. **Specs and READMEs**: change only statements the build makes false.
-   - [ADR 0017](0017-two-ida-receipt-checking-chain.md)`:101` says evidence stays in **Argument**: add the same exception, pointing here. Correct its references to `rewrite/SKILL.md` lines that the new bullet moves, where they describe current text.
+   - [ADR 0017](0017-two-ida-receipt-checking-chain.md)`:101` says evidence stays in **Argument**: add the same exception, pointing here. Correct its references, and those in [ADR 0012](0012-remove-ida-pkb-search-tool-grants.md), to `rewrite/SKILL.md` lines that the new bullet moves, where they describe current text.
    - This record's status and its entry in [`specs/README.md`](../README.md) change to built.
    - [`evidence-contract.md`](../enforcement/evidence-contract.md)`:12,29-30`, [`plugins/ida/README.md`](../../plugins/ida/README.md)`:5,7` and the top-level [`README.md`](../../README.md) stay as they are. They place supporting caveats and query details, and bar multi-section dumps, all of which stays true.
 
@@ -134,3 +134,4 @@ The review's non-blocking note on the long bullet is also taken: the bullet is s
 ## History
 
 - **2026-12-26**: Proposed at `121ae48f3`; step 6 review returned `REVISE`. Revised in place to answer it, with no instruction or code change.
+- **2026-12-26**: Re-review of `16206d659` returned `PASS`. Built with its two notes for the builder applied: the last sub-bullet drops `"or divider"`, because `rewrite/SKILL.md:32` already governs the divider, and ADR 0012's moved line references are corrected.
