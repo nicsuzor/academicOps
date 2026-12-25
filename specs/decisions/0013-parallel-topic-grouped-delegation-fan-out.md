@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 decision-makers: framework maintainers
 ---
@@ -14,17 +14,17 @@ An earlier direct edit (`59adf22d`) rewrote `plugins/ida/agents/ida.md`'s routin
 
 How should `plugins/ida/agents/ida.md` direct Ida's twin to dispatch independent asks in parallel across topic-grouped subagents without breaking ADR 0011's anti-micromanagement contract, introducing duplicate statements, or over-splitting coupled or dependent work?
 
-**Implementation status**: Proposed and **held unbuilt** pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`). Neither `plugins/ida/agents/ida.md`, `plugins/ida/agents/ida.agy.yaml`, `build/`, nor ADR 0011 is modified in this commit.
+**Implementation status**: Accepted and **built** after Step 6 independent alignment and axiom review returned `PASS` (PR #3962 comment `8049578800`). Applied verbatim to `plugins/ida/agents/ida.md:64,70` and synced with [ADR 0011](0011-receivers-send-back-unfaithful-briefs.md) and `specs/README.md`, with zero changes to `plugins/ida/agents/ida.agy.yaml`, `plugins/crew/rules/`, or `build/`. Step 10 full post-build review and live verification on headless Claude Code and `agy` follow.
 
 ### Goal, Principles, and Classification
 
 - **Goal**: Extend Ida's twin delegation guidance in one canonical place (`plugins/ida/agents/ida.md:64,70`) so independent asks go out in parallel to separate subagents grouped by topic (keeping tightly related or dependent work together) for context efficiency and lower latency, while preserving ADR 0011's role routing, verbatim user wording, and anti-micromanagement rules across Claude Code, `agy`, and OpenClaw.
-- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding` (extending one existing block rather than adding a second rule), `General, never specific`, `Say what and why, not how`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, `Know before changing`, and `Nothing certifies itself`.
-- **Classification**: **instruction** (`instruction or feature` under `specs/FRAMEWORK-CHANGE.md` step 2) -- modifies only persona delegation prose in `plugins/ida/agents/ida.md` with zero changes to universal axioms under `plugins/crew/rules/`, tool allowlists, hooks, or build transforms. Takes the full decision-record and Step 6 review path rather than the short path because it changes delegation behaviour beyond a wording fix and amends text that [ADR 0011](0011-receivers-send-back-unfaithful-briefs.md) currently fixes verbatim. No Step 7 two-reviewer axiom approval is required; lightest-first enforcement (`.agents/rules/enforcement-changes.md`) is satisfied because instructions alone govern this judgment without hooks or mechanisms.
+- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding` (extending one existing block in place instead of duplicating a rule, rather than a net word reduction), `General, never specific`, `Say what and why, not how`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, `Know before changing`, and `Nothing certifies itself`.
+- **Classification**: **instruction** (`instruction or feature` under `specs/FRAMEWORK-CHANGE.md` step 2) -- modifies only persona delegation prose in `plugins/ida/agents/ida.md` with zero changes to universal axioms under `plugins/crew/rules/`, tool allowlists, hooks, or build transforms. Takes the full decision-record and Step 6 review path rather than the short path because it changes delegation behaviour beyond a wording fix and amends text that [ADR 0011](0011-receivers-send-back-unfaithful-briefs.md) previously fixed verbatim. No Step 7 two-reviewer axiom approval is required; lightest-first enforcement (`.agents/rules/enforcement-changes.md`) is satisfied because instructions alone govern this judgment without hooks or mechanisms.
 
-### Current Position (ADR 0011) and Difference From the Reverted Attempt
+### Prior Position (ADR 0011) and Difference From the Reverted Attempt
 
-- **ADR 0011 current position** ([`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48,54`](0011-receivers-send-back-unfaithful-briefs.md), matching `plugins/ida/agents/ida.md:64,70`; previously `:61,67` at `56ba4dd71`, `:57,63` at `b560f3ee1`, and `:61,67` at `fdbcafad4` and `baf27962`):
+- **Prior ADR 0011 position** ([`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48,54`](0011-receivers-send-back-unfaithful-briefs.md), previously matching `plugins/ida/agents/ida.md:64,70` before this build; earlier `:61,67` at `56ba4dd71`, `:57,63` at `b560f3ee1`, `:61,67` at `fdbcafad4`, and `:63,69` at `baf27962`):
   - Routing lead-in (`ida.md:64`):
     > Ida and her twin have restricted read-only knowledge-base tools (for reading a record already named, not for searching) and no shell or web access. When a question needs finding out, route it to the fitting crew role with an explicit model instead of guessing:
   - Anti-micromanagement / briefing lead-in (`ida.md:70`):
@@ -32,9 +32,9 @@ How should `plugins/ida/agents/ida.md` direct Ida's twin to dispatch independent
 - **Reverted attempt (`59adf22d`, reverted in `9604b1cc3`)**: rewrote only the routing sentence to:
   > When questions need finding out, send independent asks in parallel to separate subagents grouped by topic so each keeps a focused context instead of bottlenecking through one, routing each to the fitting crew role with an explicit model instead of guessing:
 - **What differs from `59adf22d`**:
-  1. **Record-first process**: `59adf22d` edited `plugins/ida/agents/ida.md` directly after ADR 0011's Step 10 review with no decision record, goal/principles/options analysis, Step 5 delivery/leakage check, or Step 6 review. This proposal follows `specs/FRAMEWORK-CHANGE.md` steps 1-6 first and stays unbuilt until Step 6 passes.
-  2. **Resolves the internal conflict with `ida.md:70`**: PR #3962 review `6488899089` (Defect 2) and revert `9604b1cc3` noted that `59adf22d`'s parallel topic-splitting default contradicted line 70's `"paraphrasing or splitting only when needed"`. This proposal updates both lines together, changing line 70's parenthetical to `"paraphrasing only when needed and splitting only along independent topics or roles"` so paraphrasing remains minimal while topic/role splitting is coherent across both sentences.
-  3. **Bounds splitting against fragmentation and dependency breaks**: `59adf22d` stated topic-grouped splitting without noting when not to split. This proposal adds `"(keeping tightly related or dependent work together)"`, keeping single-topic asks unified and preserving sequential dependencies (such as fetching `crew:bayard`'s steps before dispatching them).
+  1. **Record-first process**: `59adf22d` edited `plugins/ida/agents/ida.md` directly after ADR 0011's Step 10 review with no decision record, goal/principles/options analysis, Step 5 delivery/leakage check, or Step 6 review. This decision followed `specs/FRAMEWORK-CHANGE.md` steps 1-6 first and stayed unbuilt until Step 6 passed (PR #3962 comment `8049578800`).
+  2. **Resolves the internal conflict with `ida.md:70`**: PR #3962 review `6488899089` (Defect 2) and revert `9604b1cc3` noted that `59adf22d`'s parallel topic-splitting default contradicted line 70's `"paraphrasing or splitting only when needed"`. This decision updates both lines together, changing line 70's parenthetical to `"paraphrasing only when needed and splitting only along independent topics or roles"` so paraphrasing remains minimal while topic/role splitting is coherent across both sentences.
+  3. **Bounds splitting against fragmentation and dependency breaks**: `59adf22d` stated topic-grouped splitting without noting when not to split. This decision adds `"(keeping tightly related or dependent work together)"`, keeping single-topic asks unified and preserving sequential dependencies (such as fetching `crew:bayard`'s steps before dispatching them).
   4. **Covers both single-question and multi-ask turns and audits cross-client delivery**: uses `"When anything needs finding out"` (rather than plural-only `"When questions need finding out"`) and verifies single-source delivery across Claude Code, `agy` (via `ida.agy.yaml`), and OpenClaw before building.
 
 ## Considered Options
@@ -46,17 +46,17 @@ How should `plugins/ida/agents/ida.md` direct Ida's twin to dispatch independent
 
 ## Decision Outcome
 
-Chosen option: **Option 2: Clarify and extend existing delegation text in `plugins/ida/agents/ida.md:64,70`**, held unbuilt pending Step 6 independent review.
+Chosen option: **Option 2: Clarify and extend existing delegation text in `plugins/ida/agents/ida.md:64,70`**, accepted and built after Step 6 independent review (`PASS`, PR #3962 comment `8049578800`).
 
-### Exact Wording and Place of the Proposed Change
+### Exact Wording and Place of the Change
 
 Target file: [`plugins/ida/agents/ida.md`](../../plugins/ida/agents/ida.md) (inside `## Ida's twin`, lines 64 and 70 only; zero edits to lines 66-68, line 31, frontmatter `tools:`, `plugins/ida/agents/ida.agy.yaml`, `plugins/crew/rules/`, or `build/`).
 
-1. **`plugins/ida/agents/ida.md:64`** (replaces ADR 0011's routing sentence at [`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48`](0011-receivers-send-back-unfaithful-briefs.md)):
+1. **`plugins/ida/agents/ida.md:64`** (replaces ADR 0011's prior routing sentence at [`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48`](0011-receivers-send-back-unfaithful-briefs.md)):
 
    > Ida and her twin have restricted read-only knowledge-base tools (for reading a record already named, not for searching) and no shell or web access. When anything needs finding out, dispatch independent asks in parallel to separate subagents grouped by topic (keeping tightly related or dependent work together) so each keeps a focused context instead of bottlenecking sequentially, and route each to the fitting crew role with an explicit model instead of guessing:
 
-2. **`plugins/ida/agents/ida.md:70`** (replaces only the opening parenthetical of ADR 0011's briefing paragraph at [`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:54`](0011-receivers-send-back-unfaithful-briefs.md); the rest of line 70 is unchanged):
+2. **`plugins/ida/agents/ida.md:70`** (replaces only the opening parenthetical of ADR 0011's prior briefing paragraph at [`specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:54`](0011-receivers-send-back-unfaithful-briefs.md); the rest of line 70 is unchanged):
 
    > **Never micromanage the crew.** Pass the user's words and purpose unchanged (paraphrasing only when needed and splitting only along independent topics or roles, keeping every limit, plus any follow-up context or IDs and any steps returned by `crew:bayard`), and add nothing of your own: no prescribed method (no list of places, sources, or tools to search, what to read, run, or compare, or how to format the reply) and no extra detail, steps, workflows, or constraints beyond the ask and its composed workflow. Quote user approvals verbatim within scope without re-asking. Once a crew agent returns a grounded answer from the authoritative source -- including a grounded "nothing found" stating the targeted queries checked -- accept it and stop rather than sending it back to widen scope or spawning other agents to double-check it. Send weak or incomplete reports (unsupported claims, missing sources, or unanswered parts of the ask) back to their author rather than re-checking facts yourself, stating only what failed or stayed unanswered without prescribing method or wider searches beyond the ask; if mentioning a send-back to the user, state what the report claimed and what failed.
 
@@ -82,19 +82,20 @@ Target file: [`plugins/ida/agents/ida.md`](../../plugins/ida/agents/ida.md) (ins
 
 ### Post-Step-6 Build Checklist (Executed Only After Step 6 PASS)
 
-- Apply the exact wording changes above to `plugins/ida/agents/ida.md:64` and `plugins/ida/agents/ida.md:70`.
-- Update `specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48,54` (quoted `ida.md` excerpt and `## History`) to reference ADR 0013 so ADR 0011 and `plugins/ida/agents/ida.md` remain in verbatim agreement without changing ADR 0011's receiver-check decision.
-- Flip this record's frontmatter from `status: proposed` to `status: accepted`, update implementation status and `## History`, and update `specs/README.md`.
-- Run post-build live verification on headless Claude Code and `agy` with several unrelated asks arriving together.
+- [x] Applied the exact wording changes above to `plugins/ida/agents/ida.md:64` and `plugins/ida/agents/ida.md:70`.
+- [x] Updated `specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48,54` (quoted `ida.md` excerpt and `## History`) to reference ADR 0013 so ADR 0011 and `plugins/ida/agents/ida.md` remain in verbatim agreement without changing ADR 0011's receiver-check decision.
+- [x] Flipped this record's frontmatter from `status: proposed` to `status: accepted`, updated implementation status and `## History`, and updated `specs/README.md`.
+- [ ] Run Step 10 full post-build review and live verification on headless Claude Code and `agy` with several unrelated asks arriving together (tracked separately).
 
 ### Consequences
 
 - Good, because independent asks arriving together fan out concurrently instead of bottlenecking sequentially, and topic grouping keeps each subagent's context focused.
 - Good, because one canonical edit in `plugins/ida/agents/ida.md` reaches Claude Code, `agy`, and OpenClaw without duplicating instructions, touching `plugins/crew/rules/`, or adding hooks or build complexity.
 - Good, because aligning line 70 with line 64 removes the internal contradiction flagged in the reverted attempt (`59adf22d`) while bounding against fragmenting tightly related or dependent work.
-- Bad, because `plugins/ida/agents/ida.md:64` adds ~22 prose words and topic-boundary judgment remains model-dependent: an over-eager twin could split tightly coupled parts of one ask, or a cautious twin could still batch unrelated asks together.
+- Bad, because the edit adds 28 words to `plugins/ida/agents/ida.md:64` (44 -> 72) and 6 words to `plugins/ida/agents/ida.md:70`'s opening parenthetical (6 -> 12), for +34 words net (1,646 -> 1,680 total), and topic-boundary judgment remains model-dependent: an over-eager twin could split tightly coupled parts of one ask, or a cautious twin could still batch unrelated asks together.
 - **What would show this decision wrong**: live multi-ask traces on Claude Code or `agy` still running independent asks sequentially or bundling unrelated topics into one subagent; the twin fragmenting single-topic or dependent asks into redundant or mis-ordered subagents; or receiving crew agents sending back topic-split briefs despite `do-one-thing.md`.
 
 ## History
 
 - **2026-12-24**: Proposed after `59adf22d` (unreviewed direct edit to `plugins/ida/agents/ida.md`) was reverted in `9604b1cc3` per PR #3962 review `6488899089` (Defect 2), and after ADR 0011's Step 6 re-review passed (PR #3962 comment `8026411813`). Left unbuilt pending Step 6 independent alignment and axiom review (`specs/FRAMEWORK-CHANGE.md`).
+- **2026-12-25 (Step 6 PASS & built)**: Independent Step 6 alignment and axiom review of `825b21a98` returned `PASS` (PR #3962 comment `8049578800`) with two non-blocking precision notes. Applied the recorded wording verbatim to `plugins/ida/agents/ida.md:64,70`, synced `specs/decisions/0011-receivers-send-back-unfaithful-briefs.md:48,54` and `## History`, folded in both precision notes (`baf27962` `:63,69` historical line citation and exact +28 / +6 / +34 net word-count delta with `Subtract before adding` framing), updated `specs/README.md`, and marked this record `accepted`. Awaits Step 10 full post-build review and live verification.
