@@ -28,7 +28,7 @@ tags: [wf-template, evaluation, performance, traces]
 
 ## Output contract
 
-Report: frame and gaps first, each figure with trace locators, and a conclusion bounded by the gaps.
+Report: frame and gaps first, each figure with trace locators, and a conclusion bounded by the gaps, delivered to a durable place the requester can reach.
 
 ## When to include
 

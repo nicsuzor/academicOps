@@ -1,6 +1,6 @@
 ---
 name: strategize
-description: Reason through strategic direction and open design trade-offs -- effectuation, altitude, revisability, hypothesis structuring, information-value ranking, and bounded proposals. Use for "plan this", "help me think through", "walk through options", "compare design choices", "weigh trade-offs", or "what next". Exclude decomposing one objective, binding execution steps, or recording a settled MADR.
+description: Reason through strategic direction and open design trade-offs -- effectuation, altitude, revisability, hypothesis structuring, information-value ranking, and bounded proposals. Use for "plan this", "help me think through", "walk through options", "compare design choices", "weigh trade-offs", or "what next". Exclude decomposing one objective, binding execution steps, or recording a settled architectural decision record.
 ---
 
 # Strategize
@@ -44,7 +44,7 @@ A step earns a probe only when both hold: the node or its unblocking cone has ou
 - What would have to be true for this to be the right move, and what is checkable now?
 - What does this displace, and what evidence would change our mind?
 - Who has to agree, and what would they need to believe?
-- Does this ask the right question given PKB truth, standing rules, and delegated authority, or does an existing decision or simpler path already settle it?
+- Does this ask the right question given knowledge-base truth, standing rules, and delegated authority, or does an existing decision or simpler path already settle it?
 - Is this the question that matters, or merely the question that arrived?
 
 ## Bounded Proposals

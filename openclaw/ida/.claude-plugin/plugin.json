@@ -1,6 +1,6 @@
 {
   "name": "ida",
-  "description": "Ida, the user's single point of contact: she never answers directly, passes each message to a twin and relays its reply. Her twin checks its answer with hearsay's verify_claims before it comes back. Ships the user's accommodations and Ida's writing rules as one skill, /rewrite.",
+  "description": "Ida, the user's single point of contact: she never answers directly, hands an assertion plus the user's verbatim words to a twin, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Neither Ida checks her own message. Ships the user's accommodations and Ida's writing rules as one skill, /rewrite.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -12,5 +12,5 @@
     "hearsay",
     "argdown"
   ],
-  "version": "2.0.1-rc.23"
+  "version": "2.0.1-rc.24"
 }

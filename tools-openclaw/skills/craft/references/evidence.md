@@ -41,7 +41,7 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 7. **Progressive disclosure**: Frontmatter router (Level 1) -> JIT skill body (Level 2) -> dynamic reference assets (Level 3).
 8. **Categorical generality**: Prohibit ad-hoc quotas or single-session fixes in agent instructions; formulate rules covering the entire category.
 9. **Entity abstraction**: Use "the user" instead of personal names.
-10. **No PKB leakage**: No PKB note/task IDs or wikilinks in distributed framework files.
+10. **No knowledge-base leakage**: No knowledge-base note/task IDs or wikilinks in distributed framework files.
 11. **Zero provenance**: Strip incident/PR references from operational instructions.
 12. **Level 3 reference incorporation**: Never rely on passive suggestions ("see references/..."). Incorporate Level 3 references via imperative procedural triggers (`If <condition>, read <exact-path>`). Inline the structural shape in Level 2 and reserve Level 3 for non-median deep dives (SkillsBench, arXiv:2602.12670).
 13. **Empirical evidence isolation**: Operational skill bodies define current rules and contracts without inlining citations. Evidence bases (Level 3) are consulted solely when rules or budgets are contested in review, keeping median execution lean.

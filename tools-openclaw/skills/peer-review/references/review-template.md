@@ -17,7 +17,7 @@ Populate with criteria, weights, and character limits fetched from the active ro
 **Project Title**: {TITLE}
 **Level / Career Stage**: {LEVEL}
 **Role**: Detailed Assessor | General Assessor / CoE | Collegial reviewer
-**Round handbook fetched**: {URL or PKB id, date fetched}
+**Round handbook fetched**: {URL or knowledge-base reference, date fetched}
 **Min char counts (Detailed only)**: {per criterion} / {overall}
 **Deadline**: {DATE}
 

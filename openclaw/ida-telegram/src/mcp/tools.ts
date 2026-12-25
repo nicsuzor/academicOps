@@ -786,7 +786,7 @@ export const MCP_TOOLS: ToolDefinition[] = [
   {
     name: "send_rich_message",
     description:
-      "Send a structured Telegram Bot API 10.1-10.4 Rich Message (headings, <details>, native tables, math, <aside>, maps, media, in-body buttons) using mutually exclusive markdown, html, or blocks. Runs a pre-send claim check against HEARSAY_URL before sending and fails visibly if HEARSAY_URL is unset or the check is not clean.",
+      "Send a structured Telegram Bot API 10.1-10.4 Rich Message (headings, <details>, native tables, math, <aside>, maps, media, in-body buttons) using mutually exclusive markdown, html, or blocks. Runs a pre-send claim check against the configured claim-checking service (`HEARSAY_URL`) before sending and fails visibly if `HEARSAY_URL` is unset or the check is not clean.",
     inputSchema: {
       type: "object",
       properties: {

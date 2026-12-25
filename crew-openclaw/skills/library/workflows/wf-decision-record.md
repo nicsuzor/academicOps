@@ -8,10 +8,10 @@ tags: [wf-template, design, decision-record]
 
 Starts a design decision from what was already decided and tried on its subject (the mechanism, policy or component, never the task), and leaves that subject's one record true afterwards.
 
-1. Find the subject's decision record in the repository or PKB and read it in full with the standards it links. With no record, read the authoritative design sources.
+1. Find the subject's decision record in the repository or knowledge base and read it in full with the standards it links. With no record, read the authoritative design sources.
 2. Make implementation and sequencing choices yourself. Combine compatible requirements into one design; offer separate options only for real trade-offs.
 3. Quote the record's current position and earlier attempts in the proposal and in any brief; a proposal that repeats an earlier attempt says what evidence changed.
-4. After deciding, rewrite the record in place as the current decision (`/madr`, unless the repository sets another format), update its index, and bring any spec it governs into line in the same change.
+4. After deciding, rewrite the record in place as the current decision (in an architectural decision record format, unless the repository sets another format), update its index, and bring any spec it governs into line in the same change.
 
 ## When to include
 

@@ -1,6 +1,6 @@
 ---
 name: pdf
-description: Render markdown files as typeset PDFs via pandoc and weasyprint using academic (A4, justified, headings, callouts, footnotes) or letter stylesheets. Use for reports, grant reviews, or formal letters.
+description: Render markdown files as typeset PDFs using academic (A4, justified, headings, callouts, footnotes) or letter stylesheets. Use for reports, grant reviews, or formal letters.
 ---
 
 # PDF Generation
@@ -9,9 +9,7 @@ Generate typeset PDFs from markdown using bundled Roboto typography and house st
 
 ## Generation Command
 
-```bash
-uv run python scripts/generate_pdf.py <input.md> [output.pdf] [--title "Title"] [--type letter|academic]
-```
+Run `scripts/generate_pdf.py <input.md> [output.pdf] [--title "Title"] [--type letter|academic]` with the project's Python runner.
 
 Auto-detects document type (letter if initial text contains "Dear", "Re:", or lacks an H1; academic otherwise). Defaults output to `<input>.pdf`.
 
@@ -49,4 +47,4 @@ Insert signature image from `$ACA_DATA/assets/signature.png` if not already pres
 
 ## Dependencies
 
-Requires `pandoc` and `weasyprint`.
+`scripts/generate_pdf.py` requires the `pandoc` and `weasyprint` system binaries on `PATH` to convert markdown to HTML and render CSS-styled PDFs.

@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Scaffold a research project repository end to end -- repo creation, directory structure, git hygiene, CI/CD, documentation stubs, issue templates, and optional PKB registration in one pass, with defaults proposed for approval before writing. Use for "new project", "set up a project", "create a repo", "scaffold", "initialize project". Not for existing repos, provisioning credentials, or planning project work.
+description: Scaffold a research project repository end to end -- repo creation, directory structure, git hygiene, CI/CD, documentation stubs, issue templates, and optional knowledge-base registration in one pass, with defaults proposed for approval before writing. Use for "new project", "set up a project", "create a repo", "scaffold", "initialize project". Not for existing repos, provisioning credentials, or planning project work.
 ---
 
 # Project Scaffolding

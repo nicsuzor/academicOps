@@ -35,7 +35,7 @@ status: initial-read | re-read | drafting | submitted
 
 ## Source Map
 
-Text: `{path}` ({N} lines via `pdftotext -layout`).
+Text: `{path}` ({N} lines via layout-preserving PDF extraction).
 
 | Section | Lines | Notes |
 | - | - | - |

@@ -15,7 +15,7 @@ flowchart TD
     subgraph S1["1. Session Start"]
         Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
-        SS -->|"Isolate env + pin bot GH_TOKEN"| Env
+        SS -->|"Isolate env + bot GH hosts.yml"| Env
         SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
     end
 
@@ -25,8 +25,8 @@ flowchart TD
 
     subgraph S3["3. Delegation and Tool Hooks"]
         Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
-        Sub -.->|"Argdown handback or send back"| Session
-        Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+        Sub -.->|"Handback or send back (no peer traffic in Ida sessions)"| Session
+        Session -.->|"In Ida sessions (twin) or standalone: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
     end
 
@@ -42,7 +42,7 @@ flowchart TD
     Session -->|"Tool or subagent event"| THooks
     Sub -->|"Tool or subagent event"| THooks
     THooks -->|"Export spans"| OTel
-    Session -.->|"Instructed (Ida): verify_claims"| Hearsay
+    Session -.->|"On receipt (Ida twin + face Ida): verify_claims"| Hearsay
     Hearsay -->|"Return check result"| Session
     Session -.->|"Optional (/dump): save handover"| PKB
     StopH -->|"Flush turn and session spans"| OTel
@@ -55,10 +55,10 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `james` | Lead executor coordinating in-session work and independent reviews. |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews in standalone sessions; inside Ida sessions, runs bounded lookups, non-repo-mutating commands, and container dispatch while routing subagents, workers, and reviewers through Ida's twin. |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
-| Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
+| Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory (started directly by Ida's twin inside Ida sessions). |
 | Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
 | Skill | `argdown-toulmin` | How to write arguments, handbacks and verdicts in plain Argdown. |
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
@@ -92,6 +92,7 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |
+| `AOPS_BOT_GH_TOKEN` | Bot GitHub token written at `SessionStart` to a mode-`0600` `hosts.yml` inside a mode-`0700` `GH_CONFIG_DIR` (never into `CLAUDE_ENV_FILE`), with empty token exports and `GIT_CONFIG_COUNT` delegating GitHub HTTPS `git` auth to `gh auth git-credential`. |
 | `AOPS_GIT_CONFIG_GLOBAL`, `CLAUDE_ENV_FILE` | Shell environment file and git config path isolated into `CLAUDE_ENV_FILE` at `SessionStart`. |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` | Baked container plugin version and staleness banner overrides. |
 | `ANTIGRAVITY_APP_DATA_DIR` | Override Antigravity app-data directory for Gemini token extraction. |

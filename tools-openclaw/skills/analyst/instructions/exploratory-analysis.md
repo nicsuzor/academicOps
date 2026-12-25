@@ -15,12 +15,12 @@ Exploratory analysis builds inspectable, multi-angle views of clean modelled dat
 1. **Load modelled marts via canonical path and verify source parity**:
    ```python
    from pathlib import Path
-   import duckdb
 
    PROJECT_ROOT = Path(__file__).resolve().parent
-   DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
-   conn = duckdb.connect(str(DB_PATH), read_only=True)
-   df = conn.execute("SELECT * FROM fct_cases").df()
+   DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
+   if not DB_PATH.is_file():
+       raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
+   # Open DB_PATH read-only with the project's database driver and load fct_cases.
    ```
    Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.
 2. **Expose pipeline logic and live indicators**: Render executed code, queries, and parameters alongside live computed distributions and quality/statistical indicators (counts, denominators, missingness, uncertainty, and declared threshold flags without explaining, ranking, or interpreting values).

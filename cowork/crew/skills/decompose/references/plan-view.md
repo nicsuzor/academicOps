@@ -12,7 +12,7 @@ Draws the planned process of a decomposed objective as a formal structure, so a 
 
 1. Walk the top-level task's descendants. For each, take its id, a short slug label (two to four words from the title), its `depends_on` edges, the templates it is composed from, and the stage it fills.
 2. **Stage strip.** List the backbone composite's stages in order; mark each stage a step fills and name those steps beneath it.
-3. **Graph.** A Mermaid flowchart, left to right. One box per step: the slug on the first line, the id of each task carrying the step on the line below. One edge per `depends_on`, from the prerequisite to the dependent.
+3. **Graph.** A left-to-right flowchart in inline text-based diagram syntax supported by the tracker (such as Mermaid, which renders directly in Markdown without external image files). One box per step: the slug on the first line, the id of each task carrying the step on the line below. One edge per `depends_on`, from the prerequisite to the dependent.
 4. **Colour by workflow.** One colour per workflow template. A step takes the colour of the most specific template it is composed from: the one filling its stage, not the base every task shares. A step recording no template takes a neutral dashed outline. Add a legend mapping each colour to its template slug.
 5. **Table.** One row per step: slug and id, stage, templates composed from, and the steps it waits on, by slug.
 6. Write the strip, graph, legend and table as one `## Plan` section on the top-level task, replacing any earlier one in full. A later run redraws from the graph as it then stands, carrying added detail and changed steps.

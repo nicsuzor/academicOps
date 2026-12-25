@@ -22,8 +22,8 @@ project_root/
 │   └── YYYYMMDD-<description>/
 ├── data/                   # Local cache (gitignored, re-extractable)
 │   └── README.md           # Provenance, schemas, refresh procedures, known caveats
-├── <transformation_layer>/ # Versioned models (e.g., dbt/models/, schema.yml)
-├── <presentation_layer>/   # Analytical workbooks, dashboards, researcher-authored manuscripts (e.g., manuscript/, streamlit/dashboard.py)
+├── <transformation_layer>/ # Versioned models (e.g., models/, schema.yml)
+├── <presentation_layer>/   # Analytical workbooks, dashboards, researcher-authored manuscripts (e.g., manuscript/, dashboards/)
 └── output/ or _book/       # Build artifacts only (gitignored, expendable)
 ```
 
@@ -38,8 +38,8 @@ Do not generate ad-hoc analysis reports, weekly summary markdowns, or temporary 
 
 Never place data inside build output directories (`output/`, `_book/`, `_site/`, `dist/`). Build systems routinely purge output directories during rendering and will delete contained data.
 
-- Keep raw and cached data strictly within `data/` or tracked via DVC.
-- Configure output directories explicitly in tool settings (`_quarto.yml`, `dbt_project.yml`).
+- Keep raw and cached data strictly within `data/` or tracked by a data-versioning tool.
+- Configure output directories explicitly in the project's build and transformation tool settings.
 
 ## Currency standard
 

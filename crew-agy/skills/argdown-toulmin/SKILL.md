@@ -39,7 +39,7 @@ An objection is an ordinary named claim with an attack or an undercut on what it
 
 ## Handbacks
 
-A handback may be in any format (crew `CORE.md`). When you write one in Argdown, keep it short:
+A handback may be in any format. When you write one in Argdown, keep it short:
 
 - Open with `Ask:` restating the instructions you received, and `Acceptance:` quoting the acceptance criteria when you were given them.
 - Then the main conclusion as one named claim, with the conclusions that support it listed under it (`<+ [Name]: sentence.`).
@@ -60,6 +60,6 @@ Reason: The traces support a link to the retries but not that nothing else contr
 
 ## Standalone Files
 
-A standalone `.argdown` file may open with a title between `===` lines, then the main claim, then the arguments. Check it with the installed CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`) and confirm in the emitted JSON that every argument reaches the main claim. If `argdown` is missing or the check fails, stop and report the error; do not install it in the session.
+A standalone `.argdown` file may open with a title between `===` lines, then the main claim, then the arguments. Check it with the installed Argdown parser CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`) and confirm in the emitted JSON that every argument reaches the main claim. If `argdown` is missing or the check fails, stop and report the error; do not install it in the session.
 
 Two things the parser needs: escape a literal underscore in a sentence as `\_`, and keep bare `[` `]` `<` `>` out of sentences.

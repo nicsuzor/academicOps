@@ -8,7 +8,7 @@ tags: [wf-template, research]
 ---
 
 1. State the question in the ask's own terms.
-2. Look at what bears on it, and cite each finding to its source (path, command output, link, reference). For how or why an agent did something, or what was decided in a past conversation, the source is the trace store (`/phoenix`), never an agent's own account; cite session, trace and span ids.
+2. Look at what bears on it, and cite each finding to its source (path, command output, link, reference). For how or why an agent did something, or what was decided in a past conversation, the source is the configured trace store, never an agent's own account; cite session, trace and span ids.
 3. Where options compete, compare them on what matters to the ask and recommend one with reasons.
 
 ## Output contract

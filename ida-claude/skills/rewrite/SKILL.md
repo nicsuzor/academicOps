@@ -1,6 +1,6 @@
 ---
 name: rewrite
-description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when writing the summary that reaches the user after a report, and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
+description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when Ida's twin authors the Summary returning to face Ida (and when face Ida evaluates that Summary against these rules), and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
 argument-hint: "[text, or 'for <audience>' / 'as me'; empty = last agent message]"
 ---
 
@@ -59,5 +59,5 @@ Their working memory, not time, is the binding constraint. They are the taste la
 ## Register 2: outside readers, and writing as the user
 
 - Before drafting, read the user's personal writing style guide and its quick reference from their knowledge base, and choose the register for the audience first. Their repository rules name the exact records where they do.
-- Where they hold nothing for the genre, call hearsay's `prose_style_guide` with the nearest register (`collegial_email`, `academic`, `reference_testimonial`, `grant_assessor`, `technical_readme`).
+- Where they hold nothing for the genre, call the claim-checking service's fallback prose style-guide tool (`prose_style_guide`, the only source of these built-in genre guides) with the nearest register (`collegial_email`, `academic`, `reference_testimonial`, `grant_assessor`, `technical_readme`).
 - Produce a draft only. Anything reaching an outside audience goes to the user to send.
