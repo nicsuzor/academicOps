@@ -17,7 +17,7 @@ flowchart TD
     end
 
     subgraph S3["3. Direct Delegation & Receipt Checking"]
-        Twin -.->|"Lock goal/criteria; delegate directly (explicit model)"| Crew["Crew (pauli, bayard, james, worker, reviewers)"]
+        Twin -.->|"Lock goal/criteria; delegate (explicit model)"| Crew["Crew (pauli, bayard, james)"]
         Crew -.->|"Hand back cited findings or IDs"| Twin
         Twin -.->|"On receipt: verify_claims(claims)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin
