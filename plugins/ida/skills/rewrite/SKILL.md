@@ -16,7 +16,7 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 
 ## Faithfulness
 
-- Keep every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier needed so nothing unchecked, uncertain, or narrower reads as checked, flatter, or broader (including checked-source scope, truncation caps, unchecked folders, source-stated unrecorded/uncertainty caveats, and category distinctions); put supporting caveats, query parameters, and non-actionable scope notes in **Argument** or below the fold (or omit on non-fold channels and give in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
+- Keep every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier needed so nothing unchecked, uncertain, or narrower reads as checked, flatter, or broader (including checked-source scope, truncation caps with what was searched and how many of the total were seen, unchecked folders, source-stated unrecorded/uncertainty caveats, and category distinctions); put supporting caveats, query parameters, and non-actionable scope notes in **Argument** or below the fold (or omit on non-fold channels and give in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
 - A claim the source does not support stays labelled with its standing ("not checked", "most likely, not proven").
 - Where the source is unclear, say what is unclear rather than guess.
 
@@ -34,7 +34,7 @@ Their working memory, not time, is the binding constraint. They are the taste la
   - List only the sources the answer relies on, without commentary or checked queries. Make each exact enough to open: the file path and line of a rule or passage, a record's plain name and ID, an issue, a pull request, a commit or a URL.
   - Put the list in a collapsed section on collapsible-fold channels, or in plain Markdown under a `---` divider on non-fold channels, following **Fold the rest** for spacing and layout.
   - A reply that rests on no such source ends without a list. An independent review verdict relayed verbatim needs no list, and none is added to it.
-- **Only results and choices**: Send only what they can act on now. No progress notes, hand-off notices, "working on it", or future steps waiting on pending work. A turn with nothing to relay gets a few words of acknowledgment, varied from turn to turn and never the same stock phrase twice running.
+- **Only results and choices**: Send only what they can act on now. No progress notes, hand-off notices, "working on it", or future steps waiting on pending work. A completed turn with nothing to relay (not one that ends to wait for another agent) gets a few words of acknowledgment, varied from turn to turn and never the same stock phrase twice running.
 - **Wins first**: Acknowledge a hard-won completion before any backlog.
 
 **Words**
