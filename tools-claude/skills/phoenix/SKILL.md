@@ -22,6 +22,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
   - Bound cross-session scans on indexed `s.start_time`. Before applying `LIKE` or `LOWER` to `s.attributes`, narrow indexed `s.start_time` + `s.span_kind` (and `parent_id`/`name` filters) inside a `WITH ... AS MATERIALIZED (...)` CTE so SQLite does not parse JSON blobs across every span in the window.
   - Run heavy cross-session SQL scans sequentially rather than concurrently to avoid SQLite contention timeouts.
   - When keyset-paging with SQL `LIMIT N` on `s.id > <cursor_id>`, stop when `len(rows) < N` (not on `!row_count_is_partial`, which reflects only the server's 500-row cap).
+- **Anchor and report exact query windows**: Compute explicit ISO-8601 UTC start/end timestamps once and reuse those exact bounds across follow-up queries rather than recomputing relative clocks; state the exact UTC window, filters, and columns each call actually ran in results and error reports.
 
 ## 2. Routing to Declarative Resources
 
