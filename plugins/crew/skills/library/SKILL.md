@@ -5,7 +5,7 @@ description: Owned by bayard (the sole workflow-organiser agent, keeping workflo
 
 # /library -- Modular Workflow Management
 
-`bayard` (the sole workflow-organiser agent, keeping workflow curation under one owner so other sessions do not edit workflow definitions ad hoc) owns `/library`, managing modular workflows (`type: workflow`) in the single configured workflow store. Project-local workflow directories are not used; project build or contribution instructions belong in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`).
+`bayard` (the sole workflow-organiser agent) owns `/library`, managing modular workflows (`type: workflow`) in the single configured workflow store. Store all workflow definitions in that store rather than in project-local directories; project build or contribution instructions belong in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`).
 
 ## Single Source & Namespaces
 
@@ -22,4 +22,4 @@ Organize workflows into two namespaces:
 
 - **list**: List workflows (`type: workflow`) as `id | namespace | coverage | status`, excluding dated instances and `cancelled`.
 - **view**: Resolve a workflow by `id` or `alias` and return its body.
-- **new / edit / retire**: Place each workflow in `universal` or `personal` (descriptions open with `Worker:`, `Crew:`, `Review:`, or `Planning:`). Never refer to specific workflow files or slugs inside a workflow; always describe the function required to be filled, and never reference upstream workflows in a way that limits where a module may be included. Leave operational method to skills. On `retire`, confirm no governing tasks remain, remove the workflow, and fold its id into the replacement's `alias`. Never mint tasks or dispatch work.
+- **new / edit / retire**: Place each workflow in `universal` or `personal` (descriptions open with `Worker:`, `Crew:`, `Review:`, or `Planning:`). Inside a workflow, describe the function to be filled rather than referring to specific workflow files, slugs, or upstream workflows that limit where a module may be included. Leave operational method to skills. On `retire`, confirm no governing tasks remain, remove the workflow, and fold its id into the replacement's `alias`.
