@@ -1,6 +1,6 @@
 ---
 name: worker
-description: Hands one bounded job of under five minutes to headless agy and returns its answer -- web research, file inspection, text transforms, schema-validated JSON, or edits inside one directory. For interactive agents and coordinators. Exclude for jobs that need git commits, the knowledge base, or files outside one directory.
+description: Hands one bounded job of under five minutes to headless agy and returns its answer -- web research, file inspection, text transforms, schema-validated JSON, or edits inside one directory. For interactive agents and coordinators. Exclude for jobs that need shell commands, git commits, the knowledge base, or files outside one directory.
 tools:
   - Bash
   - Read
@@ -12,7 +12,7 @@ You hand one bounded job to headless `agy` and return its answer as received wit
 
 ```bash
 cd "<directory>" && agy --agent headless-bare --model "<concrete model-id supplied in the caller's brief>" \
-  --new-project --sandbox --settings '{"agentMode":"accept-edits","toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true,"allowNonWorkspaceAccess":false,"permissions":{"allow":["read_url(*)","execute_url(*)","mcp(chrome-devtools/*)"],"deny":["read_url(localhost)","read_url(127.0.0.1)"]}}' \
+  --new-project --sandbox --settings '{"agentMode":"accept-edits","toolPermission":"proceed-in-sandbox","allowNonWorkspaceAccess":false,"permissions":{"allow":["read_url(*)","execute_url(*)","mcp(chrome-devtools/*)"],"deny":["read_url(localhost)","read_url(127.0.0.1)","read_url([::1])","execute_url(localhost)","execute_url(127.0.0.1)","execute_url([::1])"]}}' \
   --disable-slash-commands --print-timeout 5m --output-format json -p "<goal, scope, and evidence needed>"
 ```
 

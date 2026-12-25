@@ -2034,3 +2034,43 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
 
     assert not (built_real / "crew-agy" / "agents" / "ida.md").exists()
     assert not (built_real / "crew-claude" / "agents" / "ida.md").exists()
+
+
+def test_headless_bare_and_worker_build_translation_adr0018(built_real):
+    """ADR 0018 build-translation regression check on dist/ artifacts: confirms
+    non-shell headless-bare tools and symmetric loopback chrome-devtools args
+    survive agy adaptation (both dist/crew-agy and dist/plugins/crew) and
+    worker.md carries the updated non-shell --settings across Claude and Cowork."""
+    for headless_path in (
+        built_real / "crew-agy" / "agents" / "headless-bare.md",
+        built_real / "plugins" / "crew" / "agents" / "headless-bare.md",
+    ):
+        raw = headless_path.read_text(encoding="utf-8")
+        fm = yaml.safe_load(raw.split("---")[1])
+        assert fm["tools"] == ["read_file", "write_file", "edit_file", "search_web"], headless_path
+        assert "run_command" not in fm["tools"], headless_path
+        assert "commandExecutionPolicy" not in fm, headless_path
+        chrome_args = fm["mcpServers"][0]["args"]
+        for pattern in (
+            "--blocked-url-pattern=*://localhost:*/*",
+            "--blocked-url-pattern=*://127.0.0.1:*/*",
+            "--blocked-url-pattern=*://[::1]:*/*",
+        ):
+            assert pattern in chrome_args, (headless_path, pattern)
+
+    for worker_path in (
+        built_real / "crew-claude" / "agents" / "worker.md",
+        built_real / "cowork" / "crew" / "agents" / "worker.md",
+    ):
+        raw = worker_path.read_text(encoding="utf-8")
+        assert '"command(*)"' not in raw, worker_path
+        assert '"enableTerminalSandbox"' not in raw, worker_path
+        for deny in (
+            '"read_url(localhost)"',
+            '"read_url(127.0.0.1)"',
+            '"read_url([::1])"',
+            '"execute_url(localhost)"',
+            '"execute_url(127.0.0.1)"',
+            '"execute_url([::1])"',
+        ):
+            assert deny in raw, (worker_path, deny)
