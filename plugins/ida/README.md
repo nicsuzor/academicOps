@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She never answers directly. She hands her twin an assertion of what should get done alongside the user's verbatim request; her twin checks that assertion against the user's words, locks the goal and acceptance criteria, delegates directly (with no peer traffic between helper agents), checks every incoming crew/worker/reviewer message on receipt, and hands back a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims`, evaluates the Summary against `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Neither Ida checks her own outgoing message.
+Ida is the user's single point of contact. She never answers directly. She hands her twin an assertion of what should get done alongside the user's verbatim request; her twin checks that assertion against the user's words, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself, checks every incoming crew/worker/reviewer message on receipt, and hands back a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims`, evaluates the Summary against `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
     end
 
     subgraph S4["4. Summary + Argument Check and Verbatim Relay"]
-        Twin -.->|"Return /rewrite Summary + Argument (no self-check)"| Ida
+        Twin -.->|"Return /rewrite Summary + Argument"| Ida
         Ida -.->|"On receipt: verify_claims(Summary + Argument)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Ida
         Ida -.->|"Objections or poor /rewrite quality: send back"| Twin
@@ -39,7 +39,7 @@ flowchart TD
 
 Solid arrows (`-->`) mark mechanical harness or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
 
-Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Face Ida and her twin each run `verify_claims` on receipt (never on their own outgoing messages); face Ida loads `/rewrite` every turn as her evaluation rubric and relays the twin's Summary verbatim or sends it back, though an instruction-only gate can still be skipped.
+Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Face Ida and her twin each run `verify_claims` on what they receive; face Ida loads `/rewrite` every turn as her evaluation rubric and relays the twin's Summary verbatim or sends it back, though an instruction-only gate can still be skipped.
 
 ## What it provides
 
