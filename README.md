@@ -23,7 +23,7 @@ flowchart TD
     User(["You"])
     Face["Face Ida (talks to you)"]
     Twin["Ida's twin (delegates & summarizes)"]
-    Helpers["Helper agents (no peer traffic)"]
+    Helpers["Helper agents (hand-offs via the twin)"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
     Telegram["Telegram tool: send_rich_message"]
@@ -43,7 +43,7 @@ flowchart TD
     Face -->|"verbatim Summary + own handle"| User
 ```
 
-On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request. Her twin checks that assertion against your words, locks the goal and acceptance criteria, delegates directly (with no peer traffic between helper agents), calls `verify_claims` on receipt on every incoming worker message, and returns a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
+On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request. Her twin checks that assertion against your words, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself, calls `verify_claims` on receipt on every incoming worker message, and returns a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
