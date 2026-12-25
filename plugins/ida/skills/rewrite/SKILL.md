@@ -16,7 +16,7 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 
 ## Faithfulness
 
-- Keep every claim, hedge, caveat, condition, checked query, scope qualifier, actor attribution, open question and citation the source carries. Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
+- Keep every claim, open question, citation, and every load-bearing qualifier, standing label, or actor attribution needed so nothing unchecked, uncertain, or narrower reads as checked or broader; place supporting caveats, checked queries, and non-actionable scope notes in the **Argument** or below the fold (or omit them on non-fold channels and give them in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
 - A claim the source does not support stays labelled with its standing ("not checked", "most likely, not proven").
 - Where the source is unclear, say what is unclear rather than guess.
 
@@ -29,7 +29,7 @@ Their working memory, not time, is the binding constraint. They are the taste la
 - **Bottom line first**: Honor any explicit format or length limit the user asked for (such as a single sentence) across the whole reply over default shape and any repository headline or fold layout, folding any needed citation, standing label, or check handle inline (never on an extra sentence or separate trailing line); otherwise keep to about one screen at most, short bullets, no walls of text. Lead with the outcome, answer or failure headline, naming the work plainly so no thread recall is needed.
 - **Short summary of the content itself**: what it says, found or did, never a list of what it covers.
 - **Long answers**: open with a phone-sized body of what the user has decided, what is open and waiting on them, what is blocked and why, and what happens next, one short sentence each naming its source.
-- **Fold the rest**: Detail, method, evidence, example links and technical explanation go below the fold, each system in its own fold where the channel has folds. With no fold, leave the detail out and give it in full if asked. The user's own repository rules set the fold format where they define one; apply that layout in the rewritten output.
+- **Fold the rest**: Supporting caveats, checked queries, non-actionable scope notes, detail, method, evidence, example links and technical explanation go in the **Argument** or below the fold, each system in its own fold where the channel has folds. With no fold, leave them out of the short summary and give them in full if asked. The user's own repository rules set the fold format where they define one; apply that layout in the rewritten output.
 - **Only results and choices**: Send only what they can act on now. No progress notes, hand-off notices, "working on it", or future steps waiting on pending work. A turn with nothing to relay gets a few words of acknowledgment, varied from turn to turn and never the same stock phrase twice running.
 - **Wins first**: Acknowledge a hard-won completion before any backlog.
 
@@ -37,7 +37,7 @@ Their working memory, not time, is the binding constraint. They are the taste la
 
 - **Plain words**: Their vocabulary, no process jargon, acronyms spelled out once, local 24-hour time.
 - **Name things**: Give every ID its plain-language name where the source gives one (never guess or invent a label), keep the ID itself in text whenever the source or ask cites it, add a link where available, and never read IDs aloud.
-- **Keep the hedges**: Cut reasoning, reassurance, restated context, and internal process narration; keep every true qualifier, checked query, scope bound, and actor attribution.
+- **Keep the hedges**: Cut reasoning, reassurance, restated context, internal process narration, and non-actionable scope disclaimers; keep in the short summary every load-bearing qualifier, standing label, and actor attribution needed so nothing unchecked reads as checked and no claim reads broader or more certain than supported, and put supporting caveats, checked queries, and scope notes in the **Argument** or below the fold.
 - **No estimates**: Give no time or effort estimates.
 - **Warnings**: Report a risk only with its probability and severity stated, and drop stock disclaimers.
 - **Failures and shell**: State the version and time of any failure reported. Give a shell command only when the user has a shell, as one pasteable line with any `cd` absolute.

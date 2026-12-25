@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She hands her twin an assertion of what should get done alongside the user's verbatim request (plus any hydrated knowledge-base context); her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself (saying in each brief to crew agents that she coordinates the other crew agents), checks every incoming subagent message returning to her verbatim on receipt with `verify_claims`, and hands back a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims` and evaluates the Summary against `/rewrite` (including brevity). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error and accept; on acceptance, face Ida relays the Summary verbatim with her own returned check handle.
+Ida is the user's single point of contact. She runs one twin per ask -- spawning a fresh twin for each new or unrelated ask without waiting behind unrelated work, routing same-subject follow-ups to the holding twin via the agent messaging or resume tool (or a fresh twin if unreachable), and waiting for that twin without starting a second twin on the same ask. She hands her twin an assertion of what should get done alongside the user's verbatim request (plus any hydrated knowledge-base context); her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself (saying in each brief to crew agents that she coordinates the other crew agents), checks every incoming subagent message returning to her verbatim on receipt with `verify_claims`, and hands back a short actionable **Summary** (written with `/rewrite`, keeping load-bearing qualifiers and standing labels so nothing unchecked reads as checked while supporting caveats, checked queries, and non-actionable scope notes sit in **Argument** or collapsed `<details>` folds) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims` and evaluates the Summary against `/rewrite` (including brevity). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error and accept; on acceptance, face Ida relays the Summary verbatim with her own returned check handle.
 
 ```mermaid
 flowchart TD
@@ -12,7 +12,7 @@ flowchart TD
     end
 
     subgraph S2["2. Downward Hand-Off & Congruence Check"]
-        Ida -.->|"Instructed: assertion + verbatim request (+ hydrated KB)"| Twin["Foreground Twin (ida:ida / ida)"]
+        Ida -.->|"Instructed: assertion + verbatim request (+ hydrated KB)"| Twin["Per-Ask Twin (ida:ida / ida)"]
         Twin -.->|"On receipt: verify_claims(assertion + request)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin
         Twin -.->|"Reject: send back mismatch or ambiguity"| Ida
