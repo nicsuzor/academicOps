@@ -29,10 +29,43 @@ from pathlib import Path
 
 import yaml
 
+from build.context import BuildContext
 from build.errors import BuildError
 
 CLIENTS = ("claude", "agy", "openclaw")
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
+_RECEIVER_CHECK_PREFIX = "**Check every incoming brief before acting**:"
+
+
+def strip_frontmatter(text: str) -> str:
+    """Return markdown body with any leading YAML frontmatter removed."""
+    m = _FRONTMATTER_RE.match(text)
+    if m:
+        return m.group(2).strip()
+    return text.strip()
+
+
+def extract_crew_receiver_check(ctx: BuildContext) -> str:
+    """Read the closing receiver-check paragraph from crew's rules/none/do-one-thing.md.
+
+    Reads from `ctx.plugin.source_dir` because `_stage_plugin` flattens the staged
+    `rules/` tree before client adapters run. Fails closed if the file or its
+    closing receiver-check paragraph is missing.
+    """
+    rule_path = ctx.plugin.source_dir / "rules" / "none" / "do-one-thing.md"
+    if not rule_path.is_file():
+        raise BuildError(
+            f"{ctx.plugin.directory}: missing rules/none/do-one-thing.md required for "
+            f"{ctx.client} crew agent receiver-check injection"
+        )
+    body = strip_frontmatter(rule_path.read_text(encoding="utf-8"))
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    if not paragraphs or not paragraphs[-1].startswith(_RECEIVER_CHECK_PREFIX):
+        raise BuildError(
+            f"{ctx.plugin.directory}: rules/none/do-one-thing.md is missing its closing "
+            "receiver-check paragraph"
+        )
+    return paragraphs[-1]
 
 
 def _merge_frontmatter_overlay(target: Path, overlay: Path) -> None:

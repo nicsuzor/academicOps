@@ -1574,9 +1574,9 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path):
 
 
 def _expected_receiver_check_paragraph() -> str:
-    from build.clients.claude import _strip_frontmatter
+    from build.agents import strip_frontmatter
 
-    body = _strip_frontmatter(
+    body = strip_frontmatter(
         (PROJECT_ROOT / "plugins" / "crew" / "rules" / "none" / "do-one-thing.md").read_text(
             encoding="utf-8"
         )
@@ -1584,11 +1584,15 @@ def _expected_receiver_check_paragraph() -> str:
     return [p.strip() for p in body.split("\n\n") if p.strip()][-1]
 
 
-def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_auto_mode(tmp_path):
-    """ADR 0011: crew-claude (and its verbatim Cowork copy) receive the verbatim
-    closing receiver-check paragraph from rules/none/do-one-thing.md prepended
-    at the top of the agent body; agy, openclaw, and other Claude plugins do
-    not; moved prose axioms leave auto-mode.json while remaining in rules/."""
+def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_auto_mode(
+    tmp_path,
+):
+    """ADR 0011: crew-claude (and its verbatim Cowork copy) and customization-inheriting
+    crew-agy agents (bayard, james, pauli; plus their verbatim dist/plugins/crew copy)
+    receive the verbatim closing receiver-check paragraph from rules/none/do-one-thing.md
+    prepended at the top of the agent body; headless-bare (inheritCustomizations: false),
+    openclaw, and non-crew plugins do not; moved prose axioms leave auto-mode.json while
+    remaining in rules/."""
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
@@ -1626,12 +1630,39 @@ def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_aut
         built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
         assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
 
-    # agy, openclaw, and other Claude plugins must not receive the injected paragraph.
-    for client_dir in ("crew-agy", "crew-openclaw"):
-        for agent_path in sorted((dist_root / client_dir / "agents").glob("*.md")):
-            assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
+    # Customization-inheriting crew-agy agents (and verbatim dist/plugins/crew copy)
+    # receive the verbatim receiver-check paragraph directly after # Agent System Instructions;
+    # headless-bare (inheritCustomizations: false) does not.
+    for agy_agents_dir in (
+        dist_root / "crew-agy" / "agents",
+        dist_root / "plugins" / "crew" / "agents",
+    ):
+        agy_agents = sorted(agy_agents_dir.glob("*.md"))
+        assert [p.name for p in agy_agents] == [
+            "bayard.md",
+            "headless-bare.md",
+            "james.md",
+            "pauli.md",
+        ]
+        for agent_name in ("bayard.md", "james.md", "pauli.md"):
+            agent_path = agy_agents_dir / agent_name
+            built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
+            assert built_body.startswith(f"# Agent System Instructions\n\n{receiver_check}\n\n"), (
+                agent_path
+            )
+            assert built_body.count(receiver_check) == 1, agent_path
+            assert built_body.count("# Agent System Instructions") == 1, agent_path
+            assert not built_body.endswith(receiver_check), agent_path
+        headless_bare = agy_agents_dir / "headless-bare.md"
+        assert receiver_check not in headless_bare.read_text(encoding="utf-8"), headless_bare
+
+    # openclaw and non-crew plugins across all clients must not receive the injected paragraph.
+    for agent_path in sorted((dist_root / "crew-openclaw" / "agents").glob("*.md")):
+        assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
     for other_agent in (
         dist_root / "ida-claude" / "agents" / "ida.md",
+        dist_root / "ida-agy" / "agents" / "ida.md",
+        dist_root / "plugins" / "ida" / "agents" / "ida.md",
         dist_root / "ida-telegram-claude" / "agents" / "telegram-ida.md",
     ):
         assert receiver_check not in other_agent.read_text(encoding="utf-8"), other_agent
@@ -1649,6 +1680,7 @@ def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_aut
         assert {"do-one-thing.md", "closure.md", "fail-fast.md"} <= rule_names
 
 
+@pytest.mark.parametrize("client", ["claude", "agy"])
 @pytest.mark.parametrize(
     ("rule_content", "error_match"),
     [
@@ -1659,13 +1691,16 @@ def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_aut
         ),
     ],
 )
-def test_claude_crew_build_fails_closed_when_receiver_check_missing(
-    tmp_path, rule_content, error_match
+def test_crew_build_fails_closed_when_receiver_check_missing(
+    tmp_path, client, rule_content, error_match
 ):
-    """ADR 0011: crew Claude build fails closed if rules/none/do-one-thing.md or
-    its closing receiver-check paragraph is missing; non-crew plugins do not."""
+    """ADR 0011: crew builds for Claude and agy fail closed if rules/none/do-one-thing.md
+    or its closing receiver-check paragraph is missing; non-crew plugins do not."""
+    from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
     from build.context import BuildContext, Plugin
+
+    adapt_fn = adapt_claude if client == "claude" else adapt_agy
 
     src_dir = tmp_path / "src"
     src_dir.mkdir()
@@ -1688,12 +1723,12 @@ def test_claude_crew_build_fails_closed_when_receiver_check_missing(
             category="productivity",
             source_dir=src_dir,
         ),
-        client="claude",
+        client=client,
         version=VERSION,
         manifests={"plugin": {"name": "crew"}},
     )
     with pytest.raises(BuildError, match=error_match):
-        adapt_claude(build_dir, crew_ctx)
+        adapt_fn(build_dir, crew_ctx)
 
     ida_ctx = BuildContext(
         plugin=Plugin(
@@ -1703,12 +1738,57 @@ def test_claude_crew_build_fails_closed_when_receiver_check_missing(
             category="productivity",
             source_dir=tmp_path / "ida_src",
         ),
-        client="claude",
+        client=client,
         version=VERSION,
         manifests={"plugin": {"name": "ida"}},
     )
-    adapt_claude(build_dir, ida_ctx)
+    adapt_fn(build_dir, ida_ctx)
     assert (build_dir / "agents" / "pauli.md").is_file()
+
+
+def test_agy_adapt_agents_prepends_after_existing_heading_and_allows_none_ctx(tmp_path):
+    """ADR 0011: agy _adapt_agents places prepend_body directly after # Agent System
+    Instructions whether or not the source body already includes that heading, skips
+    agents with inheritCustomizations: false, and remains safe when called with ctx=None."""
+    from build.clients.agy import _adapt_agents
+
+    build_dir = tmp_path / "build"
+    agents_dir = build_dir / "agents"
+    agents_dir.mkdir(parents=True)
+    (agents_dir / "with-heading.md").write_text(
+        "---\nname: with-heading\ndescription: Has heading.\n---\n\n"
+        "# Agent System Instructions\n\nExisting body.\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "bare.md").write_text(
+        "---\nname: bare\ndescription: Opts out.\ninheritCustomizations: false\n---\n\n"
+        "# Agent System Instructions\n\nBare body.\n",
+        encoding="utf-8",
+    )
+
+    prepend = "**Check every incoming brief before acting**: test check."
+    _adapt_agents(build_dir, prepend_body=prepend)
+
+    with_heading_body = (
+        (agents_dir / "with-heading.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
+    )
+    assert with_heading_body == f"# Agent System Instructions\n\n{prepend}\n\nExisting body."
+
+    bare_body = (agents_dir / "bare.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
+    assert bare_body == "# Agent System Instructions\n\nBare body."
+    assert prepend not in bare_body
+
+    # Direct call with ctx=None and no prepend_body preserves existing behavior.
+    plain_dir = tmp_path / "plain"
+    (plain_dir / "agents").mkdir(parents=True)
+    (plain_dir / "agents" / "plain.md").write_text(
+        "---\nname: plain\ndescription: Plain.\n---\n\nPlain body.\n", encoding="utf-8"
+    )
+    _adapt_agents(plain_dir)
+    plain_body = (
+        (plain_dir / "agents" / "plain.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
+    )
+    assert plain_body == "# Agent System Instructions\n\nPlain body."
 
 
 def _make_sample_skill_repo(tmp_path: Path, skill_dir: str, frontmatter: str) -> tuple[Path, Path]:

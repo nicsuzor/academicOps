@@ -9,7 +9,11 @@
 - commands/<name>.md    -> skills/cmd-<name>/SKILL.md, frontmatter
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
-- agents/<name>.md      -> agents/<name>.md (agy's own read format)
+- agents/<name>.md      -> agents/<name>.md (agy's own read format; strips
+  `ida:`/`crew:` prefixes, ensures `# Agent System Instructions`, and for crew
+  only prepends the closing receiver-check paragraph from
+  rules/none/do-one-thing.md directly after that heading for agents without
+  `inheritCustomizations: false`, failing closed if missing)
 - rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
 - skills/**             -> passed through directly from plugin source
 """
@@ -21,7 +25,7 @@ from pathlib import Path
 
 import yaml
 
-from build.agents import resolve_client_agents
+from build.agents import extract_crew_receiver_check, resolve_client_agents
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -70,7 +74,8 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / "mcp_config.json", _checked_mcp(servers, ctx))
 
     _convert_commands_to_skills(build_dir)
-    _adapt_agents(build_dir, ctx)
+    receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
+    _adapt_agents(build_dir, ctx, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
@@ -222,15 +227,22 @@ def _convert_commands_to_skills(build_dir: Path) -> None:
     shutil.rmtree(commands_dir)
 
 
-def _adapt_agents(build_dir: Path, ctx: BuildContext | None = None) -> None:
+def _adapt_agents(
+    build_dir: Path,
+    ctx: BuildContext | None = None,
+    *,
+    prepend_body: str | None = None,
+) -> None:
     """Rewrite each agent under `agents/` into agy's `agents/<name>.md`.
 
     agy's runtime reads `<name>.md` — YAML frontmatter plus a Markdown body —
     the same shape Claude Code agents already ship in; it does not read
-    `agent.json` or subdirectories. So this function is a frontmatter transform,
-    not a format conversion — `tools` gets translated, `model` and an absent
-    `tools:` key get the handling documented below, and the body is carried
-    through unchanged.
+    `agent.json` or subdirectories. So this function is primarily a frontmatter
+    transform — `tools` gets translated and `model` and an absent `tools:` key
+    get the handling documented below — plus narrow body normalization: strip
+    `ida:`/`crew:` prefixes, ensure `# Agent System Instructions`, and when
+    `prepend_body` is supplied (crew plugin build), prepend it directly after
+    that heading for agents without `inheritCustomizations: false`.
     """
     agents_dir = build_dir / "agents"
     if not agents_dir.is_dir():
@@ -320,11 +332,25 @@ def _adapt_agents(build_dir: Path, ctx: BuildContext | None = None) -> None:
         if servers := [s for s in frontmatter.get("mcpServers") or [] if isinstance(s, dict)]:
             agy_frontmatter["mcpServers"] = servers
 
-        if not body.startswith("# Agent System Instructions"):
-            body = f"# Agent System Instructions\n\n{body}"
+        body_stripped = body.strip()
+        heading = "# Agent System Instructions"
+        if body_stripped.startswith(heading):
+            rest = body_stripped.removeprefix(heading).lstrip("\n")
+        else:
+            rest = body_stripped
+
+        should_prepend = (
+            bool(prepend_body) and frontmatter.get("inheritCustomizations") is not False
+        )
+        if should_prepend:
+            final_body = (
+                f"{heading}\n\n{prepend_body}\n\n{rest}" if rest else f"{heading}\n\n{prepend_body}"
+            )
+        else:
+            final_body = f"{heading}\n\n{rest}" if rest else heading
 
         target = agents_dir / f"{name}.md"
-        _write_agent_md(target, agy_frontmatter, body.strip())
+        _write_agent_md(target, agy_frontmatter, final_body)
         if md_file != target:
             md_file.unlink()
             if (

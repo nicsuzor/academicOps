@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from build.agents import resolve_client_agents
+from build.agents import extract_crew_receiver_check, resolve_client_agents, strip_frontmatter
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -33,14 +33,6 @@ from build.tree import flatten_rules
 
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 _AUTO_MODE_BUCKETS = ("environment", "allow", "soft_deny", "hard_deny")
-_RECEIVER_CHECK_PREFIX = "**Check every incoming brief before acting**:"
-
-
-def _strip_frontmatter(text: str) -> str:
-    m = _FRONTMATTER_RE.match(text)
-    if m:
-        return m.group(2).strip()
-    return text.strip()
 
 
 def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
@@ -62,7 +54,7 @@ def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
             for md_file in sorted(bucket_dir.glob("*.md")):
                 if not md_file.is_file():
                     continue
-                body = _strip_frontmatter(md_file.read_text(encoding="utf-8"))
+                body = strip_frontmatter(md_file.read_text(encoding="utf-8"))
                 if body and body not in seen:
                     seen.add(body)
                     entries.append(body)
@@ -78,29 +70,6 @@ def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
             compiled[section] = ["$defaults", *entries]
 
     return compiled
-
-
-def _extract_crew_receiver_check(ctx: BuildContext) -> str:
-    """Read the closing receiver-check paragraph from crew's rules/none/do-one-thing.md.
-
-    Reads from `ctx.plugin.source_dir` because `_stage_plugin` flattens the staged
-    `rules/` tree before client adapters run. Fails closed if the file or its
-    closing receiver-check paragraph is missing.
-    """
-    rule_path = ctx.plugin.source_dir / "rules" / "none" / "do-one-thing.md"
-    if not rule_path.is_file():
-        raise BuildError(
-            f"{ctx.plugin.directory}: missing rules/none/do-one-thing.md required for "
-            "Claude crew agent receiver-check injection"
-        )
-    body = _strip_frontmatter(rule_path.read_text(encoding="utf-8"))
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
-    if not paragraphs or not paragraphs[-1].startswith(_RECEIVER_CHECK_PREFIX):
-        raise BuildError(
-            f"{ctx.plugin.directory}: rules/none/do-one-thing.md is missing its closing "
-            "receiver-check paragraph"
-        )
-    return paragraphs[-1]
 
 
 def adapt(build_dir: Path, ctx: BuildContext) -> None:
@@ -125,7 +94,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     if auto_mode:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
-    receiver_check = _extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
+    receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
     _adapt_agents(build_dir, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
