@@ -93,7 +93,7 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 | Place | Used for | What it is |
 | :- | :- | :- |
 | In the conversation | Anything you need an answer to now | Ida and her helper agents, working in your current session. |
-| In a container | Work that builds, tests, or measures on its own time | A throwaway polecat Docker container that runs one task. Nothing in it survives unless it is pushed to GitHub or captured by the launcher's run record. |
+| In a container | Work that builds, tests, or measures on its own time | A throwaway polecat Docker container that runs one task. Nothing in it survives unless it is pushed to GitHub, saved through authorized PKB updates, or captured by the launcher's run record and session log. |
 
 Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation are specified in [`specs/enforcement/task-contract.md`](specs/enforcement/task-contract.md) and [`specs/polecat/polecat-system.md`](specs/polecat/polecat-system.md).
 

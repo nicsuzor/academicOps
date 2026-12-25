@@ -18,7 +18,7 @@ gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
 # 3. Start Claude Code with the plugins you want:
-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
+claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
 Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. Source lives on `dev`; `main` carries only the built distribution that clients auto-update from. Use a release archive (or a local `make build`) to get a built plugin.
@@ -74,8 +74,9 @@ one read-only framework plugin build (excluding channel-only plugins such as
 `ida-telegram`), the launcher injects a fixed worker-scoped environment allowlist, it
 mounts no host or interactive-container directories (such as `scratch`
 folders), and it receives its instructions as its prompt. Nothing written inside
-the container persists on exit except what is saved to GitHub or the PKB
-(alongside the batch-uploaded session log).
+the container persists on exit except what is pushed to GitHub, saved through
+authorized PKB updates (when the launcher profile grants PKB access), or captured
+in the launcher's run record alongside the batch-uploaded session log.
 
 ### Tracing (crew)
 

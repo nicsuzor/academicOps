@@ -35,7 +35,6 @@ academicOps/
 ├── .github/
 │   └── workflows/           # GitHub Actions (PR pipeline, lint, pytest, typecheck)
 ├── lib/                     # Shared source, injected into plugins at build time
-│   ├── polecat/             # Container launcher and runtime
 │   ├── hooks/               # Shared hook runtime
 │   └── py/                  # Shared Python helpers
 ├── build/                   # Build system (build.py, install.py, client adapters)

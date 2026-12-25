@@ -5,7 +5,7 @@ status: ready
 
 # Cross-surface observability
 
-Every execution surface exports complete, secret-scrubbed OpenTelemetry telemetry through an installer-supplied OTLP collector to a single trace store project (`openinference.project.name = "academicOps"`, `project.name = "academicOps"`), joining the **Task Graph**, **Trace Store**, **Container Runtime**, and **Session Log Archive** by explicit correlation keys so any task, session, or verdict can be audited directly without agent processing.
+Every execution surface exports complete, secret-scrubbed OpenTelemetry telemetry through an installer-supplied OTLP collector to a single trace store project (`openinference.project.name = "academicOps"`, `project.name = "academicOps"`), joining the **Task Graph**, **Trace Store**, **Container Runtime**, and **Session Log Archive** by explicit correlation keys so any task, session, or verdict can be audited directly without agent processing (disposable containers without trace-store credentials rely on host-side session-log harvest and `polecat.container.exit` spans rather than in-container export).
 
 ## Native Claude Code OTel, `otelHeadersHelper`, and hook tracing
 
