@@ -8,7 +8,7 @@ academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/
 
 - **Remembers.** Agents keep tasks and notes in a personal knowledge base, a private store of your notes and tasks that every session can search. When you ask something, the framework first looks up what is already known.
 - **Delegates.** One agent, Ida, talks to you. She passes each request to helper agents, which follow a written workflow suited to the job.
-- **Checks before it speaks.** A reply is only sent once its claims have been checked against what you actually asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
+- **Checks before it speaks.** By instruction (no mechanical hook outside Telegram's `send_rich_message` gate), replies pass the claim-checking service on their face for logical sufficiency, named sources, and rule compliance, while Ida checks coverage against what you asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
 - **Leaves a trail.** Sessions can be traced with OpenTelemetry, an open standard for recording what software did, so you can see afterwards how an answer was produced.
 
 ## How a reply is checked
@@ -29,12 +29,13 @@ flowchart TD
     Telegram["Telegram tool: send_rich_message"]
 
     User -->|"asks a question"| Face
-    Face -->|"assertion + verbatim request"| Twin
-    Twin -->|"checks congruence, locks goal, delegates"| Helpers
+    Face -->|"assertion + verbatim request (+ hydrated KB)"| Twin
+    Twin -->|"verify_claims(assertion + request)"| Checker
+    Twin -->|"locks goal, delegates (coordinating-twin brief)"| Helpers
     Helpers -->|"report back with sources"| Twin
     Twin <-->|"MCP: named-record reads"| KB
     Helpers <-->|"MCP: search and save tasks and notes"| KB
-    Twin -->|"on receipt: verify_claims"| Checker
+    Twin -->|"on receipt: verify_claims(verbatim report)"| Checker
     Twin -->|"Summary + Argument"| Face
     Face -->|"on receipt: verify_claims"| Checker
     Face -->|"sends a Telegram message"| Telegram
@@ -43,13 +44,14 @@ flowchart TD
     Face -->|"verbatim Summary + own handle"| User
 ```
 
-On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request. Her twin checks that assertion against your words, locks the goal and acceptance criteria, delegates directly (with no peer traffic between helper agents), calls `verify_claims` on receipt on every incoming worker message, and returns a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
+On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request (plus any hydrated knowledge-base context). Her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, delegates with briefs marked as coming from the coordinating twin (routing peer hand-offs back through the twin), calls `verify_claims` on receipt on the verbatim text of every incoming subagent message returning to her, and returns a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite` (including brevity), and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends it back. On checker outage, timeout, or incomplete lenses (after one retry), both halt, send nothing unchecked, and report the error verbatim. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
-| A worker message returns to Ida's twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin calls `verify_claims` on receipt before relying on the report or passing it on; failing reports go back to their author. |
-| The twin returns Summary + Argument to face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` on receipt on both together, checks `/rewrite` quality, and relays the Summary verbatim or sends it back. |
-| A Telegram message is about to go out | The `ida-telegram` plugin | As a mechanical transport backstop, the message is posted to the service at `/adjudicate` first and sent only on a clean result. |
+| Face Ida hands an assertion down to her twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin checks the assertion against your verbatim request with `verify_claims` and by reading; rejects mismatches or unresolved ambiguity (asking `pauli` to clarify via strategic priorities when flagged). |
+| A subagent message returns to Ida's twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin calls `verify_claims` on the verbatim report on receipt before relying on it or passing it on; failing reports go back to their author. |
+| The twin returns Summary + Argument to face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` on receipt on both together, checks `/rewrite` quality and brevity, and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends back. |
+| A Telegram message is about to go out | The `ida-telegram` plugin | As a mechanical transport backstop, `send_rich_message` posts the draft to the service at `/adjudicate` first and sends only on a clean result. |
 
 The Telegram check reads the `HEARSAY_URL` environment variable (required for `send_rich_message`; fails visibly if unset). The `ida` plugin does not read it: Ida and her twin reach the service through the hearsay MCP server.
 
@@ -62,7 +64,7 @@ Each plugin installs on its own.
 | Plugin | What it gives you |
 | :- | :- |
 | [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`). |
-| [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`, `worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
+| [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`), headless worker profiles (`worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools/README.md) | On-demand skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
 | [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with the `telegram-ida` sender agent and a small web dashboard. Claude Code only. |
 | [`telegram-group-channel`](plugins/telegram-group-channel/README.md) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |

@@ -24,5 +24,5 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 ## Budgets and Failure Surfacing
 
 - **Bounds**: 5-second connect-and-search timeout; 8 KB (8,192-char) query cap; 8,000-char injected output cap (marked truncated).
-- **Output**: Advisory context wrapped in `<academicOps PKB search results>` tags; empty or no-match results inject nothing.
+- **Output**: Advisory context wrapped in `<academicOps PKB search results>` tags; empty or no-match results inject nothing. In two-Ida sessions, face Ida forwards injected results to her twin as separated advisory context (distinct from the user's verbatim request and adding no prescribed search method).
 - **Failures**: HTTP 401/403 (naming `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`), timeouts, and unreachable endpoints inject a single-line `aops hooks: handler 'hydrate' failed with ...` notice and let the turn proceed with zero fallback routes.
