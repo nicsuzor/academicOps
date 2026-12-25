@@ -39,7 +39,7 @@ State what needs doing, never how. Decompose runs nothing; what the record canno
 
 ## Output Contract
 
-Report to the calling agent, in plain prose: the parent expanded and how many components, forks and probes it now has (and how many candidates were collapsed or merged); each premise and whether it held, failed or became a probe; each needed capability and whether an executor has it; where the plan view was written; the nodes minted and the existing nodes merged into, with IDs; and any blocker that halted the work.
+Report to the calling agent, in plain prose: the parent expanded and how many components, forks and probes it now has (and how many candidates were collapsed or merged); each premise and whether it held, failed or became a probe; each needed capability and whether an executor has it; where the plan view was written; the nodes minted and the existing nodes merged into, with IDs, naming each minted node as needing its steps composed before dispatch; and any blocker that halted the work.
 
 ## Constraints
 
