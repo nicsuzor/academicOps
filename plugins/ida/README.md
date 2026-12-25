@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She hands her twin an assertion of what should get done alongside the user's verbatim request (plus any hydrated knowledge-base context); her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, delegates with briefs marked as coming from the coordinating twin (routing peer hand-offs back through the twin), checks every incoming subagent message returning to her verbatim on receipt with `verify_claims`, and hands back a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims` and evaluates the Summary against `/rewrite` (including brevity). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error and accept; on acceptance, face Ida relays the Summary verbatim with her own returned check handle.
+Ida is the user's single point of contact. She hands her twin an assertion of what should get done alongside the user's verbatim request (plus any hydrated knowledge-base context); her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself (saying in each brief to crew agents that she coordinates the other crew agents), checks every incoming subagent message returning to her verbatim on receipt with `verify_claims`, and hands back a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims` and evaluates the Summary against `/rewrite` (including brevity). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error and accept; on acceptance, face Ida relays the Summary verbatim with her own returned check handle.
 
 ```mermaid
 flowchart TD
@@ -19,7 +19,7 @@ flowchart TD
     end
 
     subgraph S3["3. Direct Delegation & Receipt Checking"]
-        Twin -.->|"Lock goal/criteria; mark coordinating-twin brief"| Crew["Crew (pauli, bayard, james)"]
+        Twin -.->|"Lock goal/criteria; state it coordinates crew"| Crew["Crew (pauli, bayard, james)"]
         Crew -.->|"Hand back cited findings or IDs"| Twin
         Twin -.->|"On receipt: verify_claims(verbatim report)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin

@@ -23,7 +23,7 @@ flowchart TD
     User(["You"])
     Face["Face Ida (talks to you)"]
     Twin["Ida's twin (delegates & summarizes)"]
-    Helpers["Helper agents (peer hand-offs via twin)"]
+    Helpers["Helper agents (hand-offs via the twin)"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
     Telegram["Telegram tool: send_rich_message"]
@@ -31,7 +31,7 @@ flowchart TD
     User -->|"asks a question"| Face
     Face -->|"assertion + verbatim request (+ hydrated KB)"| Twin
     Twin -->|"verify_claims(assertion + request)"| Checker
-    Twin -->|"locks goal, delegates (coordinating-twin brief)"| Helpers
+    Twin -->|"locks goal, delegates (routes hand-offs via twin)"| Helpers
     Helpers -->|"report back with sources"| Twin
     Twin <-->|"MCP: named-record reads"| KB
     Helpers <-->|"MCP: search and save tasks and notes"| KB
@@ -44,7 +44,7 @@ flowchart TD
     Face -->|"verbatim Summary + own handle"| User
 ```
 
-On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request (plus any hydrated knowledge-base context). Her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, delegates with briefs marked as coming from the coordinating twin (routing peer hand-offs back through the twin), calls `verify_claims` on receipt on the verbatim text of every incoming subagent message returning to her, and returns a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite` (including brevity), and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends it back. On checker outage, timeout, or incomplete lenses (after one retry), both halt, send nothing unchecked, and report the error verbatim. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
+On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida sends her twin an assertion of what should get done alongside your verbatim request (plus any hydrated knowledge-base context). Her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, routes every hand-off between crew agents through herself (saying in each brief to crew agents that she coordinates the other crew agents), calls `verify_claims` on receipt on the verbatim text of every incoming subagent message returning to her, and returns a short **Summary** (written with `/rewrite`) and an **Argument**. Face Ida calls `verify_claims` on receipt on the full handback, checks that the Summary fits the Argument and meets `/rewrite` (including brevity), and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends it back. On checker outage, timeout, or incomplete lenses (after one retry), both halt, send nothing unchecked, and report the error verbatim. Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
