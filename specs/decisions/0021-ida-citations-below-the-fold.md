@@ -4,147 +4,133 @@ date: 2026-12-26
 decision-makers: framework maintainers
 ---
 
-# Include Compact Source Citations Below the Fold in Ida Answers
+# Include Source Citations Below the Fold in Ida's Replies
 
-**Implementation status**: **Proposed (unbuilt)** ahead of independent Step 6 alignment and axiom review on PR #3962 ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) steps 1-6). Zero instruction, spec, README (beyond [`specs/README.md`](../README.md)), or code changes are made in this stage; Stage 3 builds the chosen option only after Step 6 returns **`PASS`**. Merging PR #3962 into `dev` remains reserved to the owner.
+**Implementation status**: **Proposed (unbuilt)**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`). This revision answers its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and awaits re-review by a reviewer briefed with that verdict. Nothing is built until that review returns `PASS`. Merging PR #3962 into `dev` is reserved to the owner.
 
 ## Context and Problem Statement
 
-On 2026-12-24, the owner directed a rule that Ida's answers include source citations below the fold so the user does not have to ask follow-up questions (such as which file defines a cited rule) whenever an answer relies on an underlying source. The same 2026-12-24 request also asked to caveat Ida's delegation rule so face Ida could answer context-only questions herself with a self-check; that first half was superseded by the owner's later 2026-12-25 decision recorded in [ADR 0017](0017-two-ida-receipt-checking-chain.md):30-36 (every message relayed to the user passes through two distinct Idas, and Ida cannot be relied on to check herself). Only the **citations-below-the-fold** rule remains in scope; this record covers the citation rule exclusively and makes no change to face Ida's delegation rule (`plugins/ida/agents/ida.md:36`).
+On 2026-12-24 the owner directed that answers come with citations below the fold, so that the user does not have to ask a follow-up question such as which file states a rule. The same request also asked that face Ida answer some questions herself. The owner's 2026-12-25 decision, quoted in [ADR 0017](0017-two-ida-receipt-checking-chain.md), superseded that half: every message relayed to the user goes through more than one Ida. This record covers the citations half only.
 
-As a class, source-grounded answers currently reach the user without their backing source citations because the two-Ida reply contract keeps **Summary** short and withholds **Argument** (`plugins/ida/agents/ida.md:60`), while sending evidence and supporting material into **Argument** and omitting them from **Summary** on non-fold channels:
+As a class, a reply that rests on sources can reach the user without them. The instructions at `4f32e8ae9` cause this:
 
-- **Quoted current position ([ADR 0017](0017-two-ida-receipt-checking-chain.md), [`plugins/ida/agents/ida.md`](../../plugins/ida/agents/ida.md), and [`plugins/ida/skills/rewrite/SKILL.md`](../../plugins/ida/skills/rewrite/SKILL.md) at `4f32e8ae9`)**:
-  - `ADR 0017:101,106,109,325,372`: Change 4 moved `"supporting caveats, checked queries, non-actionable scope notes, evidence, method, and background"` into **Argument** (or inside a collapsed `<details>` fold on collapsible-fold channels; omitted from **Summary** on non-fold channels), while explicitly leaving citations below the fold untouched for a separate decision (`:325`: `"Separate open work on single-reply run time and on placing citations below the fold is left unchanged here."`; `:372`: `"(leaving citation-below-the-fold placement untouched for the separate citations task)"`).
-  - `plugins/ida/agents/ida.md:56,58`: Face Ida rejects any **Summary** that is too long (`"padded with method, background, restated context, checked-query or ID dumps, multi-section expansions appended below --- on a non-fold channel, or non-actionable scope notes"`) or breaks channel layout, exempting only a requested verbatim independent review verdict (`ADR 0017` Phase 2 Change 11) and carrying no requirement to verify or allow compact source citations below the fold.
-  - `plugins/ida/agents/ida.md:60`: Face Ida relays **Summary** verbatim `"without ... emitting raw Argdown or the unrequested **Argument** on non-fold channels"`.
-  - `plugins/ida/agents/ida.md:108`: `"Leave supporting caveats, query parameters, non-actionable scope notes, evidence, method, and background in **Argument** (never padding out a screen or appending multi-section expansions or query dumps below --- on a non-fold channel). On collapsible-fold channels (such as Telegram), place those supporting notes and detail inside a collapsed <details><summary>...</summary>...</details> section at the end of **Summary** (blank line after </summary> and before </details>, omitting open) so face Ida relays **Summary** verbatim. On non-fold text/CLI channels (terminal interfaces without native collapsible folds), leave them in **Argument**, emit zero <details> markup, and apply any active user repository text-interface layout rule directly in **Summary** (unless overridden by an explicit user format or length limit) so face Ida relays **Summary** verbatim without re-wrapping."`
-  - `plugins/ida/skills/rewrite/SKILL.md:19`: Keeps `"every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier"`, while `:32` (**Fold the rest**) places `"evidence"` into **Argument** or below the fold and directs non-fold text/CLI replies to end `"with no trailing divider and no appended multi-section query or ID dumps when nothing actionable sits below the fold"`.
-  - `plugins/ida-telegram/instructions/instructions.md:6` (read-only reference; `plugins/ida-telegram/` is out of scope per the owner's 2026-12-25 ruling): already states `"each claim pointing to its supporting evidence below"` inside a collapsed `<details><summary>...</summary>...</details>` section, never below a horizontal rule.
-- **Earlier attempts and evidence**: No earlier decision record or repository build implemented the citations-below-the-fold rule in `plugins/ida/` (an earlier Telegram-only commit, `a9b1c4eaa`, formatted copyable identifiers in inline code backticks in `plugins/ida-telegram/skills/telegram/SKILL.md`). Since the 2026-12-24 request, [ADR 0017](0017-two-ida-receipt-checking-chain.md) established the two-Ida receipt-checking chain, Change 4 moved non-actionable caveats and query dumps out of the short Summary (`v2.0.1-rc.25`), `v2.0.1-rc.27` banned `<details>` tags on non-fold text/CLI channels, and post-`rc.28` / Phase 2 Change 11 tightened face Ida's rejection of multi-section expansions below `---` on non-fold channels (`ida.md:56,58,108`, `rewrite/SKILL.md:32`). Because `Argument` never reaches the user on non-fold channels and `<details>` is absent there, those intervening changes leave source-grounded answers without visible citations on non-fold text/CLI channels and without an explicit citations fold requirement on collapsible-fold channels.
+- **`plugins/ida/agents/ida.md:108`** tells the twin to leave `"evidence"` in **Argument**. On collapsible-fold channels such as Telegram, it folds that detail at the end of **Summary**. On non-fold text/CLI channels, it stays in **Argument**.
+- **`plugins/ida/agents/ida.md:60`** has face Ida relay **Summary** without `"the unrequested **Argument** on non-fold channels"`. Citations left there never reach the user.
+- **`plugins/ida/agents/ida.md:56,58`** have face Ida reject `"checked-query or ID dumps"` and `"multi-section expansions"` below `---` on a non-fold channel. A list of sources could be mistaken for either.
+- **`plugins/ida/skills/rewrite/SKILL.md:19`** keeps every citation, but nothing says where it goes. `:32` ends a non-fold reply with no trailing divider `"when nothing actionable sits below the fold"`, which leaves no place for a citations list.
 
-How should `academicOps` (`plugins/ida/agents/ida.md` and `plugins/ida/skills/rewrite/SKILL.md`) require answers grounded in identifiable sources to include compact source citations below the fold across both collapsible-fold and non-fold text/CLI channels -- while keeping above-the-fold summaries short, preserving zero `<details>` on non-fold channels, preserving explicit user length/format overrides, and keeping checked-query dumps, unmatched ID lists, and multi-section bloat rejected?
+ADR 0017 left the placement of citations open for this decision (`:325`, `:372`). No earlier record or build has tried this rule in `plugins/ida/`.
 
-### Goal, Principles, Authority, and Classification
+Where should the citations rule live, and what is the least text that puts a reply's sources below the fold on both kinds of channel?
 
-- **Goal**: Ensure every source-grounded answer delivered by Ida includes compact primary source citations (file paths with line numbers, rules, governing records with plain names and IDs, issues, PRs, commits, URLs, or relayed findings) below the fold -- inside a collapsed `<details>` fold on collapsible-fold channels and as a compact plain-Markdown citations list below `---` on non-fold text/CLI channels -- while keeping above-the-fold summaries uncluttered, omitting citations when no cited sources apply, honoring explicit user format/length limits inline, and keeping verbose caveats, query dumps, unmatched ID lists, and multi-section expansions out of **Summary** on non-fold channels.
-- **Principles served ([`specs/VISION.md`](../VISION.md))**: `Simple wins`, `Subtract before adding` (replaces contradictory evidence-omission clauses in place rather than stacking overlapping rules), `General, never specific` (covers the entire class of source-grounded answers across both channel types rather than single-incident rule/file lookups), `Govern process, not substance`, `Agents judge; mechanisms deliver` (distinguishing backing citations from query/ID dumps is qualitative agent judgment, never a hook or parser), `Authority is what was asked` (carries out strictly the active citations half of the 2026-12-24 ruling while respecting the 2026-12-25 supersession, short-summary, and Telegram-scope rulings), `Know before changing`, and `Current state only`.
-- **Universal axioms aligned with (none modified or restated)**: `cite-sources` ([`plugins/crew/rules/environment/cite-sources.md:8`](../../plugins/crew/rules/environment/cite-sources.md)), `categorical-imperative` ([`plugins/crew/rules/environment/categorical-imperative.md:8`](../../plugins/crew/rules/environment/categorical-imperative.md)), `do-one-thing` ([`plugins/crew/rules/none/do-one-thing.md:8`](../../plugins/crew/rules/none/do-one-thing.md)), `single-source-of-truth` ([`plugins/crew/rules/environment/single-source-of-truth.md:8`](../../plugins/crew/rules/environment/single-source-of-truth.md)), `judgment-non-delegable` ([`plugins/crew/rules/environment/judgment-non-delegable.md:8`](../../plugins/crew/rules/environment/judgment-non-delegable.md)), `human-readability-first` ([`plugins/crew/rules/environment/human-readability-first.md:8`](../../plugins/crew/rules/environment/human-readability-first.md)), `proportionate` ([`plugins/crew/rules/environment/proportionate.md:8`](../../plugins/crew/rules/environment/proportionate.md)), and `honest-epistemics` ([`plugins/crew/rules/environment/honest-epistemics.md:8`](../../plugins/crew/rules/environment/honest-epistemics.md)). This decision neither breaches nor restates `cite-sources`: `cite-sources` governs attribution generally (already met by sub-Ida inside **Argument** at `ida.md:110`), whereas this decision governs **channel-aware presentation placement inside Ida's relayed Summary** so citations survive into the user-visible reply without cluttering above-the-fold prose.
-- **Classification**: **`rule`** ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 2) -- adds a presentation and receipt-checking rule governing sub-Ida's **Summary** authoring (`plugins/ida/agents/ida.md`), face Ida's receipt acceptance/rejection criteria (`plugins/ida/agents/ida.md`), and the reply-rewriting fold rule (`plugins/ida/skills/rewrite/SKILL.md`), reconciling them with [ADR 0017](0017-two-ida-receipt-checking-chain.md)'s non-fold brevity and below-`---` rejection gate. Zero edits to universal axioms under `plugins/crew/rules/` (no Step 7 two-reviewer axiom approval required) and zero edits to `plugins/ida-telegram/`.
-- **Authority and scope boundary (`specs/FRAMEWORK-CHANGE.md:32`; [ADR 0008](0008-reserved-decisions-reach-the-user-once.md))**: Authorized directly by the owner's 2026-12-24 citations instruction (narrowed by the owner's 2026-12-25 two-Ida checking decision in [ADR 0017](0017-two-ida-receipt-checking-chain.md), which superseded the context-only self-answer half). Stage 3 builds after independent Step 6 review returns `PASS`; merging PR #3962 into `dev` remains reserved to the owner.
+### Goal, Principles, and Classification
+
+- **Goal**: every reply to the user that rests on identifiable sources lists them below the fold, on collapsible-fold and non-fold channels alike, while the part above the fold stays short.
+- **Principles served ([`specs/VISION.md`](../VISION.md))**:
+  - `Simple wins` and `Subtract before adding`: one rule in one place, and only the edits elsewhere that remove a conflict with it.
+  - `General, never specific`: covers every kind of source and channel, not only questions about rules and files.
+  - `Agents judge; mechanisms deliver`: which sources an answer rests on is an agent's judgment, never a parser's.
+  - `Authority is what was asked`: covers the live half of the ask and nothing else.
+- **Axioms**: `single-source-of-truth` and `proportionate` decide the placement. `cite-sources` requires attribution; this record decides only where attribution appears in Ida's replies, so it does not restate it. No axiom is changed.
+- **Classification**: **`rule`**. It changes what face Ida holds a reply to. No axiom file changes, so step 7 does not apply.
+- **Authority**: the owner's 2026-12-24 instruction. `plugins/ida-telegram/` is out of scope under the owner's 2026-12-25 ruling.
 
 ## Considered Options
 
-- **Option 1: Change nothing** -- Keeps `ida.md:55-58,108` and `rewrite/SKILL.md:32` unchanged. On collapsible-fold channels, source citations remain unrequired in the collapsed fold when no other detail is folded; on non-fold text/CLI channels, citations stay trapped in the withheld **Argument**, forcing follow-up questions for file paths, rules, or records. Fails the owner's 2026-12-24 instruction. Rejected.
-- **Option 2: Clarify or cut existing text only** -- Relies on `cite-sources.md:8` and `rewrite/SKILL.md:19`'s existing `"Keep every ... governing record ID, citation"` clause, or cuts `"evidence"` from `ida.md:108` and `rewrite/SKILL.md:32` without defining below-the-fold citation placement and face Ida's acceptance criteria. Leaving placement undefined either clutters above-the-fold summaries with inline paths and URLs (undermining the owner's 2026-12-25 short-summary ruling) or re-opens the unguided multi-section and query-dump bloat below `---` that [ADR 0017](0017-two-ida-receipt-checking-chain.md) Change 4 and `v2.0.1-rc.27`/`rc.28` eliminated. Rejected.
-- **Option 3: Collapsible-fold channels only (omit citations from Summary on non-fold text/CLI channels)** -- Adds a collapsed `<details>` citations fold on collapsible-fold channels while keeping citations solely in **Argument** (omitted unless asked) on non-fold text/CLI channels. Rejected because **Argument** is never relayed to the user on non-fold channels (`ida.md:60`), leaving terminal and CLI users -- a primary surface where Ida operates -- without source citations and still forced to ask follow-up questions for files, rules, or records.
-- **Option 4: Inline citations above the fold on non-fold text/CLI channels (collapsed `<details>` on collapsible-fold channels)** -- Embeds file `path:line`, record IDs, and URLs directly inside the short above-the-fold prose on non-fold channels to avoid any `---` divider. Rejected because inline path and URL clutter degrades above-the-fold scannability for the user's accommodations, pushes short summaries longer, and contradicts the owner's explicit `"below the fold"` placement direction.
-- **Option 5 (chosen -- proposed for Stage 3 build after Step 6 `PASS`): Compact source citations below the fold on both channel classes, paired across `plugins/ida/agents/ida.md` and `plugins/ida/skills/rewrite/SKILL.md`** -- Separates **compact primary source citations** (the short list of identifiable sources directly backing the answer's claims) from **verbose supporting material** (supporting caveats, query parameters, checked-query dumps, unmatched ID lists, extended evidence, method, background, and multi-section expansions):
-  - **Above the fold** stays short, actionable, and uncluttered (preserving [ADR 0017](0017-two-ida-receipt-checking-chain.md) Change 4 load-bearing qualifiers, standing labels, governing IDs where needed by the claim's subject, and exact actor attribution).
-  - **Below the fold in Summary** carries a compact list of the answer's primary citations whenever the answer rests on identifiable sources:
-    - On **collapsible-fold channels** (such as Telegram): inside a collapsed `<details><summary>...</summary>...</details>` section at the end of **Summary** (blank line after `</summary>` and before `</details>`, omitting `open` -- either in its own sources fold or as a compact sources list inside folded detail).
-    - On **non-fold text/CLI channels**: below a `---` divider in compact plain Markdown (zero `<details>` markup, naming only the primary sources backing the answer while keeping commentary, checked queries, and unmatched ID lists in **Argument**, and conforming to any active repository text-interface layout rule).
-  - **Clean omission and precedence**: Omit the citations block and divider completely when an answer rests on no cited sources (such as pure arithmetic or simple acknowledgments); when an explicit user format or length limit overrides the fold (such as a single-sentence ask), fold any load-bearing citation inline before closing punctuation (`rewrite/SKILL.md:29`); leave requested verbatim independent review verdicts untouched (`ADR 0017` Phase 2 Change 11).
-  - **Face Ida's receipt gate**: Verifies that every source-grounded answer carries its compact citations below the fold grounded in **Argument**, accepts a compact plain-Markdown source-citations list below `---` on non-fold channels (distinct from rejected query dumps, unmatched ID lists, and multi-section expansions), and rejects missing citations or padded/bloated citation blocks.
+- **Option 1: Change nothing.** Citations stay in the withheld **Argument** on non-fold channels, and nothing requires them on collapsible-fold channels. Rejected: it does not carry out the instruction.
+- **Option 2: Clarify or cut existing text only.** Cutting `"evidence"` from `ida.md:108` would stop citations being sent to **Argument**, but would not say where they go. They would clutter the short summary or be rejected as a dump below `---`. Rejected.
+- **Option 3: Collapsible-fold channels only.** Rejected: terminal users would still have to ask for sources.
+- **Option 4: Inline citations on non-fold channels.** Rejected: paths and URLs lengthen and clutter the summary, and the owner asked for them below the fold.
+- **Option 5: The full rule in both `rewrite/SKILL.md` and `ida.md`** (chosen in the first version). It wrote the rule in the skill and again in four places in `ida.md`. Rejected: both Idas load the skill fresh every round (`ida.md:49`, `:104`), so the copies add nothing but text that can drift. That breaches `single-source-of-truth` and `proportionate`.
+- **Option 6 (chosen): The rule once in `rewrite/SKILL.md`, and in `ida.md` only the edits that remove a conflict with it.**
 
 ## Decision Outcome
 
-Choose **Option 5**. It satisfies the owner's 2026-12-24 citations-below-the-fold instruction across **both** collapsible-fold and non-fold text/CLI channels without letting citations stay hidden in the withheld **Argument** (`ida.md:60`), keeps above-the-fold summaries short and scannable under the owner's 2026-12-25 short-summary ruling, preserves zero `<details>` tags on non-fold channels, preserves explicit user length/format overrides and clean no-source termination, and reconciles `ida.md:55-58,108` with `rewrite/SKILL.md:32` so sub-Ida drafting and face Ida evaluation agree on every turn.
+Choose **Option 6**. [`plugins/ida/README.md:56`](../../plugins/ida/README.md) calls the skill `"the one place for how Ida talks"`. Existing text already does the work the first version's copies in `ida.md` were meant to do:
 
-### Proposed Stage 3 Instruction Changes (Unbuilt Pending Step 6 `PASS`)
+- **The twin writes the list**: she authors **Summary** to the skill's Register 1 (`ida.md:106`), loaded fresh each round (`:104`).
+- **Face Ida rejects a missing list**: she judges **Summary** against the freshly loaded skill (`ida.md:56`) and rejects whatever fails it (`:58`).
+- **Sources are real**: she already rejects any source absent from **Argument** (`ida.md:54`).
+- **User format and length limits win**: the skill already puts them above any fold layout and folds a needed citation inline (`rewrite/SKILL.md:29`).
 
-All proposed wording follows [ADR 0015](0015-reference-instructions-by-function.md) (positive directions with clarifying limits, zero new standalone prohibitions, zero cross-plugin or MCP references), [`plugins/tools/skills/craft/SKILL.md`](../../plugins/tools/skills/craft/SKILL.md) (scannable sub-bullets, general to the class, zero incident examples, zero numeric quotas), and `human-readability-first` (zero fixed-syntax headers or tokens):
+### Proposed Wording (Unbuilt Until Step 6 `PASS`)
 
-1. **`plugins/ida/skills/rewrite/SKILL.md`** (canonical formatting home for how Ida structures replies and folds; `:19`, `:29`, `:39`, and `:40` remain unchanged):
-   - Update `:32` (**Fold the rest**): change `"evidence"` to `"extended evidence"`, and change `"when nothing actionable sits below the fold"` to `"when neither source citations nor extended detail sit below the fold"`.
-   - Add a focused bullet immediately after `:32`:
-
-     ```markdown
-     - **Citations below the fold**: When the answer or source rests on identifiable primary sources (file paths with line numbers, rules, governing records with plain names and IDs, issues, PRs, commits, URLs, or relayed findings), keep the short above-the-fold summary clean and place a compact list of those backing sources below the fold: inside a collapsed `<details><summary>...</summary>...</details>` section on collapsible-fold channels (blank line after `</summary>` and before `</details>`, omitting `open`), or below a `---` divider in compact plain Markdown on non-fold text/CLI channels (listing only the primary sources carried by the source or **Argument**, keeping commentary, checked queries, and unmatched ID lists out, and conforming to any active text-interface layout rule). Omit the citations block and divider when no cited sources apply; under an explicit user format or length limit, fold any load-bearing citation inline per **Bottom line first**.
-     ```
-
-2. **`plugins/ida/agents/ida.md`** (two-Ida authoring and receipt-checking contract aligned to `ida:rewrite`):
-   - Under `## Ida`, **Accuracy and fit** (new sub-bullet after `:55`):
+1. **`plugins/ida/skills/rewrite/SKILL.md`, Register 1, "Shape"**:
+   - Add after `:32`:
 
      ```markdown
-     - Includes a compact below-the-fold source-citations list matching the primary sources in **Argument** whenever the answer rests on cited sources (omitted when no cited sources apply, or folded inline under an explicit user format or length limit).
+     - **Citations below the fold**: When a reply to the user rests on identifiable sources, end it with a short list of them below the fold.
+       - List only the sources the answer relies on, without commentary or checked queries. Make each exact enough to open: the file path and line of a rule or passage, a record's plain name and ID, an issue, a pull request, a commit or a URL.
+       - Put the list in a collapsed section on collapsible-fold channels, or in plain Markdown under a `---` divider on non-fold channels, following **Fold the rest** for spacing and layout.
+       - A reply that rests on no such source ends without a list or divider. An independent review verdict relayed verbatim needs no list, and none is added to it.
      ```
 
-   - Under `## Ida`, **Presentation quality, brevity, and layout (`ida:rewrite`)** (replacing `:56` with scannable sub-bullets per `craft/SKILL.md:67`):
+   - In `:32`, change `"when nothing actionable sits below the fold"` to `"when no source citations and nothing actionable sit below the fold"`. The rest of `:32` stays, including where it sends evidence: its `"in the **Argument** or below the fold"` already allows the list.
 
-     ```markdown
-     - **Presentation quality, brevity, and layout (`ida:rewrite`)**: judge **Summary** against the freshly loaded `ida:rewrite` skill on every round (revision rounds included). Reject any **Summary** that is too long (padded with method, background, restated context, checked-query or ID dumps, multi-section expansions appended below `---` on a non-fold channel, or non-actionable scope notes -- no numeric quota and no mechanical check), omits compact below-the-fold source citations on a source-grounded answer (or pads that block with commentary or query dumps), or breaks the active channel layout (collapsed `<details><summary>...</summary>...</details>` with blank lines after `</summary>` and before `</details>` on collapsible-fold channels; zero `<details>` markup and the active repository text-interface layout rule on non-fold text/CLI channels, unless overridden by an explicit user format or length limit).
-       - Accept a compact below-the-fold source-citations list per `ida:rewrite` (inside a collapsed `<details>` fold on collapsible-fold channels, or below `---` in plain Markdown on non-fold channels), keeping commentary, checked-query dumps, and unmatched ID lists in **Argument**.
-       - Exempt an independent review verdict required verbatim by the ask or composed workflow (unless the user explicitly asks for a brief summary or length limit) from both length and multi-section-below-`---` rejections: accept it intact verbatim in **Summary** on non-fold channels (keeping its findings unaltered under any active text-interface layout) or inside a collapsed `<details>` fold below a one-line headline on collapsible-fold channels.
-     ```
+2. **`plugins/ida/agents/ida.md`**, two edits within existing sentences:
+   - In `:108`, change `"evidence, method, and background"` to ``"evidence other than the citations `ida:rewrite` puts below the fold, method, and background"``.
+   - In `:56`, change `"no numeric quota and no mechanical check"` to `"no numeric quota and no mechanical check; the skill's citations list is neither a dump nor an expansion"`.
 
-   - Under `## Ida`, **Reject** (replacing `:58`):
+`ida.md:58` stays as it is. It rejects what fails the judgment made at `:56`, so the clarification there carries over, and its exemption for verbatim review verdicts keeps its present scope.
 
-     ```markdown
-     - **Reject** (send back to your twin naming the exact defect) whenever accuracy/fit or `ida:rewrite` presentation quality fails -- including too-long summaries, missing or padded below-the-fold source citations on a source-grounded answer, multi-section expansions and query dumps below `---` on a non-fold channel (distinct from a compact source-citations list or an independent review verdict required verbatim by the ask or composed workflow unless the user explicitly asks for a brief summary or length limit), `<details>` on a non-fold channel, malformed fold spacing, or a **Summary** that arrives without the active repository text-interface layout on any round (revision rounds included);
-     ```
+3. **Specs and READMEs**: change only statements the build makes false.
+   - [ADR 0017](0017-two-ida-receipt-checking-chain.md)`:101` says evidence stays in **Argument**: add the same exception, pointing here. Correct its references to `rewrite/SKILL.md` lines that the new bullet moves, where they describe current text.
+   - This record's status and its entry in [`specs/README.md`](../README.md) change to built.
+   - [`evidence-contract.md`](../enforcement/evidence-contract.md)`:12,29-30`, [`plugins/ida/README.md`](../../plugins/ida/README.md)`:5,7` and the top-level [`README.md`](../../README.md) stay as they are. They place supporting caveats and query details, and bar multi-section dumps, all of which stays true.
 
-   - Under `## Ida's twin`, **Summary** (`:108` + new focused sub-bullet immediately after `:108`):
-     - In `:108`, change `"evidence"` to `"extended evidence"`.
-     - Add a focused sub-bullet right after `:108`:
+### Enforcement Check ([`enforcement-changes.md`](../../.agents/rules/enforcement-changes.md), Step 4)
 
-       ```markdown
-       - **Citations below the fold**: Whenever an answer rests on identifiable primary sources in **Argument**, keep above-the-fold prose clean and include a compact list of those backing citations at the end of **Summary** below the fold per `ida:rewrite` (inside a collapsed `<details>` fold on collapsible-fold channels, or below `---` in compact plain Markdown on non-fold text/CLI channels, keeping commentary, checked queries, and unmatched ID lists in **Argument**). Omit the citations block and divider when no cited sources apply; fold any load-bearing citation inline under an explicit user format or length limit.
-       ```
+- **Trigger**: a reply to the user that rests on identifiable sources.
+- **Surface**: one new bullet and one changed condition in `rewrite/SKILL.md`; two clauses in `ida.md`. No hook, code or axiom file.
+- **Scope**: how a reply is presented, never the substance of the work.
+- **Kind**: instructions, the lightest kind, so no pattern of failures has to be shown. Nothing removed is brought back, and no fallback route is added.
+- **[ADR 0015](0015-reference-instructions-by-function.md)**: the wording gives directions; its limits (`"only"`, `"without"`, `"none is added"`) clarify those directions and are not standalone prohibitions. `ida:rewrite` is the plugin's own skill, so there is no cross-plugin or MCP reference.
 
-3. **Governed specs and docs synced in Stage 3 (untouched in Stage 1)**:
-   - Update [`specs/enforcement/evidence-contract.md`](../enforcement/evidence-contract.md) (`:12,29-30`), [`plugins/ida/README.md`](../../plugins/ida/README.md) (`:5,7`), top-level [`README.md`](../../README.md), [`specs/decisions/0017-two-ida-receipt-checking-chain.md`](0017-two-ida-receipt-checking-chain.md) (cross-reference and shifted line refs), and [`specs/README.md`](../README.md) alongside the Stage 3 build once Step 6 returns `PASS`.
-   - Leave untouched: `plugins/crew/rules/**`, `plugins/ida-telegram/**`, `plugins/crew/**`, `plugins/ida/agents/ida.md:5-26,36` (frontmatter tools and delegation rule), `plugins/ida/agents/ida.agy.yaml`, and `plugins/ida/skills/rewrite/SKILL.md:19,29,39,40`.
+### Delivery, Leakage, and Placement (Step 5)
 
-### Enforcement Review ([`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md), Step 4)
-
-- **Trigger**: Sub-Ida **Summary** authoring (`plugins/ida/agents/ida.md`), face Ida receipt checking (`plugins/ida/agents/ida.md`), and `/rewrite` formatting (`plugins/ida/skills/rewrite/SKILL.md`) whenever an answer or rewritten text rests on identifiable sources.
-- **Surface**: Two markdown instruction files (`plugins/ida/agents/ida.md` and `plugins/ida/skills/rewrite/SKILL.md`) plus governed specs/READMEs in Stage 3. Zero hooks, zero executable code, zero edits to `plugins/crew/rules/**`, zero edits to `plugins/ida-telegram/**`, and zero changes to `plugins/crew/**`.
-- **Scope**: Enforces framework reply-citation presentation and receipt-checking process only, never domain workflow substance.
-- **Lightest-first justification and cited failure pattern**: Instruction prose is the lightest layer because deciding which primary sources back an answer's claims vs what belongs in **Argument** as verbose method, query dumps, or unmatched search hits is qualitative semantic judgment (`judgment-non-delegable`). Cited failure pattern: the owner's 2026-12-24 incident class where answers omitted source file citations and required follow-up questions to locate the governing file, coupled with `v2.0.1-rc.25`/`rc.27`/`rc.28` live verification showing non-fold text/CLI summaries withholding **Argument** (`ida.md:60`) and rejecting unguided expansions below `---` (`ida.md:56,58,108`, `rewrite/SKILL.md:32`).
-- **ADR 0015 positive-wording and cross-reference check**: Every proposed clause is framed as a positive authoring, formatting, or receipt-checking direction with clarifying limits (omitting citations when none apply; folding inline under explicit user format/length limits; keeping commentary, query dumps, and unmatched ID lists out of the citations block). Zero new standalone prohibitions (no ADR 0015 three-part prohibition case is claimed), zero new cross-plugin or MCP server references (`ida:rewrite` is this plugin's own skill under [ADR 0015](0015-reference-instructions-by-function.md):43 Ground 1), and zero free-text hooks, agent-name hooks, re-introduced mechanisms, or fallback routes.
-
-### Delivery, Leakage, and Placement Review ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md), Step 5)
-
-- **Enforcement map check**: Checked `specs/enforcement/` (`auto-mode-classifier.md`, `axioms-ownership.md`, `evidence-contract.md`, `task-contract.md`); this repository maintains no separate deployment enforcement map file. No deployment coordinator, thread, or owner rule files are modified here. (Note for deployments outside this repository: any deployment maintaining a separate repository text-interface layout rule whose `---` trigger names only extended detail should confirm its wording also accommodates a compact plain-Markdown source-citations list below `---`.)
-- **Audience**: Face Ida, Ida's twin (sub-Ida), and standalone `/rewrite` callers across all `ida`-plugin clients (Claude Code, Cowork, `agy`, and OpenClaw) on both collapsible-fold channels and non-fold text/CLI channels.
-- **Delivery** (every path marked `observed`, `read`, or `inferred`):
-  - `plugins/ida/agents/ida.md`: staged by `build/build.py:117` (`copytree_filtered`) for the `ida` plugin declared in `build/marketplace.toml:39-43` (`read`):
-    - **Claude Code**: built into `dist/ida-claude/agents/ida.md` (`read`: `build/build.py:202-217`, `build/clients/claude.py:102-171`).
-    - **Cowork**: copied verbatim from `dist/ida-claude` into `dist/cowork/ida/` and `dist/cowork/ida-v<version>.zip` (`read`: `build/build.py:317`, `build/marketplace.py:122-170`).
-    - **Antigravity (`agy`)**: built into `dist/ida-agy/agents/ida.md` with `ida:`/`crew:` prefix strip (`build/clients/agy.py:281`) and `plugins/ida/agents/ida.agy.yaml:4-12` `tools:` overlay (granting `read_file` to load `skills/rewrite/SKILL.md`), packaged into `dist/plugins/ida/` (`read`: `build/build.py:202-217,320`, `build/clients/agy.py:230-362`, `build/marketplace.py:224-251`).
-    - **OpenClaw**: built into `dist/ida-openclaw/agents/ida.md` and packaged into `dist/openclaw/ida/` (`read`: `build/build.py:202-217,318`, `build/clients/openclaw.py:48-116`, `build/marketplace.py:173-221`).
-    - Runtime loading by face Ida and sub-Ida and post-build compliance: `inferred` until Stage 3 build and live two-client verification.
-  - `plugins/ida/skills/rewrite/SKILL.md`: passed through verbatim into `dist/ida-{claude,agy,openclaw}/skills/rewrite/SKILL.md` and packaged into `dist/cowork/ida/`, `dist/plugins/ida/`, and `dist/openclaw/ida/` (`read`: `build/build.py:117,202-217,317-320`, `build/marketplace.toml:39-43`, `build/clients/claude.py:15`, `build/clients/agy.py:18`, `build/clients/openclaw.py:6`); loaded via tool fresh on every turn and revision round by sub-Ida (`ida.md:104`) and face Ida (`ida.md:49`) and on standalone `/rewrite` invocation (`inferred` post-build runtime compliance until live verification).
+- **Enforcement map**: this repository has no separate deployment enforcement map, and no coordinator, thread or owner rule file is changed. A deployment whose own text-layout rule limits what may follow `---` should confirm that it allows a citations list.
+- **Audience**: face Ida, her twin, and anyone running `/rewrite`, when the text is a reply to the user.
+- **Delivery**: both files ship in the `ida` plugin (`build/marketplace.toml:39-43`), staged by `build/build.py:117` for every client:
+  - **Claude Code** (`dist/ida-claude/`) and **Cowork** (`dist/cowork/ida/`), copied from the Claude Code build: `read`.
+  - **Antigravity** (`dist/ida-agy/`, packaged to `dist/plugins/ida/`), where `ida.agy.yaml` grants `read_file` so that Ida can load the skill: `read`.
+  - **OpenClaw** (`dist/ida-openclaw/`, packaged to `dist/openclaw/ida/`): `read`.
+  - **At run time**, `ida.md` loads as the agent definition, and the skill loads by tool on every receipt and revision round (`ida.md:49,104`) or when the user runs `/rewrite`: `inferred` until a live session on the build shows it.
 - **Leakage**:
-  - **Face Ida vs sub-Ida**: Share `plugins/ida/agents/ida.md`, cleanly partitioned by the entry discriminator at `ida.md:30`.
-  - **Standalone `/rewrite` callers (no separate **Argument** section)**: Reached by `plugins/ida/skills/rewrite/SKILL.md:32` and the new `**Citations below the fold**` bullet. Handled explicitly by preserving only primary sources carried by the input source (`rewrite/SKILL.md:19` adds no source the source lacks), omitting the block cleanly when the source carries no citations, and folding load-bearing citations inline under explicit format/length limits (`rewrite/SKILL.md:29`).
-  - **Collapsible-fold transport (`plugins/ida-telegram/`)**: Unchanged (out of scope per 2026-12-25 ruling); collapsible-fold placement inside `<details><summary>...</summary>...</details>` with required blank lines and zero `---` fold dividers on Telegram stays fully compatible with `plugins/ida-telegram/instructions/instructions.md:6` and `plugins/ida-telegram/agents/telegram-ida.md:15`.
-  - **Non-Ida sessions (`crew`-role, standalone `--agent crew:james`, unnamed interactive sessions, bare polecat worker containers)**: **None** (`plugins/ida/` does not load there; `plugins/crew/CORE.md` and `plugins/crew/rules/**` are untouched).
-- **Placement**: Pairing [`plugins/ida/skills/rewrite/SKILL.md`](../../plugins/ida/skills/rewrite/SKILL.md) (the single canonical home for how Ida structures replies and folds, per [`plugins/ida/README.md:56`](../../plugins/ida/README.md)) with [`plugins/ida/agents/ida.md`](../../plugins/ida/agents/ida.md) (the two-Ida authoring and receipt-checking contract across Claude Code, Cowork, `agy`, and OpenClaw) reaches the whole audience with the least leakage and zero intra-turn contradiction. Every alternative placement loses:
-  - _`ida.md` alone_: leaves `rewrite/SKILL.md:32` sending `"evidence"` to **Argument** and directing non-fold replies to end with `"no trailing divider ... when nothing actionable sits below the fold"`, contradicting `ida.md` on every turn when both Idas reload `ida:rewrite`.
-  - _`rewrite/SKILL.md` alone_: leaves `ida.md:108` sending `"evidence"` to **Argument** and leaves `ida.md:56,58` instructing face Ida to reject content below `---` on non-fold channels without a compact-citations acceptance rule or missing-citation rejection.
-  - _`plugins/crew/rules/environment/cite-sources.md`_: owner-reserved universal axiom (no agent edits per ADRs 0014/0015), already mandates attribution generally, and Ida's Summary/fold contract would leak into non-Ida crew and background workers.
-  - _`plugins/crew/CORE.md`_: does not inject into named subagents such as Ida's twin ([`specs/agents/startup-core-routing.md:22`](../agents/startup-core-routing.md)), failing to reach sub-Ida while leaking into `crew`-role and unnamed interactive sessions.
-  - _`plugins/ida-telegram/`_: out of scope per 2026-12-25 ruling, Claude-Code-only, and misses every non-Telegram CLI, desktop, `agy`, and OpenClaw session.
-  - _Hooks or mechanical parsers_: barred by `judgment-non-delegable`, `Agents judge; mechanisms deliver`, `.agents/rules/enforcement-changes.md`, and `ida`'s hookless design (`plugins/ida/README.md:48`).
+  - **Drafts for outside readers**: **Summary** can carry one (`ida.md:106`), and `/rewrite` can write one. Such a draft follows the skill's Register 2. The new bullet sits under Register 1 and names `"a reply to the user"`, so it puts no list of internal paths or record IDs into a letter or email. The `ida.md:108` clause only points to what the skill puts below the fold, so it adds none either.
+  - **Verbatim review verdicts**: reached through **Summary**, and exempted in the bullet itself.
+  - **Standalone `/rewrite` for the user**: within the audience. `rewrite/SKILL.md:19` adds no source the text lacks, so text without sources gets no list.
+  - **Telegram**: the list goes inside the collapsed section that `plugins/ida-telegram/instructions/instructions.md:6` already requires for detail. That plugin is unchanged.
+  - **Sessions without the `ida` plugin**: none. Neither file loads there.
+- **Placement**: the skill reaches both Idas and `/rewrite` callers on every client. The other places lose:
+  - _The skill alone_: `ida.md:108` would still send citations to **Argument**, and `ida.md:56` could be read as rejecting the list.
+  - _`ida.md` alone_: misses `/rewrite` callers and conflicts with `rewrite/SKILL.md:32`.
+  - _`cite-sources` or `plugins/crew/CORE.md`_: would reach sessions that never reply to the user. The axiom is also reserved to the owner, and `CORE.md` does not reach the twin.
+  - _`plugins/ida-telegram/`_: out of scope, and misses every other channel.
 
-### Cost and Consequences
+### Consequences
 
-- **Good**, because every source-grounded answer reaches the user with exact primary source citations below the fold on both collapsible-fold channels (`<details>`) and non-fold text/CLI channels (`---`), eliminating follow-up turns asking which file, rule, or record backs an answer.
-- **Good**, because above-the-fold summaries stay short and uncluttered, trivial no-source replies stay free of dangling dividers or empty folds, explicit user format/length limits stay honored inline, and checked-query dumps, unmatched ID lists, and multi-section expansions remain rejected.
-- **Good**, because `ida.md`, `rewrite/SKILL.md`, and `plugins/ida-telegram/` align cleanly without modifying any universal axiom or out-of-scope Telegram plugin code.
-- **Bad (accepted costs and risks)**:
-  - On non-fold text/CLI channels without native collapsible folds, source-grounded answers gain a short visible `---` divider and compact citations list (typically a few lines) at the end of **Summary**.
-  - Distinguishing compact primary citations from rejected checked-query dumps, unmatched ID lists, and verbose commentary depends on qualitative judgment by sub-Ida and face Ida (with send-back latency if either misjudges the boundary).
-  - Deployments maintaining an external text-interface layout rule whose `---` trigger names only extended detail must be checked for alignment alongside Stage 3 so local layout rules do not conflict with compact citations below `---`.
-  - Enforcement remains instruction-based (consistent with `ida`'s hookless design) until verified in live two-client sessions.
-- **What would show this decision wrong** (observed in real session traces or live two-client verification, never staged mocks):
-  - Source-grounded answers continuing to reach the user on collapsible-fold or non-fold text/CLI channels without the backing file path, rule, record ID, commit/PR, or URL, forcing follow-up source questions.
-  - Compact below-the-fold citations blocks drifting into checked-query dumps, unmatched ID lists, commentary, or multi-section expansions below `---` on non-fold channels, or `<details>` markup leaking onto non-fold text/CLI channels.
-  - Face Ida rejecting valid compact below-the-fold citations as bloat or multi-section expansions, or accepting fabricated citations absent from **Argument**.
-  - No-source replies (such as pure arithmetic or simple acknowledgments) emitting dangling `---` dividers or empty `<details>` folds, or explicit user length/format limits (such as single-sentence requests) being broken by an appended citations block.
+- **Good**: the user sees which file, rule or record backs an answer without asking, on both kinds of channel.
+- **Good**: the rule has one home, so a later change to it is one edit.
+- **Bad**: replies on non-fold channels that rest on sources gain a divider and a few visible lines.
+- **Bad**: telling an answer's sources from a query dump is a judgment, and a wrong call costs a round of revision.
+- **Bad**: the requirement reaches face Ida only through the skill. If she judges a **Summary** without following the skill, a missing list passes.
+- **What would show it wrong**, in real sessions:
+  - Replies that rest on sources still arrive without them. If face Ida had the skill loaded and passed them, the single placement is not enough, and a line in `ida.md` is then justified.
+  - Lists grow into query dumps or commentary, or face Ida rejects sound lists as dumps.
+  - A list appears in an outside-reader draft, is added to a verbatim verdict, or breaks a length limit the user set.
+  - Replies with no sources end in an empty fold or a stray divider.
+
+## Answers to the Step 6 Review
+
+All four required changes are accepted; none is disputed.
+
+1. **Repeated rule, missing option**: Option 6 is added and chosen. The four restatements in `ida.md` are dropped, leaving one clause each at `:56` and `:108`. `:58` needs no edit. The spec and README updates are cut to statements the build makes false.
+2. **Verbatim verdicts**: the skill's bullet exempts them in its own words. The new rejection clauses are gone, and the `ida.md:58` exemption is untouched.
+3. **Outside-reader drafts**: the rule is limited to replies to the user, sits under Register 1 only, and the path is recorded under leakage.
+4. **Loosened limit**: the condition in `rewrite/SKILL.md:32` keeps `"nothing actionable"` and only adds source citations. The first version's `"extended evidence"` and `"extended detail"` edits are dropped.
+
+The review's non-blocking note on the long bullet is also taken: the bullet is split into sub-bullets.
 
 ## History
 
-- **2026-12-26**: Proposed (unbuilt) ahead of independent Step 6 alignment and axiom review on PR #3962, covering strictly the citations-below-the-fold half of the owner's 2026-12-24 instruction (the context-only self-answer half having been superseded by the owner's 2026-12-25 two-Ida decision in [ADR 0017](0017-two-ida-receipt-checking-chain.md)). Indexed in [`specs/README.md`](../README.md) with zero instruction or code changes ahead of Step 6 `PASS`.
+- **2026-12-26**: Proposed at `121ae48f3`; step 6 review returned `REVISE`. Revised in place to answer it, with no instruction or code change.
