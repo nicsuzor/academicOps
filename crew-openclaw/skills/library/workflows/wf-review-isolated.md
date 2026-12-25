@@ -15,7 +15,7 @@ Before dispatch, the composer separates implementation from review into distinct
 ## Procedure
 
 1. Load only the neutral review brief and confirm the session shares no history or authoring context with the builder.
-2. Run the review procedure on the real artifact.
+2. Act directly as the independent reviewer: this isolated session is itself the reviewer, runs the review procedure directly on the real artifact, and returns its review and verdict verbatim at the task's destination.
 
 ## Output contract
 

@@ -6,12 +6,10 @@ mainAgent: true
 subagent: false
 inheritMcp: false
 inheritCustomizations: false
-commandExecutionPolicy: sandbox
 tools:
 - read_file
 - write_file
 - edit_file
-- run_command
 - search_web
 mcpServers:
 - name: chrome-devtools
@@ -25,6 +23,7 @@ mcpServers:
   - --no-usage-statistics
   - --blocked-url-pattern=*://localhost:*/*
   - --blocked-url-pattern=*://127.0.0.1:*/*
+  - --blocked-url-pattern=*://[::1]:*/*
 ---
 
 # Agent System Instructions

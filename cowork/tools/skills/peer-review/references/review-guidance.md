@@ -36,14 +36,16 @@ Integrate bias mitigation directly into draft construction:
 - **Institutional critique**: Attribute resourcing constraints (e.g. teaching loads, facilities) to institutional arrangements rather than researcher performance.
 - **Evidence over prestige**: Base scores strictly on proposal evidence rather than author affiliation, prestige indicators, or minor presentation flaws.
 
+## Drafting Quality
+
+- Write proposal-specific evaluation anchored to application evidence rather than repeating boilerplate phrases across multiple reviews or merely summarizing the proposal without evaluation.
+
 ## Prohibited Content
 
 Exclude the following from submitted assessment text:
 
 - Explicit numerical or letter scores within prose comments.
-- Generic boilerplate phrases repeated across multiple reviews.
-- Narrative summaries simply restating the application without evaluation.
 - Comparisons to other applications or naming third-party applicants.
-- External unverified research (no searching outside provided materials).
+- External unverified research (evaluate the application on its provided materials and current round handbook).
 - Eligibility decisions or research integrity allegations (route to scheme offices).
 - AI-generated text violating funder GenAI policies.

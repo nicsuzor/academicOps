@@ -23,9 +23,9 @@ Use when comparing approaches to produce a specification or decision:
 
 Use when cataloguing tools, datasets, or literature:
 
-1. **Scope & thresholds**: Define explicit inclusion criteria, negative exclusion boundaries, and testable thresholds.
+1. **Scope & thresholds**: Define explicit inclusion criteria and testable thresholds.
 2. **Item schema**: Specify required table columns (e.g. name, URL, mechanism, provenance).
-3. **Verifiable grounding**: Require active source links consulted by the tool, label claims vs benchmarks, and include an anti-padding instruction ("return only genuine matches").
+3. **Verifiable grounding**: Require active source links consulted by the tool, label claims vs benchmarks, and ask for genuine matches.
 
 ## Source Bundles
 
@@ -40,7 +40,7 @@ When the composed workflow tracks probe tasks in the task tracker, store authore
 ````markdown
 # Probe: <goal>
 
-**Type**: probe | **Effort**: 0.5d | **Tool**: <tool>
+**Kind**: research probe | **Tool**: <tool> (plus any metadata required by the task tracker)
 
 ## Problem
 
@@ -61,4 +61,4 @@ When the composed workflow tracks probe tasks in the task tracker, store authore
 
 ## Iteration
 
-Refine outputs by strengthening constraints: name omitted traditions, force distinction between conflated concepts, or promote citation requirements to required section headings.
+Refine outputs by naming omitted traditions, distinguishing conflated concepts, or promoting citation requirements to required section headings.

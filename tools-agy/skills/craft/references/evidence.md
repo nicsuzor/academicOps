@@ -22,7 +22,7 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 ## Format Limits
 
 - `name`: Kebab-case, <=64 characters, matching directory name.
-- `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent and explicit exclusions.
+- `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent.
 - Agent persona / system prompt: As concise as possible, ceiling 1,000–1,500 words.
 - Frontmatter: Plain YAML without XML tags.
 - Skill body (`SKILL.md`): Target 30–80 lines (~400–1,000 tokens), ceiling 150–200 lines (~1,500 tokens).
@@ -33,15 +33,15 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 ## Adjudications
 
 1. **Reasoning vs bare imperatives**: Explain reasoning. Functional clauses help models generalize to unseen cases.
-2. **Capitalized emphasis**: Prohibited. Typography normalizes away and creates attention noise; use position and headers.
-3. **Assertive, affirmative descriptions**: Mandatory. Routers under-trigger by default, so descriptions must explicitly claim matching tasks. Structure descriptions affirmative-first (>=75% positive capability and trigger intent; <=25% contrastive exclusions naming the alternative peer skill). Prohibit speculative laundry lists of what the skill is not (IFEval, arXiv:2507.22462).
+2. **Position and headers over capitalized emphasis**: Signal priority with position and headers, because typography normalizes away and creates attention noise.
+3. **Assertive, affirmative descriptions**: Mandatory. Routers under-trigger by default, so descriptions must explicitly claim matching tasks with positive capability and trigger intent. Keep descriptions focused on positive capability and trigger intent rather than speculative negative lists (IFEval, arXiv:2507.22462).
 4. **Subagent descriptions**: One concise sentence. Long descriptions dilute orchestrator routing heuristics.
 5. **Trigger fields**: Description-only. Auxiliary fields (`when_to_use`) are non-portable across harnesses.
-6. **Persona vs. skill decoupling**: Personas define persistent identity and authority; skills define reusable execution recipes. Personas do not inline skill internals, and skills do not couple to specific personas.
+6. **Persona vs. skill decoupling**: Personas define persistent identity and authority; skills define reusable execution recipes kept separate from persona identity and skill internals.
 7. **Progressive disclosure**: Frontmatter router (Level 1) -> JIT skill body (Level 2) -> dynamic reference assets (Level 3).
-8. **Categorical generality**: Prohibit ad-hoc quotas or single-session fixes in agent instructions; formulate rules covering the entire category.
+8. **Categorical generality**: Formulate rules covering the entire category rather than ad-hoc quotas or single-session fixes.
 9. **Entity abstraction**: Use "the user" instead of personal names.
-10. **No knowledge-base leakage**: No knowledge-base note/task IDs or wikilinks in distributed framework files.
-11. **Zero provenance**: Strip incident/PR references from operational instructions.
-12. **Level 3 reference incorporation**: Never rely on passive suggestions ("see references/..."). Incorporate Level 3 references via imperative procedural triggers (`If <condition>, read <exact-path>`). Inline the structural shape in Level 2 and reserve Level 3 for non-median deep dives (SkillsBench, arXiv:2602.12670).
+10. **Self-contained distributed links**: Use standard relative markdown links in distributed framework files, excluding private knowledge-base note/task IDs and wikilinks.
+11. **Current state only**: Write operational instructions as current state, leaving out incident and PR references.
+12. **Level 3 reference incorporation**: Load Level 3 references via imperative procedural triggers (`If <condition>, read <exact-path>`) rather than passive suggestions ("see references/..."). Inline the structural shape in Level 2 and reserve Level 3 for non-median deep dives (SkillsBench, arXiv:2602.12670).
 13. **Empirical evidence isolation**: Operational skill bodies define current rules and contracts without inlining citations. Evidence bases (Level 3) are consulted solely when rules or budgets are contested in review, keeping median execution lean.

@@ -13,9 +13,9 @@ Says what is wanted and where the result goes, never how. This is the general st
 3. **Delivery**: where, and in what form, the result goes.
 4. **Context**: only what the executor could not find for itself.
 5. **Finishing**: name any finishing steps you already know the situation needs; leave the rest to the executor.
-6. **Hand off** by whatever means is available. Do not poll work that runs on its own.
+6. **Hand off** by whatever means is available, then continue independent work or end the turn so autonomous work reports back on completion.
 
-Do no preliminary investigation, give no instructions on method, and add no safeguards, limits or approval gates that the user or the governing rules did not set.
+Hand the brief straight on, carrying only the safeguards, limits, and approval gates set by the user or the governing rules; leave investigation and method to the executor.
 
 ## When to include
 

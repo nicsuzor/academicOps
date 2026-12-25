@@ -14,7 +14,7 @@ Follow the configured knowledge-base server's instructions and capture/task-grap
 - When the composed workflow tracks a sourcing task, verify it exists (in the task tracker); verify `rclone lsd gdrive:` succeeds (required by `scripts/fetch.sh` as the sole Google Docs export route).
 - Download artifacts to temporary workspace:
   ```bash
-  scripts/fetch.sh <gdoc-url-or-id> /tmp/deep-research-<date>/<slug>
+  scripts/fetch.sh <gdoc-url-or-id> <tmp-dir>/deep-research-<date>/<slug>
   ```
   Produces `doc.md`, `doc.docx`, and extracted raw images in `figures/`.
 
@@ -38,7 +38,7 @@ Google Docs rasterizes equations and math. Recover using local agent vision:
 ### 4. Create Knowledge Note & Update Task
 
 - Store the transcribed note at the destination directed by the composed workflow and task (default `knowledge/<topic>/<slug>.md` when knowledge-base capture is selected), following the knowledge base's capture conventions, citing the source document URL and any sourcing task, with citations preserved.
-- Update any sourcing task in the task tracker per the composed workflow (a link to the captured note, status, and completion evidence), then remove `/tmp/` working files.
+- Update any sourcing task in the task tracker per the composed workflow (a link to the captured note, status, and completion evidence), then remove `<tmp-dir>` working files.
 
 ## Failure Handling
 

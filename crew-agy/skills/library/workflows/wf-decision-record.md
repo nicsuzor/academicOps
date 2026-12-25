@@ -6,7 +6,7 @@ description: "Worker: any design or change to how a mechanism, policy or compone
 tags: [wf-template, design, decision-record]
 ---
 
-Starts a design decision from what was already decided and tried on its subject (the mechanism, policy or component, never the task), and leaves that subject's one record true afterwards.
+Starts a design decision from what was already decided and tried on its subject (keyed to the mechanism, policy or component), and leaves that subject's one record true afterwards.
 
 1. Find the subject's decision record in the repository or knowledge base and read it in full with the standards it links. With no record, read the authoritative design sources.
 2. Make implementation and sequencing choices yourself. Combine compatible requirements into one design; offer separate options only for real trade-offs.

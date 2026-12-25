@@ -37,7 +37,7 @@ Treat a roadmap as an empirical investigation: surface load-bearing unknowns, ma
 
 $$\text{information\_value} \approx \text{downstream\_weight} \times \text{assumption\_criticality}$$
 
-A step earns a probe only when both hold: the node or its unblocking cone has outcome uncertainty (`confidence < 1.0` or an open design question), and that cone reaches at least two distinct alternative paths. Discount deliverable tasks whose output is already certain.
+A step earns a probe only when both hold: the node or its unblocking cone has outcome uncertainty (less than full confidence or an open design question), and that cone reaches at least two distinct alternative paths. Discount deliverable tasks whose output is already certain.
 
 ## Interrogating the Question
 

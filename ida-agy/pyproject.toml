@@ -1,7 +1,7 @@
 [project]
 name = "ida"
-version = "2.0.1-rc.24"
-description = "Ida, the user's single point of contact: she never answers directly, hands an assertion plus the user's verbatim request to a twin, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Ships the user's accommodations as one skill, /rewrite."
+version = "2.0.1-rc.25"
+description = "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim request to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning a short Summary and Argument, and face Ida checks both on receipt and accepts (relaying verbatim with her own handle), rejects, or fixes an obvious error and accepts. Ships the user's accommodations as one skill, /rewrite."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.0",

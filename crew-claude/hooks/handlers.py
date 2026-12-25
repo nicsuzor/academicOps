@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
+import contextlib
 import json
 import logging
 import os
@@ -196,10 +197,10 @@ def extract_prompt_query(prompt: str) -> str:
     envelopes are searched. ANSI escape codes are removed and surrounding
     whitespace stripped.
 
-    Skips argument-less slash commands (`/cmd`) as well as `/pull`,
-    `/crew:pull`, and `/ida:pull` (bare or with arguments) by returning an
-    empty string so no PKB search runs. Other slash commands with arguments
-    (`/cmd <arg>`) send `<arg>` whole up to 8 KB.
+    Skips argument-less slash commands (`/cmd`) as well as `/pull` and
+    `/crew:pull` (bare or with arguments) by returning an empty string so no
+    PKB search runs. Other slash commands with arguments (`/cmd <arg>`) send
+    `<arg>` whole up to 8 KB.
     """
     if not prompt:
         return ""
@@ -225,7 +226,7 @@ def extract_prompt_query(prompt: str) -> str:
     if text.startswith("/"):
         parts = text.split(None, 1)
         cmd_base = parts[0].lower().split("@", 1)[0]
-        if cmd_base in ("/pull", "/crew:pull", "/ida:pull") or len(parts) == 1:
+        if cmd_base in ("/pull", "/crew:pull") or len(parts) == 1:
             return ""
         arg = parts[1].strip()
         if not arg:
@@ -260,6 +261,41 @@ def _tracer_state_dir() -> Path:
     if claude_code_tracer is not None and hasattr(claude_code_tracer, "STATE_DIR"):
         return Path(claude_code_tracer.STATE_DIR)
     return Path.home() / ".claude" / "tracer"
+
+
+def _update_tracer_state_locked(sess_id: str, mutate: Callable[[dict[str, Any]], bool]) -> None:
+    """Read-modify-write the tracer state file atomically under the session lock."""
+    tracer_file = _tracer_state_dir() / f"{sess_id}.json"
+    if not tracer_file.is_file():
+        return
+    lock_cm = (
+        claude_code_tracer._session_lock(sess_id)
+        if claude_code_tracer is not None and hasattr(claude_code_tracer, "_session_lock")
+        else contextlib.nullcontext()
+    )
+    tmp_path: str | None = None
+    with lock_cm:
+        if not tracer_file.is_file():
+            return
+        tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+        if not mutate(tdata):
+            return
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=tracer_file.parent,
+                prefix=f".{tracer_file.name}.",
+                delete=False,
+            ) as tmp:
+                tmp_path = tmp.name
+                tmp.write(json.dumps(tdata))
+            os.replace(tmp_path, tracer_file)
+            tmp_path = None
+        finally:
+            if tmp_path is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_path)
 
 
 def _resolve_tracer_traceparent(session_id: str | None = None) -> str:
@@ -431,18 +467,18 @@ def _post_mcp_search(
         pid = secrets.token_hex(8)
 
     if sess_id:
-        tracer_file = _tracer_state_dir() / f"{sess_id}.json"
-        if tracer_file.is_file():
-            try:
-                tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+        try:
+
+            def _sync_prompt(tdata: dict[str, Any]) -> bool:
                 cur = tdata.get("current_trace")
                 if isinstance(cur, dict) and cur.get("prompt_id") != pid:
                     cur["prompt_id"] = pid
-                    tracer_file.write_text(json.dumps(tdata), encoding="utf-8")
-            except Exception as exc:
-                log.debug(
-                    "Could not update prompt_id in tracer file for session %s: %s", sess_id, exc
-                )
+                    return True
+                return False
+
+            _update_tracer_state_locked(sess_id, _sync_prompt)
+        except Exception as exc:
+            log.debug("Could not update prompt_id in tracer file for session %s: %s", sess_id, exc)
 
     resolved_agent_id = (agent_id or "").strip()
     if not resolved_agent_id and sess_id and root_sess_id and sess_id != root_sess_id:
@@ -1182,36 +1218,50 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
     if not err or err.get("reported_to_session"):
         return None
 
-    err_type = err.get("type")
-    endpoint = err.get("endpoint", "unknown")
+    already_reported = False
+    reported_err = err
+    try:
+
+        def _mark_reported(locked_data: dict[str, Any]) -> bool:
+            nonlocal already_reported, reported_err
+            locked_err = locked_data.get("telemetry_error")
+            if not locked_err or locked_err.get("reported_to_session"):
+                already_reported = True
+                return False
+            reported_err = dict(locked_err)
+            locked_err["reported_to_session"] = True
+            return True
+
+        _update_tracer_state_locked(sess_id, _mark_reported)
+    except Exception:
+        pass
+    if already_reported:
+        return None
+
+    err_type = reported_err.get("type")
+    endpoint = reported_err.get("endpoint", "unknown")
 
     if err_type == "auth_refusal":
-        code = err.get("status_code", 401)
+        code = reported_err.get("status_code", 401)
         diag = (
             f"ERROR: OpenTelemetry export refused by collector (HTTP {code}) at {endpoint}. "
             "Authentication invalid or expired. Telemetry spans are being dropped."
         )
     elif err_type == "server_error":
-        code = err.get("status_code", 500)
+        code = reported_err.get("status_code", 500)
         diag = (
             f"ERROR: OpenTelemetry collector returned HTTP {code} at {endpoint}. "
             "Collector is failing to ingest spans."
         )
     elif err_type == "network_error":
-        net_err = err.get("error_type", "Timeout/ConnectionError")
+        net_err = reported_err.get("error_type", "Timeout/ConnectionError")
         diag = (
             f"ERROR: OpenTelemetry export failed ({net_err}) connecting to {endpoint}. "
             "Check network route or collector health."
         )
     else:
-        msg = err.get("message", "export failure")
+        msg = reported_err.get("message", "export failure")
         diag = f"ERROR: OpenTelemetry export failed at {endpoint}: {msg}"
-
-    err["reported_to_session"] = True
-    try:
-        tracer_file.write_text(json.dumps(tdata), encoding="utf-8")
-    except Exception:
-        pass
 
     mode = "warn"
     if claude_code_tracer is not None:

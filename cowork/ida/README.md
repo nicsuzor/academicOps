@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She never answers directly. She hands her twin an assertion of what should get done alongside the user's verbatim request; her twin checks that assertion against the user's words, locks the goal and acceptance criteria, delegates directly (with no subagent-to-subagent traffic and no hearsay checks by other agents), checks every incoming crew/worker/reviewer message on receipt, and hands back a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims`, evaluates the Summary against `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Neither Ida checks her own outgoing message.
+Ida is the user's single point of contact. She runs one twin per ask -- spawning a fresh twin for each new or unrelated ask without waiting behind unrelated work, routing same-subject follow-ups and late or stray non-user inputs to the holding twin via the agent messaging or resume tool (or a fresh twin if none holds it or it is unreachable), and waiting for that twin without starting a second twin on the same ask. She hands her twin an assertion of what should get done alongside the user's verbatim request (plus any hydrated knowledge-base context); her twin checks that assertion with `verify_claims` and by reading, locks the goal and acceptance criteria, launches in-session subagents in the foreground on blocking harnesses, routes every hand-off between crew agents through herself (saying in each brief to crew agents that she coordinates the other crew agents), waits until every in-session subagent she started or messaged has replied and passed verbatim receipt checking with `verify_claims` before handing back (using synchronous foreground calls for objection returns and follow-ups on blocking harnesses without a blocking wait tool, or the agent messaging tool and silent turn-end waits on asynchronous harnesses, never covering dispatched container workers), and hands back a short actionable **Summary** (written with `/rewrite`, keeping load-bearing qualifiers and standing labels so nothing unchecked reads as checked while supporting caveats, checked queries, and non-actionable scope notes sit in **Argument** or collapsed `<details>` folds) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims` and evaluates the Summary against `/rewrite` (including brevity). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error and accept; on acceptance, face Ida relays the Summary verbatim with her own returned check handle.
 
 ```mermaid
 flowchart TD
@@ -12,24 +12,26 @@ flowchart TD
     end
 
     subgraph S2["2. Downward Hand-Off & Congruence Check"]
-        Ida -.->|"Instructed: assertion + verbatim request"| Twin["Foreground Twin (ida:ida / ida)"]
-        Twin -.->|"Fail: send back mismatch"| Ida
+        Ida -.->|"Instructed: assertion + verbatim request (+ hydrated KB)"| Twin["Per-Ask Twin (ida:ida / ida)"]
+        Twin -.->|"On receipt: verify_claims(assertion + request)"| Hearsay
+        Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin
+        Twin -.->|"Reject: send back mismatch or ambiguity"| Ida
     end
 
     subgraph S3["3. Direct Delegation & Receipt Checking"]
-        Twin -.->|"Lock goal/criteria; delegate directly (explicit model)"| Crew["Crew (pauli, bayard, james, worker, reviewers)"]
+        Twin -.->|"Lock goal/criteria; foreground on blocking tools"| Crew["Crew (pauli, bayard, james)"]
         Crew -.->|"Hand back cited findings or IDs"| Twin
-        Twin -.->|"On receipt: verify_claims(claims)"| Hearsay
+        Twin -.->|"On receipt: verify_claims(verbatim report)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Twin
-        Twin -.->|"Weak/failing report: send back"| Crew
+        Twin -.->|"Reject: sync foreground or async msg; wait before handback"| Crew
     end
 
     subgraph S4["4. Summary + Argument Check and Verbatim Relay"]
-        Twin -.->|"Return /rewrite Summary + Argument (no self-check)"| Ida
+        Twin -.->|"Return short /rewrite Summary + Argument"| Ida
         Ida -.->|"On receipt: verify_claims(Summary + Argument)"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Ida
-        Ida -.->|"Objections or poor /rewrite quality: send back"| Twin
-        Ida -.->|"Pass: relay Summary verbatim + own handle"| Out["Turn Output"]
+        Ida -.->|"Reject: objections, poor /rewrite, or too long"| Twin
+        Ida -.->|"Accept: relay Summary verbatim + own handle"| Out["Turn Output"]
     end
 
     User -->|"Deliver prompt or event"| Ida
@@ -39,7 +41,7 @@ flowchart TD
 
 Solid arrows (`-->`) mark mechanical harness or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
 
-Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Face Ida and her twin each run `verify_claims` on receipt (never on their own outgoing messages); face Ida loads `/rewrite` every turn as her evaluation rubric and relays the twin's Summary verbatim or sends it back, though an instruction-only gate can still be skipped.
+Nothing enforces the check mechanically. The plugin is one agent instruction, `agents/ida.md`, and one skill, `skills/rewrite`, with no hooks. Face Ida and her twin run `verify_claims` on receipt (downward assertion plus verbatim request, incoming in-session subagent messages returning to the twin while she waits for all owed in-session replies before handing back, excluding dispatched container workers, and the twin's full Summary and Argument handback); face Ida routes any late or stray in-session subagent reports to the holding twin, loads `/rewrite` every turn as her evaluation rubric, and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends back, though an instruction-only gate can still be skipped. On checker outage, timeout, or incomplete lenses (after one retry), both halt, send nothing unchecked, and report the error verbatim.
 
 ## What it provides
 
@@ -51,5 +53,5 @@ Nothing enforces the check mechanically. The plugin is one agent instruction, `a
 
 ## What it depends on
 
-- **Hearsay server**: its `verify_claims` MCP tool, called on receipt by Ida's twin (on incoming crew, worker, and reviewer messages) and by face Ida (on the twin's full Summary and Argument handback). `ida` reads no URL itself.
-- **`crew` plugin**: supplies `pauli`, `bayard`, `james`, and `worker`.
+- **Hearsay and PKB MCP server (`pkb`)**: its `hearsay_verify_claims` MCP tool, called by Ida's twin (on face Ida's downward assertion plus verbatim request, and verbatim on incoming subagent messages returning to her) and by face Ida (on the twin's full Summary and Argument handback), plus its fallback `hearsay_prose_style_guide` tool for `/rewrite` Register 2 drafts and read-only named-record `pkb_*` tools. `ida` reads no URL itself. On Claude Code (CLI and Desktop Code tab), register the server under the exact name `pkb` in user or project MCP configuration (`~/.claude.json` or `.mcp.json`) so it takes precedence over any `claude.ai` connector and matches `agents/ida.md`'s `mcp__pkb__*` tool allowlist (Claude Desktop mounts `claude.ai` connectors under account-specific UUIDs that `mcp__pkb__*` cannot match).
+- **`crew` plugin**: supplies `pauli`, `bayard`, and `james` (plus `worker`, kept in the Claude Code and OpenClaw `Agent` allowlist so `james` can invoke it in coordinated sessions).

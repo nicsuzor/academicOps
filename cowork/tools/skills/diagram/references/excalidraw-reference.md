@@ -66,4 +66,4 @@ Validate after every edit with `pkb-excalidraw FILE check` and `pkb-excalidraw F
 | Info / links | `#7a9fbf` (soft blue) | Borders / arrows | `#404040` (charcoal) |
 | Warning / queued | `#ffa500` (orange) | Completed fills | `#252525` (surface) |
 
-- Use at most 4--6 colors per diagram, 10--35% fill opacity with `#1a1a1a` text, and 4.5:1 minimum contrast.
+- Use at most 5 colors per diagram, 10--35% fill opacity with `#1a1a1a` text, and 4.5:1 minimum contrast.

@@ -14,7 +14,7 @@ Prepare evidence-based, signable peer reviews matching current round criteria. T
 - **Documented absence search**: Treat missing elements as critique only after documented synonym search.
 - **Fetch round criteria**: Retrieve current scheme guidelines, bands, and weights fresh each round.
 - **Human owns judgment**: Leave scores blank in drafts to comply with funding-body GenAI policies.
-- **No speculative outcomes**: Evaluate research feasibility without pre-committing what unrun studies will show.
+- **Evaluate feasibility, not unrun outcomes**: Assess whether the proposed design can test its claims, leaving what unrun studies will show open.
 - **Route integrity breaches**: Report suspected research-integrity issues through official scheme channels, never in assessment text.
 - **Single living draft**: Maintain one living draft per review; avoid duplicate version files.
 - **Verbatim accuracy**: Use real, verified quotes or generic placeholders; never invent illustrative quotes.

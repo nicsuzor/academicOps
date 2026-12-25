@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import random
 import re
 import subprocess
@@ -108,12 +109,13 @@ def fetch_source_text(input_str: str) -> tuple[str, str]:
     if candidates:
         return candidates[0].read_text(encoding="utf-8"), clean_stem
 
-    try:
+    repo = os.environ.get("PKB_REPO", "").strip()
+    if repo:
         r = subprocess.run(
             [
                 "gh",
                 "api",
-                "repos/nicsuzor/brain/git/trees/main?recursive=1",
+                f"repos/{repo}/git/trees/main?recursive=1",
                 "--jq",
                 ".tree[].path",
             ],
@@ -125,17 +127,19 @@ def fetch_source_text(input_str: str) -> tuple[str, str]:
         if paths:
             target_path = paths[0]
             res = subprocess.run(
-                ["gh", "api", f"repos/nicsuzor/brain/contents/{target_path}", "--jq", ".content"],
+                ["gh", "api", f"repos/{repo}/contents/{target_path}", "--jq", ".content"],
                 capture_output=True,
                 text=True,
                 check=True,
             )
             raw = base64.b64decode(res.stdout).decode("utf-8")
             return raw, clean_stem
-    except Exception as exc:
-        raise FileNotFoundError(f"Could not resolve input '{input_str}': {exc}") from exc
+        raise FileNotFoundError(f"Input file or note ID not found in {repo}: {input_str}")
 
-    raise FileNotFoundError(f"Input file or note ID not found: {input_str}")
+    raise FileNotFoundError(
+        f"Input file or note ID not found: {input_str} "
+        "(pass a local path, '-' for stdin, or set PKB_REPO=<owner>/<repo>)"
+    )
 
 
 def extract_argdown_block(text: str, block_index: int | None = None) -> tuple[str, dict[str, Any]]:
@@ -162,8 +166,8 @@ def extract_argdown_block(text: str, block_index: int | None = None) -> tuple[st
             parsed = yaml.safe_load(fm_match.group(1))
             if isinstance(parsed, dict):
                 frontmatter = parsed
-        except Exception:
-            pass
+        except yaml.YAMLError as exc:
+            raise ValueError(f"Malformed Argdown frontmatter YAML: {exc}") from exc
 
     return raw_argdown, frontmatter
 
@@ -921,11 +925,8 @@ def render_argument_map(
     main_excal_path = out_path / f"{stem}.excalidraw"
     existing_canvas = None
     if main_excal_path.is_file():
-        try:
-            with open(main_excal_path, encoding="utf-8") as f:
-                existing_canvas = json.load(f)
-        except Exception:
-            pass
+        with open(main_excal_path, encoding="utf-8") as f:
+            existing_canvas = json.load(f)
 
     # 2. Build and save main Excalidraw canvas
     canvas_dict = build_excalidraw_canvas(data, frontmatter, existing_canvas=existing_canvas)
@@ -982,11 +983,8 @@ def render_argument_map(
         part_excal_path = out_path / f"{stem}_{part_slug}.excalidraw"
         part_existing = None
         if part_excal_path.is_file():
-            try:
-                with open(part_excal_path, encoding="utf-8") as f:
-                    part_existing = json.load(f)
-            except Exception:
-                pass
+            with open(part_excal_path, encoding="utf-8") as f:
+                part_existing = json.load(f)
 
         part_canvas = build_excalidraw_canvas(
             data, frontmatter, filter_section=sid, existing_canvas=part_existing
@@ -1000,14 +998,16 @@ def render_argument_map(
             ["pkb-excalidraw", str(part_excal_path), "check"], capture_output=True, text=True
         )
         if chk_p.returncode != 0:
-            raise RuntimeError(f"pkb-excalidraw check failed on {part_excal_path}:\n{chk_p.stdout}")
+            raise RuntimeError(
+                f"pkb-excalidraw check failed on {part_excal_path}:\n{chk_p.stdout}\n{chk_p.stderr}"
+            )
 
         ovl_p = subprocess.run(
             ["pkb-excalidraw", str(part_excal_path), "overlap"], capture_output=True, text=True
         )
         if ovl_p.returncode != 0:
             raise RuntimeError(
-                f"pkb-excalidraw overlap failed on {part_excal_path}:\n{ovl_p.stdout}"
+                f"pkb-excalidraw overlap failed on {part_excal_path}:\n{ovl_p.stdout}\n{ovl_p.stderr}"
             )
 
         arr_p = subprocess.run(
@@ -1015,7 +1015,7 @@ def render_argument_map(
         )
         if arr_p.returncode != 0:
             raise RuntimeError(
-                f"pkb-excalidraw arrows-check failed on {part_excal_path}:\n{arr_p.stdout}"
+                f"pkb-excalidraw arrows-check failed on {part_excal_path}:\n{arr_p.stdout}\n{arr_p.stderr}"
             )
 
         part_svg_path = out_path / f"{stem}_{part_slug}.svg"
@@ -1047,7 +1047,9 @@ def render_argument_map(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render argument maps from Argdown source.")
-    parser.add_argument("input", help="Path to .argdown / .md file, PKB note ID, or '-' for stdin.")
+    parser.add_argument(
+        "input", help="Path to .argdown / .md file, knowledge-base note ID, or '-' for stdin."
+    )
     parser.add_argument(
         "--out",
         "-o",

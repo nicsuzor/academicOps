@@ -14,7 +14,7 @@ Read existing project context before taking analytical actions to prevent duplic
 
 1. **`README.md` (root and directory hierarchy)**: Extract core research questions, current project phase, conventions, and tool dependencies.
 2. **`data/README.md` (and subdirectories)**: Identify data provenance, raw schemas, refresh cadence, and known data-quality limitations.
-3. **Project overview notes (`data/projects/*.md`)**: Note project goals, historical decisions, blockers, and timelines.
+3. **Project overview notes (when present in the repository or configured knowledge base)**: Note project goals, historical decisions, blockers, and timelines.
 4. **Transformation layer**: Inspect existing models across `staging`, `intermediate`, and `marts` (where present). Review `schema.yml` for field descriptions and tests.
 5. **Presentation layer (workbooks, dashboards, manuscripts)**: Identify existing analytical workbooks, manuscripts, dashboards, and consumed marts.
 

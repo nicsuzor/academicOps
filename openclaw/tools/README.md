@@ -6,9 +6,9 @@ Domain research skills for academicOps covering empirical analysis, transformati
 
 ```mermaid
 flowchart TD
-    Caller(["User or Crew Subagent"])
+    Caller(["User or Calling Agent"])
     Phoenix[("Arize Phoenix MCP")]
-    PKB[("PKB MCP Server")]
+    PKB[("Knowledge-Base MCP Server")]
     Remote[("Google Drive (rclone) / Web")]
     Local["Local Toolchains and Raw Data"]
 
@@ -66,7 +66,8 @@ Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed a
 | Variable | Purpose |
 | - | - |
 | `ACA_DATA` | Base directory resolved by `pdf` when locating a default signature asset (`assets/signature.png` under `ACA_DATA`). |
+| `PKB_REPO` | Optional `<owner>/<repo>` slug used by `argument-map`'s `skills/argument-map/scripts/render.py` when resolving a knowledge-base note ID via the GitHub CLI. |
 
 ## What it depends on
 
-- **Optional domain toolchains (per skill invoked)**: Python analysis stack (`duckdb`, `pandas`, `scipy`, `matplotlib`, `seaborn`, `statsmodels`, `streamlit`, `pyyaml`), `dbt-core` adapters, `pandoc` + `weasyprint`, `@argdown/cli` + `pkb-excalidraw`, `rclone`, and Phoenix MCP access when invoking `phoenix`.
+- **Optional domain toolchains (per skill invoked)**: Python analysis stack (`duckdb`, `pandas`, `scipy`, `matplotlib`, `seaborn`, `statsmodels`, `streamlit`, `pyyaml`), `dbt-core` adapters, `pandoc` + `weasyprint`, `@argdown/cli` + `pkb-excalidraw` (plus `gh` when resolving note IDs via `PKB_REPO`), `rclone`, and Phoenix MCP access when invoking `phoenix`.

@@ -10,7 +10,7 @@ Version-controlled transformation layer in staging, intermediate, and mart model
 ## Usage Boundaries
 
 - **Location**: Use when the repository contains a `dbt/` project directory (`models/`, `dbt_project.yml`).
-- **Logic isolation**: Place all joins, metrics, aggregations, and `CASE` statements in tested dbt models (staging, intermediate, mart). Never embed transformation logic in dashboards or presentation scripts.
+- **Logic isolation**: Place all joins, metrics, aggregations, and `CASE` statements in tested dbt models (staging, intermediate, mart), keeping dashboards and presentation scripts display-only.
 - **Canonical source parity**: When models derive from authoritative records (YAML, benchmark configs), author tests asserting exact parity against source records.
 - **Canonical database paths**: Address local database files via project-root absolute paths, avoiding cwd-relative drift.
 
@@ -31,5 +31,5 @@ Define and run deterministic integrity tests across each output category.
 ### Deterministic Code Requirement
 
 - Every check named in the integrity layer must execute as **deterministic code** (SQL constraints, singular SQL assertion queries returning 0 rows on pass, or deterministic Python assertions).
-- **No heuristic or legacy NLP**: Never use regex heuristics, keyword substring matching, or fuzzy string matching to evaluate data validity.
-- **No delegated qualitative judgment**: Never use language model API calls or LLM-as-a-judge scripts to evaluate outputs. Where human gold standard evaluations are needed, they must be authored by researchers in advance and checked via deterministic equality assertions.
+- **Deterministic validation only**: Evaluate data validity with exact SQL constraints, equality checks, and deterministic assertions rather than regex heuristics, keyword substring matching, or fuzzy string matching.
+- **Researcher-authored gold standards**: Check qualitative outputs against researcher-authored gold standards using deterministic equality assertions, keeping language-model calls and LLM-as-a-judge scripts out of automated dbt integrity tests.

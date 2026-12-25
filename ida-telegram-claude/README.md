@@ -63,7 +63,7 @@ Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dash
 
 | Kind | Name | Purpose |
 | :- | :- | :- |
-| Agent | `telegram-ida` | The only agent that calls Telegram tools; checks send authorization, checked-chain presence, formatting/routing, and collapsed `<details>` folds against `telegram://instructions` (without running claim checks or re-judging prose quality), and sends unchanged or returns defects. |
+| Agent | `telegram-ida` | The only agent that calls Telegram tools; checks send authorization, checked-chain presence, formatting/routing, and collapsed `<details>` folds against `telegram://instructions`, and sends unchanged or returns defects. |
 | Skill | `telegram` | Guides message-kind selection across Rich Messages, streaming Rich drafts, HTML Widgets, interactive buttons, reactions, threads, voice, and bot commands. |
 | Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
 | Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |

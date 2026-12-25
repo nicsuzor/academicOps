@@ -60,6 +60,6 @@ Reason: The traces support a link to the retries but not that nothing else contr
 
 ## Standalone Files
 
-A standalone `.argdown` file may open with a title between `===` lines, then the main claim, then the arguments. Check it with the installed Argdown parser CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`) and confirm in the emitted JSON that every argument reaches the main claim. If `argdown` is missing or the check fails, stop and report the error; do not install it in the session.
+A standalone `.argdown` file may open with a title between `===` lines, then the main claim, then the arguments. Check it with the installed Argdown parser CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`) and confirm in the emitted JSON that every argument reaches the main claim. If `argdown` is missing or the check fails, stop and report the error.
 
 Two things the parser needs: escape a literal underscore in a sentence as `\_`, and keep bare `[` `]` `<` `>` out of sentences.

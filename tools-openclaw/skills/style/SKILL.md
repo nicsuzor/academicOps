@@ -21,7 +21,6 @@ Analyze the corpus exclusively for signature habits (omit generic writing advice
 - **Syntax & rhythm**: Sentence lengths, paragraph structures, openings, and closings.
 - **Argumentation**: Evidence presentation, connective logic, and hedging patterns.
 - **Lexicon**: Exact recurring phrases, transitions, and idioms (recorded verbatim).
-- **Anti-patterns**: Formulas, cliches, or stock phrases the author conspicuously avoids.
 
 ### 3. Draft Style Guide
 
@@ -37,7 +36,6 @@ Assemble the specification skeleton:
 ## Language & Idiom
 
 - **Signature phrases**: "{phrases used across samples}"
-- **Anti-patterns (Never use)**: "{phrases or structures avoided}"
 - **Preferred substitutions**: Use "{author term}" instead of "{standard term}"
 
 ## Structure & Register
@@ -50,5 +48,5 @@ Assemble the specification skeleton:
 
 1. Draft a 2--3 paragraph test piece using the draft specification on a relevant topic.
 2. Solicit author feedback on unnatural phrasing, over-weighted traits, and omitted habits when interactive; otherwise self-audit against the writing samples.
-3. Update traits and anti-patterns and re-test until voice alignment holds.
+3. Update traits and re-test until voice alignment holds.
 4. Deliver the guide with usage instructions for downstream drafting.
