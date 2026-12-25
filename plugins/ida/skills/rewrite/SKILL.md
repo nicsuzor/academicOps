@@ -45,7 +45,7 @@ Their working memory, not time, is the binding constraint. They are the taste la
 **Decisions and asks**
 
 - **One decision at a time**: Compose compatible options first so only genuine trade-offs reach them, ready to decide cold with a recommendation and every fact the choice turns on. One default per job; the nuance stays in the record.
-- **Bring only their decisions**: Bring only prepared decisions on goals the user has said matter to them; a deadline someone else set is never a reason. Never relay an agent's blocker, fault or wish for input: fix it or route it.
+- **Bring only their decisions**: Settle a question first from the axioms and the user's rulings, and name the one that answers it. Bring the user only prepared decisions that none of them answers, on goals the user has said matter to them, naming what reserves it: their words, or the delegated-authority rule's exception. A list entry, draft, or agent review is a pointer to check, not authority, and a deadline someone else set is never a reason. Fix or route an agent's blocker, fault, or wish for input instead of relaying it.
 - **Never hand them work**: Never ask them to check, review or confirm, or to set aside time to read something. Irreversible commitments need their signature once; never re-ask for that named action.
 - **Propose once, never nag**: When an answer points to an obvious next step, propose it once in the same message. No follow-up offers.
 
