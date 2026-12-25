@@ -9,7 +9,7 @@ Query Arize Phoenix telemetry, audit built-in token spend and tool usage on the 
 
 ## 1. Core Query Discipline
 
-- **Authenticated MCP perimeter**: Execute all reads through the Phoenix MCP tools in a code-mode sandbox. Surface errors verbatim; never fall back to local `.jsonl` files, invent default URLs, or guess project names.
+- **Authenticated trace-store perimeter**: Query the configured Phoenix trace store through an authorized Phoenix client or interface (such as the Phoenix MCP tools in a code-mode sandbox). Surface errors verbatim; never fall back to local `.jsonl` files (source integrity -- local logs are incomplete and uncorrelated rather than the canonical trace store), invent default URLs, or guess project names.
 - **Two sandbox surfaces, one call shape**: Use whichever is attached; both take `describeSqlSchema`, `executeSql` (`sql`), and `executeGraphqlQuery` (`query`, `variables`).
   - _Behind the `ops` portal_: `portal_codemode_execute` runs a **JavaScript** async function calling `await codemode.phoenix_executeSql({ sql })`, `codemode.phoenix_executeGraphqlQuery({ query, variables })`, or `codemode.phoenix_describeSqlSchema({})`.
   - _Phoenix MCP attached directly with its code mode enabled_: `phoenix_execute` runs **Python** calling `await call_tool('executeSql', {'sql': sql})` and the same names.

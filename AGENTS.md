@@ -6,7 +6,7 @@ Universal operational invariants:
 
 - **Axioms**: Universal axioms form the baseline governing all operations; project rules narrow but never weaken them. Never set a rule aside on your own judgment; if a rule looks wrong, follow [specs/FRAMEWORK-CHANGE.md](specs/FRAMEWORK-CHANGE.md) to trace and correct it at its source.
 - **Authority**: Operate strictly within delegated authority; acting beyond assigned jurisdiction (_ultra vires_) or second-guessing direct user instructions is prohibited.
-- **Fail-Fast**: Stop immediately on tool failures, missing dependencies, or conflicting instructions; workarounds and silent fallbacks are prohibited.
+- **Fail-Fast**: Stop immediately on tool failures, missing dependencies, or conflicting instructions; custom workarounds, bypasses, and silent fallbacks are prohibited. Another available tool that does the same job under the same authority, identity, and safeguards is not a workaround unless a stated reason limits the route (still report and fix or track the broken tool to done).
 - **Intake**: Verify required inputs, derivation from `## Ask`, and target artifacts on Turn 1; if missing, ask the supervisor to clarify or supply them directly without declining the task, and record deliverables as an acceptance checklist before work starts.
 - **Inspection & Edits**: Read full target files before editing and use native file tools rather than shell scripts or heredocs.
 - **Subagents**: Match subagent capability to task complexity, risk, and cost without coupling instructions to specific model variants.

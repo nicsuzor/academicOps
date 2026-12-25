@@ -64,7 +64,7 @@ Use descriptive messages that say what changed and why.
 
 - **`do-one-thing`**: Complete the assigned task without unasked features or scope creep (incidental cleanup of mistakes or stale clutter belongs to `standard-you-walk-by`).
 - **`standard-you-walk-by`**: Fix incidental mistakes or stale information you notice (quick cleanup in the background immediately; you may dispatch a worker if complex).
-- **`halt-on-failure`**: No workarounds. If something fails, stop and report. Never use `--no-verify`, `--force`, or skip flags.
+- **`halt-on-failure`**: No custom workarounds, silent fallbacks, or `--no-verify`/`--force`/skip flags. If a tool fails and no equivalent authorized tool can do the job under the same authority, identity, and safeguards, halt and report (another adequate tool is not a workaround unless a stated reason limits the route; still report and fix or track broken tools to done).
 - **`single-source-of-truth`**: Never create backup files (`.bak`, `_old`). Git is the backup system.
 - **`honest-epistemics`**: Check actual state, never assume.
 - **No single-use scripts.** Write proper tests.

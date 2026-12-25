@@ -9,7 +9,7 @@ Execute after discovery approval, using the user's choices for tooling and layou
 
 ## Step 1: Repository Setup
 
-Check `gh repo view <org>/<name>` first; if absent, run `gh repo create <org>/<name> --<visibility> --clone && cd <name> && git checkout -B main`. For local init, work in-place.
+Verify `<org>/<name>` does not already exist on GitHub before creating it (for example, via `gh repo view <org>/<name>` or GitHub MCP); if absent, create it with the approved visibility, clone it locally, and check out `main` (for example, `gh repo create <org>/<name> --<visibility> --clone && cd <name> && git checkout -B main`, or create via GitHub MCP then `git clone` and `git checkout -B main`). For local init, work in-place.
 
 ## Step 2: Base Configuration and Documentation
 
@@ -26,7 +26,7 @@ Create minimal files matching approved selections:
 ## Step 3: GitHub Infrastructure
 
 - **CI & issue templates**: Add CI/automation workflows as selected, plus `.github/ISSUE_TEMPLATE/task.yml` (`1/2/3` priority, description) and `bug_report.yml`.
-- **Canonical labels**: Provision idempotently via `gh label create <name> --color <hex> --description <desc> --force` for workflow (`task`, `bug`, `enhancement`, `triage`), PR triage (`triage:escalate`, `triage:stale`, `triage:auto-mergeable`, `triage:needs-judgment`), issue sweep (`triaged-stale`, `triaged-duplicate`, `triaged-evidence-bump`, `triaged-single`, `triaged-epic`, `triaged-defer`), and criticality (`criticality:critical|high|medium|low`).
+- **Canonical labels**: Provision idempotently (for example, via `gh label create <name> --color <hex> --description <desc> --force` or GitHub MCP) for workflow (`task`, `bug`, `enhancement`, `triage`), PR triage (`triage:escalate`, `triage:stale`, `triage:auto-mergeable`, `triage:needs-judgment`), issue sweep (`triaged-stale`, `triaged-duplicate`, `triaged-evidence-bump`, `triaged-single`, `triaged-epic`, `triaged-defer`), and criticality (`criticality:critical|high|medium|low`).
 
 ## Step 4: Selected Research Tooling
 
