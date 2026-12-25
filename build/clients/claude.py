@@ -9,7 +9,7 @@
   as a settings fragment Claude Code reads as-is from a managed-settings.d
   drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`; rules/none/*.md
   is excluded from auto-mode.json)
-- agents/*.md             -> for crew only, appends the closing receiver-check
+- agents/*.md             -> for crew only, prepends the closing receiver-check
   paragraph from rules/none/do-one-thing.md verbatim (fails closed if missing)
 - rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
@@ -126,11 +126,11 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
     receiver_check = _extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
-    _adapt_agents(build_dir, append_body=receiver_check)
+    _adapt_agents(build_dir, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
-def _adapt_agents(build_dir: Path, *, append_body: str | None = None) -> None:
+def _adapt_agents(build_dir: Path, *, prepend_body: str | None = None) -> None:
     """Validate and rewrite each agent under `agents/` for Claude Code."""
     agents_dir = build_dir / "agents"
     if not agents_dir.is_dir():
@@ -189,7 +189,7 @@ def _adapt_agents(build_dir: Path, *, append_body: str | None = None) -> None:
             claude_frontmatter["tools"] = processed_tools
 
         target = agents_dir / f"{name}.md"
-        final_body = f"{body.strip()}\n\n{append_body}" if append_body else body.strip()
+        final_body = f"{prepend_body}\n\n{body.strip()}" if prepend_body else body.strip()
         _write_agent_md(target, claude_frontmatter, final_body)
         if md_file != target:
             md_file.unlink()

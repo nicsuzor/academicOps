@@ -1585,15 +1585,16 @@ def _expected_receiver_check_paragraph() -> str:
 
 
 def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_auto_mode(tmp_path):
-    """ADR 0011: crew-claude agents receive the verbatim closing receiver-check
-    paragraph from rules/none/do-one-thing.md; agy and other Claude plugins do
+    """ADR 0011: crew-claude (and its verbatim Cowork copy) receive the verbatim
+    closing receiver-check paragraph from rules/none/do-one-thing.md prepended
+    at the top of the agent body; agy, openclaw, and other Claude plugins do
     not; moved prose axioms leave auto-mode.json while remaining in rules/."""
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
         dist_root,
         marketplace_path=REAL_MARKETPLACE,
-        clients=("claude", "agy"),
+        clients=("claude", "agy", "openclaw"),
         plugins=["crew", "ida", "ida-telegram"],
         version=VERSION,
     )
@@ -1608,11 +1609,27 @@ def test_claude_crew_agents_inject_receiver_check_and_drop_prose_axioms_from_aut
         "worker.md",
     ]
     for agent_path in crew_claude_agents:
-        assert agent_path.read_text(encoding="utf-8").strip().endswith(receiver_check), agent_path
+        built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
+        assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
+        assert built_body.count(receiver_check) == 1, agent_path
+        assert not built_body.endswith(receiver_check), agent_path
 
-    # agy and other Claude plugins must not receive the injected paragraph.
-    for agent_path in sorted((dist_root / "crew-agy" / "agents").glob("*.md")):
-        assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
+    # Verbatim Cowork copy receives the same top-of-body prepend.
+    cowork_crew_agents = sorted((dist_root / "cowork" / "crew" / "agents").glob("*.md"))
+    assert [p.name for p in cowork_crew_agents] == [
+        "bayard.md",
+        "james.md",
+        "pauli.md",
+        "worker.md",
+    ]
+    for agent_path in cowork_crew_agents:
+        built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
+        assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
+
+    # agy, openclaw, and other Claude plugins must not receive the injected paragraph.
+    for client_dir in ("crew-agy", "crew-openclaw"):
+        for agent_path in sorted((dist_root / client_dir / "agents").glob("*.md")):
+            assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
     for other_agent in (
         dist_root / "ida-claude" / "agents" / "ida.md",
         dist_root / "ida-telegram-claude" / "agents" / "telegram-ida.md",
