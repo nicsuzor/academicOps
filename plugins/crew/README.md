@@ -15,7 +15,7 @@ flowchart TD
     subgraph S1["1. Session Start"]
         Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
-        SS -->|"Isolate env + pin bot GH_TOKEN"| Env
+        SS -->|"Isolate env + bot GH hosts.yml"| Env
         SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
     end
 
@@ -92,6 +92,7 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |
+| `AOPS_BOT_GH_TOKEN` | Bot GitHub token written at `SessionStart` to a mode-`0600` `hosts.yml` inside a mode-`0700` `GH_CONFIG_DIR` (never into `CLAUDE_ENV_FILE`), with empty token exports and `GIT_CONFIG_COUNT` delegating GitHub HTTPS `git` auth to `gh auth git-credential`. |
 | `AOPS_GIT_CONFIG_GLOBAL`, `CLAUDE_ENV_FILE` | Shell environment file and git config path isolated into `CLAUDE_ENV_FILE` at `SessionStart`. |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` | Baked container plugin version and staleness banner overrides. |
 | `ANTIGRAVITY_APP_DATA_DIR` | Override Antigravity app-data directory for Gemini token extraction. |
