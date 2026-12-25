@@ -29,4 +29,4 @@ When this skill itself writes a batch of `>= 2` tasks or issues or a mid-flight 
 
 ## Report
 
-Return the selected workflows/skills, bullet-point acceptance criteria, and ordered list of steps; for a tracked task, also return its title, ID or URL, and open `needs` / `addBlockedBy`.
+Return the selected workflows/skills, bullet-point acceptance criteria, and ordered list of steps; for a tracked task, also return its title, ID or URL, and open blocking dependency links.

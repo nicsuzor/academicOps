@@ -15,12 +15,12 @@ Exploratory analysis builds inspectable, multi-angle views of clean modelled dat
 1. **Load modelled marts via canonical path and verify source parity**:
    ```python
    from pathlib import Path
-   import <db_driver>
 
    PROJECT_ROOT = Path(__file__).resolve().parent
    DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
-   conn = <db_driver>.connect(str(DB_PATH), read_only=True)
-   df = conn.execute("SELECT * FROM fct_cases").df()
+   if not DB_PATH.is_file():
+       raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
+   # Open DB_PATH read-only with the project's database driver and load fct_cases.
    ```
    Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.
 2. **Expose pipeline logic and live indicators**: Render executed code, queries, and parameters alongside live computed distributions and quality/statistical indicators (counts, denominators, missingness, uncertainty, and declared threshold flags without explaining, ranking, or interpreting values).

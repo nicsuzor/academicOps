@@ -3,7 +3,7 @@ name: pkb-capture
 parent_skill: deep-research
 ---
 
-# Capturing Deep Research into PKB
+# Capturing Deep Research into the Knowledge Base
 
 Follow the configured knowledge-base server's instructions and capture/task-graph guides for note schemas, frontmatter, and task-linking conventions.
 
@@ -33,7 +33,7 @@ Google Docs rasterizes equations and math. Recover using local agent vision:
   ```bash
   python3 scripts/rewrite.py <source.md> <note-id> <map.json> <output.md>
   ```
-- Verify zero untranscribed image tags remain (`grep -c '!\[\]\[image' <output.md>` equals 0).
+- Verify zero untranscribed image tags remain (confirm via exact-string search that zero raw `![][image` tags and zero `**[UNMAPPED image` markers remain in `<output.md>`).
 
 ### 4. Create Knowledge Note & Update Task
 

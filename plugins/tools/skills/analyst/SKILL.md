@@ -30,13 +30,12 @@ Always resolve database, cache, and data connections from absolute project roots
 
 ```python
 from pathlib import Path
-import <db_driver>
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
 if not DB_PATH.is_file():
     raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
-conn = <db_driver>.connect(str(DB_PATH), read_only=True)
+# Open DB_PATH read-only with the project's database driver and run analytical queries.
 ```
 
 Keep `data/` completely separate from build output directories (`output/`, `_book/`, `_site/`).

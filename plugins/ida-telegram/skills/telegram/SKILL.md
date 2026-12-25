@@ -48,7 +48,7 @@ Mobile cognitive load is the binding constraint: users read on a phone between c
 
 - **Handling:** Use reaction-only completion (`🫡`, `✍`, `🐳`) when no reply is owed. On `👎`, investigate, fix, or replan reported substance/blockers directly without asking the user to reword or classify. On `🤔` on the user's own pending message, get the answer from its holder at once and send it, else what holds it and why.
 - **Shared legend (one meaning each; Telegram-validated):**
-  - _Lifecycle:_ `👀` received/reading | `✍` saved to KB | `🐳` worker dispatched | `🕊` subagent dispatched | `🤔` awaiting user / status check | `💔` blocked/failed | `🎉` completed with reply | `🫡` handled silently
+  - _Lifecycle:_ `👀` received/reading | `✍` saved to the knowledge base | `🐳` worker dispatched | `🕊` subagent dispatched | `🤔` awaiting user / status check | `💔` blocked/failed | `🎉` completed with reply | `🫡` handled silently
   - _Feedback:_ `👎` substance defect | `👍` affirm | `🔥` breakthrough | `🤝` agree | `💯` aligned | `🏆` milestone | `🙏` thanks | `🤣` humor | `🤯` surprising | `😢` regret
 
 ## Threads, Media, Voice & Commands

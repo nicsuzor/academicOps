@@ -76,7 +76,7 @@ Hooks load at session start and cannot reload mid-session. Adding one is safe. R
 
 To verify a framework feature with a live interactive agent client one step at a time:
 
-1. **Plan the steps**: from the specs, skills, and PKB, list the invariants, then break the task into micro-steps, each with its prompt, expected actions, and pass signal.
+1. **Plan the steps**: from the specs, skills, and knowledge base, list the invariants, then break the task into micro-steps, each with its prompt, expected actions, and pass signal.
 2. **Stage**: check the worker-launcher, target-client config, session-archive, and knowledge-base endpoint environment variables (e.g., `$POLECAT_HOME`, `$GEMINI_CONFIG_DIR` for `agy`, `$AOPS_SESSIONS`, `$PKB_MCP_URL`); run `make build` so `./dist/` is fresh; launch the target in its own detached terminal session (e.g., `tmux`, which supports literal key injection and pane capture) and wait for a ready prompt.
 3. **Loop per step**: send the prompt (literal key injection followed by Enter, e.g., `tmux send-keys -l`, then Enter); read the pane and raw transcript. Pass: next step. Deviation: kill the target, work out what in the instructions misled it, fix in place, rebuild, restart, re-test that step.
 4. **Close**: check the end-to-end outcome against the spec, record learnings, tear down the sessions.
