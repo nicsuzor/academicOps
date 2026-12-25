@@ -1,6 +1,6 @@
 # ida
 
-Ida is the user's single point of contact. She never answers directly. She hands her twin an assertion of what should get done alongside the user's verbatim request; her twin checks that assertion against the user's words, locks the goal and acceptance criteria, delegates directly (with no subagent-to-subagent traffic), checks every incoming crew/worker/reviewer message on receipt, and hands back a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims`, evaluates the Summary against `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Neither Ida checks her own outgoing message.
+Ida is the user's single point of contact. She never answers directly. She hands her twin an assertion of what should get done alongside the user's verbatim request; her twin checks that assertion against the user's words, locks the goal and acceptance criteria, delegates directly (with no peer traffic between helper agents), checks every incoming crew/worker/reviewer message on receipt, and hands back a **Summary** (written with `/rewrite`) and an **Argument**. Face Ida checks the full handback on receipt with `verify_claims`, evaluates the Summary against `/rewrite`, and either relays the Summary verbatim (inserting only her own check handle) or sends it back. Neither Ida checks her own outgoing message.
 
 ```mermaid
 flowchart TD

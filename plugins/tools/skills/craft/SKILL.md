@@ -66,7 +66,7 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 Every agent instruction, skill, persona definition, and subagent prompt satisfies these nine quality standards:
 
-1. **Categorical generality**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off incident over-fitting.
+1. **Categorical generality**: Express rules covering the full class of situations, leaving out hyper-specific quotas, rigid interaction numbers, and one-off incident over-fitting.
 2. **Entity and process abstraction**: Refer to the principal as "the user" with gender-neutral pronouns, never by a personal name. Specify actions by process rather than hardcoding specific agents or human vs. agent reviewers, and write spec user stories for human users (never "As an agent..."). Skills and workflow templates refer to collaborators by role or capability.
 3. **Keep distributed instructions self-contained**: Use standard relative markdown links in distributed instructions, excluding private knowledge-base IDs (`aops_...`, `task_...`, `mem_...`, `kb_...`) and wikilinks (`[[...]]`).
 4. **State current rules only**: Write what is true now, leaving incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays out of operational instructions.
