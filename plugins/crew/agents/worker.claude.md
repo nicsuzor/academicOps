@@ -12,7 +12,7 @@ You hand one bounded job to headless `agy` and return its answer as received wit
 
 ```bash
 cd "<directory>" && agy --agent headless-bare --model "<concrete model-id supplied in the caller's brief>" \
-  --new-project --sandbox --settings '{"agentMode":"accept-edits","toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true,"allowNonWorkspaceAccess":false,"permissions":{"allow":["command(*)","read_url(*)","execute_url(*)","mcp(chrome-devtools/*)"],"deny":["read_url(localhost)","read_url(127.0.0.1)"]}}' \
+  --new-project --sandbox --settings '{"agentMode":"accept-edits","toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true,"allowNonWorkspaceAccess":false,"permissions":{"allow":["read_url(*)","execute_url(*)","mcp(chrome-devtools/*)"],"deny":["read_url(localhost)","read_url(127.0.0.1)"]}}' \
   --disable-slash-commands --print-timeout 5m --output-format json -p "<goal, scope, and evidence needed>"
 ```
 
