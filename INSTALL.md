@@ -9,8 +9,8 @@
 ## From the release channel
 
 ```bash
-# 1. Register the services MCP server at user level:
-claude mcp add --transport http --scope user services <your PKB MCP endpoint>
+# 1. Register the PKB MCP server at user level (must be named `pkb` so Ida's `mcp__pkb__*` tool allowlist matches):
+claude mcp add --transport http --scope user pkb <your PKB MCP endpoint>
 
 # 2. Download the built plugins from the latest GitHub Release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
@@ -23,11 +23,11 @@ claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-
 
 Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. Source lives on `dev`; `main` carries only the built distribution that clients auto-update from. Use a release archive (or a local `make build`) to get a built plugin.
 
-The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
+The `pkb` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
-- **Local Claude Code**: `claude mcp add --transport http --scope user services <PKB_MCP_URL>`. Must use `--scope user`; `--scope local` was observed to register nothing.
-- **Claude Code Cloud / Cowork**: The claude.ai account connector named `services`.
-- **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/services.json`).
+- **Local Claude Code (CLI and Desktop Code tab)**: `claude mcp add --transport http --scope user pkb <PKB_MCP_URL>`. Must use `--scope user` (`~/.claude.json`), or project scope (`.mcp.json` via `--scope project`); `--scope local` was observed to register nothing. Registering `pkb` in `~/.claude.json` or `.mcp.json` with a resolved URL is also required for Claude Desktop's local Code tab: Desktop mounts `claude.ai` remote connectors under account-specific UUIDs (`mcp__<uuid>__*`) that `ida`'s `mcp__pkb__*` tool allowlist cannot match, whereas a user- or project-scoped `pkb` entry takes precedence over a `claude.ai` connector pointing at the same URL and exposes `mcp__pkb__*`.
+- **Claude Code Cloud / Cowork**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
+- **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/pkb.json`).
 
 Plugins install with no `--config`: `ida-telegram` installs the same way as
 `crew` and `tools`.
@@ -179,7 +179,7 @@ variables.
 
 The `crew` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
 with every prompt. The hook is a separate process: it cannot use the OAuth
-token the client holds for its own `services` connection, so it needs its own
+token the client holds for its own `pkb` connection, so it needs its own
 credential in the environment the client is launched from (the container or
 launchd environment, not the agent's shell).
 
@@ -220,7 +220,7 @@ curl -sS -D - -o /dev/null -X POST "$PKB_MCP_URL" \
 | no response | Endpoint unreachable | Check `PKB_MCP_URL` and network reach |
 
 To confirm the PKB itself is up, call `pkb_search` through the client's own
-`services` connection; it authenticates separately from the hook.
+`pkb` connection; it authenticates separately from the hook.
 
 ## From source
 
@@ -234,4 +234,4 @@ Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (
 
 ## Polecat
 
-The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the `services` portal.
+The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the user's MCP portals.

@@ -74,8 +74,8 @@ Each plugin installs on its own.
 You need Claude Code or Antigravity. Docker is needed only if you want agents to run long jobs in throwaway containers.
 
 ```bash
-# 1. Tell Claude Code where your knowledge base server is:
-claude mcp add --transport http --scope user services <your knowledge base server address>
+# 1. Tell Claude Code where your knowledge base server is (must be named `pkb`):
+claude mcp add --transport http --scope user pkb <your knowledge base server address>
 
 # 2. Download the built plugins from the latest release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
