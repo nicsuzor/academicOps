@@ -20,7 +20,7 @@ When agents run outside a repository checkout, workspace startup files are unrea
 | Plugin | `SessionStart` Hook | Injected Content |
 | :- | :- | :- |
 | `plugins/crew` | `plugins/crew/hooks/handlers.py`: `session_start` (Claude Code, `agy`) | `plugins/crew/CORE.md` (and `.ida.delivered` marker) on interactive Ida, `crew`-role, and unnamed interactive sessions (omitted for named non-Ida agents such as `james`/`pauli`/`headless-bare`, non-`crew` `POLECAT_ROLE`, and polecat container/task sessions); session metadata, workspace `.agents/CORE.md` when present, optional telemetry/image-staleness warnings, credential isolation notice, and session ID export on all sessions. |
-| `plugins/ida` | None (hookless) | None; ships `agents/ida.md` and `skills/rewrite/SKILL.md` with no `CORE.md` and no `SessionStart` hook. |
+| `plugins/ida` | None (hookless) | None; ships `plugins/ida/agents/ida.md` and `plugins/ida/skills/rewrite/SKILL.md` with no `CORE.md` and no `SessionStart` hook. |
 | `plugins/ida-telegram` | None (hookless; MCP server) | `plugins/ida-telegram/instructions/instructions.md` served via `InitializeResult.instructions` and `telegram://` MCP resources (`resources/list`, `resources/read`). |
 | `plugins/tools` | None (hookless) | None; ships no `CORE.md` and registers no `SessionStart` hook. |
 
