@@ -1,6 +1,6 @@
 # Workflow Templates
 
-Workflow definitions (`type: workflow`, target 30-60 lines, hard ceiling 100) govern repeatable multi-stage execution and task composition in the single configured workflow store. Organize workflows into `universal` (domain-independent processes any academic can use) and `personal` (workflows about the user's own projects and routines). Store project build or contribution rules in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`), reserving workflow templates for the single configured workflow store.
+Workflow definitions (`type: workflow`, target 30-60 lines, review trigger 100 lines) govern repeatable multi-stage execution and task composition in the single configured workflow store. Organize workflows into `universal` (domain-independent processes any academic can use) and `personal` (workflows about the user's own projects and routines). Store project build or contribution rules in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`), reserving workflow templates for the single configured workflow store.
 
 ## Schema
 
