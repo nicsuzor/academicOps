@@ -40,7 +40,7 @@ When the composed workflow tracks probe tasks in the task tracker, store authore
 ````markdown
 # Probe: <goal>
 
-**Type**: probe | **Effort**: 0.5d | **Tool**: <tool>
+**Kind**: research probe | **Tool**: <tool> (plus any metadata required by the task tracker)
 
 ## Problem
 

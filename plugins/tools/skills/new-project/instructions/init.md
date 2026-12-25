@@ -5,28 +5,28 @@ Execute after discovery approval, using the user's choices for tooling and layou
 ## Operating Principles
 
 - **Check before creating**: Halt and prompt (or report in headless workflows) if the repository or knowledge-base project node already exists -- never overwrite.
-- **No rollback on partial failure**: Report what succeeded, what failed, and the exact retry command; log created assets for the final report.
+- **Preserve partial progress on failure**: Leave already-created assets in place, report what succeeded, what failed, and the exact retry command, and include created assets in the final report.
 
 ## Step 1: Repository Setup
 
-Verify `<org>/<name>` does not already exist on GitHub before creating it (for example, via `gh repo view <org>/<name>` or GitHub MCP); if absent, create it with the approved visibility, clone it locally, and check out `main` (for example, `gh repo create <org>/<name> --<visibility> --clone && cd <name> && git checkout -B main`, or create via GitHub MCP then `git clone` and `git checkout -B main`). For local init, work in-place.
+Verify `<org>/<name>` does not already exist on GitHub using an available GitHub CLI or API tool; if absent, create it with the approved visibility, clone it locally, and check out `main` (`git checkout -B main`). For local init, work in-place.
 
 ## Step 2: Base Configuration and Documentation
 
 Create minimal files matching approved selections:
 
 - **`.agents/CORE.md`** and **`.agents/INDEX.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and an index listing `README.md`, `.agents/CORE.md`, `docs/METHODOLOGY.md`, and created guides (referenced via `@.agents/INDEX.md`).
-- **`AGENTS.md`**: Universal operational instructions and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
+- **`AGENTS.md`**: Universal operational instructions, research data immutability notice, and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
 - **Client settings** (when required by the selected agent client): Minimal schema-backed client configuration, adding a default project agent only when needed.
 - **`README.md`**, **`CHANGELOG.md`**, **`docs/METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.
 - **`.gitignore`**: Ignore local client settings (such as `.claude/settings.local.json`), Python caches (`.venv/`, `__pycache__/`), secrets, OS files, and selected tool outputs (`data/raw/`, `*.parquet`, `*.duckdb`, `_site/`, `_freeze/`, `target/`, `dbt_packages/`, `mlruns/`).
-- **`.pre-commit-config.yaml`**, **`.markdownlint-cli2.jsonc`**, **`.markdownlint-rules/no-horizontal-rules.js`**: Standard `pre-commit-hooks` (whitespace, YAML, `--maxkb=500`), `markdownlint-cli2` (banning horizontal dividers via H39), formatter, `ruff-pre-commit`, and `nbstripout` when notebooks are used.
+- **`.pre-commit-config.yaml`**, **`.markdownlint-cli2.jsonc`**, **`.markdownlint-rules/no-horizontal-rules.js`**: Standard `pre-commit-hooks` (whitespace, YAML, `--maxkb=500`), `markdownlint-cli2` (disallowing horizontal dividers), formatter, `ruff-pre-commit`, and `nbstripout` when notebooks are used.
 - **`pyproject.toml`**: PEP 621 metadata (`requires-python = ">=3.11"`), `[tool.ruff]` (`target-version = "py311"`, `line-length = 120`, `["E", "F", "I", "UP"]`), `[tool.pytest.ini_options]` (`testpaths = ["tests"]`), and selected dependencies.
 
 ## Step 3: GitHub Infrastructure
 
 - **CI & issue templates**: Add CI/automation workflows as selected, plus `.github/ISSUE_TEMPLATE/task.yml` (`1/2/3` priority, description) and `bug_report.yml`.
-- **Canonical labels**: Provision idempotently (for example, via `gh label create <name> --color <hex> --description <desc> --force` or GitHub MCP) for workflow (`task`, `bug`, `enhancement`, `triage`), PR triage (`triage:escalate`, `triage:stale`, `triage:auto-mergeable`, `triage:needs-judgment`), issue sweep (`triaged-stale`, `triaged-duplicate`, `triaged-evidence-bump`, `triaged-single`, `triaged-epic`, `triaged-defer`), and criticality (`criticality:critical|high|medium|low`).
+- **Canonical labels**: Provision idempotently using an available GitHub CLI or API tool for core workflow labels (`task`, `bug`, `enhancement`, `triage`), plus any PR-triage, issue-sweep, and criticality labels selected during discovery.
 
 ## Step 4: Selected Research Tooling
 
@@ -37,7 +37,7 @@ Create minimal files matching approved selections:
 
 ## Step 5: Knowledge-Base Registration and Initial Push
 
-When knowledge-base registration is directed by the composed workflow, search the configured knowledge base for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project's knowledge-base node (title `Project: <title>`, the description as its body, tag `project-<slug>`, under the governing goal if one is named), taking its type and placement from the knowledge base's capture guide.
+When knowledge-base registration is directed by the composed workflow, search the configured knowledge base for `<title or slug>`; if found, halt and prompt (or report in headless workflows). Otherwise create the project's knowledge-base node with the project title, description, project tag, and governing goal (if named), taking its naming, type, and placement conventions from the knowledge base's capture guide.
 
 Sync the project Python environment, install pre-commit hooks, and create the initial commit (`feat: initial project scaffolding`); push the `main` branch to `origin` when directed by the composed workflow and permitted by repository permissions.
 

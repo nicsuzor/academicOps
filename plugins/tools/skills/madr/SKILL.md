@@ -1,7 +1,6 @@
 ---
 name: madr
 description: Draft Markdown Architectural Decision Records (MADR) capturing context, considered options, decision outcomes, and consequences. Use when recording an architectural decision or documenting a technical choice and its rejected alternatives. Exclude open option exploration before a choice is ready to record, declarative target-state specifications, or task planning.
-allowed-tools: Read, Write, Edit
 ---
 
 # MADR Architectural Decision Records
@@ -21,7 +20,7 @@ Every MADR document follows a five-part structure:
 ## Drafting Procedure
 
 1. **Load Template**: Read [`template.md`](template.md) for the minimal starting scaffold.
-2. **Frame Problem First**: Describe the operational context and forces before detailing solutions. Avoid solution-biased problem statements.
+2. **Frame Problem First**: Describe the operational context and forces neutrally before detailing solutions, keeping the problem statement independent of the chosen option.
 3. **Enumerate Alternatives**: Compare genuinely distinct alternatives (including the baseline or status quo) under `## Considered Options`, giving each a short descriptive title without manufacturing artificial foils out of composable elements.
 4. **Justify the Choice**: State the chosen option under `## Decision Outcome` with functional reasoning directly addressing the problem statement drivers.
 5. **Detail Consequences**: Record positive benefits and negative compromises under `### Consequences`. Acknowledge trade-offs and operational liabilities.

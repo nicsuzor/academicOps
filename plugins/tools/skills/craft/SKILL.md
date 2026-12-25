@@ -1,30 +1,29 @@
 ---
 name: craft
 description: Authoring standard and quality checklist for agent-facing instruction text and workflow templates. Use when writing, reviewing, or revising SKILL.md bodies, frontmatter descriptions, agent definitions, subagent prompts, tool descriptions, or workflow templates. Exclude for human-facing prose (specs, reports).
-allowed-tools: Read, Write, Edit
 ---
 
 # Instruction Craftsmanship
 
 ## Rule
 
-- **No referring to other things**: State what the reader does or returns, without pointing at other agents, skills, files, tools, hooks, or earlier incidents.
-- **No telling agents how**: Name the outcome, not the method.
+- **State actions directly**: State what the reader does or returns by function, instead of pointing at other agents, skills, files, tools, hooks, or earlier incidents.
+- **Specify outcomes**: Name the required outcome, leaving the method to the agent.
 - **Only what the responder controls**: Drop anything that depends on another party, the environment, or a later step.
 
 Author and review agent-facing instructions, personas, and workflow templates for operational clarity, contract separation, instruction density, and token efficiency.
 
 ## First Principles
 
-1. **Write for durable capabilities**: Avoid workarounds for transient model behaviors, filler slots, or unheld constraints.
+1. **Write for durable capabilities**: Ground every instruction in durable capabilities and real constraints (skip workarounds for transient model behaviors or filler slots).
 2. **Specify process, not keystrokes**: State when to invoke a capability and what outcome proves it worked; omit sub-steps or flags the agent already knows.
 3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
-   - Leave out another component's role, rules, internals, and how it differs from the reader; state only the contract.
+   - State only the contract with another component, leaving its role, rules, internals, and differences to its own definition.
    - State the reader's own rules directly, never by contrast with other roles, because a reader that can cast itself as the other role will exempt itself.
 4. **State plain contracts**: An agent definition says plainly what the agent does. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow.
 5. **Decouple persona from execution (Who vs How)**: Personas define identity, authority, and tone; skills define reusable, agent-agnostic execution recipes.
 6. **Progressive disclosure over monolithic injection**: Expose routing metadata upfront, load procedural bodies just-in-time, and offload dense references to on-demand files.
-7. **Write for a headless worker**: Assume unattended execution with no human in the loop. Never pause or wait mid-task; stop the dependent branch at unresolved forks or approval boundaries (recording the reserved decision without pre-minting waiting or post-fork tasks, while non-dependent work continues).
+7. **Write for a headless worker**: Assume unattended execution with no human in the loop. Proceed straight through to completion; at an unresolved fork or approval boundary, record the reserved decision and stop only the dependent branch (continuing independent work and minting post-fork tasks only after resolution).
 8. **Promise only what the executor delivers**: Output contracts list only artifacts and state the executing agent produces, never another party's subsequent act, sign-off, or user installation/deployment of a shipped release.
 9. **Verification must be real**: Demand direct inspection of live artifacts (outputs, logs, diffs) rather than compliance checklists.
 10. **Conceptual density over bureaucratic padding**: Maximize conceptual leverage per token and strip incident stories, post-mortems, and boilerplate filler, while explicitly preserving distinctive authorial voice and high-leverage public-law vocabulary (constitutionalism, democratic theory, separation of powers, administrative law -- e.g., _ultra vires_, _abdication_, _ministerial_, _jurisdiction_, _delegated authority_, _standing mandate_, _duty to give reasons_, _hearsay_, _seamless web_, _checks and balances_). Jurisprudential concepts activate deep latent model priors around authority limits, institutional separation of powers, and non-delegable discretion that bloodless corporate prose forfeits; terse never means telegraphic.
@@ -67,12 +66,12 @@ Hold operational content under the 150-200 line ceiling (target 30-80 lines):
 
 Every agent instruction, skill, persona definition, and subagent prompt satisfies these nine quality standards:
 
-1. **Categorical generality (Categorical Imperative)**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off incident over-fitting.
+1. **Categorical generality**: Express rules covering the full class of situations; prohibit hyper-specific quotas, rigid interaction numbers, or one-off incident over-fitting.
 2. **Entity and process abstraction**: Refer to the principal as "the user" with gender-neutral pronouns, never by a personal name. Specify actions by process rather than hardcoding specific agents or human vs. agent reviewers, and write spec user stories for human users (never "As an agent..."). Skills and workflow templates refer to collaborators by role or capability.
-3. **No knowledge-base leakage (Data Boundaries)**: Never include private knowledge-base IDs (`aops_...`, `task_...`, `mem_...`, `kb_...`) or wikilinks (`[[...]]`) in distributed instructions; use standard relative markdown links.
-4. **Zero historical provenance (CURRENT STATE ONLY)**: Eliminate incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays; state only what is true now.
+3. **Keep distributed instructions self-contained**: Use standard relative markdown links in distributed instructions, excluding private knowledge-base IDs (`aops_...`, `task_...`, `mem_...`, `kb_...`) and wikilinks (`[[...]]`).
+4. **State current rules only**: Write what is true now, leaving incident stories, post-mortem recaps, changelog citations, and historical `sources:` arrays out of operational instructions.
 5. **Adjudication against empirical evidence**: If an instruction design choice or length budget is contested during review, read `references/evidence.md` and cite its empirical findings.
 6. **Model, harness, OS, and shell agnosticism**: Stay harness-, model-, OS-, and shell-agnostic unless the file is an explicit adapter. Name models strictly by capability tier -- `flagship` (highest-capability synthesis), `mid-tier` (general tasks and coordination), or `fast` (lightweight or high-volume steps) -- never by concrete model name, family, or version; explicit launch or CI adapters that bind capability tiers to concrete model identifiers are the sole exception.
 7. **Single-session job and input-guard framing**: Frame every task body, routine prompt, and subagent brief as a single-session bounded job with its end stated (never ongoing responsibility to maintain state), wording input guards as what to inspect and judge.
-8. **Runtime workflow composition**: Universal plugin files never hardcode review routing, destinations, reviewer identity, or template chains.
+8. **Runtime workflow composition**: Leave review routing, destinations, reviewer identity, and template chains to the composed runtime workflow.
 9. **Strict need to know**: Test every line that names or describes another agent, role, skill, or component: would the reader do its own job any differently without it? If not, delete it. A surviving line states what the reader does with that component (hand to it, wait on it, read its output), never that component's own rules or nature.
