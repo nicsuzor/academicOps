@@ -11,7 +11,7 @@ tools:
   - TaskList
   - TaskUpdate
   - ToolSearch
-  - Agent
+  - Agent(ida:ida, crew:pauli, crew:james, crew:bayard, crew:worker, ida-telegram:telegram-ida)
   - SendMessage
   - CronCreate
   - CronList

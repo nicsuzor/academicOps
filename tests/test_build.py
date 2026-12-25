@@ -1937,6 +1937,18 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     ida_claude_fm = yaml.safe_load(ida_claude_raw.split("---")[1])
     assert "mcp__pkb__hearsay_verify_claims" in ida_claude_fm["tools"]
     assert "Skill" in ida_claude_fm["tools"]
+    expected_agent_tool = (
+        "Agent(ida:ida, crew:pauli, crew:james, crew:bayard, crew:worker, "
+        "ida-telegram:telegram-ida)"
+    )
+    assert expected_agent_tool in ida_claude_fm["tools"]
+    assert "Agent" not in ida_claude_fm["tools"]
+
+    ida_openclaw = built_real / "ida-openclaw"
+    ida_openclaw_raw = (ida_openclaw / "agents" / "ida.md").read_text(encoding="utf-8")
+    ida_openclaw_fm = yaml.safe_load(ida_openclaw_raw.split("---")[1])
+    assert expected_agent_tool in ida_openclaw_fm["tools"]
+    assert "Agent" not in ida_openclaw_fm["tools"]
     for prefixed in ("ida:ida", "ida:rewrite", "crew:pauli", "crew:james", "crew:bayard"):
         assert prefixed in ida_claude_raw
 
