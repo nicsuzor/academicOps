@@ -13,7 +13,7 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 
 - **Eligible session**: Top-level `ida` session (`agent_type` resolving to `ida` via client payload, Linux `agy` `--agent` ancestry, or `CLAUDE_AGENT_NAME`/`AGY_AGENT_NAME`/`AOPS_AGENT_NAME`) with empty `agent_id` and no subagent conversation ancestry.
 - **Eligible input**: Real interactive console prompt, unwrapped `<channel ...>` body, or `/cmd <arg>` (searching `<arg>` whole up to 8 KB); on `agy`, `USER_INPUT` turns at `invocationNum == 0` only (extracting `<USER_REQUEST>` or stripping leading `<CONTEXT_SUMMARY>`).
-- **Excluded (zero PKB calls)**: Non-`ida` agents, unnamed sessions, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` / `/ida:pull` (bare or with arguments).
+- **Excluded (zero PKB calls)**: Non-`ida` agents, unnamed sessions, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` (bare or with arguments).
 
 ## Hook -> MCP Contract
 

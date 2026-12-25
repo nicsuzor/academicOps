@@ -5,7 +5,7 @@ status: ready
 
 # MCP Server Instructions and Resource Namespaces
 
-Governs **owned MCP servers** (`polecat`, `pkb` (`mem`), and `hearsay`). Third-party servers and unmanaged upstreams are outside this contract.
+Governs **owned MCP servers** (`polecat`, `pkb`, and `hearsay`). Third-party servers and unmanaged upstreams are outside this contract.
 
 ## Tight Coupling Only
 

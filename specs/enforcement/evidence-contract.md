@@ -14,10 +14,10 @@ On the conversational-front-end plugin's supported clients (`Claude Code`, `agy`
 ## Cross-surface evidence contract
 
 - **Hearsay rule:** first-hand testimony stands; relays name their source; tools do not testify, so the agent that ran a tool ends the chain; accepted findings are not reopened.
-- **Send back, never re-verify:** defined in [`plugins/crew/CORE.md`](../../plugins/crew/CORE.md) (alongside handback conclusion-and-justification rules).
+- **Send back defective reports:** defined in [`plugins/crew/CORE.md`](../../plugins/crew/CORE.md) (alongside handback conclusion-and-justification rules).
 - **Short briefs:** a dispatching agent carries a short summary of the user's request and authority boundary, and trusts subagents and workers to do their job.
 - **Briefs checked on receipt:** a receiving agent checks every incoming brief before acting and sends back any brief unfaithful to its ask, standing mandate, or governing workflow or conflicting with the axioms, never one that merely paraphrases, supplies context or pointers, or leaves out split parts of the ask; defined once in the [`do-one-thing`](../../plugins/crew/rules/none/do-one-thing.md) axiom, so it holds on every surface with or without the `ida` plugin, while the claim-check obligations below apply only on the bound surfaces listed under "Claim checks by surface".
-- **Telegram sender:** on Telegram, only `ida-telegram:telegram-ida` calls Telegram tools -- a single-sender boundary so outbound messages pass send authorization, checked-chain presence, formatting/routing, and collapsed `<details>` fold checks with the draft sent unchanged or its defects returned rather than edited or sent directly by the drafting agent.
+- **Telegram sender:** on Telegram, `ida-telegram:telegram-ida` is the sole agent that calls Telegram tools, ensuring outbound messages pass send authorization, checked-chain presence, formatting/routing, and collapsed `<details>` fold checks -- sending the draft unchanged or returning its defects.
 - **Durable evidence & runtime causes:** evaluation artifacts and findings persist in the repository or the configured knowledge base (never ephemeral `/tmp/` or unpushed worktrees). An agent's self-explanation of _why_ it acted is never a root cause; diagnoses rest on runtime evidence (traces, diffs, reproduced runs).
 
 ## Claim checks by surface
