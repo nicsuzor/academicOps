@@ -6,7 +6,7 @@ decision-makers: framework maintainers
 
 # Bound Trace-Store Timeout Retries to One Narrowed Attempt Before Halting
 
-**Implementation status**: **Proposed (unbuilt; pending Step 6 isolated alignment and axiom review before building per [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md):32).** Zero skill or resource edits for this decision are built yet.
+**Implementation status**: **Proposed -- held unbuilt after Step 6 isolated review returned `REVISE` (PR #3962 `#issuecomment-8075459739` on `9074a530c`), pending revision and isolated Step 6 re-review before building per [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md):12,32.** Zero skill or resource edits for this decision are built.
 
 ## Context and Problem Statement
 
@@ -75,3 +75,4 @@ Choose **Option 3**. It gives agents one disciplined narrowing attempt while sto
 ## History
 
 - **2026-12-25**: Proposed (unbuilt) ahead of Step 6 isolated alignment and axiom review after independent review of post-`v2.0.1-rc.28` conformance edits classified the bounded timeout retry cap as a `rule`-class mechanism requiring Step 6 review before building and flagged the ambiguous `"or a second query"` phrasing for alignment with `"a query and one narrowed retry"`.
+- **2026-12-25 (Step 6 `REVISE` -- held unbuilt)**: Independent Step 6 isolated review (`#issuecomment-8075459739` on `9074a530c`) returned **`REVISE`** (Defect 20.1: forbidding parentheticals, incident-shaped count-substitution clause, and duplicated `.jsonl` fallback restatements failing the owner's prohibition test and `single-source-of-truth`; plus notes to keep `phoenix/SKILL.md` as single canonical home with a brief pointer in `resources/span-store.md` and separate `specs/VISION.md` principles from universal axioms at `:22`). Held completely unbuilt pending revision and isolated Step 6 re-review.

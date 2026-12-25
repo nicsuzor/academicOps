@@ -6,7 +6,7 @@ decision-makers: framework maintainers
 
 # Default Subagents to `mid-tier` Matched to Task Complexity
 
-**Implementation status**: **Proposed (unbuilt; pending Step 6 isolated alignment and axiom review before building per [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md):32).** Zero plugin, agent, or spec-body edits for this decision are built yet.
+**Implementation status**: **Proposed -- held unbuilt after Step 6 isolated review returned `REVISE` (PR #3962 `#issuecomment-8075459739` on `9074a530c`), pending revision and isolated Step 6 re-review before building per [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md):12,32.** Zero plugin, agent, or spec-body edits for this decision are built.
 
 ## Context and Problem Statement
 
@@ -95,3 +95,4 @@ Choose **Option 3**. It aligns every shipped surface in `academicOps` with the o
 ## History
 
 - **2026-12-25**: Proposed (unbuilt) ahead of Step 6 isolated alignment and axiom review after independent review of post-`v2.0.1-rc.28` conformance edits identified flipping the shipped `fast`/`mid-tier` default as a `rule`-class change requiring a decision record before building.
+- **2026-12-25 (Step 6 `REVISE` -- held unbuilt)**: Independent Step 6 isolated review (`#issuecomment-8075459739` on `9074a530c`) returned **`REVISE`** (Defects 19.1-19.3: overstated reach of the 2026-12-05 Ida/sub-Ida ruling onto `james.md`, `SURFACE-INIT.md`, `specs/agents/agy-headless.md`, and non-Ida `CORE.md` sessions while omitting `plugins/ida/agents/ida.md:36,77` from Placement; nonexistent `lib/hooks/session_start.py` cited as `read` instead of `plugins/crew/hooks/handlers.py:970-1045`; unnamed interactive sessions omitted from `CORE.md` Step 5 delivery/leakage; plus note to include `plugins/ida/agents/ida.md:121` among preserved `fast`-tier workflow-organiser refs). Held completely unbuilt pending revision and isolated Step 6 re-review.
