@@ -22,7 +22,7 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 ## Format Limits
 
 - `name`: Kebab-case, <=64 characters, matching directory name.
-- `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent and explicit exclusions.
+- `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent.
 - Agent persona / system prompt: As concise as possible, ceiling 1,000–1,500 words.
 - Frontmatter: Plain YAML without XML tags.
 - Skill body (`SKILL.md`): Target 30–80 lines (~400–1,000 tokens), ceiling 150–200 lines (~1,500 tokens).
@@ -34,7 +34,7 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 
 1. **Reasoning vs bare imperatives**: Explain reasoning. Functional clauses help models generalize to unseen cases.
 2. **Capitalized emphasis**: Prohibited. Typography normalizes away and creates attention noise; use position and headers.
-3. **Assertive, affirmative descriptions**: Mandatory. Routers under-trigger by default, so descriptions must explicitly claim matching tasks. Structure descriptions affirmative-first (>=75% positive capability and trigger intent; <=25% contrastive exclusions naming the alternative peer skill). Prohibit speculative laundry lists of what the skill is not (IFEval, arXiv:2507.22462).
+3. **Assertive, affirmative descriptions**: Mandatory. Routers under-trigger by default, so descriptions must explicitly claim matching tasks with positive capability and trigger intent. Prohibit speculative laundry lists of what the skill is not (IFEval, arXiv:2507.22462).
 4. **Subagent descriptions**: One concise sentence. Long descriptions dilute orchestrator routing heuristics.
 5. **Trigger fields**: Description-only. Auxiliary fields (`when_to_use`) are non-portable across harnesses.
 6. **Persona vs. skill decoupling**: Personas define persistent identity and authority; skills define reusable execution recipes. Personas do not inline skill internals, and skills do not couple to specific personas.

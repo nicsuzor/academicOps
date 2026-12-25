@@ -20,7 +20,7 @@ Defines the single canonical source, delivery surfaces, and fail-fast build/sync
 ## Hard Prohibitions and Fail-Fast Sync
 
 1. **Never in `skills/`**: Universal axioms do NOT live under `plugins/<plugin>/skills/axioms/` or any other `skills/` directory, and no `axioms.jsonl` index is generated.
-2. **Never duplicated in PKB**: PKB holds no authoritative copy of universal axioms; PKB references point to `plugins/crew/rules/` (or `hearsay://rules/axioms` for server-enforced checks).
+2. **Never duplicated in PKB**: PKB holds no authoritative copy of universal axioms.
 3. **No build/sync fallbacks**: Sync scripts reading universal axioms MUST read exclusively from `plugins/crew/rules/` and fail non-zero if the directory is missing or empty--no fallback to legacy `crew-claude/` or `skills/axioms/`.
 4. **Unique slugs across tiers**: Duplicate axiom filenames across enforcement subdirectories must fail the build.
 5. **Strict metadata validation**: Required YAML frontmatter (`description`, `trigger: always_on`) must be validated strictly, failing the build on parse error or missing required fields.

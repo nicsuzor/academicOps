@@ -15,8 +15,8 @@ Verify `<org>/<name>` does not already exist on GitHub before creating it (for e
 
 Create minimal files matching approved selections:
 
-- **`.agents/CORE.md`** and **`.agents/INDEX.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), operational rules (immutable research data, native file edits), and an index listing `README.md`, `.agents/CORE.md`, `docs/METHODOLOGY.md`, and created guides (referenced via `@.agents/INDEX.md`).
-- **`AGENTS.md`**: Universal operational instructions, immutable data notice, and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
+- **`.agents/CORE.md`** and **`.agents/INDEX.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and an index listing `README.md`, `.agents/CORE.md`, `docs/METHODOLOGY.md`, and created guides (referenced via `@.agents/INDEX.md`).
+- **`AGENTS.md`**: Universal operational instructions and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
 - **Client settings** (when required by the selected agent client): Minimal schema-backed client configuration, adding a default project agent only when needed.
 - **`README.md`**, **`CHANGELOG.md`**, **`docs/METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.
 - **`.gitignore`**: Ignore local client settings (such as `.claude/settings.local.json`), Python caches (`.venv/`, `__pycache__/`), secrets, OS files, and selected tool outputs (`data/raw/`, `*.parquet`, `*.duckdb`, `_site/`, `_freeze/`, `target/`, `dbt_packages/`, `mlruns/`).

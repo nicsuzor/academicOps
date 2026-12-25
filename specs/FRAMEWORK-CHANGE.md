@@ -63,7 +63,7 @@ For net-new framework capabilities (hook, skill, script, or command):
 
 1. **Necessity**: Search existing components for the same function; record why they fall short. If one already does the job, stop and say so.
 2. **Success criteria**: State what the component must do and how it will be seen working.
-3. **Build**: One source of truth; reference existing docs rather than copying them; minimal scope.
+3. **Build**: One source of truth; minimal scope.
 4. **Prove**: Executable code: run it end to end (add an integration test where the suite covers that area). A skill: a run following it meets the criteria. Never a test asserting a file's wording.
 5. **Indexes**: Reconcile any registry or index the component belongs in.
 6. **Commit and push** to the repository's working branch.
