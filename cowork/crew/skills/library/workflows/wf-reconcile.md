@@ -3,7 +3,7 @@ id: wf-reconcile
 title: Graph reconciliation
 type: workflow
 alias: [wf-queue-sweep]
-description: "Crew: bring the task graph back in line with reality (needs knowledge-base, repository-host, and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
+description: "Crew: bring the task graph back in line with reality, catch up, or check finished work against its acceptance criteria from the record alone (step 4 read-only when no changes are requested; needs knowledge-base, repository-host, and trace access) -- advance open asks, sync PRs and releases, clear agent work out of review, settle failed tasks and reset stale claims."
 tags: [wf-template, reconcile]
 ---
 
