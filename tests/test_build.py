@@ -621,6 +621,67 @@ def test_agy_agent_body_strips_ida_crew_prefixes_only_on_agy(tmp_path):
     assert "pkb://guides/capture" in agy_body
 
 
+def test_agy_skill_markdown_strips_ida_crew_prefixes_only_on_agy(tmp_path):
+    """agy resolves bare skill/agent names, so _adapt_skills strips `ida:` and
+    `crew:` prefixes from skills/**/*.md on agy while leaving URLs and Claude Code unchanged."""
+    from build.clients.agy import adapt as adapt_agy
+    from build.clients.claude import adapt as adapt_claude
+    from build.context import BuildContext, Plugin
+
+    source_text = (
+        "Load `ida:rewrite` and ask `crew:pauli`. "
+        "Keep https://example.com/ida:foo and pkb://guides/capture.\n"
+    )
+
+    claude_dir = tmp_path / "skill-prefix-claude"
+    (claude_dir / "skills" / "sample").mkdir(parents=True)
+    (claude_dir / "skills" / "sample" / "SKILL.md").write_text(source_text, encoding="utf-8")
+    adapt_claude(
+        claude_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="skill-prefix",
+                marketplace_name="skill-prefix",
+                description="desc",
+                category="productivity",
+                source_dir=claude_dir,
+            ),
+            client="claude",
+            version=VERSION,
+            manifests={"plugin": {"name": "skill-prefix"}},
+        ),
+    )
+    claude_skill = (claude_dir / "skills" / "sample" / "SKILL.md").read_text(encoding="utf-8")
+    assert "`ida:rewrite`" in claude_skill
+    assert "`crew:pauli`" in claude_skill
+
+    agy_dir = tmp_path / "skill-prefix-agy"
+    (agy_dir / "skills" / "sample").mkdir(parents=True)
+    (agy_dir / "skills" / "sample" / "SKILL.md").write_text(source_text, encoding="utf-8")
+    adapt_agy(
+        agy_dir,
+        BuildContext(
+            plugin=Plugin(
+                directory="skill-prefix",
+                marketplace_name="skill-prefix",
+                description="desc",
+                category="productivity",
+                source_dir=agy_dir,
+            ),
+            client="agy",
+            version=VERSION,
+            manifests={"plugin": {"name": "skill-prefix"}},
+        ),
+    )
+    agy_skill = (agy_dir / "skills" / "sample" / "SKILL.md").read_text(encoding="utf-8")
+    assert "`rewrite`" in agy_skill
+    assert "`pauli`" in agy_skill
+    assert "ida:rewrite" not in agy_skill
+    assert "crew:pauli" not in agy_skill
+    assert "https://example.com/ida:foo" in agy_skill
+    assert "pkb://guides/capture" in agy_skill
+
+
 def test_agent_empty_tools_list_raises_build_error(tmp_path):
     from build.clients.agy import adapt as adapt_agy
     from build.clients.claude import adapt as adapt_claude
@@ -2032,8 +2093,13 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     ida_agy = built_real / "ida-agy"
     assert (ida_agy / "plugin.json").is_file()
     assert (ida_agy / "skills" / "rewrite" / "SKILL.md").is_file()
-    assert (ida_agy / "skills" / "nope" / "SKILL.md").is_file()
-    assert (built_real / "plugins" / "ida" / "skills" / "nope" / "SKILL.md").is_file()
+    ida_agy_nope = (ida_agy / "skills" / "nope" / "SKILL.md").read_text(encoding="utf-8")
+    plugins_ida_nope = (built_real / "plugins" / "ida" / "skills" / "nope" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    for nope_text in (ida_agy_nope, plugins_ida_nope):
+        assert "ida:rewrite" not in nope_text
+        assert "`rewrite`" in nope_text
     assert not (ida_agy / "agents" / "ida.agy.yaml").exists()
 
     ida_agy_raw = (ida_agy / "agents" / "ida.md").read_text(encoding="utf-8")
@@ -2057,8 +2123,12 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
         assert bare in ida_agy_body
 
     ida_claude = built_real / "ida-claude"
-    assert (ida_claude / "skills" / "nope" / "SKILL.md").is_file()
-    assert (built_real / "cowork" / "ida" / "skills" / "nope" / "SKILL.md").is_file()
+    ida_claude_nope = (ida_claude / "skills" / "nope" / "SKILL.md").read_text(encoding="utf-8")
+    cowork_ida_nope = (built_real / "cowork" / "ida" / "skills" / "nope" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "`ida:rewrite`" in ida_claude_nope
+    assert "`ida:rewrite`" in cowork_ida_nope
     assert not (ida_claude / "agents" / "ida.agy.yaml").exists()
     ida_claude_raw = (ida_claude / "agents" / "ida.md").read_text(encoding="utf-8")
     ida_claude_fm = yaml.safe_load(ida_claude_raw.split("---")[1])

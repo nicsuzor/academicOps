@@ -6,7 +6,7 @@ decision-makers: framework maintainers
 
 # Include Source Citations Below the Fold in Ida's Replies
 
-**Implementation status**: **Accepted and built**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`); the revision (`16206d659`) answered its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and passed re-review (`#issuecomment-8078605575`). After the 2026-12-26 reply-style clean-up removed the conflicting dumps/evidence restatements from `plugins/ida/agents/ida.md`, the citations-below-the-fold rule now lives solely in `plugins/ida/skills/rewrite/SKILL.md:33-36` with no conflict-removing clause needed in `ida.md` (`ida.md:64` delegates presentation judging directly to freshly loaded `ida:rewrite`, and `ida.md:127-128` delegates authoring and channel layout directly to it). It awaits the step 10 review and a live check. Merging PR #3962 into `dev` is reserved to the owner.
+**Implementation status**: **Accepted and built**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`); the revision (`16206d659`) answered its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and passed re-review (`#issuecomment-8078605575`). After the 2026-12-26 reply-style clean-up removed the conflicting dumps/evidence restatements from `plugins/ida/agents/ida.md`, the citations-below-the-fold rule now lives solely in `plugins/ida/skills/rewrite/SKILL.md:33-36` with no conflict-removing clause needed in `ida.md` (`ida.md:65` delegates presentation judging directly to freshly loaded `ida:rewrite`, and `ida.md:128-129` delegates authoring and channel layout directly to it). It awaits the step 10 review and a live check. Merging PR #3962 into `dev` is reserved to the owner.
 
 ## Context and Problem Statement
 
@@ -46,7 +46,7 @@ Where should the citations rule live, and what is the least text that puts a rep
 
 ## Decision Outcome
 
-Choose **Option 6**. [`plugins/ida/README.md:56`](../../plugins/ida/README.md) calls the skill `"the one place for how Ida talks"`. Existing text already does the work the first version's copies in `ida.md` were meant to do:
+Choose **Option 6**. [`plugins/ida/README.md:57`](../../plugins/ida/README.md) calls the skill `"the one place for how Ida talks"`. Existing text already does the work the first version's copies in `ida.md` were meant to do:
 
 - **The twin writes the list**: she authors **Summary** to the skill's Register 1 (`ida.md:106`), loaded fresh each round (`:104`).
 - **Face Ida rejects a missing list**: she judges **Summary** against the freshly loaded skill (`ida.md:56`) and rejects whatever fails it (`:58`).

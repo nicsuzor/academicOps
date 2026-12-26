@@ -16,7 +16,7 @@
   after that heading for agents without `inheritCustomizations: false` or
   `receiver_check: custom`, failing closed if missing or invalid)
 - rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
-- skills/**             -> passed through directly from plugin source
+- skills/**             -> passed through from plugin source, with ida:/crew: prefixes stripped from skills/**/*.md
 """
 
 import json
@@ -79,6 +79,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         _write_json(build_dir / "mcp_config.json", _checked_mcp(servers, ctx))
 
     _convert_commands_to_skills(build_dir)
+    _adapt_skills(build_dir)
     receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
     _adapt_agents(build_dir, ctx, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
@@ -230,6 +231,18 @@ def _convert_commands_to_skills(build_dir: Path) -> None:
         dst.write_text(content, encoding="utf-8")
 
     shutil.rmtree(commands_dir)
+
+
+def _adapt_skills(build_dir: Path) -> None:
+    """Strip Claude-Code-only `ida:`/`crew:` prefixes from skill markdown files on agy."""
+    skills_dir = build_dir / "skills"
+    if not skills_dir.is_dir():
+        return
+    for md_file in sorted(skills_dir.rglob("*.md")):
+        content = md_file.read_text(encoding="utf-8")
+        updated = _PLUGIN_PREFIX_RE.sub(r"\1", content)
+        if updated != content:
+            md_file.write_text(updated, encoding="utf-8")
 
 
 def _adapt_agents(
