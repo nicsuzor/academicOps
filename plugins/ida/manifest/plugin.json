@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim words to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning a short Summary and Argument, and face Ida checks both on receipt and accepts (relaying verbatim with her own handle), rejects, or fixes an obvious error and accepts. Ships the user's accommodations and Ida's writing rules as one skill, /rewrite.",
+      "description": "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim words to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning a short Summary and Argument, and face Ida checks both on receipt and accepts (relaying verbatim with her own handle), rejects, or fixes an obvious error and accepts. Ships two skills: /rewrite (the user's accommodations and Ida's writing rules) and /nope (redo an untrusted or hard-to-follow answer through a checked worker).",
       "author": {
         "name": "Nicolas Suzor"
       },

@@ -2032,6 +2032,8 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     ida_agy = built_real / "ida-agy"
     assert (ida_agy / "plugin.json").is_file()
     assert (ida_agy / "skills" / "rewrite" / "SKILL.md").is_file()
+    assert (ida_agy / "skills" / "nope" / "SKILL.md").is_file()
+    assert (built_real / "plugins" / "ida" / "skills" / "nope" / "SKILL.md").is_file()
     assert not (ida_agy / "agents" / "ida.agy.yaml").exists()
 
     ida_agy_raw = (ida_agy / "agents" / "ida.md").read_text(encoding="utf-8")
@@ -2055,6 +2057,8 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
         assert bare in ida_agy_body
 
     ida_claude = built_real / "ida-claude"
+    assert (ida_claude / "skills" / "nope" / "SKILL.md").is_file()
+    assert (built_real / "cowork" / "ida" / "skills" / "nope" / "SKILL.md").is_file()
     assert not (ida_claude / "agents" / "ida.agy.yaml").exists()
     ida_claude_raw = (ida_claude / "agents" / "ida.md").read_text(encoding="utf-8")
     ida_claude_fm = yaml.safe_load(ida_claude_raw.split("---")[1])
@@ -2078,6 +2082,8 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     assert {"CronCreate", "CronList", "CronDelete"} <= set(ida_cowork_fm["tools"])
 
     ida_openclaw = built_real / "ida-openclaw"
+    assert (ida_openclaw / "skills" / "nope" / "SKILL.md").is_file()
+    assert (built_real / "openclaw" / "ida" / "skills" / "nope" / "SKILL.md").is_file()
     ida_openclaw_raw = (ida_openclaw / "agents" / "ida.md").read_text(encoding="utf-8")
     ida_openclaw_fm = yaml.safe_load(ida_openclaw_raw.split("---")[1])
     assert expected_agent_tool in ida_openclaw_fm["tools"]

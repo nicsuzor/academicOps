@@ -6,7 +6,7 @@ decision-makers: framework maintainers
 
 # Include Source Citations Below the Fold in Ida's Replies
 
-**Implementation status**: **Accepted and built**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`); the revision (`16206d659`) answered its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and passed re-review (`#issuecomment-8078605575`). It awaits the step 10 review and a live check. Merging PR #3962 into `dev` is reserved to the owner.
+**Implementation status**: **Accepted and built**. The first version (`121ae48f3`) was returned `REVISE` by the independent [`FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review (PR #3962 `#issuecomment-8078479956`); the revision (`16206d659`) answered its four required changes (see [Answers to the Step 6 Review](#answers-to-the-step-6-review)) and passed re-review (`#issuecomment-8078605575`). After the 2026-12-26 reply-style clean-up removed the conflicting dumps/evidence restatements from `plugins/ida/agents/ida.md`, the citations-below-the-fold rule now lives solely in `plugins/ida/skills/rewrite/SKILL.md:33-36` with no conflict-removing clause needed in `ida.md` (`ida.md:64` delegates presentation judging directly to freshly loaded `ida:rewrite`, and `ida.md:127-128` delegates authoring and channel layout directly to it). It awaits the step 10 review and a live check. Merging PR #3962 into `dev` is reserved to the owner.
 
 ## Context and Problem Statement
 
@@ -135,3 +135,4 @@ The review's non-blocking note on the long bullet is also taken: the bullet is s
 
 - **2026-12-26**: Proposed at `121ae48f3`; step 6 review returned `REVISE`. Revised in place to answer it, with no instruction or code change.
 - **2026-12-26**: Re-review of `16206d659` returned `PASS`. Built with its two notes for the builder applied: the last sub-bullet drops `"or divider"`, because `rewrite/SKILL.md:32` already governs the divider, and ADR 0012's moved line references are corrected.
+- **2026-12-26 (reply-style clean-up)**: The owner-directed reply-style clean-up moved all reply-style wording exclusively into `plugins/ida/skills/rewrite/SKILL.md` and shortened `plugins/ida/agents/ida.md:63-64,127-128` to point straight to the freshly loaded skill. The earlier conflict-removing clauses in `ida.md` (dumps/expansions and `evidence other than citations`) are no longer needed and are removed; citations below the fold lives solely in `plugins/ida/skills/rewrite/SKILL.md:33-36` (with `ida.md:64` judging against the freshly loaded skill and `ida.md:127-128` authoring and laying out with it).
