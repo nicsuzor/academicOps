@@ -88,3 +88,7 @@ A repeat 7-day workflow composition audit after rollout would falsify this decis
 - Composer outputs keep exceeding `plugins/crew/skills/reify/SKILL.md:31` sizing (`50-150` words atomic, `<=300` words composite; audit flags `>150` words in `## Instructions` and `>300` words pre-report), leaking metadata, omitting `wf-orient`, or absorbing caller-injected gates (41.7% baseline, `N=72`), or unrequested safety/review theatre stays near 34.7% (`N=72`).
 - Telemetry blind spots persist materially above the irreducible external-client, closed-client, and truncation floor (24.7% baseline, `N=77`).
 - Total instruction line count across all in-scope instruction files (modified, added including universal `plugins/crew/skills/library/workflows/wf-orient.md`, and deleted/retired) ends net-positive instead of net-negative.
+
+## History
+
+- **2026-12-26 (short-path alignment -- workflow retirement rule in `plugins/crew/skills/library/SKILL.md:25`)**: Updated `plugins/crew/skills/library/SKILL.md:25` (`On retire`) to align with the workflow store's current frontmatter rule (keeping retired record IDs out of `alias`, repointing every link to the retired ID at the replacement workflow, and deleting the retired workflow) instead of instructing callers to fold retired workflow IDs into `alias`. No design, rule, or axiom change in `academicOps`; removes a direct contradiction with the workflow store's template guide (`specs/FRAMEWORK-CHANGE.md` short path, audited alongside the 2026-12-26 instruction conformance pass).
