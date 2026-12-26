@@ -9,14 +9,14 @@ Claim a knowledge-base task, do the job it specifies, then run session exit and 
 
 ## Claim and Assemble
 
-- Look up and claim the task per the configured knowledge-base server's canonical instructions and task-graph guide (which own its claim/release API); if untracked, place it on the graph first. Name the session after the task summary.
-- Treat `## Goal` and `## Acceptance` as fixed (tick boxes only). If `## Instructions` or `## Appendix: Sources` is missing, execute directly when the task is a single lookup, a specific directed action, or `invoke /<skill>`; otherwise delegate composition to the workflow-composition agent on the `fast` tier (keeping composition isolated from execution), or, when the agent that briefed you says it coordinates the other crew agents itself, return the task pointer to it for composition. Follow any composed steps only.
+- Look up and claim the task per the configured knowledge-base server's canonical instructions and task-graph guide (which own its claim/release API); if untracked, place it on the graph first.
+- Treat `## Ask` and `## Goal` as fixed, and `## Acceptance` as fixed except ticking boxes. If `## Instructions` or `## Appendix: Sources` is missing, execute directly when the task is a single lookup, a specific directed action, or `invoke /<skill>`; otherwise delegate composition to the workflow-composition agent on the `fast` tier (keeping composition isolated from execution), or, when the agent that briefed you says it coordinates the other crew agents itself, return the task pointer to it for composition. Follow any composed steps only.
 
 ## Do the Job
 
 - Execute end-to-end in-session, reading every target file in full before editing and delegating independent pieces in parallel where helpful.
-- Commit incrementally (no private task/session/KB IDs on public surfaces); push or open a PR only when `## Output` names one.
+- For repository tasks, commit and push incrementally to the working branch on an authorized remote (no private or identifying data on public surfaces, and explicit user approval before external remotes outside the user's orgs and designated repos per `data-boundaries`); open a PR when `## Output`, the composed workflow, or the repository's landing route calls for one.
 - If a task requires another host or service outside the current environment, halt and report.
-- Run only checks the task or repository calls for. Queue a follow-up task for work needing another repository, external wait, or separate session (when the agent that briefed you says it coordinates the other crew agents itself, return it to that agent for placement).
+- Run only checks the task or repository calls for. Queue an actionable follow-up task for work needing another repository or separate session (noting any outside hold as a fact in the task body rather than queueing a wait task; when the agent that briefed you says it coordinates the other crew agents itself, return it to that agent for placement).
 
 Then run session exit and handover.

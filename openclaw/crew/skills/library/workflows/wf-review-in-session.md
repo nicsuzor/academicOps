@@ -2,7 +2,7 @@
 id: wf-review-in-session
 title: In-session independent review
 type: workflow
-description: "Review: run an independent review within the current session via a read-only contextless subagent whose review is passed on verbatim; use for routine, low-risk, or defeasible work."
+description: "Review: run an independent review within the current session via a contextless subagent acting read-only (mechanically read-only where the harness supports it, otherwise strictly read-only by brief) whose review is passed on verbatim; use for routine, low-risk, or defeasible work."
 tags: [wf-template, workflow, review, in-session]
 ---
 
@@ -10,7 +10,7 @@ Runs the review procedure inside the current session through a fresh subagent.
 
 ## Requirements
 
-1. **Zero additional context (read-only)**: Spawn a fresh, read-only subagent given only the neutral review brief (passing an explicit allowlisted review-capable agent type when running under a scoped agent allowlist), with no access to the parent session's conversation history, scratch files or working notes.
+1. **Zero additional context (acting read-only)**: Spawn a fresh subagent acting read-only (mechanically read-only where the harness supports it, otherwise strictly read-only by brief) given only the neutral review brief (passing an explicit allowlisted review-capable agent type when running under a scoped agent allowlist), with no access to the parent session's conversation history, scratch files or working notes.
 2. **Verbatim relay**: Pass the subagent's review and verdict on unchanged; never paraphrase away defects, soften findings, or override its verdict.
 
 ## If any requirement cannot be met
