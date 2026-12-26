@@ -1588,11 +1588,12 @@ def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_
     tmp_path,
 ):
     """ADR 0011: crew-claude (and its verbatim Cowork copy) and customization-inheriting
-    crew-agy agents (bayard, james, pauli; plus their verbatim dist/plugins/crew copy)
+    crew-agy agents (james, pauli; plus their verbatim dist/plugins/crew copy)
     receive the verbatim closing receiver-check paragraph from rules/none/do-one-thing.md
-    prepended at the top of the agent body; headless-bare (inheritCustomizations: false),
-    openclaw, and non-crew plugins do not; moved prose axioms leave auto-mode.json while
-    remaining in rules/."""
+    prepended at the top of the agent body; agents declaring `receiver_check: custom`
+    (bayard, with the build-only key stripped across claude, agy, and openclaw),
+    headless-bare (inheritCustomizations: false), openclaw, and non-crew plugins do not;
+    moved prose axioms leave auto-mode.json while remaining in rules/."""
     dist_root = tmp_path / "dist"
     build_all(
         PROJECT_ROOT,
@@ -1605,34 +1606,34 @@ def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_
 
     receiver_check = _expected_receiver_check_paragraph()
 
-    crew_claude_agents = sorted((dist_root / "crew-claude" / "agents").glob("*.md"))
-    assert [p.name for p in crew_claude_agents] == [
-        "bayard.md",
-        "james.md",
-        "pauli.md",
-        "worker.md",
-    ]
-    for agent_path in crew_claude_agents:
-        built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
-        assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
-        assert built_body.count(receiver_check) == 1, agent_path
-        assert not built_body.endswith(receiver_check), agent_path
+    for claude_agents_dir in (
+        dist_root / "crew-claude" / "agents",
+        dist_root / "cowork" / "crew" / "agents",
+    ):
+        claude_agents = sorted(claude_agents_dir.glob("*.md"))
+        assert [p.name for p in claude_agents] == [
+            "bayard.md",
+            "james.md",
+            "pauli.md",
+            "worker.md",
+        ]
+        for agent_name in ("james.md", "pauli.md", "worker.md"):
+            agent_path = claude_agents_dir / agent_name
+            raw = agent_path.read_text(encoding="utf-8")
+            built_body = raw.split("---", 2)[2].strip()
+            assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
+            assert built_body.count(receiver_check) == 1, agent_path
+            assert not built_body.endswith(receiver_check), agent_path
+        bayard_path = claude_agents_dir / "bayard.md"
+        bayard_raw = bayard_path.read_text(encoding="utf-8")
+        bayard_fm = yaml.safe_load(bayard_raw.split("---", 2)[1])
+        assert "receiver_check" not in bayard_fm, bayard_path
+        assert receiver_check not in bayard_raw, bayard_path
 
-    # Verbatim Cowork copy receives the same top-of-body prepend.
-    cowork_crew_agents = sorted((dist_root / "cowork" / "crew" / "agents").glob("*.md"))
-    assert [p.name for p in cowork_crew_agents] == [
-        "bayard.md",
-        "james.md",
-        "pauli.md",
-        "worker.md",
-    ]
-    for agent_path in cowork_crew_agents:
-        built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
-        assert built_body.startswith(f"{receiver_check}\n\n"), agent_path
-
-    # Customization-inheriting crew-agy agents (and verbatim dist/plugins/crew copy)
-    # receive the verbatim receiver-check paragraph directly after # Agent System Instructions;
-    # headless-bare (inheritCustomizations: false) does not.
+    # Customization-inheriting crew-agy agents without receiver_check: custom
+    # (and verbatim dist/plugins/crew copy) receive the verbatim receiver-check
+    # paragraph directly after # Agent System Instructions; bayard (receiver_check: custom)
+    # and headless-bare (inheritCustomizations: false) do not.
     for agy_agents_dir in (
         dist_root / "crew-agy" / "agents",
         dist_root / "plugins" / "crew" / "agents",
@@ -1644,7 +1645,7 @@ def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_
             "james.md",
             "pauli.md",
         ]
-        for agent_name in ("bayard.md", "james.md", "pauli.md"):
+        for agent_name in ("james.md", "pauli.md"):
             agent_path = agy_agents_dir / agent_name
             built_body = agent_path.read_text(encoding="utf-8").split("---", 2)[2].strip()
             assert built_body.startswith(f"# Agent System Instructions\n\n{receiver_check}\n\n"), (
@@ -1653,12 +1654,25 @@ def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_
             assert built_body.count(receiver_check) == 1, agent_path
             assert built_body.count("# Agent System Instructions") == 1, agent_path
             assert not built_body.endswith(receiver_check), agent_path
+        bayard_path = agy_agents_dir / "bayard.md"
+        bayard_raw = bayard_path.read_text(encoding="utf-8")
+        bayard_fm = yaml.safe_load(bayard_raw.split("---", 2)[1])
+        assert "receiver_check" not in bayard_fm, bayard_path
+        assert receiver_check not in bayard_raw, bayard_path
         headless_bare = agy_agents_dir / "headless-bare.md"
         assert receiver_check not in headless_bare.read_text(encoding="utf-8"), headless_bare
 
-    # openclaw and non-crew plugins across all clients must not receive the injected paragraph.
-    for agent_path in sorted((dist_root / "crew-openclaw" / "agents").glob("*.md")):
-        assert receiver_check not in agent_path.read_text(encoding="utf-8"), agent_path
+    # openclaw (and verbatim dist/openclaw/crew) and non-crew plugins across all clients
+    # must neither receive the injected paragraph nor leak build-only receiver_check keys.
+    for openclaw_dir in (
+        dist_root / "crew-openclaw" / "agents",
+        dist_root / "openclaw" / "crew" / "agents",
+    ):
+        for agent_path in sorted(openclaw_dir.glob("*.md")):
+            raw = agent_path.read_text(encoding="utf-8")
+            fm = yaml.safe_load(raw.split("---", 2)[1])
+            assert "receiver_check" not in fm, agent_path
+            assert receiver_check not in raw, agent_path
     for other_agent in (
         dist_root / "ida-claude" / "agents" / "ida.md",
         dist_root / "ida-agy" / "agents" / "ida.md",
@@ -1789,6 +1803,35 @@ def test_agy_adapt_agents_prepends_after_existing_heading_and_allows_none_ctx(tm
         (plain_dir / "agents" / "plain.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
     )
     assert plain_body == "# Agent System Instructions\n\nPlain body."
+
+
+@pytest.mark.parametrize("client", ["claude", "agy", "openclaw"])
+@pytest.mark.parametrize("bad_value", ["none", True, ""])
+def test_receiver_check_invalid_value_fails_closed(tmp_path, client, bad_value):
+    """ADR 0011: any unrecognized `receiver_check` frontmatter value fails closed with
+    BuildError across Claude, agy, and OpenClaw adapters instead of silently opting out
+    or leaking an unknown key."""
+    from build.clients.agy import _adapt_agents as adapt_agy_agents
+    from build.clients.claude import _adapt_agents as adapt_claude_agents
+    from build.clients.openclaw import _adapt_agents as adapt_openclaw_agents
+
+    build_dir = tmp_path / "build"
+    (build_dir / "agents").mkdir(parents=True)
+    fm_yaml = yaml.safe_dump(
+        {"name": "sample", "description": "Sample agent.", "receiver_check": bad_value},
+        sort_keys=False,
+    )
+    (build_dir / "agents" / "sample.md").write_text(
+        f"---\n{fm_yaml}---\n\nBody.\n", encoding="utf-8"
+    )
+
+    with pytest.raises(BuildError, match="receiver_check"):
+        if client == "claude":
+            adapt_claude_agents(build_dir, prepend_body="**Check**: test.")
+        elif client == "agy":
+            adapt_agy_agents(build_dir, prepend_body="**Check**: test.")
+        else:
+            adapt_openclaw_agents(build_dir)
 
 
 def _make_sample_skill_repo(tmp_path: Path, skill_dir: str, frontmatter: str) -> tuple[Path, Path]:
@@ -2023,12 +2066,30 @@ def test_ida_builds_for_agy_and_crew_omits_ida(built_real):
     )
     assert expected_agent_tool in ida_claude_fm["tools"]
     assert "Agent" not in ida_claude_fm["tools"]
+    assert "ScheduleWakeup" not in ida_claude_fm["tools"]
+    assert {"CronCreate", "CronList", "CronDelete"} <= set(ida_claude_fm["tools"])
+
+    ida_cowork_fm = yaml.safe_load(
+        (built_real / "cowork" / "ida" / "agents" / "ida.md")
+        .read_text(encoding="utf-8")
+        .split("---")[1]
+    )
+    assert "ScheduleWakeup" not in ida_cowork_fm["tools"]
+    assert {"CronCreate", "CronList", "CronDelete"} <= set(ida_cowork_fm["tools"])
 
     ida_openclaw = built_real / "ida-openclaw"
     ida_openclaw_raw = (ida_openclaw / "agents" / "ida.md").read_text(encoding="utf-8")
     ida_openclaw_fm = yaml.safe_load(ida_openclaw_raw.split("---")[1])
     assert expected_agent_tool in ida_openclaw_fm["tools"]
     assert "Agent" not in ida_openclaw_fm["tools"]
+    assert "ScheduleWakeup" not in ida_openclaw_fm["tools"]
+    assert {"CronCreate", "CronList", "CronDelete"} <= set(ida_openclaw_fm["tools"])
+    ida_openclaw_pkg_fm = yaml.safe_load(
+        (built_real / "openclaw" / "ida" / "agents" / "ida.md")
+        .read_text(encoding="utf-8")
+        .split("---")[1]
+    )
+    assert "ScheduleWakeup" not in ida_openclaw_pkg_fm["tools"]
     for prefixed in ("ida:ida", "ida:rewrite", "crew:pauli", "crew:james", "crew:bayard"):
         assert prefixed in ida_claude_raw
 

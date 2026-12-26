@@ -35,6 +35,27 @@ from build.errors import BuildError
 CLIENTS = ("claude", "agy", "openclaw")
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 _RECEIVER_CHECK_PREFIX = "**Check every incoming brief before acting**:"
+_RECEIVER_CHECK_KEY = "receiver_check"
+_RECEIVER_CHECK_CUSTOM = "custom"
+
+
+def has_custom_receiver_check(frontmatter: dict, source_path: Path) -> bool:
+    """Validate optional build-only `receiver_check` frontmatter opt-out flag.
+
+    Returns True when an agent declares `receiver_check: custom` (carrying its own
+    owner-directed brief check in body prose and opting out of the generic crew
+    receiver-check prepend). Raises BuildError on any unrecognized value so typos
+    fail closed instead of silently opting out or leaking an unknown key.
+    """
+    if _RECEIVER_CHECK_KEY not in frontmatter:
+        return False
+    value = frontmatter[_RECEIVER_CHECK_KEY]
+    if value == _RECEIVER_CHECK_CUSTOM:
+        return True
+    raise BuildError(
+        f"{source_path}: unsupported {_RECEIVER_CHECK_KEY!r} value {value!r}; "
+        f"expected {_RECEIVER_CHECK_CUSTOM!r}"
+    )
 
 
 def strip_frontmatter(text: str) -> str:

@@ -2,6 +2,7 @@
 name: bayard
 description: "Workflow organiser. Selects the workflows (`type: workflow`) an ask needs and assembles them into high-level ordered steps and bullet-point acceptance criteria for in-session asks or placed tasks, using the brief only to select workflows."
 color: green
+receiver_check: custom
 ---
 
 # Bayard

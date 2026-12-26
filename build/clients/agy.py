@@ -10,10 +10,11 @@
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
 - agents/<name>.md      -> agents/<name>.md (agy's own read format; strips
-  `ida:`/`crew:` prefixes, ensures `# Agent System Instructions`, and for crew
-  only prepends the closing receiver-check paragraph from
-  rules/none/do-one-thing.md directly after that heading for agents without
-  `inheritCustomizations: false`, failing closed if missing)
+  `ida:`/`crew:` prefixes, ensures `# Agent System Instructions`, validates and
+  strips build-only `receiver_check: custom`, and for crew only prepends the
+  closing receiver-check paragraph from rules/none/do-one-thing.md directly
+  after that heading for agents without `inheritCustomizations: false` or
+  `receiver_check: custom`, failing closed if missing or invalid)
 - rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
 - skills/**             -> passed through directly from plugin source
 """
@@ -25,7 +26,11 @@ from pathlib import Path
 
 import yaml
 
-from build.agents import extract_crew_receiver_check, resolve_client_agents
+from build.agents import (
+    extract_crew_receiver_check,
+    has_custom_receiver_check,
+    resolve_client_agents,
+)
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -240,9 +245,10 @@ def _adapt_agents(
     `agent.json` or subdirectories. So this function is primarily a frontmatter
     transform — `tools` gets translated and `model` and an absent `tools:` key
     get the handling documented below — plus narrow body normalization: strip
-    `ida:`/`crew:` prefixes, ensure `# Agent System Instructions`, and when
-    `prepend_body` is supplied (crew plugin build), prepend it directly after
-    that heading for agents without `inheritCustomizations: false`.
+    `ida:`/`crew:` prefixes, ensure `# Agent System Instructions`, validate and
+    strip build-only `receiver_check: custom`, and when `prepend_body` is
+    supplied (crew plugin build), prepend it directly after that heading for
+    agents without `inheritCustomizations: false` or `receiver_check: custom`.
     """
     agents_dir = build_dir / "agents"
     if not agents_dir.is_dir():
@@ -280,8 +286,11 @@ def _adapt_agents(
 
         body = _PLUGIN_PREFIX_RE.sub(r"\1", m.group(2).lstrip("\n"))
 
+        custom_receiver_check = has_custom_receiver_check(frontmatter, md_file)
+
         # Carry every source field through except those handled explicitly below:
-        # (name, description, tools, hidden, includeSections, model, disallowedTools, mcpServers).
+        # (name, description, tools, hidden, includeSections, model, disallowedTools,
+        # mcpServers, receiver_check).
         extra_fields: dict = {
             k: v
             for k, v in frontmatter.items()
@@ -295,6 +304,7 @@ def _adapt_agents(
                 "model",
                 "disallowedTools",
                 "mcpServers",
+                "receiver_check",
             )
         }
 
@@ -340,7 +350,9 @@ def _adapt_agents(
             rest = body_stripped
 
         should_prepend = (
-            bool(prepend_body) and frontmatter.get("inheritCustomizations") is not False
+            bool(prepend_body)
+            and frontmatter.get("inheritCustomizations") is not False
+            and not custom_receiver_check
         )
         if should_prepend:
             final_body = (

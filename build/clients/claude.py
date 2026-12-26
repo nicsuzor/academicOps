@@ -10,7 +10,9 @@
   drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`; rules/none/*.md
   is excluded from auto-mode.json)
 - agents/*.md             -> for crew only, prepends the closing receiver-check
-  paragraph from rules/none/do-one-thing.md verbatim (fails closed if missing)
+  paragraph from rules/none/do-one-thing.md verbatim unless the agent declares
+  build-only `receiver_check: custom` (validated and stripped; fails closed if
+  the rule is missing or `receiver_check` carries an unsupported value)
 - rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
 """
@@ -21,7 +23,12 @@ from pathlib import Path
 
 import yaml
 
-from build.agents import extract_crew_receiver_check, resolve_client_agents, strip_frontmatter
+from build.agents import (
+    extract_crew_receiver_check,
+    has_custom_receiver_check,
+    resolve_client_agents,
+    strip_frontmatter,
+)
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -136,8 +143,12 @@ def _adapt_agents(build_dir: Path, *, prepend_body: str | None = None) -> None:
 
         body = m.group(2).lstrip("\n")
 
+        custom_receiver_check = has_custom_receiver_check(frontmatter, md_file)
+
         claude_frontmatter: dict = {
-            k: v for k, v in frontmatter.items() if k not in ("name", "description", "tools")
+            k: v
+            for k, v in frontmatter.items()
+            if k not in ("name", "description", "tools", "receiver_check")
         }
         claude_frontmatter = {
             "name": name,
@@ -158,7 +169,8 @@ def _adapt_agents(build_dir: Path, *, prepend_body: str | None = None) -> None:
             claude_frontmatter["tools"] = processed_tools
 
         target = agents_dir / f"{name}.md"
-        final_body = f"{prepend_body}\n\n{body.strip()}" if prepend_body else body.strip()
+        should_prepend = bool(prepend_body) and not custom_receiver_check
+        final_body = f"{prepend_body}\n\n{body.strip()}" if should_prepend else body.strip()
         _write_agent_md(target, claude_frontmatter, final_body)
         if md_file != target:
             md_file.unlink()
