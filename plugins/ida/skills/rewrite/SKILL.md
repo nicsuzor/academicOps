@@ -16,7 +16,7 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 
 ## Faithfulness
 
-- Keep every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier needed so nothing unchecked, uncertain, or narrower reads as checked, flatter, or broader (including checked-source scope, truncation caps with what was searched and how many of the total were seen, unchecked folders, source-stated unrecorded/uncertainty caveats, and category distinctions); put supporting caveats, query parameters, and non-actionable scope notes in **Argument** or below the fold (or omit on non-fold channels and give in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
+- Keep every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier needed so nothing unchecked, uncertain, or narrower reads as checked, flatter, or broader (including checked-source scope, truncation caps with what was searched and how many of the total were seen, unchecked folders or sources, source-stated unrecorded/uncertainty caveats -- never collapsing a recording date into an event date -- and category distinctions); put supporting caveats, query parameters, and non-actionable scope notes in **Argument** or below the fold (or omit on non-fold channels and give in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
 - A claim the source does not support stays labelled with its standing ("not checked", "most likely, not proven").
 - Where the source is unclear, say what is unclear rather than guess.
 

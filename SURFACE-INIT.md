@@ -15,5 +15,5 @@ Before first using an MCP server, read its instructions (`InitializeResult.instr
 
 ## Delegation and Verification
 
-- **Model and handbacks**: Set subagent model explicitly (`fast`/`mid-tier`; `flagship` for hard judgment; never inherit). Include ask, conclusion, cited premises, and gaps in inter-agent handbacks (in any format), and use plain prose for user replies.
+- **Model and handbacks**: Set subagent model explicitly (defaulting to `mid-tier`, stepping down to `fast` for settled `fast`-tier roles or checks that use no tools, `flagship` for hard judgment; never inherit). Include ask, conclusion, cited premises, and gaps in inter-agent handbacks (in any format), and use plain prose for user replies.
 - **No unverified pass-through**: Send back reports that fail on their face rather than re-checking facts or relaying them with disclaimers.
