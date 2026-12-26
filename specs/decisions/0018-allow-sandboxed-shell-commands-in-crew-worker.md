@@ -117,7 +117,7 @@ Applied edits (after Step 6 re-review `6507173463` returned `PASS`):
 - [x] Apply Option 2 to `plugins/crew/agents/headless-bare.agy.md` (remove `- run_command` and `commandExecutionPolicy: sandbox`; add `--blocked-url-pattern=*://[::1]:*/*`) and `plugins/crew/agents/worker.claude.md:3,15` (clarify non-shell scope, drop `"enableTerminalSandbox":true`, add symmetric `read_url([::1])`, `execute_url(localhost)`, `execute_url(127.0.0.1)`, `execute_url([::1])` denies).
 - [x] Update `specs/agents/agy-headless.md:14-16,20-21`, `specs/decisions/0012-remove-ida-pkb-search-tool-grants.md:223,247`, `specs/README.md:29`, and `tests/test_build.py` (red-before-fix build-translation regression check for `dist/crew-agy/agents/headless-bare.md`, `dist/plugins/crew/agents/headless-bare.md`, `dist/crew-claude/agents/worker.md`, and `dist/cowork/crew/agents/worker.md`).
 - [x] Run `make lint`, `make test`, `make build-test`, and live Step 8 verification on the exact final `--settings` JSON (in-workspace `read_file`/`edit_file`/`write_file` succeeded with `denied_actions: null`; outside-workspace `edit_file` blocked 3/3 under `allowNonWorkspaceAccess: false`).
-- [ ] Run Step 10 post-build review on PR #3962 and post-install live verification on the next pre-release (re-running `a12-allow-worker` against a bounded non-shell file/text job, plus runtime checks of `read_url`/`execute_url`/`chrome-devtools` loopback blocks).
+- [ ] Run Step 10 post-build review on PR #3962 and post-install runtime checks of `read_url`/`execute_url`/`chrome-devtools` loopback blocks on the next pre-release.
 
 ### Consequences and What Would Show This Decision Wrong
 
