@@ -35,7 +35,7 @@ status: initial-read | re-read | drafting | submitted
 
 ## Source Map
 
-Text: `{path}` ({N} lines via `pdftotext -layout`).
+Text: `{path}` ({N} lines via layout-preserving PDF extraction).
 
 | Section | Lines | Notes |
 | - | - | - |
@@ -75,5 +75,5 @@ Text: `{path}` ({N} lines via `pdftotext -layout`).
 
 - **Layer separation**: Keep factual summaries evidentiary; place subjective critique exclusively in the raw judgment block.
 - **Line citations**: Support every factual claim with line numbers.
-- **Mark paraphrases**: Never format paraphrased claims as direct quotes.
+- **Mark paraphrases**: Label paraphrased claims as paraphrases and reserve quotation marks for verbatim text.
 - **Uncertainty flags**: Use `[?]` to mark items requiring verification, not as speculative assertions.

@@ -1,10 +1,12 @@
 # Explicit Antigravity (agy 1.6.2) tool envelope for ida.
 # MCP tools attach unfiltered from mcp_config.json (agy has no per-tool MCP allowlist);
-# read_file is required so Ida can read skills/rewrite/SKILL.md and lazy MCP schemas.
+# read_file is required so Ida can read skills/rewrite/SKILL.md, skills/nope/SKILL.md, and lazy MCP schemas.
 tools:
   - ask_question
   - invoke_subagent
   - manage_subagents
+  - manage_task
+  - schedule
   - send_message
   - update_steps
   - read_file

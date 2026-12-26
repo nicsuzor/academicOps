@@ -10,13 +10,12 @@ flowchart TD
     Env[("CLAUDE_ENV_FILE and Bot GH")]
     PKB[("PKB MCP (PKB_MCP_URL)")]
     OTel[("OTLP / Arize Phoenix")]
-    Hearsay[("Hearsay MCP Server")]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md + auto-mode.json"| Session["Agent Session"]
+        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
-        SS -->|"Isolate env + pin bot GH_TOKEN"| Env
-        SS -->|"Inject metadata, CORE.md, warnings"| Session
+        SS -->|"Isolate env + bot GH hosts.yml"| Env
+        SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
     end
 
     subgraph S2["2. Inbound Prompt"]
@@ -25,8 +24,8 @@ flowchart TD
 
     subgraph S3["3. Delegation and Tool Hooks"]
         Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
-        Sub -.->|"Argdown handback or send back"| Session
-        Sub -.->|"Optional: crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+        Sub -.->|"Handback or send back (peer hand-offs return to the briefing coordinator)"| Session
+        Sub -.->|"Optional (james): crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
     end
 
@@ -42,8 +41,6 @@ flowchart TD
     Session -->|"Tool or subagent event"| THooks
     Sub -->|"Tool or subagent event"| THooks
     THooks -->|"Export spans"| OTel
-    Session -.->|"Instructed (Ida): verify_claims"| Hearsay
-    Hearsay -->|"Return check result"| Session
     Session -.->|"Optional (/dump): save handover"| PKB
     StopH -->|"Flush turn and session spans"| OTel
     Session -->|"Deliver reply"| User
@@ -55,7 +52,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `james` | Lead executor coordinating in-session work and independent reviews. |
+| Agent | `james` | Lead executor coordinating in-session work and independent reviews (returning peer crew hand-offs to a briefing agent that says it coordinates the other crew agents). |
 | Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
 | Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
 | Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
@@ -64,14 +61,13 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in plain Argdown. |
 | Skill | `argument-extraction` | Argument extraction in plain Argdown and descriptive structural maps. |
-| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json`. |
+| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
 | Skill | `pull` | Claims a PKB task, executes to completion, and hands over via `dump`. |
 | Skill | `q` | Captures natural-language asks onto the PKB task graph or repository GitHub Issues with pre-mint plan review. |
-| Skill | `qualitative-review` | Qualitative review of finished outputs against user experience and design intent. |
-| Skill | `reify` | Binds a task or in-session ask to its executor and composed workflow. |
+| Skill | `reify` | Composes workflows into high-level steps and acceptance criteria for an in-session ask or a tracked task. |
 | Skill | `strategize` | Strategic and design-choice reasoning, hypothesis structuring, and trade-off synthesis. |
 | Hooks | `SessionStart`, `UserPromptSubmit`/`PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SubagentStart`, `Stop`, `SubagentStop`, `StopFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | Session initialization, PKB grounding, and OpenTelemetry span tracing. |
 | Policy | `auto-mode` | Claude Code `autoMode` allow, soft-deny, and hard-deny classifier rules. |
@@ -93,6 +89,7 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |
+| `AOPS_BOT_GH_TOKEN` | Bot GitHub token written at `SessionStart` to a mode-`0600` `hosts.yml` inside a mode-`0700` `GH_CONFIG_DIR` (never into `CLAUDE_ENV_FILE`), with empty token exports and `GIT_CONFIG_COUNT` delegating GitHub HTTPS `git` auth to `gh auth git-credential`. |
 | `AOPS_GIT_CONFIG_GLOBAL`, `CLAUDE_ENV_FILE` | Shell environment file and git config path isolated into `CLAUDE_ENV_FILE` at `SessionStart`. |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` | Baked container plugin version and staleness banner overrides. |
 | `ANTIGRAVITY_APP_DATA_DIR` | Override Antigravity app-data directory for Gemini token extraction. |
@@ -100,6 +97,5 @@ No endpoints, credentials, or operational paths have defaults in the shipped plu
 ## What it depends on
 
 - **Python >= 3.11 and `uv`**: Executes all hook scripts.
-- **PKB MCP server (`pkb`)**: Required at runtime for `SessionStart` metadata validation, prompt grounding, and PKB task/note skills (`q`, `pull`, `decompose`).
+- **PKB MCP server (`pkb`)**: Used at runtime for prompt grounding (`SessionStart` only reports whether it is configured), and PKB task/note skills (`q`, `pull`, `decompose`).
 - **OpenTelemetry collector / Arize Phoenix**: Receives exported session, tool, and LLM spans when configured.
-- **Optional `ida-telegram` plugin**: Provides Telegram channel and Mini App integration on supported clients.

@@ -21,14 +21,18 @@ Omit authoring scratchpads and parent conversation history.
 
 ## Procedure
 
-1. Inspect the real artifact directly: the full diff including deletions for repository changes, and live rendered or executed output where user-facing or testable. Invoke `/qualitative-review` where applicable for user-facing quality and design intent.
-2. Judge the artifact against the ask, acceptance criteria, and applicable standards, separating material defects from phrasing or layout preferences within reasonable authorial discretion.
-3. Report each defect with concrete quoted evidence. Apply and commit unambiguous fixes in place (`fix(review): <description>`) only when running in a write-permitted isolated review session whose workflow explicitly authorizes editing; in-session review subagents are read-only and report findings without modifying the working tree.
+1. Confirm exactly what is under review, then inspect the real artifact directly, as its reader or user meets it: the full diff including deletions for repository changes, and live rendered or executed output where user-facing or testable, judging from the inspected output itself (rather than source or markup alone) and certifying only views actually inspected.
+2. Judge the artifact against the ask, acceptance criteria, and applicable standards. For anything a person reads or uses, also judge whether it is genuinely good for that person and fulfils its design intent: identify who meets the work and in what context, apply any standard the user set, and otherwise judge against what is reasonable for that reader, medium, and purpose. Scale depth to stakes, from a brisk clarity check for internal working notes to full scrutiny of experience, hierarchy, tone, and cognitive ease for public or high-stakes work. Judge directly with quoted observations and plain reasons rather than mechanical scores, checklists, or quotas (applying a classification rubric only where a commissioning evaluation workflow specifies one). Separate material defects from phrasing or layout preferences within reasonable authorial discretion.
+3. Report each defect with concrete quoted evidence, acting strictly read-only on the artifact.
 
 ## Output contract
 
-Concrete cited observations and one verdict (`PASS`, `REVISE`, or `FAIL`), passed on verbatim to the destination the task specifies.
+Concrete cited observations and one verdict, passed on verbatim to the destination the task specifies:
+
+- `PASS`: meets the ask and is genuinely good for its user.
+- `REVISE`: material defects in substance, experience, structure, tone, or presentation.
+- `FAIL`: fails its purpose, overwhelms or misleads the user, or applies the wrong standard.
 
 ## When to include
 
-Whenever a composed workflow calls for reviewing finished work (paired with either the in-session or isolated-session review mode according to stakes).
+Before work that others will rely on, or that is hard to reverse, is made final, unless it has already been independently reviewed; and whenever another workflow or a governing rule calls for a review. Pair it with the in-session or isolated-session review mode according to stakes.

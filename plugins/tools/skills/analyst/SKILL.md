@@ -11,14 +11,14 @@ Core principles for reproducible empirical research pipelines.
 
 - **Inspectable instrument, never completed narrative**: Workbooks and analytical views let a capable researcher walk through collection, cleaning, and analysis in pipeline order and judge for themselves -- never present agent conclusions.
 - **Expose pipeline state per stage**: Show logic as run (executed queries, code, parameters, config traceable to source), run logs/receipts, completeness and data-quality measures, and statistical measures.
-- **Live computation only**: Compute every number, status, table, figure, and test output live (denominators, uncertainty, declared threshold flags without explaining, ranking, or interpreting; failed, skipped, or missing checks shown explicitly). Never write hand-typed numbers, manual status summaries, agent takeaways/verdicts, or conditional `if`/`else` prose pre-writing interpretations.
+- **Live computation only**: Compute every number, status, table, figure, and test output live (denominators, uncertainty, declared threshold flags without explaining, ranking, or interpreting; failed, skipped, or missing checks shown explicitly). Derive every displayed number and status summary from live pipeline outputs, leaving takeaways, verdicts, rankings, and conditional `if`/`else` prose interpretations to the researcher.
 - **Strictly bounded prose**: State only what a step does, how each measure is computed and what it means, and factual open items (unchecked, uncomputed, or awaiting researcher decision).
-- **Full data and preservation**: Show full inspectable data with record-level drill-down from aggregates rather than curated highlights, and preserve every existing check, log, and measure when extending or reorganising a workbook; omit substantive claims and narrative.
+- **Full data and preservation**: Show full inspectable data with record-level drill-down from aggregates rather than curated highlights, and preserve every existing check, log, and measure when extending or reorganising a workbook; keep substantive claims and narrative in researcher-authored manuscripts.
 
 ## Academic research floor
 
-- **Data immutability**: Source datasets, ground-truth labels, and `records/` are immutable. Never alter or "fix" raw data to fit infrastructure; report gaps instead.
-- **Source-dataset sanctity**: Source tables hold intrinsic properties only. Keep provisional exploratory categories, taxonomies, or post-hoc groupings out of source tables, schemas, and record exclusions unless explicitly adopted by the researcher.
+- **Data immutability**: Source datasets, ground-truth labels, and canonical source records are immutable. Read raw data read-only, transform in downstream layers, and report source gaps.
+- **Source-dataset sanctity**: Source tables hold intrinsic properties only. Place provisional exploratory categories, taxonomies, and post-hoc groupings in downstream analytical tables only, moving them into source tables, schemas, or record exclusions only after explicit researcher adoption.
 - **Duplicate primary identifiers**: Halt and surface duplicate primary identifiers across raw and staging tables rather than silently deduplicating or double-counting.
 - **Design integrity**: Research questions drive methods. Justify every model, variable, or exclusion by research design, not computational convenience.
 - **Pilot before full scale**: Audit sample outputs across all conditions for face validity and edge cases before scaling execution.
@@ -26,17 +26,16 @@ Core principles for reproducible empirical research pipelines.
 
 ## Canonical path resolution
 
-Always resolve database, cache, and data connections from absolute project roots. Never use bare cwd-relative paths (`duckdb.connect("data/...")`).
+Resolve every database, cache, and data connection from an absolute project root rather than a bare cwd-relative path (such as "data/...").
 
 ```python
 from pathlib import Path
-import duckdb
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
+DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
 if not DB_PATH.is_file():
     raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
-conn = duckdb.connect(str(DB_PATH), read_only=True)
+# Open DB_PATH read-only with the project's database driver and run analytical queries.
 ```
 
 Keep `data/` completely separate from build output directories (`output/`, `_book/`, `_site/`).
@@ -45,17 +44,17 @@ Keep `data/` completely separate from build output directories (`output/`, `_boo
 
 Before rendering indicators, tables, or figures from derived tables:
 
-- Assert row counts and key parity between canonical sources (`records/*.yaml`, CSVs) and derived marts.
+- Assert row counts and key parity between canonical sources (such as source YAML or CSV files) and derived marts.
 - Verify content equality on ground-truth columns. Halt on any divergence.
 
 ## Layer boundaries
 
-| Layer | Allowed | Prohibited |
-| - | - | - |
-| **Transformation** | Cleaning, joins, aggregations, business logic (`stg_*`, `int_*`, `fct_*`, `dim_*`). | Unversioned, ad-hoc execution. |
-| **Presentation** | Reading pre-computed marts, exposing executed query/config provenance, rendering live indicators and test runs, widget/full-table filtering with record drill-down, rendering charts. | Inline aggregations (`SUM`), joins, `CASE WHEN` logic, metric calculations, hand-typed numbers or status summaries, curated highlight subsets hiding records, `if`/`else` conditional interpretation branches, agent takeaway narration. |
+| Layer | Contract |
+| - | - |
+| **Transformation** | Versioned cleaning, joins, aggregations, `CASE WHEN` logic, and metric calculations (`stg_*`, `int_*`, `fct_*`, `dim_*`). |
+| **Presentation** | Read pre-computed marts only; expose executed query/config provenance, live computed indicators and test runs, full-table filtering with record drill-down, and charts (substantive interpretation belongs in researcher-authored prose). |
 
-Never query unmodelled raw sources directly; promote staging models to marts for presentation.
+Promote raw sources through staging models into marts, and query those marts for presentation.
 
 ## Testing and validation
 

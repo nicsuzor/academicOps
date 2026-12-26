@@ -60,19 +60,11 @@ export interface AnchorState {
   updatedAt: string;
 }
 
-const MAX_INBOUND_PROMPTS = 500;
-
 export class PluginStore {
   private stateDir: string;
   private detailsDir: string;
   private anchorFile: string;
   private turnsFile: string;
-  private inboundPromptsFile: string;
-  /** Latest inbound user prompt in full; the turn log below keeps only 240 characters. */
-  public lastInboundPrompt = "";
-  private inboundByMessage: Map<string, string> = new Map();
-  private latestInboundByThread: Map<string, string> = new Map();
-  private latestInboundByChat: Map<number, string> = new Map();
   private reviewsFile: string;
   private contextFile: string;
   private chatStateFile: string;
@@ -91,7 +83,6 @@ export class PluginStore {
     this.detailsDir = join(stateDir, "details");
     this.anchorFile = join(stateDir, "anchor.json");
     this.turnsFile = join(stateDir, "turns.json");
-    this.inboundPromptsFile = join(stateDir, "inbound_prompts.json");
     this.reviewsFile = join(stateDir, "reviews.json");
     this.contextFile = join(stateDir, "context.json");
     this.chatStateFile = join(stateDir, "chat_state.json");
@@ -101,111 +92,6 @@ export class PluginStore {
     this.initDirs();
     this.loadChatStates();
     this.loadThreads();
-    this.loadInboundPrompts();
-  }
-
-  private loadInboundPrompts() {
-    if (!existsSync(this.inboundPromptsFile)) return;
-    try {
-      const raw = JSON.parse(readFileSync(this.inboundPromptsFile, "utf-8"));
-      if (!raw || typeof raw !== "object") return;
-      if (typeof raw.lastInboundPrompt === "string") {
-        this.lastInboundPrompt = raw.lastInboundPrompt;
-      }
-      if (Array.isArray(raw.byMessage)) {
-        for (const entry of raw.byMessage) {
-          if (Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "string") {
-            this.inboundByMessage.set(entry[0], entry[1]);
-          }
-        }
-      }
-      if (raw.latestByThread && typeof raw.latestByThread === "object") {
-        for (const [k, v] of Object.entries(raw.latestByThread)) {
-          if (typeof v === "string") {
-            this.latestInboundByThread.set(k, v);
-          }
-        }
-      }
-      if (raw.latestByChat && typeof raw.latestByChat === "object") {
-        for (const [k, v] of Object.entries(raw.latestByChat)) {
-          const chatId = Number(k);
-          if (!Number.isNaN(chatId) && typeof v === "string") {
-            this.latestInboundByChat.set(chatId, v);
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to read inbound prompts file:", err);
-    }
-  }
-
-  private saveInboundPrompts() {
-    try {
-      this.initDirs();
-      const latestByThread: Record<string, string> = {};
-      for (const [k, v] of this.latestInboundByThread.entries()) {
-        latestByThread[k] = v;
-      }
-      const latestByChat: Record<string, string> = {};
-      for (const [k, v] of this.latestInboundByChat.entries()) {
-        latestByChat[String(k)] = v;
-      }
-      const payload = {
-        lastInboundPrompt: this.lastInboundPrompt,
-        byMessage: Array.from(this.inboundByMessage.entries()),
-        latestByThread,
-        latestByChat,
-      };
-      const tmp = `${this.inboundPromptsFile}.tmp`;
-      writeFileSync(tmp, JSON.stringify(payload, null, 2), "utf-8");
-      renameSync(tmp, this.inboundPromptsFile);
-    } catch (err) {
-      console.warn("[ida-telegram] Failed to save inbound prompts file:", err);
-    }
-  }
-
-  /**
-   * Persist the full text of an inbound user prompt indexed by message, thread, and chat
-   * so claim checks can resolve the right ask for replies, cross-thread sends, and restarts.
-   */
-  public recordInboundPrompt(
-    text: string,
-    context?: { chatId?: number; messageId?: number; threadId?: number }
-  ): void {
-    this.lastInboundPrompt = text;
-    if (context?.messageId !== undefined) {
-      const key = `${context.chatId ?? ""}:${context.messageId}`;
-      this.inboundByMessage.delete(key);
-      this.inboundByMessage.set(key, text);
-      while (this.inboundByMessage.size > MAX_INBOUND_PROMPTS) {
-        const oldestKey = this.inboundByMessage.keys().next().value;
-        if (oldestKey === undefined) break;
-        this.inboundByMessage.delete(oldestKey);
-      }
-    }
-    if (context?.chatId !== undefined) {
-      this.latestInboundByChat.set(context.chatId, text);
-      if (context.threadId !== undefined) {
-        this.latestInboundByThread.set(`${context.chatId}:${context.threadId}`, text);
-      }
-    }
-    this.saveInboundPrompts();
-  }
-
-  public getInboundPromptForMessage(chatId: number | undefined, messageId: number): string | undefined {
-    if (chatId !== undefined) {
-      const scoped = this.inboundByMessage.get(`${chatId}:${messageId}`);
-      if (scoped !== undefined) return scoped;
-    }
-    return this.inboundByMessage.get(`:${messageId}`);
-  }
-
-  public getLatestInboundPromptForThread(chatId: number, threadId: number): string | undefined {
-    return this.latestInboundByThread.get(`${chatId}:${threadId}`);
-  }
-
-  public getLatestInboundPromptForChat(chatId: number): string | undefined {
-    return this.latestInboundByChat.get(chatId);
   }
 
   private loadThreads() {
@@ -493,9 +379,8 @@ export class PluginStore {
     return base;
   }
 
-  public recordTurn(direction: "in" | "out", text: string, maxTurns = 10, updateLastPrompt = true) {
+  public recordTurn(direction: "in" | "out", text: string, maxTurns = 10) {
     this.initDirs();
-    if (direction === "in" && updateLastPrompt) this.lastInboundPrompt = text;
     const turns = this.getRecentTurns(maxTurns);
     turns.push({
       direction,

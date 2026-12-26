@@ -2,13 +2,13 @@
 
 You can hand work to AI agents without handing over your judgment.
 
-academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) and Antigravity, built for academic work. It gives a team of AI agents a shared memory, a small set of rules, and a habit of checking each other's claims before anything reaches you. The goals and design principles are in [`specs/VISION.md`](specs/VISION.md).
+academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) and Antigravity, built for academic work. It gives a team of AI agents a shared memory, a small set of rules, and a habit of checking each other's claims before anything reaches you. The goals, design principles, and full list of what the framework comprises are in [`specs/VISION.md`](specs/VISION.md); all specifications and decision records are indexed in [`specs/README.md`](specs/README.md) (with the order of authority and where workflows, specs, and docs live in [`specs/meta/doc-taxonomy.md`](specs/meta/doc-taxonomy.md)).
 
 ## What it does
 
 - **Remembers.** Agents keep tasks and notes in a personal knowledge base, a private store of your notes and tasks that every session can search. When you ask something, the framework first looks up what is already known.
 - **Delegates.** One agent, Ida, talks to you. She passes each request to helper agents, which follow a written workflow suited to the job.
-- **Checks before it speaks.** A reply is only sent once its claims have been checked against what you actually asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
+- **Checks before it speaks.** By instruction (no mechanical hook outside Telegram's `send_rich_message` gate), replies pass the claim-checking service on their face for logical sufficiency, named sources, and rule compliance, while Ida checks coverage against what you asked. An agent may report what it did itself; anything it heard from another agent has to name its source.
 - **Leaves a trail.** Sessions can be traced with OpenTelemetry, an open standard for recording what software did, so you can see afterwards how an answer was produced.
 
 ## How a reply is checked
@@ -16,39 +16,48 @@ academicOps is a set of plugins for [Claude Code](https://docs.anthropic.com/en/
 Agents reach two outside services. Both are yours to run, and both addresses come from your own settings: nothing is built in.
 
 - The **knowledge base server** holds tasks and notes. Agents use it through the Model Context Protocol (MCP), a standard way for an AI agent to call outside tools.
-- The **claim-checking service** reads a draft reply alongside your original question and decides whether the reply is supported. It can be reached two ways: as an MCP tool that an agent calls, or directly over HTTP by the plugins themselves.
+- The **claim-checking service** checks whether the claims in a draft reply are supported. It can be reached two ways: as an MCP tool that an agent calls, or directly over HTTP by the `ida-telegram` plugin.
 
 ```mermaid
 flowchart TD
     User(["You"])
-    Agent["Ida, the agent you talk to"]
-    Helpers["Helper agents"]
+    Face["Face Ida (talks to you)"]
+    Twin["Ida's twin (delegates & summarizes)"]
+    Helpers["Helper agents (hand-offs via the twin)"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
     Telegram["Telegram tool: send_rich_message"]
 
-    User -->|"asks a question"| Agent
-    Agent -->|"hands over the work"| Helpers
-    Helpers -->|"report back with sources"| Agent
-    Agent <-->|"MCP: search and save tasks and notes"| KB
+    User -->|"asks a question"| Face
+    Face -->|"assertion + verbatim request (+ hydrated KB)"| Twin
+    Twin -->|"verify_claims(assertion + request)"| Checker
+    Twin -->|"locks goal, delegates (routes hand-offs via twin)"| Helpers
+    Helpers -->|"report back with sources"| Twin
+    Twin <-->|"MCP: named-record reads"| KB
     Helpers <-->|"MCP: search and save tasks and notes"| KB
-    Agent -->|"MCP: verify_claims"| Checker
-    Agent -->|"sends a Telegram message"| Telegram
+    Twin -->|"on receipt: verify_claims(verbatim report)"| Checker
+    Twin -->|"Summary + Argument"| Face
+    Face -->|"on receipt: verify_claims"| Checker
+    Face -->|"sends a Telegram message"| Telegram
     Telegram -->|"HTTP POST /adjudicate"| Checker
-    Checker -->|"result, or reasons to revise"| Agent
-    Agent -->|"checked reply"| User
+    Checker -->|"result, or reasons to revise"| Face
+    Face -->|"verbatim Summary + own handle"| User
 ```
 
-On Claude Code, Ida's twin calls the `verify_claims` MCP tool with your question and its full cited answer, and passes the result to Ida word for word. Nothing enforces this mechanically: it is an instruction, and Ida sends back any reply that arrives without a check.
+On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** through two Idas rather than trusting any agent to check itself. Face Ida keeps one twin per user message or subject (keeping a multi-topic message in one twin for parallel crew fan-out, launching a fresh twin for each new unrelated turn, and routing same-subject follow-ups and stray non-user inputs to the holding twin via the agent messaging or resume tool) and sends a lean assertion alongside your verbatim request and any hydrated knowledge-base context.
+
+Her twin completes any prerequisite MCP-instruction or tool-schema lookup required to invoke `verify_claims`, runs a congruence-only `verify_claims` check on its own and reads the assertion before locking goal/criteria or starting subject work (including reading already-named orienting records or delegating), handles unresolved ambiguity in two plain-prose steps (returning an internal congruence rejection before `pauli` checks the knowledge base, and a declarative **Summary** + **Argument** for face Ida's normal receipt check if ambiguity remains after `pauli`'s checked reply), launches in-session subagents in the foreground on blocking harnesses, fans independent topics out concurrently while running dependent peer hand-offs sequentially through herself, and waits silently until every in-session subagent she started or messaged has replied and passed verbatim receipt checking covering delegated-ask and delegated-role fidelity before handing straight back (never covering dispatched container workers). She loads `/rewrite` fresh on every round and returns a short actionable **Summary** (keeping load-bearing qualifiers, bounds, caveats, record IDs, standing labels, and exact actor attribution while supporting caveats and query details sit in **Argument** or a collapsed fold, and preserving requested verbatim independent review verdicts intact unless the user explicitly asks for a brief summary or length limit) and an **Argument**. Face Ida reloads `/rewrite` fresh on every receipt, calls `verify_claims` verbatim on the full handback, checks accuracy, brevity (exempting requested verbatim independent review verdicts), and channel layout across every round, and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends it back. When the claim-checking tool can't run (broken, unreachable, timed out, or incomplete lenses after one retry, or no check tool is available), both still deliver the answer clearly marked unchecked, with the tool's error verbatim or a statement that no check tool is available (and no clean check handle). Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing enforces the agent checks mechanically: they are instructions.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
-| Ida's twin has an answer | The `ida` plugin, Claude Code | The twin calls `verify_claims` on its answer. If the service objects, the twin revises or says plainly what it cannot support. |
-| A Telegram message is about to go out | The `ida-telegram` plugin | The message is posted to the service at `/adjudicate` first. It is sent only if the service passes it. |
+| Face Ida hands an assertion down to her twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | After any prerequisite `verify_claims` MCP-instruction or tool-schema lookup, the twin checks the assertion against your verbatim request with `verify_claims` on its own and by reading before starting subject work (including orienting reads); returns an internal rejection for mismatches or pre-`pauli` ambiguity (and a declarative **Summary** + **Argument** for face Ida's normal receipt check if ambiguity remains after `pauli`'s checked reply). |
+| A subagent message returns to Ida's twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin waits for every in-session subagent she started or messaged (never dispatched container workers) to reply and calls `verify_claims` on each verbatim report on receipt while checking delegated-ask and delegated-role fidelity before relying on it or handing back; failing or out-of-scope reports return via a synchronous foreground call on blocking harnesses or the agent messaging tool with a silent wait on asynchronous harnesses. |
+| The twin returns Summary + Argument to face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` on receipt on both together, checks `/rewrite` quality, brevity, and that nothing unchecked reads as checked, and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends back. |
+| A Telegram message is about to go out | The `ida-telegram` plugin | As a mechanical transport backstop, `send_rich_message` posts the draft to the service at `/adjudicate` first and sends only on a clean result. |
 
-The Telegram check is switched on by setting the `HEARSAY_URL` environment variable to the address of your claim-checking service. The `ida` plugin does not read it: the twin reaches the service through the hearsay MCP server.
+The Telegram check reads the `HEARSAY_URL` environment variable (required for `send_rich_message`; fails visibly if unset). The `ida` plugin does not read it: Ida and her twin reach the service through the hearsay MCP server.
 
-Agents hand work back in readable Argdown and send a weak report back to its author rather than re-checking its facts. The grammar is in the [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md) skill, and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
+Agents hand back a conclusion and its justification and send a weak report back to its author rather than re-checking its facts. The check procedure is in [`hearsay`](plugins/crew/skills/hearsay/SKILL.md), the Argdown form is in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md), and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
 ## The plugins
 
@@ -56,19 +65,19 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida) | Ida, the agent you talk to. She never answers directly: her twin does the work and checks its answer with the claim-checking service, and Ida drafts and checks the executive summary. Also your accommodations. |
-| [`crew`](plugins/crew/README.md) | Ida's helpers, the shared rules they follow, workflows for planning and reviewing work, knowledge base lookups on each prompt, and tracing. |
-| [`tools`](plugins/tools) | Skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
-| [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with a small web dashboard. Claude Code only. |
-| [`telegram-group-channel`](plugins/telegram-group-channel) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |
+| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`) and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
+| [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`), headless worker profiles (`worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
+| [`tools`](plugins/tools/README.md) | On-demand skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
+| [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with the `telegram-ida` sender agent and a small web dashboard. Claude Code only. |
+| [`telegram-group-channel`](plugins/telegram-group-channel/README.md) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |
 
 ## Install
 
 You need Claude Code or Antigravity. Docker is needed only if you want agents to run long jobs in throwaway containers.
 
 ```bash
-# 1. Tell Claude Code where your knowledge base server is:
-claude mcp add --transport http --scope user services <your knowledge base server address>
+# 1. Tell Claude Code where your knowledge base server is (must be named `pkb`):
+claude mcp add --transport http --scope user pkb <your knowledge base server address>
 
 # 2. Download the built plugins from the latest release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
@@ -86,8 +95,10 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 | Place | Used for | What it is |
 | :- | :- | :- |
 | In the conversation | Anything you need an answer to now | Ida and her helper agents, working in your current session. |
-| In a container | Work that builds, tests, or measures on its own time | A throwaway Docker container that runs one task. Nothing in it survives unless it is saved to GitHub or the knowledge base. |
+| In a container | Work that builds, tests, or measures on its own time | A throwaway polecat Docker container that runs one task. Nothing in it survives unless it is pushed to GitHub, saved through authorized PKB updates, or captured by the launcher's run record and session log. |
+
+Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation are specified in [`specs/enforcement/task-contract.md`](specs/enforcement/task-contract.md) and [`specs/polecat/polecat-system.md`](specs/polecat/polecat-system.md).
 
 ## Contributing
 
-The source lives on the `main` branch. Each release builds the plugins and attaches them to a [GitHub Release](https://github.com/nicsuzor/academicOps/releases). Setup, checks, and the pull request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+The source lives on the `dev` branch (`main` carries only the built distribution). Each release builds the plugins and attaches them to a [GitHub Release](https://github.com/nicsuzor/academicOps/releases). Setup, checks, and the pull request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md); agent rules for working in this repository start at [`AGENTS.md`](AGENTS.md) and [`.agents/CORE.md`](.agents/CORE.md).

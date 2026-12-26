@@ -47,3 +47,16 @@ Chosen: the fourth option.
 - Good: no surface lacks a route; one home for the procedure; net fewer lines.
 - Bad: the grant-or-setting kind could be stretched into "I couldn't". The bullet requires recording what was tried and why no agent can do it.
 - Wrong if: agents still put unprepared questions to the user after the release, or record grants they could have obtained themselves.
+
+### 2026-12-25 Amendment: Settle Questions From Axioms and Rulings First
+
+- **Class and observed cause**: Agents took a question's escalation status from a record label (for example, "reserved for the owner", a decision list entry, or a review PASS) and applied the axioms only inside that label. In the checker-down case, the first draft of [ADR 0010](0010-unified-reply-and-handover-checking.md) (commit `9404a28a0`) applied fail-closed handling, and a review removed it as an owner's choice even though `halt-on-failure` already settled it.
+- **Decision**: Before treating any question as reserved for the user, settle it first from the axioms and the user's rulings and name the one that answers it. Bring the user only what none of them answers, naming what reserves it: the user's words, or the `exercise-authority` exception. A list entry, draft, or agent review is a pointer to check, not authority.
+- **Unproven in live use**: This wording is applied below without changing any universal axiom under `plugins/crew/rules/` and awaits live session verification before claiming it prevents the failure class.
+- **Delivery and leakage (Step 5)**:
+  - `plugins/crew/skills/q/SKILL.md`: task-placement skill across Claude Code, `agy`, and OpenClaw (`read`; loaded on `/q` invocation, `inferred`); refers to the delegated-authority rule without naming another plugin.
+  - `plugins/ida/skills/rewrite/SKILL.md`: reply-rewriting and decision-evaluation skill across Claude Code, `agy`, and OpenClaw (`read`; loaded every turn by Ida and her twin, `inferred`); refers to the delegated-authority rule by function with no cross-plugin slug.
+  - `specs/FRAMEWORK-CHANGE.md` Step 6: repository review process (`read`; applies to PR and record reviews in this repository).
+  - **Leakage**: None outside each file's existing audience.
+  - **Placement**: Placed directly at the three surfaces where a question becomes the user's (task placement, reply-decision gating, and Step 6 alignment review).
+- **Consequences**: Good, because agents check axioms and rulings before escalating instead of deferring to stale labels (and ADR 0010's stale "owner's choice" label on checker-down is removed in the same change). Bad, because enforcement remains instruction-based until live testing confirms agents apply it consistently.

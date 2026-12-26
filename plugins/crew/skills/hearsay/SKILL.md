@@ -11,7 +11,7 @@ You are given a conclusion and its justification, in any format. You may also be
 
 ## 1. Restate it
 
-Write the argument out in plain Argdown as the `argdown-toulmin` skill describes, at the level of detail the author gave.
+Write the argument out in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations), at the level of detail the author gave.
 
 - **Add nothing.** Where a step needs a premise or a rule the author did not state, write it and say it is your addition.
 - **Split compound claims.** One claim makes one assertion. A sentence that asserts several things becomes several claims, each of which needs its own support.
@@ -24,7 +24,7 @@ Show the author the restatement. It is what gets checked, so a misreading must b
 Give each check to a fresh checker that sees the restated argument, the cited records and this skill, and nothing of the conversation that produced it. Run them in parallel.
 
 - **Logic.** Does each step follow from its premises by the rule stated? Is anything contradicted elsewhere in the argument? Does the wording of each conclusion match its support in scope, quantity and certainty? Is there a nearby alternative that fits the same premises and would change what the reader does? If a question was given, does the conclusion answer it?
-- **Attribution.** What the author did or saw themselves stands as their report. A relayed claim names its source once (whose report, a `verdict-` ID or a record) and keeps any caveat that source itself stated, such as something nobody observed or tested. A first-hand report or passed verdict so cited supports the claim as established: do not ask for a caveat that it was not independently verified, and do not fault a conclusion for stating it plainly. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
+- **Attribution.** What the author did or saw themselves stands as their report. A relayed claim names its source once (whose report, a check handle from an earlier claim check, or a record) and keeps any caveat that source itself stated, such as something nobody observed or tested. A first-hand report or passed verdict so cited supports the claim as established: do not ask for a caveat that it was not independently verified, and do not fault a conclusion for stating it plainly. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
 - **Rules.** Only when a set of rules was given: does anything in the argument, or in what the author reports doing, break one of them? Check those rules and no others.
 
 Each checker follows the same discipline:
@@ -49,8 +49,8 @@ On a pass, return:
 
 - the conclusion as checked, in prose, with each caveat beside the claim it limits and no claim made stronger than its support;
 - the Argdown, top claim first, so a reader can stop as soon as they are convinced;
-- its sources: each named once (whose first-hand report, a `verdict-` ID or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified.
+- its sources: each named once (whose first-hand report, a check handle from an earlier claim check, or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified.
 
-Otherwise return the verdict as the `argdown-toulmin` skill describes: each objection a named claim aimed at the claim or step it concerns.
+Otherwise return the verdict in plain Argdown using the plain-Argdown notation skill's verdict form (PASS, REVISE, or FAIL with a reason sentence): each objection a named claim aimed at the claim or step it concerns.
 
 A checked conclusion can be cited by name in a later argument and taken as written there. If it is revised, whatever was built on it needs checking again.

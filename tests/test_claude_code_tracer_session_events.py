@@ -1631,3 +1631,747 @@ def test_subagent_stop_with_fallback_subagent_id_sets_parent_session_id(tracer_e
     assert agent_span.attributes.get("agent.id") == "sub-fallback-1"
     assert agent_span.attributes.get("subagent.id") == "sub-fallback-1"
     assert agent_span.attributes.get("parent.session_id") == sid
+
+
+# --- Tool span durations across main-thread turns and parallel calls ----------
+
+_BASE_NS = 1_700_000_000_000_000_000
+_SEC = 1_000_000_000
+
+
+def _fake_clock(monkeypatch):
+    """Return a mutable nanosecond clock patching claude_code_tracer.time.time_ns."""
+    clock = [_BASE_NS]
+    monkeypatch.setattr(cct.time, "time_ns", lambda: clock[0])
+
+    def set_sec(seconds: float) -> int:
+        clock[0] = _BASE_NS + int(round(seconds * _SEC))
+        return clock[0]
+
+    return set_sec
+
+
+def test_subagent_tool_duration_survives_main_thread_stop(tracer_env, exporter, monkeypatch):
+    """Main-thread Stop must not wipe an in-flight subagent tool's start time to 1 ms."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="start twin")
+    _hook(
+        cct.handle_subagent_start,
+        tracer_env,
+        agent_id="sub-twin-1",
+        agent_type="ida:ida",
+    )
+
+    t_start = at(100)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-twin-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "check A"},
+        tool_use_id="toolu_sub_stop_1",
+    )
+
+    # Main thread finishes its turn while the subagent tool call is still in flight.
+    at(105)
+    _hook(cct.handle_stop, tracer_env, last_assistant_message="Dispatched.")
+
+    t_end = at(122)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-twin-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "check A"},
+        tool_response={"result": "clean"},
+        tool_use_id="toolu_sub_stop_1",
+    )
+
+    (span,) = exporter.named("mcp__pkb__hearsay_verify_claims")
+    assert span.start_time == t_start
+    assert span.end_time == t_end
+
+
+def test_subagent_tool_duration_survives_main_thread_new_prompt_and_stop_failure(
+    tracer_env, exporter, monkeypatch
+):
+    """Main-thread UserPromptSubmit (closing a prior turn) and StopFailure must preserve subagent pending starts."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="turn 1")
+    _hook(
+        cct.handle_subagent_start,
+        tracer_env,
+        agent_id="sub-twin-2",
+        agent_type="ida:ida",
+    )
+
+    t_start = at(200)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-twin-2",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "check B"},
+        tool_use_id="toolu_sub_ups_1",
+    )
+
+    # New prompt arrives before Turn 1's Stop, closing Turn 1, and Turn 2 ends in StopFailure.
+    at(203)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="turn 2")
+    at(208)
+    _hook(cct.handle_stop_failure, tracer_env, error="rate_limit")
+
+    t_end = at(219)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-twin-2",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "check B"},
+        tool_response={"result": "clean"},
+        tool_use_id="toolu_sub_ups_1",
+    )
+
+    (span,) = exporter.named("mcp__pkb__hearsay_verify_claims")
+    assert span.start_time == t_start
+    assert span.end_time == t_end
+
+
+def test_parallel_same_tool_calls_in_same_subagent_preserve_each_calls_duration(
+    tracer_env, exporter, monkeypatch
+):
+    """Overlapping calls to the same tool by one subagent must each keep their own start_time."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="verify batch")
+    _hook(
+        cct.handle_subagent_start,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+    )
+
+    shared_input = {"claims": "same payload"}
+    t1_start = at(100)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_use_id="toolu_par_1",
+    )
+    t2_start = at(102)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_use_id="toolu_par_2",
+    )
+    t3_start = at(104)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_use_id="toolu_par_3",
+    )
+
+    # Complete out of order (2, 3, 1) with identical tool_input so FIFO
+    # matching cannot pass; only exact tool_call_id correlation matches.
+    t2_end = at(118)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_response={"ok": 2},
+        tool_use_id="toolu_par_2",
+    )
+    t3_end = at(121)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_response={"ok": 3},
+        tool_use_id="toolu_par_3",
+    )
+    t1_end = at(123)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-batch-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input=shared_input,
+        tool_response={"ok": 1},
+        tool_use_id="toolu_par_1",
+    )
+
+    by_id = {
+        s.attributes["tool.call_id"]: (s.start_time, s.end_time)
+        for s in exporter.named("mcp__pkb__hearsay_verify_claims")
+    }
+    assert by_id == {
+        "toolu_par_1": (t1_start, t1_end),
+        "toolu_par_2": (t2_start, t2_end),
+        "toolu_par_3": (t3_start, t3_end),
+    }
+
+
+def test_parallel_same_tool_calls_on_main_thread_and_failure_preserve_durations(
+    tracer_env, exporter, monkeypatch
+):
+    """Parallel calls to the same tool on the main thread (including a failure) each keep their start_time."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="read two docs")
+
+    t1_start = at(10)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__pkb__pkb_get_document",
+        tool_input={"id": "doc-1"},
+        tool_use_id="toolu_main_1",
+    )
+    t2_start = at(11)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__pkb__pkb_get_document",
+        tool_input={"id": "doc-2"},
+        tool_use_id="toolu_main_2",
+    )
+
+    t1_end = at(15)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__pkb__pkb_get_document",
+        tool_input={"id": "doc-1"},
+        tool_response={"body": "ok"},
+        tool_use_id="toolu_main_1",
+    )
+    t2_end = at(18)
+    _hook(
+        cct.handle_post_tool_failure,
+        tracer_env,
+        tool_name="mcp__pkb__pkb_get_document",
+        tool_input={"id": "doc-2"},
+        error="not found",
+        tool_use_id="toolu_main_2",
+    )
+
+    by_id = {s.attributes["tool.call_id"]: s for s in exporter.named("mcp__pkb__pkb_get_document")}
+    assert (by_id["toolu_main_1"].start_time, by_id["toolu_main_1"].end_time) == (t1_start, t1_end)
+    assert (by_id["toolu_main_2"].start_time, by_id["toolu_main_2"].end_time) == (t2_start, t2_end)
+    assert by_id["toolu_main_2"].status.status_code == StatusCode.ERROR
+
+
+def test_missing_pre_tool_does_not_steal_sibling_start_and_uses_duration_ms_fallback(
+    tracer_env, exporter, monkeypatch
+):
+    """A PostToolUse missing its PreToolUse must not steal a sibling's entry and honours duration_ms."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="check fallback")
+
+    t_live_start = at(50)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "live"},
+        tool_use_id="toolu_live",
+    )
+
+    t_orphan_end = at(62)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "orphan"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_orphan",
+        duration_ms=7500,
+    )
+
+    t_live_end = at(70)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "live"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_live",
+    )
+
+    by_id = {
+        s.attributes["tool.call_id"]: (s.start_time, s.end_time)
+        for s in exporter.named("mcp__pkb__hearsay_verify_claims")
+    }
+    assert by_id["toolu_orphan"] == (t_orphan_end - 7_500_000_000, t_orphan_end)
+    assert by_id["toolu_live"] == (t_live_start, t_live_end)
+
+
+def test_subagent_nested_agent_call_does_not_parent_main_thread_tools_after_main_stop(
+    tracer_env, exporter, monkeypatch
+):
+    """A subagent's pending nested Agent call survives main Stop without hijacking Turn 2 main-thread parents."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="turn 1")
+    _hook(
+        cct.handle_subagent_start,
+        tracer_env,
+        agent_id="sub-parent-1",
+        agent_type="ida:ida",
+    )
+
+    t_nested_start = at(10)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-parent-1",
+        agent_type="ida:ida",
+        tool_name="Agent",
+        tool_input={"subagent_type": "crew:james", "prompt": "lookup"},
+        tool_use_id="toolu_nested_agent",
+    )
+
+    at(12)
+    _hook(cct.handle_stop, tracer_env, last_assistant_message="Turn 1 done.")
+
+    at(20)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="turn 2")
+    at(21)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/tmp/a"},
+        tool_use_id="toolu_main_read",
+    )
+    at(22)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/tmp/a"},
+        tool_response={"content": "ok"},
+        tool_use_id="toolu_main_read",
+    )
+    at(23)
+    _hook(cct.handle_stop, tracer_env, last_assistant_message="Turn 2 done.")
+
+    t_nested_end = at(35)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-parent-1",
+        agent_type="ida:ida",
+        tool_name="Agent",
+        tool_input={"subagent_type": "crew:james", "prompt": "lookup"},
+        tool_response={"status": "done"},
+        tool_use_id="toolu_nested_agent",
+    )
+
+    turn_roots = exporter.named("claude-code-turn")
+    turn2_root = turn_roots[1]
+    (read_span,) = exporter.named("Read")
+    (nested_agent_span,) = exporter.named("Agent")
+    assert read_span.parent is not None
+    assert read_span.parent.span_id == turn2_root.context.span_id
+    assert (nested_agent_span.start_time, nested_agent_span.end_time) == (
+        t_nested_start,
+        t_nested_end,
+    )
+
+
+def test_subagent_stop_clears_only_stopped_subagent_pending_tools(
+    tracer_env, exporter, monkeypatch
+):
+    """SubagentStop drops orphaned tools of the stopped subagent without disturbing main or sibling subagents."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="fan out")
+    _hook(cct.handle_subagent_start, tracer_env, agent_id="sub-a", agent_type="ida:ida")
+    _hook(cct.handle_subagent_start, tracer_env, agent_id="sub-b", agent_type="ida:ida")
+
+    t_main_start = at(300)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="Bash",
+        tool_input={"command": "main"},
+        tool_use_id="toolu_main_keep",
+    )
+    at(301)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-a",
+        agent_type="ida:ida",
+        tool_name="Bash",
+        tool_input={"command": "orphan"},
+        tool_use_id="toolu_suba_orphan",
+    )
+    t_subb_start = at(302)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        agent_id="sub-b",
+        agent_type="ida:ida",
+        tool_name="Bash",
+        tool_input={"command": "sibling"},
+        tool_use_id="toolu_subb_keep",
+    )
+
+    at(305)
+    _hook(
+        cct.handle_subagent_stop,
+        tracer_env,
+        agent_id="sub-a",
+        agent_type="ida:ida",
+        last_assistant_message="sub-a done",
+    )
+
+    t_subb_end = at(315)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-b",
+        agent_type="ida:ida",
+        tool_name="Bash",
+        tool_input={"command": "sibling"},
+        tool_response={"stdout": "b"},
+        tool_use_id="toolu_subb_keep",
+    )
+    t_main_end = at(316)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Bash",
+        tool_input={"command": "main"},
+        tool_response={"stdout": "m"},
+        tool_use_id="toolu_main_keep",
+    )
+    # Late PostToolUse for sub-a's pre-stop tool should not find the cleared entry.
+    t_late_end = at(320)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-a",
+        agent_type="ida:ida",
+        tool_name="Bash",
+        tool_input={"command": "orphan"},
+        tool_response={"stdout": "late"},
+        tool_use_id="toolu_suba_orphan",
+    )
+
+    by_id = {
+        s.attributes["tool.call_id"]: (s.start_time, s.end_time) for s in exporter.named("Bash")
+    }
+    assert by_id["toolu_subb_keep"] == (t_subb_start, t_subb_end)
+    assert by_id["toolu_main_keep"] == (t_main_start, t_main_end)
+    assert by_id["toolu_suba_orphan"] == (t_late_end - 1_000_000, t_late_end)
+
+
+def test_main_thread_tool_name_with_at_sign_preserves_start_time(tracer_env, exporter, monkeypatch):
+    """A main-thread tool name containing '@' must not be misread as a subagent key."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="call tool with at")
+
+    t_start = at(40)
+    _hook(
+        cct.handle_pre_tool,
+        tracer_env,
+        tool_name="mcp__org@prod__check",
+        tool_input={"item": "x"},
+        tool_use_id="toolu_at_1",
+    )
+    t_end = at(52)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="mcp__org@prod__check",
+        tool_input={"item": "x"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_at_1",
+    )
+
+    (span,) = exporter.named("mcp__org@prod__check")
+    assert (span.start_time, span.end_time) == (t_start, t_end)
+
+
+def test_duration_ms_fallback_parses_numeric_string_and_ignores_invalid(
+    tracer_env, exporter, monkeypatch
+):
+    """When PreToolUse is missing, numeric string duration_ms is parsed while bool/negative/NaN fall back to 1 ms."""
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="check duration_ms parsing")
+
+    t_str_end = at(10)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/a"},
+        tool_response={"content": "a"},
+        tool_use_id="toolu_dur_str",
+        duration_ms="2500",
+    )
+    t_bool_end = at(20)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/b"},
+        tool_response={"content": "b"},
+        tool_use_id="toolu_dur_bool",
+        duration_ms=True,
+    )
+    t_neg_end = at(30)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/c"},
+        tool_response={"content": "c"},
+        tool_use_id="toolu_dur_neg",
+        duration_ms=-50,
+    )
+    t_nan_end = at(40)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        tool_name="Read",
+        tool_input={"file_path": "/d"},
+        tool_response={"content": "d"},
+        tool_use_id="toolu_dur_nan",
+        duration_ms=float("nan"),
+    )
+
+    by_id = {
+        s.attributes["tool.call_id"]: (s.start_time, s.end_time) for s in exporter.named("Read")
+    }
+    assert by_id == {
+        "toolu_dur_str": (t_str_end - 2_500_000_000, t_str_end),
+        "toolu_dur_bool": (t_bool_end - 1_000_000, t_bool_end),
+        "toolu_dur_neg": (t_neg_end - 1_000_000, t_neg_end),
+        "toolu_dur_nan": (t_nan_end - 1_000_000, t_nan_end),
+    }
+
+
+def test_handlers_prompt_sync_preserves_concurrent_subagent_pending_tools(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """handlers._post_mcp_search acquires _session_lock and preserves a concurrent subagent PreToolUse."""
+    import contextlib
+
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="hydrate race")
+    _hook(cct.handle_subagent_start, tracer_env, agent_id="sub-lock-1", agent_type="ida:ida")
+
+    t_sub_start = at(100)
+    lock_calls: list[str] = []
+    real_lock = cct._session_lock
+
+    @contextlib.contextmanager
+    def spy_lock(sid: str):
+        lock_calls.append(sid)
+        # Restore real_lock while injecting the concurrent PreToolUse so lock_calls
+        # counts only handlers._post_mcp_search's own lock acquisition.
+        monkeypatch.setattr(cct, "_session_lock", real_lock)
+        try:
+            _hook(
+                cct.handle_pre_tool,
+                tracer_env,
+                agent_id="sub-lock-1",
+                agent_type="ida:ida",
+                tool_name="mcp__pkb__hearsay_verify_claims",
+                tool_input={"claims": "concurrent"},
+                tool_use_id="toolu_concurrent_prompt_sync",
+            )
+        finally:
+            monkeypatch.setattr(cct, "_session_lock", spy_lock)
+        with real_lock(sid):
+            yield
+
+    class _Resp:
+        status = 200
+
+        def read(self):
+            return json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {"content": [{"type": "text", "text": "hit"}]},
+                }
+            ).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(cct, "_session_lock", spy_lock)
+    with patch("urllib.request.urlopen", return_value=_Resp()):
+        handlers._post_mcp_search(
+            "http://pkb.invalid/mcp",
+            "query",
+            session_id=SESSION,
+            prompt_id="prompt-locked-new",
+        )
+    monkeypatch.setattr(cct, "_session_lock", real_lock)
+
+    assert lock_calls == [SESSION]
+    assert cct._load_state(SESSION)["current_trace"]["prompt_id"] == "prompt-locked-new"
+
+    t_sub_end = at(115)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-lock-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "concurrent"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_concurrent_prompt_sync",
+    )
+
+    (span,) = exporter.named("mcp__pkb__hearsay_verify_claims")
+    assert (span.start_time, span.end_time) == (t_sub_start, t_sub_end)
+
+
+def test_telemetry_diagnostic_handler_preserves_concurrent_subagent_pending_tools(
+    tracer_env, exporter, monkeypatch, tmp_path
+):
+    """telemetry_diagnostic_handler acquires _session_lock, preserves concurrent pending_tools, formats from locked state, and persists reported_to_session."""
+    import contextlib
+
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    at = _fake_clock(monkeypatch)
+    at(0)
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="diag lock race")
+    _hook(cct.handle_subagent_start, tracer_env, agent_id="sub-diag-1", agent_type="ida:ida")
+
+    state = cct._load_state(SESSION)
+    state["telemetry_error"] = {
+        "type": "server_error",
+        "status_code": 502,
+        "endpoint": "https://collector.invalid",
+        "payload": "bad gateway",
+    }
+    cct._save_state(SESSION, state)
+
+    t_sub_start = at(100)
+    lock_calls: list[str] = []
+    real_lock = cct._session_lock
+
+    @contextlib.contextmanager
+    def spy_lock(sid: str):
+        lock_calls.append(sid)
+        monkeypatch.setattr(cct, "_session_lock", real_lock)
+        try:
+            # Simulate both a concurrent subagent PreToolUse and a fresher telemetry_error
+            # landing after telemetry_diagnostic_handler's unlocked read.
+            _hook(
+                cct.handle_pre_tool,
+                tracer_env,
+                agent_id="sub-diag-1",
+                agent_type="ida:ida",
+                tool_name="mcp__pkb__hearsay_verify_claims",
+                tool_input={"claims": "concurrent-diag"},
+                tool_use_id="toolu_concurrent_diag",
+            )
+            with real_lock(sid):
+                racing = cct._load_state(sid)
+                racing["telemetry_error"]["status_code"] = 503
+                cct._save_state(sid, racing)
+        finally:
+            monkeypatch.setattr(cct, "_session_lock", spy_lock)
+        with real_lock(sid):
+            yield
+
+    ctx = dispatch.HookContext(client="claude", event="PostToolUse", session_id=SESSION)
+    monkeypatch.setattr(cct, "_session_lock", spy_lock)
+    res = handlers.telemetry_diagnostic_handler(ctx)
+    monkeypatch.setattr(cct, "_session_lock", real_lock)
+
+    assert lock_calls == [SESSION]
+    assert res is not None
+    assert "HTTP 503" in res.inject_text
+    assert handlers.telemetry_diagnostic_handler(ctx) is None
+
+    t_sub_end = at(115)
+    _hook(
+        cct.handle_post_tool,
+        tracer_env,
+        agent_id="sub-diag-1",
+        agent_type="ida:ida",
+        tool_name="mcp__pkb__hearsay_verify_claims",
+        tool_input={"claims": "concurrent-diag"},
+        tool_response={"ok": True},
+        tool_use_id="toolu_concurrent_diag",
+    )
+
+    (span,) = exporter.named("mcp__pkb__hearsay_verify_claims")
+    assert (span.start_time, span.end_time) == (t_sub_start, t_sub_end)
+
+
+def test_telemetry_diagnostic_handler_skips_when_already_reported_under_lock(
+    tracer_env, monkeypatch, tmp_path
+):
+    """If another hook marks telemetry_error reported before the lock is acquired, return None."""
+    import contextlib
+
+    monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
+    _hook(cct.handle_user_prompt_submit, tracer_env, prompt="diag race")
+    state = cct._load_state(SESSION)
+    state["telemetry_error"] = {
+        "type": "network_error",
+        "error_type": "TimeoutError",
+        "endpoint": "https://collector.invalid",
+    }
+    cct._save_state(SESSION, state)
+
+    real_lock = cct._session_lock
+
+    @contextlib.contextmanager
+    def mark_before_lock(sid: str):
+        with real_lock(sid):
+            racing = cct._load_state(sid)
+            racing["telemetry_error"]["reported_to_session"] = True
+            cct._save_state(sid, racing)
+        with real_lock(sid):
+            yield
+
+    monkeypatch.setattr(handlers.claude_code_tracer, "_session_lock", mark_before_lock)
+    res = handlers.telemetry_diagnostic_handler(
+        dispatch.HookContext(client="claude", event="PostToolUse", session_id=SESSION)
+    )
+    assert res is None

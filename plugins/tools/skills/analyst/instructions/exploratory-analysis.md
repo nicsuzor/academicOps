@@ -15,12 +15,12 @@ Exploratory analysis builds inspectable, multi-angle views of clean modelled dat
 1. **Load modelled marts via canonical path and verify source parity**:
    ```python
    from pathlib import Path
-   import duckdb
 
    PROJECT_ROOT = Path(__file__).resolve().parent
-   DB_PATH = (PROJECT_ROOT / "dbt" / "data" / "local_cache.duckdb").resolve()
-   conn = duckdb.connect(str(DB_PATH), read_only=True)
-   df = conn.execute("SELECT * FROM fct_cases").df()
+   DB_PATH = (PROJECT_ROOT / "<transformation_layer>" / "data" / "<local_cache_db>").resolve()
+   if not DB_PATH.is_file():
+       raise FileNotFoundError(f"Canonical database not found at {DB_PATH}")
+   # Open DB_PATH read-only with the project's database driver and load the target mart.
    ```
    Assert row-count, key, and ground-truth column parity against canonical sources before computing view indicators.
 2. **Expose pipeline logic and live indicators**: Render executed code, queries, and parameters alongside live computed distributions and quality/statistical indicators (counts, denominators, missingness, uncertainty, and declared threshold flags without explaining, ranking, or interpreting values).
@@ -31,6 +31,6 @@ Exploratory analysis builds inspectable, multi-angle views of clean modelled dat
 
 - Access data exclusively via modelled marts or staging models resolved by canonical absolute path; never query raw upstream sources or use cwd-relative strings.
 - Verify canonical-source parity before rendering indicators, tables, or figures.
-- Compute every number, status, table, and test output live from the pipeline; never hand-type numbers, write agent takeaways, state what a view shows, or rank directions.
-- Keep provisional exploratory groupings, taxonomies, or post-hoc categories out of source datasets, schemas, and record exclusions unless explicitly adopted by the researcher.
+- Compute every number, status, table, and test output live from the pipeline, leaving takeaways, summaries of what a view shows, and direction rankings to the researcher.
+- Place provisional exploratory groupings, taxonomies, and post-hoc categories in downstream analytical views only, promoting them into source datasets, schemas, or record exclusions only after explicit researcher adoption.
 - Preserve existing checks, logs, and measures when extending or reorganising exploratory views.

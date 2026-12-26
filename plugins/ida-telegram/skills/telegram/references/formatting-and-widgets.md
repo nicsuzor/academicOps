@@ -15,7 +15,7 @@ The Mini App renders `detail` as a phone-width Markdown page:
 
 - Use a short `##` heading per topic, one idea per `-` bullet or short paragraph, and bold only for lead phrases.
 - Use `-` bullets (never emoji or `!` as bullet markers).
-- Never wrap the whole page or most of it in `>!` or `>`; reserve blockquotes only for short receipts inside a section.
+- Reserve blockquotes (`>!` or `>`) for short receipts inside a section, leaving the rest of the page as plain headings, bullets, and short paragraphs.
 
 ## Message Action Button Events
 
@@ -25,7 +25,7 @@ Messages carrying action callback buttons (`logic_check`, `explain`, `reasons`, 
 | - | - | - |
 | `🧐 Check` | `logic_check` | Review the message's logic on its own, as a peer would (no outside substantive checks); reply `PASS`/`REVISE`/`FAIL` with proportionate appealable reasons. |
 | `💡 Explain` | `explain` | Reply expanding that message with context, rationale, and evidence. |
-| `🧾` | `reasons` | Place verbatim Argdown argument blocks in a collapsed `<details>` section labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
+| `🧾` | `reasons` | Place each delegation link's verbatim justification (in whatever format it was written, including any plain Argdown or claim-check restatement) in a collapsed `<details>` section labelled by link (`lead to user`, `coordinator to lead`, `worker to coordinator`), marking missing links `[Missing argument: ...]`; summarize the chain in ~100 chat words. |
 | `🙏` | `thanks` | Meta carries `target_message_id`, `chat_id`, `user_id`, optional `message_thread_id`. Handle as the skill's `🙏` rule says; send no reply (`Selected: 🙏 Thanks ✅`). |
 | `✅` / `❌` | `accept_recommendation` / `decline_recommendation` | Execute/confirm on `✅`; halt declined course and clarify or offer alternatives on `❌`. |
 

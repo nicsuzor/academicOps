@@ -10,7 +10,7 @@ Canonical description of branch roles, PR protection, automated release publishi
 ## Branch roles
 
 - **`main` (distribution-only default branch)**: holds built plugin outputs at repo root (`<plugin>-claude/`, `<plugin>-agy/`, and the marketplace manifest inside `.claude-plugin`) for client auto-updates. Kept as GitHub's default branch so client installers resolve built artifacts directly; never treat `origin/main` as plugin source or open normal feature PRs against it.
-- **`dev` (source branch and stable release line)**: all plugin source work targets `dev` (or an explicitly dispatched task base branch). `.github/workflows/release-please.yml` triggers solely on pushes to `dev`.
+- **`dev` (source branch and stable release line)**: all plugin source work targets `dev` (or an explicitly dispatched task base branch). `.github/workflows/release-please.yml` runs on pushes to `dev` (or by manual dispatch).
 - **Pre-release lines (`rc/v2` and `v[0-9]*` / `release/**`)**: pre-release plugins are built via manual `.github/workflows/publish-release.yml` dispatches. Follow the active task or maintainer directive on whether changes to a pre-release line use pull requests or direct pushes.
 
 ## PR CI and branch protection

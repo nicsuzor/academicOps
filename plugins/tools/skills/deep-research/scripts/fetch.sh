@@ -70,7 +70,7 @@ mv "${DOCXFILE[0]}" "$OUT/doc.docx"
 
 # Extract images from the .docx archive. Word stores them under word/media/.
 # WARNING: docx storage order does NOT match markdown ![][imageN] prose order.
-# The caller must map figures by visual context — see pkb-capture.md Step 3.
+# The caller must map figures by visual context -- see pkb-capture.md Step 2.
 # We emit MANIFEST.txt so the caller can enumerate what was extracted.
 
 TMP=$(mktemp -d)

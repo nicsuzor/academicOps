@@ -11,6 +11,7 @@ import { TelegramBotClient } from "../src/telegram/bot.js";
 import { StdioMcpServer } from "../src/mcp/server.js";
 import { withToolDeadline, ToolTimeoutError } from "../src/mcp/timeout.js";
 import { parseInboundUpdate } from "../src/telegram/inbound.js";
+import { CLEAN_HEARSAY_RESPONSE, HEARSAY_TEST_URL, isHearsayAdjudicateUrl, startMockHearsayServer } from "./helpers/mock-hearsay.js";
 
 describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
   const dirs: string[] = [];
@@ -83,7 +84,9 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
   }
 
   test("send_rich_message dispatches markdown/html/blocks, quote_rich_texts, feedback_buttons, and thread routing cleanly", async () => {
-    const { config, store, broker, permRelay } = makeEnv();
+    const hearsay = startMockHearsayServer();
+    try {
+    const { config, store, broker, permRelay } = makeEnv({ HEARSAY_URL: hearsay.url });
     store.updateChatState(1111111111, { activeThreadId: 55, topicsEnabled: true });
     const apiCalls: Array<{ method: string; payload: any }> = [];
     const bot = new TelegramBotClient(config, broker, permRelay, () => {}, store);
@@ -129,10 +132,13 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
     const flatButtons = call!.payload.reply_markup.inline_keyboard.flat();
     expect(flatButtons.some((b: any) => b.callback_data === "reasons:701")).toBe(true);
     expect(flatButtons.some((b: any) => b.callback_data === "fb:up")).toBe(true);
+    } finally {
+      hearsay.stop();
+    }
   });
 
   test("send_rich_message uploads local media files as multipart FormData using typed InputMedia* and normalizes voice_note", async () => {
-    const { dir, config, store, broker, permRelay } = makeEnv();
+    const { dir, config, store, broker, permRelay } = makeEnv({ HEARSAY_URL: HEARSAY_TEST_URL });
     const imgPath = join(dir, "chart.png");
     const voicePath = join(dir, "note.ogg");
     writeFileSync(imgPath, Buffer.from("fake-png-bytes"));
@@ -141,6 +147,7 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
     const fetches: Array<{ url: string; init: RequestInit | undefined }> = [];
     const origFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
       fetches.push({ url: String(url), init });
       return new Response(
         JSON.stringify({ ok: true, result: { message_id: 702, chat: { id: 1111111111, type: "private" } } }),
@@ -187,7 +194,9 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
   });
 
   test("send_rich_message rejects invalid or conflicting inputs locally before calling Telegram", async () => {
-    const { config, store, broker, permRelay } = makeEnv();
+    const hearsay = startMockHearsayServer();
+    try {
+    const { config, store, broker, permRelay } = makeEnv({ HEARSAY_URL: hearsay.url });
     let apiCount = 0;
     const bot = new TelegramBotClient(config, broker, permRelay, () => {}, store);
     (bot as any).callApi = async () => {
@@ -231,10 +240,15 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
       expect(String((res?.result as any)?.content?.[0]?.text)).toContain(expectedText);
     }
     expect(apiCount).toBe(0);
+    } finally {
+      hearsay.stop();
+    }
   });
 
   test("send_rich_message preserves voice mirroring when voice: true or inbound turn was voice", async () => {
-    const { dir, config, store, broker, permRelay } = makeEnv({ VOICE_REPLIES: "mirror" });
+    const hearsay = startMockHearsayServer();
+    try {
+    const { dir, config, store, broker, permRelay } = makeEnv({ VOICE_REPLIES: "mirror", HEARSAY_URL: hearsay.url });
     const bot = new TelegramBotClient(config, broker, permRelay, () => {}, store);
     const apiCalls: Array<{ method: string; payload: any }> = [];
     (bot as any).callApi = async (method: string, payload: any) => {
@@ -266,6 +280,9 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
     expect(parsed.voice_message_id).toBe(711);
     expect(spokenText).toContain("Key takeaway: Tests pass.");
     expect(spokenText).not.toContain("Hidden detail");
+    } finally {
+      hearsay.stop();
+    }
   });
 
   test("callback_query on RichMessage mutates reply_markup cleanly via editMessageReplyMarkup without overwriting body", async () => {
@@ -760,7 +777,9 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
   });
 
   test("fail-fast guards: topics missing thread abort sendRichMessage/sendWidget, widget closed renders s.lbl, force_reply failure surfaces inline err, and draft forbids media", async () => {
-    const { config, store, broker, permRelay } = makeEnv();
+    const hearsay = startMockHearsayServer();
+    try {
+    const { config, store, broker, permRelay } = makeEnv({ HEARSAY_URL: hearsay.url });
     store.updateChatState(1111111111, { topicsEnabled: true });
     const apiCalls: Array<{ method: string; payload: any }> = [];
     const events: Array<{ content: string; meta: Record<string, string> }> = [];
@@ -843,6 +862,9 @@ describe("Bot API 10.1-10.4 Rich Messages and HTML Widgets", () => {
     const editErr = apiCalls.find((c) => c.method === "editMessageWidgetData" && c.payload.message_id === 995);
     expect(JSON.parse(editErr!.payload.chat_data)).toMatchObject({ err: "Bad Request: message to reply not found" });
     expect(events.some((e) => e.meta.event === "question_delivery_failed" && e.meta.question_id === qOther.questionId)).toBe(true);
+    } finally {
+      hearsay.stop();
+    }
   });
 
   test("presentation='rich' supports allow_defer callback settlement, parseInboundUpdate reads rich_message excerpts, and Status Tracker starter hides Refresh on done", async () => {

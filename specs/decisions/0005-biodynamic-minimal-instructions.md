@@ -2,51 +2,60 @@
 
 ## Context and Problem Statement
 
-Every session pays for ambient startup instructions (`plugins/crew/CORE.md`, `.agents/CORE.md`, agent personas under `plugins/*/agents/*.md`, and directly placed rules under `plugins/*/rules/*.md`). Dumping verbose procedural prose, duplicated skill instructions, or oversized personas into startup context lowers signal-to-noise ratio and violates progressive disclosure (`plugins/tools/skills/craft/SKILL.md`). At the same time, enforcing hard byte or line ceilings in tests creates brittle failures whenever a genuinely universal rule (such as `exercise-authority`) needs to be always loaded without dropping normative clauses, and build-time axiom filtering (`build/axioms.py`, `axioms.jsonl`) adds unnecessary indirection when plugin files can ship directly from `plugins/<plugin>/rules/`. How should startup instructions and always-loaded rules stay lean without mechanical size ceilings or build filtering?
+Every session pays for ambient startup instructions (`plugins/crew/CORE.md`, `.agents/CORE.md`, agent personas under `plugins/*/agents/*.md`, and always-loaded rules under `plugins/*/rules/`). Dumping verbose procedural prose, duplicated skill instructions, or oversized personas into startup context lowers signal-to-noise ratio and violates progressive disclosure (`plugins/tools/skills/craft/SKILL.md`). At the same time, enforcing hard byte or line ceilings in tests creates brittle failures whenever a genuinely universal rule needs to be always loaded without dropping normative clauses, and build-time axiom `trigger:` filtering adds unnecessary indirection when plugin files can ship directly from `plugins/<plugin>/rules/`. How should startup instructions and always-loaded rules stay lean without mechanical size ceilings or build-time filtering?
 
 ### Goal, Principles, and Classification
 
-- **Goal**: Keep ambient startup surfaces (`plugins/crew/CORE.md`, `.agents/CORE.md`, `plugins/*/agents/*.md`, and `plugins/*/rules/*.md`) as short and concise as possible without hard byte or line limits, moving operational mechanics into on-demand skills (`plugins/crew/skills/axioms/` and skill directories) and shipping `plugins/<plugin>/rules/` directly without build-time filtering.
-- **Principles served (`specs/VISION.md`)**: `Simple wins` and `Subtract before adding` (eliminate `build/axioms.py` filtering and mechanical budget tests), `Govern process, not substance` and `Say what and why, not how` (move execution mechanics out of ambient cores/personas into just-in-time skills), `Core is small; the rest is replaceable`, and `Current state only`.
-- **Classification**: **Rule / Mechanism** -- governs direct placement of always-loaded rules in `plugins/*/rules/*.md` (carrying `trigger: always_on` YAML frontmatter for `agy plugin validate`, ignored by Claude Code) vs on-demand frontmatter-free axioms in `plugins/crew/skills/axioms/*.md` and authorial brevity across startup surfaces without mechanical byte/line tests.
+- **Goal**: Keep ambient startup surfaces (`plugins/crew/CORE.md`, `.agents/CORE.md`, `plugins/*/agents/*.md`, and `plugins/*/rules/`) as short and concise as possible without hard byte or line limits, moving operational mechanics into on-demand skills and shipping `plugins/<plugin>/rules/` directly without build-time `trigger:` filtering.
+- **Principles served (`specs/VISION.md`)**: `Simple wins` and `Subtract before adding` (no build-time `trigger:` filtering and no mechanical budget tests), `Govern process, not substance` and `Say what and why, not how` (move execution mechanics out of ambient cores and personas into just-in-time skills), `Core is small; the rest is replaceable`, and `Current state only`.
+- **Classification**: **Rule / Mechanism** -- governs authorial brevity across startup surfaces without mechanical byte/line tests, and defers single-source universal axiom storage, flattening, validation, and delivery to `specs/enforcement/axioms-ownership.md` (with classifier rules in `specs/enforcement/auto-mode-classifier.md` and startup-core routing in `specs/agents/startup-core-routing.md`).
 - **Enforcement check (`.agents/rules/enforcement-changes.md`)**:
-  - **Trigger**: Authorial discipline and review across `CORE.md`, agent personas, `plugins/*/rules/*.md` (`trigger: always_on` frontmatter), and `plugins/crew/skills/axioms/*.md`; zero mechanical byte or line-count test enforcement and zero build-time `trigger:` filtering.
-  - **Surface**: `SessionStart` (`plugins/crew/CORE.md`, `.agents/CORE.md`), direct `plugins/*/rules/*.md` pass-through to `dist/<plugin>-{claude,agy,openclaw}/rules/*.md` (natively loaded by `agy` from installed plugins, and synced from `dist/*-claude/rules/**/*.md` into `~/.claude/rules/aops/<plugin>/` by `build/install.py`), and agent persona files (`plugins/*/agents/*.md`).
-  - **Scope**: Startup-loaded cores, plugin `rules/*.md`, and persona definitions across `crew`, `ida-telegram`, and `academicOps`. Full text of on-demand reference axioms ships without frontmatter in `plugins/crew/skills/axioms/` for just-in-time loading (`crew:axioms`).
+  - **Trigger**: Authorial discipline and review across `CORE.md`, agent personas, and `plugins/*/rules/`; zero mechanical byte or line-count test enforcement and zero build-time `trigger:` filtering.
+  - **Surface**: `SessionStart` (`plugins/crew/CORE.md`, `.agents/CORE.md`), agent persona files (`plugins/*/agents/*.md`), and always-loaded plugin rules (`plugins/*/rules/`), delivered per `specs/enforcement/axioms-ownership.md`.
+  - **Scope**: Startup-loaded cores, plugin `rules/`, and persona definitions across shipped plugins and `academicOps`.
 
 ## Considered Options
 
-- **Option 1: Keep all 23 axioms always loaded uncondensed with verbose cores and personas** -- Retains ~30 KB of ambient prompt weight on every session.
-- **Option 2: Enforce hard byte and line budgets in tests and filter `trigger:` at build time (`build/axioms.py`, `test_instruction_budgets.py`, `always_on_max_bytes`)** -- Rejects any rule promotion or wording clarification that crosses an arbitrary ceiling (such as 2 KB), forces hook-injection workarounds, and duplicates/filters `skills/axioms/` into `rules/` and `axioms.jsonl` at build time.
-- **Option 3: Concise startup rules placed directly in `plugins/*/rules/*.md` without hard byte limits or build filtering (chosen)** --
+- **Option 1: Keep all axioms always loaded uncondensed with verbose cores and personas** -- Retains excessive ambient prompt weight on every session.
+- **Option 2: Enforce hard byte and line budgets in tests and filter `trigger:` at build time** -- Rejects any rule promotion or wording clarification that crosses an arbitrary ceiling (such as 2 KB), forces hook-injection workarounds, and adds unnecessary build-time filtering and generated index indirection.
+- **Option 3: Concise startup rules placed directly in `plugins/*/rules/` without hard byte limits or build-time filtering (chosen)** --
   - Keep `plugins/crew/CORE.md`, `.agents/CORE.md`, and `plugins/*/agents/*.md` short and focused on identity, invariants, and delegation boundaries, delegating procedural steps to skills.
-  - Place always-loaded rules directly in `plugins/*/rules/*.md` with `trigger: always_on` YAML frontmatter (so `agy plugin validate` passes while Claude Code ignores unknown frontmatter keys), and pass `rules/` and `skills/` straight through in `build/build.py` with zero `build/axioms.py` filtering or `axioms.jsonl` generation.
-  - Place on-demand reference axioms in `plugins/crew/skills/axioms/*.md` without YAML frontmatter (preserving `SKILL.md` frontmatter) for just-in-time loading via `crew:axioms`.
-  - Document brevity guidance in `specs/agents/startup-core-routing.md` and `plugins/crew/skills/axioms/README.md` with no hard byte/line limit tests in `tests/`.
+  - Keep all universal axioms in `plugins/crew/rules/` organized by enforcement tier without build-time `trigger:` filtering or generated index files, per `specs/enforcement/axioms-ownership.md`.
+  - Document brevity guidance in `specs/agents/startup-core-routing.md` and `plugins/tools/skills/craft/SKILL.md` with no hard byte/line limit tests in `tests/`.
 
 ## Decision Outcome
 
-Chosen option: **Option 3: Concise startup rules placed directly in `plugins/*/rules/*.md` without hard byte limits or build filtering**, because it preserves lean startup context through clear authoring standards, removes build-time `trigger:` filtering and `axioms.jsonl` indirection, and delivers universal rules directly across both `agy` and Claude Code without arbitrary byte-ceiling failures.
+Chosen option: **Option 3: Concise startup rules placed directly in `plugins/*/rules/` without hard byte limits or build-time filtering**, because it preserves lean startup context through clear authoring standards, avoids build-time `trigger:` filtering and generated index indirection, and delivers universal rules from a single canonical source without arbitrary byte-ceiling failures.
 
 ### Delivery, Leakage, and Placement Review
 
-- **Audience**: Interactive and subagent sessions across Claude Code, `agy`, and OpenClaw loading `crew` or `ida-telegram`, plus agents working in `academicOps` reading `.agents/CORE.md`.
+- **Audience**: Interactive and subagent sessions across supported clients loading shipped plugins, plus agents working in `academicOps` reading `.agents/CORE.md`.
 - **Delivery**:
-  - `plugins/crew/CORE.md`: Injected at `SessionStart` for interactive Ida/`crew`-role sessions by `plugins/crew/hooks/handlers.py` (gated by `_should_inject_ida_core`).
-  - `plugins/*/rules/*.md`: Passed through verbatim by `build/build.py:115` into `dist/<plugin>-{claude,agy,openclaw}/rules/*.md`; `agy` loads `rules/*.md` natively from installed plugins, and `build/install.py` (`install_rules` / `uninstall_rules`) syncs `dist/*-claude/rules/**/*.md` into `~/.claude/rules/aops/<plugin>/` without touching `~/.claude/settings.json`. `tests/test_shipped_hooks.py` verifies `rules/*.md` and `skills/axioms/*.md` pass-through, `cope_hooks_disabled/rules.py` compatibility, and `README.md` location index parity without byte limits.
-  - `plugins/crew/skills/axioms/*.md`: Shipped verbatim without frontmatter by `build/build.py:115` for on-demand loading via `crew:axioms` (`SKILL.md` retains its skill frontmatter).
-  - `plugins/*/agents/*.md`: Passed through with client frontmatter adaptation (`build/clients/{claude,agy,openclaw}.py`).
-  - `.agents/CORE.md`: Referenced by `AGENTS.md` and injected at `SessionStart` by `plugins/crew/hooks/handlers.py`.
-- **Leakage**: Zero private PKB/task/session IDs, zero personal hosts, and zero hardcoded endpoints across `CORE.md`, `rules/`, `axioms/`, `agents/`, and `.agents/CORE.md` (`data-boundaries`, `specs/meta/doc-taxonomy.md`).
-- **Placement**: Ambient session core belongs in `plugins/crew/CORE.md`; always-loaded rules live directly in `plugins/*/rules/*.md` (the 5 universal rules in `plugins/crew/rules/`); on-demand universal axioms live in `plugins/crew/skills/axioms/`; persona identities belong in `plugins/*/agents/*.md`; repo-local rules stay in `.agents/CORE.md`.
+  - Universal axioms (`plugins/crew/rules/<tier>/<slug>.md`): Canonical storage, build-time flattening and strict frontmatter validation (`flatten_rules` in `build/tree.py`), local harness delivery (including `crew`-only build-time injection of the closing receiver-check paragraph from `plugins/crew/rules/none/do-one-thing.md` in `build/clients/claude.py` per ADR 0011), and `hearsay://rules/axioms` sync are defined once in `specs/enforcement/axioms-ownership.md`.
+  - Classifier compilation and settings-scope delivery (`auto-mode.json`): Defined once in `specs/enforcement/auto-mode-classifier.md`.
+  - Startup cores and persona pass-through (`plugins/crew/CORE.md`, `.agents/CORE.md`, `plugins/*/agents/*.md`): Defined once in `specs/agents/startup-core-routing.md`.
+- **Leakage**: Zero private PKB/task/session IDs, zero personal hosts, and zero hardcoded endpoints across `CORE.md`, `rules/`, `agents/`, and `.agents/CORE.md` (`specs/meta/doc-taxonomy.md`).
+- **Placement**: Ambient session core belongs in `plugins/crew/CORE.md`; universal axioms belong solely in `plugins/crew/rules/` (never in `skills/`, per `specs/enforcement/axioms-ownership.md`); persona identities belong in `plugins/*/agents/*.md`; repo-local rules stay in `.agents/CORE.md`.
+- **Briefing rule at the point of use** (owner direction, 2026-12-23): the rule against micromanaging sits in the persona lines that invoke subagents (`plugins/crew/agents/james.md`, `plugins/ida/agents/ida.md`), not only in the general rules. A brief gives the ask and its purpose, paraphrased or not, and adds no steps, detail, method, workflows, or constraints of the briefer's own.
 
 ### Consequences
 
-- Good, because startup instructions stay compact without brittle numeric test failures, hook-injection workarounds, or build-time axiom filtering.
-- Good, because plugins declare always-loaded rules directly in `plugins/<plugin>/rules/*.md` (identical source across Claude Code and `agy`), while on-demand axioms live cleanly in `plugins/crew/skills/axioms/`.
+- Good, because startup instructions stay compact without brittle numeric test failures, hook-injection workarounds, or build-time `trigger:` filtering.
+- Good, because universal axioms have one canonical home in `plugins/crew/rules/`, with ownership, validation, and delivery documented once in `specs/enforcement/axioms-ownership.md`.
 - Bad, because instruction brevity relies on authoring review (`plugins/tools/skills/craft/SKILL.md` and `specs/agents/startup-core-routing.md`) rather than automated byte/line test failures.
 
 ### What Would Show This Decision Wrong
 
-- Startup cores, personas, or `plugins/*/rules/*.md` accumulating duplicated skill procedures, incident stories, or non-universal prose instead of staying concise.
+- Startup cores, personas, or `plugins/*/rules/` accumulating duplicated skill procedures, incident stories, or non-universal prose instead of staying concise.
 - Condensing an always-loaded rule dropping or weakening normative clauses and causing rule regressions.
+
+## History
+
+- **2026-12-14 (`30e29f674`)**: Adopted hard byte/line budgets across startup cores, personas, and always-loaded axioms alongside build-time `trigger:` filtering.
+- **2026-12-17 (`d78560125`)**: Dropped hard byte/line ceiling tests while retaining build-time `trigger:` filtering.
+- **2026-12-17 (`2e73be630`)**: Dropped build-time `trigger:` filtering and generated index files, leaving a split between five always-loaded universal rules under `plugins/crew/rules/`, on-demand axioms in a separate skill directory, and a build-package rule-sync installer script.
+- **2026-12-18 (`5f3d8bfa9`, `d4f2ac6d3`)**: Moved all universal axioms into enforcement-tier subdirectories under `plugins/crew/rules/`, removed the separate axiom skill directory, added `flatten_rules` in `build/tree.py`, compiled `auto-mode.json` from tier folders in `build/clients/claude.py`, and deleted the build-package rule-sync installer script.
+- **2026-12-22 (`52295f409`)**: Codified single-source ownership, always-on Turn-1 loading, and hard prohibitions in `specs/enforcement/axioms-ownership.md`.
+- **2026-12-23 (`b1e2f50c1`)**: Added the owner-directed point-of-use briefing rule for `plugins/crew/agents/james.md` and `plugins/ida/agents/ida.md`.
+- **2026-12-24 (`465e71bc4`, `da79a52e5`)**: Added strict build-time frontmatter validation in `build/tree.py` (`flatten_rules`) and `crew`-only build-time receiver-check injection from `plugins/crew/rules/none/do-one-thing.md` in `build/clients/claude.py` (ADR 0011).
+- **2026-12-24 (in-place alignment)**: Rewrote this record in place to remove stale references to the removed axiom skill directory, the deleted rule-sync installer script, and the former five-rule split, pointing ownership, validation, and delivery to `specs/enforcement/axioms-ownership.md`.

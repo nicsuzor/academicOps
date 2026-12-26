@@ -9,8 +9,8 @@
 ## From the release channel
 
 ```bash
-# 1. Register the services MCP server at user level:
-claude mcp add --transport http --scope user services <your PKB MCP endpoint>
+# 1. Register the PKB MCP server at user level (must be named `pkb` so Ida's `mcp__pkb__*` tool allowlist matches):
+claude mcp add --transport http --scope user pkb <your PKB MCP endpoint>
 
 # 2. Download the built plugins from the latest GitHub Release and unpack them:
 mkdir -p ~/academicOps-release && cd ~/academicOps-release
@@ -18,16 +18,16 @@ gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
 # 3. Start Claude Code with the plugins you want:
-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude
+claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
-Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. The repository's `main` branch holds source only, so a release archive (or a local `make build`) is the only place to get a built plugin.
+Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. Source lives on `dev`; `main` carries only the built distribution that clients auto-update from. Use a release archive (or a local `make build`) to get a built plugin.
 
-The `services` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
+The `pkb` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
-- **Local Claude Code**: `claude mcp add --transport http --scope user services <PKB_MCP_URL>`. Must use `--scope user`; `--scope local` was observed to register nothing.
-- **Claude Code Cloud / Cowork**: The claude.ai account connector named `services`.
-- **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/services.json`).
+- **Local Claude Code (CLI and Desktop Code tab)**: `claude mcp add --transport http --scope user pkb <PKB_MCP_URL>`. Must use `--scope user` (`~/.claude.json`), or project scope (`.mcp.json` via `--scope project`); `--scope local` was observed to register nothing. Registering `pkb` in `~/.claude.json` or `.mcp.json` with a resolved URL is also required for Claude Desktop's local Code tab: Desktop mounts `claude.ai` remote connectors under account-specific UUIDs (`mcp__<uuid>__*`) that `ida`'s `mcp__pkb__*` tool allowlist cannot match, whereas a user- or project-scoped `pkb` entry takes precedence over a `claude.ai` connector pointing at the same URL and exposes `mcp__pkb__*`.
+- **Claude Code Cloud / Cowork**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
+- **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/pkb.json`).
 
 Plugins install with no `--config`: `ida-telegram` installs the same way as
 `crew` and `tools`.
@@ -74,8 +74,9 @@ one read-only framework plugin build (excluding channel-only plugins such as
 `ida-telegram`), the launcher injects a fixed worker-scoped environment allowlist, it
 mounts no host or interactive-container directories (such as `scratch`
 folders), and it receives its instructions as its prompt. Nothing written inside
-the container persists on exit except what is saved to GitHub or the PKB
-(alongside the batch-uploaded session log).
+the container persists on exit except what is pushed to GitHub, saved through
+authorized PKB updates (when the launcher profile grants PKB access), or captured
+in the launcher's run record alongside the batch-uploaded session log.
 
 ### Tracing (crew)
 
@@ -128,10 +129,10 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `PKB_MCP_URL` -- PKB MCP endpoint for prompt grounding; unset turns grounding off. On Claude Code, the `pkb_mcp_url` plugin option sets it | `lib/hooks/dispatch.py` `apply_plugin_options`; `plugins/crew/hooks/handlers.py` `_format_session_metadata`, `_run_pkb_search` | for grounding | for grounding | for grounding | for grounding | for grounding |
 | `PKB_MCP_TOOL_PREFIX` | `plugins/crew/hooks/handlers.py` `_post_mcp_search` | optional | optional | optional | optional | optional |
 | `AOPS_SESSIONS` -- sessions directory; `polecat.yaml` read from it | `lib/hooks/claude_code_tracer.py` `_load_polecat_config`; `plugins/crew/hooks/handlers.py` `_BASIC_VARS` | optional | optional | optional | optional | optional |
-| `POLECAT_HOME` -- worktree root named in `crew`'s auto-mode rules; no hook reads it | `plugins/crew/manifest/auto-mode.json` | optional | optional | optional | optional | not set |
-| `AOPS_BOT_GH_TOKEN` -- moved into `CLAUDE_ENV_FILE` at `SessionStart`, where it also becomes `GH_TOKEN` and `GITHUB_TOKEN` with `GH_CONFIG_DIR` set to an empty directory, so `gh` runs only as the bot; redacted from spans | `plugins/crew/hooks/handlers.py` `_BASIC_VARS`, `_isolate_credentials`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
+| `POLECAT_HOME` -- worktree root exported by the macOS launchd environment; no hook reads it | `scripts/macos-launchd/launchd-env.sh` | optional | optional | optional | optional | not set |
+| `AOPS_BOT_GH_TOKEN` -- written at `SessionStart` to a mode-`0600` `hosts.yml` inside a mode-`0700` `GH_CONFIG_DIR` (never into `CLAUDE_ENV_FILE`); `CLAUDE_ENV_FILE` exports empty `AOPS_BOT_GH_TOKEN`, `GH_TOKEN`, and `GITHUB_TOKEN` to shadow inherited tokens and configures `git` via `GIT_CONFIG_COUNT` to delegate GitHub HTTPS auth to `gh auth git-credential`; redacted from spans | `plugins/crew/hooks/handlers.py` `_isolate_credentials`; `lib/hooks/claude_code_tracer.py` (redaction) | optional | optional | optional | optional | optional |
 | `AOPS_GIT_CONFIG_GLOBAL` -- becomes session-scoped `GIT_CONFIG_GLOBAL` | `plugins/crew/hooks/handlers.py` `_isolate_credentials` | optional | optional | optional | optional | not set |
-| `AOPS_SURFACE` -- surface tag on PKB search requests | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
+| `AOPS_SURFACE` -- overrides the detected surface, which picks the session-id variable PKB search requests carry | `plugins/crew/hooks/handlers.py` `_resolve_surface` | optional | optional | optional | optional | optional |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` -- baked-image metadata | `plugins/crew/hooks/handlers.py` `_resolve_plugin_version`, `session_start` | not set | not set | optional | not set | not set |
 | `AOPS_SESSION_POINTER_DIR` | `plugins/crew/hooks/handlers.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
@@ -141,7 +142,7 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; optional for `ida-telegram` (`ida` does not read it) | `plugins/ida-telegram/src/config.ts` `loadConfig` | optional | optional | optional | optional | not set |
+| `HEARSAY_URL` -- base URL of the claim-checking service; required for `ida-telegram` `send_rich_message` (`ida` does not read it) | `plugins/ida-telegram/src/config.ts` `loadConfig`; `plugins/ida-telegram/src/core/channel-core.ts` `checkClaimsBeforeSend` | optional | required | required (when carrying Telegram) | optional | not set |
 
 ### Telegram channel (ida-telegram)
 
@@ -178,7 +179,7 @@ variables.
 
 The `crew` plugin's `UserPromptSubmit` hook searches the PKB at `PKB_MCP_URL`
 with every prompt. The hook is a separate process: it cannot use the OAuth
-token the client holds for its own `services` connection, so it needs its own
+token the client holds for its own `pkb` connection, so it needs its own
 credential in the environment the client is launched from (the container or
 launchd environment, not the agent's shell).
 
@@ -219,7 +220,7 @@ curl -sS -D - -o /dev/null -X POST "$PKB_MCP_URL" \
 | no response | Endpoint unreachable | Check `PKB_MCP_URL` and network reach |
 
 To confirm the PKB itself is up, call `pkb_search` through the client's own
-`services` connection; it authenticates separately from the hook.
+`pkb` connection; it authenticates separately from the hook.
 
 ## From source
 
@@ -233,4 +234,4 @@ Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (
 
 ## Polecat
 
-The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the `services` portal.
+The polecat container image and launcher are maintained outside this repository and supplied by the installer, together with any Docker MCP server registered behind the user's MCP portals.

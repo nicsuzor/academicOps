@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
+import contextlib
 import json
 import logging
 import os
@@ -9,6 +10,7 @@ import re
 import secrets
 import shlex
 import socket
+import stat
 import sys
 import tempfile
 import urllib.error
@@ -26,7 +28,6 @@ from dispatch import (
     Result,
     _agy_turn_start,
     _is_subagent_conversation,
-    _merge,
     _run_handler,
     prompt_text,
     refuse,
@@ -54,11 +55,23 @@ except ImportError as exc:
 
 _BASIC_VARS = (
     "AOPS_SESSIONS",
-    "AOPS_BOT_GH_TOKEN",
     "PKB_MCP_URL",
     "PKB_MCP_TOOL_PREFIX",
     "GIT_CONFIG_GLOBAL",
     "GIT_CONFIG_NOSYSTEM",
+)
+
+_GH_TOKEN_VARS = (
+    "AOPS_BOT_GH_TOKEN",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+)
+
+_GIT_BOT_CREDENTIAL_ENTRIES: tuple[tuple[str, str], ...] = (
+    ("credential.https://github.com.helper", ""),
+    ("credential.https://github.com.helper", "!gh auth git-credential"),
+    ("credential.https://gist.github.com.helper", ""),
+    ("credential.https://gist.github.com.helper", "!gh auth git-credential"),
 )
 
 
@@ -184,10 +197,10 @@ def extract_prompt_query(prompt: str) -> str:
     envelopes are searched. ANSI escape codes are removed and surrounding
     whitespace stripped.
 
-    Skips argument-less slash commands (`/cmd`) as well as `/pull`,
-    `/crew:pull`, and `/ida:pull` (bare or with arguments) by returning an
-    empty string so no PKB search runs. Other slash commands with arguments
-    (`/cmd <arg>`) send `<arg>` whole up to 8 KB.
+    Skips argument-less slash commands (`/cmd`) as well as `/pull` and
+    `/crew:pull` (bare or with arguments) by returning an empty string so no
+    PKB search runs. Other slash commands with arguments (`/cmd <arg>`) send
+    `<arg>` whole up to 8 KB.
     """
     if not prompt:
         return ""
@@ -213,7 +226,7 @@ def extract_prompt_query(prompt: str) -> str:
     if text.startswith("/"):
         parts = text.split(None, 1)
         cmd_base = parts[0].lower().split("@", 1)[0]
-        if cmd_base in ("/pull", "/crew:pull", "/ida:pull") or len(parts) == 1:
+        if cmd_base in ("/pull", "/crew:pull") or len(parts) == 1:
             return ""
         arg = parts[1].strip()
         if not arg:
@@ -248,6 +261,41 @@ def _tracer_state_dir() -> Path:
     if claude_code_tracer is not None and hasattr(claude_code_tracer, "STATE_DIR"):
         return Path(claude_code_tracer.STATE_DIR)
     return Path.home() / ".claude" / "tracer"
+
+
+def _update_tracer_state_locked(sess_id: str, mutate: Callable[[dict[str, Any]], bool]) -> None:
+    """Read-modify-write the tracer state file atomically under the session lock."""
+    tracer_file = _tracer_state_dir() / f"{sess_id}.json"
+    if not tracer_file.is_file():
+        return
+    lock_cm = (
+        claude_code_tracer._session_lock(sess_id)
+        if claude_code_tracer is not None and hasattr(claude_code_tracer, "_session_lock")
+        else contextlib.nullcontext()
+    )
+    tmp_path: str | None = None
+    with lock_cm:
+        if not tracer_file.is_file():
+            return
+        tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+        if not mutate(tdata):
+            return
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=tracer_file.parent,
+                prefix=f".{tracer_file.name}.",
+                delete=False,
+            ) as tmp:
+                tmp_path = tmp.name
+                tmp.write(json.dumps(tdata))
+            os.replace(tmp_path, tracer_file)
+            tmp_path = None
+        finally:
+            if tmp_path is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_path)
 
 
 def _resolve_tracer_traceparent(session_id: str | None = None) -> str:
@@ -419,18 +467,18 @@ def _post_mcp_search(
         pid = secrets.token_hex(8)
 
     if sess_id:
-        tracer_file = _tracer_state_dir() / f"{sess_id}.json"
-        if tracer_file.is_file():
-            try:
-                tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
+        try:
+
+            def _sync_prompt(tdata: dict[str, Any]) -> bool:
                 cur = tdata.get("current_trace")
                 if isinstance(cur, dict) and cur.get("prompt_id") != pid:
                     cur["prompt_id"] = pid
-                    tracer_file.write_text(json.dumps(tdata), encoding="utf-8")
-            except Exception as exc:
-                log.debug(
-                    "Could not update prompt_id in tracer file for session %s: %s", sess_id, exc
-                )
+                    return True
+                return False
+
+            _update_tracer_state_locked(sess_id, _sync_prompt)
+        except Exception as exc:
+            log.debug("Could not update prompt_id in tracer file for session %s: %s", sess_id, exc)
 
     resolved_agent_id = (agent_id or "").strip()
     if not resolved_agent_id and sess_id and root_sess_id and sess_id != root_sess_id:
@@ -765,7 +813,91 @@ def _export_session_id(ctx: HookContext) -> bool:
     return True
 
 
-def _isolate_credentials(ctx: HookContext) -> bool:
+def _write_gh_bot_hosts(bot_token: str) -> Path:
+    """Write the bot GitHub token to a mode-0600 hosts.yml inside a mode-0700 dir."""
+    cleaned = bot_token.strip()
+    if not cleaned or "\n" in cleaned or "\r" in cleaned:
+        raise ValueError("bot GitHub token must be a single non-empty line")
+
+    gh_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / (
+        f"gh-bot-config-{os.getuid()}"
+    )
+    if gh_dir.is_symlink():
+        raise RuntimeError(f"Refusing to use symlinked gh config directory: {gh_dir}")
+
+    gh_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if hasattr(os, "O_DIRECTORY") and hasattr(os, "O_NOFOLLOW") and hasattr(os, "fchmod"):
+        dir_fd = os.open(gh_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            st = os.fstat(dir_fd)
+            if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
+                raise RuntimeError(f"Unsafe gh config directory: {gh_dir}")
+            os.fchmod(dir_fd, 0o700)
+        finally:
+            os.close(dir_fd)
+    else:
+        st = os.lstat(gh_dir)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
+            raise RuntimeError(f"Unsafe gh config directory: {gh_dir}")
+        os.chmod(gh_dir, 0o700)
+
+    hosts_file = gh_dir / "hosts.yml"
+    if hosts_file.is_symlink():
+        raise RuntimeError(f"Refusing to overwrite symlinked hosts file: {hosts_file}")
+
+    yaml_token = cleaned.replace("'", "''")
+    content = f"github.com:\n    oauth_token: '{yaml_token}'\n    git_protocol: https\n"
+
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=gh_dir,
+            prefix=".hosts.yml.",
+            delete=False,
+        ) as tmp:
+            tmp_path = tmp.name
+            os.chmod(tmp_path, 0o600)
+            tmp.write(content)
+        os.replace(tmp_path, hosts_file)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    return gh_dir
+
+
+def _append_git_bot_credentials(existing: dict[str, str]) -> bool:
+    """Append GIT_CONFIG_* entries delegating GitHub HTTPS auth to gh auth git-credential."""
+    source = existing if "GIT_CONFIG_COUNT" in existing else os.environ
+    raw_count = (source.get("GIT_CONFIG_COUNT") or "").strip()
+    count = int(raw_count) if raw_count else 0
+    entries = [
+        (source.get(f"GIT_CONFIG_KEY_{i}", ""), source.get(f"GIT_CONFIG_VALUE_{i}", ""))
+        for i in range(count)
+    ]
+
+    bot_entries = list(_GIT_BOT_CREDENTIAL_ENTRIES)
+    has_tail = len(entries) >= len(bot_entries) and entries[-len(bot_entries) :] == bot_entries
+    if has_tail and existing.get("GIT_CONFIG_COUNT") == str(len(entries)):
+        return False
+
+    if not has_tail:
+        entries.extend(bot_entries)
+
+    existing["GIT_CONFIG_COUNT"] = str(len(entries))
+    for i, (key, value) in enumerate(entries):
+        existing[f"GIT_CONFIG_KEY_{i}"] = key
+        existing[f"GIT_CONFIG_VALUE_{i}"] = value
+    return True
+
+
+def _isolate_credentials(ctx: HookContext | None = None) -> bool:
     env_file_str = os.environ.get("CLAUDE_ENV_FILE")
     if not env_file_str:
         return False
@@ -786,22 +918,38 @@ def _isolate_credentials(ctx: HookContext) -> bool:
         existing.setdefault("GIT_CONFIG_NOSYSTEM", "1")
         added_git_isolation = True
 
-    # With a bot token, gh uses that token and nothing else: its config directory
-    # is an empty one, so the user's own gh sign-ins are out of its reach.
+    # With a bot token, keep the secret out of CLAUDE_ENV_FILE (which Claude
+    # Code inlines into shell command-line argv). Write it to a mode-0600
+    # hosts.yml inside an isolated mode-0700 GH_CONFIG_DIR, export empty token
+    # env vars to shadow any inherited personal token, and delegate git HTTPS
+    # auth for GitHub hosts to `gh auth git-credential`.
     added_gh_isolation = False
-    bot_token = moved.get("AOPS_BOT_GH_TOKEN") or existing.get("AOPS_BOT_GH_TOKEN")
-    if bot_token and existing.get("GH_TOKEN") != bot_token:
-        gh_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / (
-            f"gh-bot-config-{os.getuid()}"
-        )
-        gh_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        existing["GH_TOKEN"] = bot_token
-        existing["GITHUB_TOKEN"] = bot_token
-        existing["GH_CONFIG_DIR"] = str(gh_dir)
-        added_gh_isolation = True
+    refreshed_hosts = False
+    bot_token = (
+        os.environ.get("AOPS_BOT_GH_TOKEN") or existing.get("AOPS_BOT_GH_TOKEN") or ""
+    ).strip()
+    if bot_token:
+        gh_dir = _write_gh_bot_hosts(bot_token)
+        refreshed_hosts = True
+        gh_dir_str = str(gh_dir)
+        if existing.get("GH_CONFIG_DIR") != gh_dir_str:
+            existing["GH_CONFIG_DIR"] = gh_dir_str
+            added_gh_isolation = True
+        for var in _GH_TOKEN_VARS:
+            if existing.get(var) != "":
+                existing[var] = ""
+                added_gh_isolation = True
+        if _append_git_bot_credentials(existing):
+            added_gh_isolation = True
+        os.environ.pop("AOPS_BOT_GH_TOKEN", None)
+    else:
+        for var in _GH_TOKEN_VARS:
+            if existing.get(var):
+                existing.pop(var, None)
+                added_gh_isolation = True
 
     if not moved and not added_git_isolation and not added_gh_isolation:
-        return False
+        return refreshed_hosts
 
     existing.update(moved)
     _write_env_file(env_file, existing)
@@ -921,7 +1069,7 @@ def session_start(ctx: HookContext) -> Result | None:
         user_parts.append(stale_warning)
 
     if _isolate_credentials(ctx):
-        parts.append("Credentials have been isolated in CLAUDE_ENV_FILE.")
+        parts.append("Credentials have been isolated.")
         user_parts.insert(0, "Credentials isolated.")
 
     _export_session_id(ctx)
@@ -939,40 +1087,6 @@ def session_start(ctx: HookContext) -> Result | None:
             log.warning("Could not write session pointer marker %s: %s", marker, exc)
 
     return warn("\n\n".join(parts), "\n\n".join(user_parts))
-
-
-def agy_session_pointer(ctx: HookContext) -> Result | None:
-    """Deliver caller metadata to an agy subagent once."""
-    if ctx.client != "agy" or not ctx.session_id:
-        return None
-    safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
-    marker = _session_pointer_dir() / f"{safe_session}.agy_subagent.delivered"
-    if marker.exists():
-        return None
-
-    parts: list[str] = []
-    try:
-        tracer_file = _tracer_state_dir() / f"{ctx.session_id}.json"
-        if tracer_file.is_file():
-            tdata = json.loads(tracer_file.read_text(encoding="utf-8"))
-            phx_sid = tdata.get("phoenix_session_id")
-            if phx_sid:
-                phx_root = str(phx_sid).split("/", 1)[0]
-                if phx_root and phx_root != ctx.session_id:
-                    parts.append(f"caller_session: {phx_root} | agent_id: {ctx.session_id}")
-    except Exception:
-        pass
-
-    if not parts:
-        return None
-
-    try:
-        with marker.open("x", encoding="utf-8") as f:
-            f.write(datetime.now().astimezone().isoformat())
-    except (FileExistsError, OSError):
-        return None
-
-    return warn("\n\n".join(parts))
 
 
 def _prepare_tracer_data(ctx: HookContext) -> dict[str, Any]:
@@ -1104,36 +1218,50 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
     if not err or err.get("reported_to_session"):
         return None
 
-    err_type = err.get("type")
-    endpoint = err.get("endpoint", "unknown")
+    already_reported = False
+    reported_err = err
+    try:
+
+        def _mark_reported(locked_data: dict[str, Any]) -> bool:
+            nonlocal already_reported, reported_err
+            locked_err = locked_data.get("telemetry_error")
+            if not locked_err or locked_err.get("reported_to_session"):
+                already_reported = True
+                return False
+            reported_err = dict(locked_err)
+            locked_err["reported_to_session"] = True
+            return True
+
+        _update_tracer_state_locked(sess_id, _mark_reported)
+    except Exception:
+        pass
+    if already_reported:
+        return None
+
+    err_type = reported_err.get("type")
+    endpoint = reported_err.get("endpoint", "unknown")
 
     if err_type == "auth_refusal":
-        code = err.get("status_code", 401)
+        code = reported_err.get("status_code", 401)
         diag = (
             f"ERROR: OpenTelemetry export refused by collector (HTTP {code}) at {endpoint}. "
             "Authentication invalid or expired. Telemetry spans are being dropped."
         )
     elif err_type == "server_error":
-        code = err.get("status_code", 500)
+        code = reported_err.get("status_code", 500)
         diag = (
             f"ERROR: OpenTelemetry collector returned HTTP {code} at {endpoint}. "
             "Collector is failing to ingest spans."
         )
     elif err_type == "network_error":
-        net_err = err.get("error_type", "Timeout/ConnectionError")
+        net_err = reported_err.get("error_type", "Timeout/ConnectionError")
         diag = (
             f"ERROR: OpenTelemetry export failed ({net_err}) connecting to {endpoint}. "
             "Check network route or collector health."
         )
     else:
-        msg = err.get("message", "export failure")
+        msg = reported_err.get("message", "export failure")
         diag = f"ERROR: OpenTelemetry export failed at {endpoint}: {msg}"
-
-    err["reported_to_session"] = True
-    try:
-        tracer_file.write_text(json.dumps(tdata), encoding="utf-8")
-    except Exception:
-        pass
 
     mode = "warn"
     if claude_code_tracer is not None:
@@ -1147,7 +1275,7 @@ def telemetry_diagnostic_handler(ctx: HookContext) -> Result | None:
 
 
 def user_prompt_submit(ctx: HookContext) -> Result | None:
-    """Handle UserPromptSubmit / PreInvocation: tracing, pointer, PKB grounding."""
+    """Handle UserPromptSubmit / PreInvocation: tracing and PKB grounding."""
     prompt_id = (
         getattr(ctx, "prompt_id", None) or ctx.raw.get("prompt_id") or ctx.raw.get("promptId")
     )
@@ -1177,8 +1305,7 @@ def user_prompt_submit(ctx: HookContext) -> Result | None:
     extra = {"_aops_prompt_id_fallback": True} if is_fallback_prompt_id else None
     _run_claude_tracer(ctx, "handle_user_prompt_submit", extra_data=extra)
     agy_user_prompt_submit(ctx)
-    steps = (agy_session_pointer, hydrate)
-    return _merge([_run_handler(step, ctx) for step in steps])
+    return _run_handler(hydrate, ctx)
 
 
 def pre_tool(ctx: HookContext) -> Result | None:

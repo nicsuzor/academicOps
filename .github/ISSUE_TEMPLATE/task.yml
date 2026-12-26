@@ -18,7 +18,6 @@ body:
         - goal
         - bug
         - feature
-        - learn
     validations:
       required: true
   - type: dropdown
