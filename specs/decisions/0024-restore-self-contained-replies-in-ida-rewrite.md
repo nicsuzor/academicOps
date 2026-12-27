@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 decision-makers: framework maintainers
 ---
 
 # Restore Self-Contained Replies in Ida's Rewrite Skill
 
-**Implementation status**: **Proposed** (unbuilt; steps 1-5 of [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) complete, awaiting independent step 6 alignment and axiom review before any plugin or test file is edited).
+**Implementation status**: **Accepted and built**. Independent [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 6 review of commit `743d7e606` returned `PASS` (PR `#3982` `#issuecomment-8114532586`). The exact wording below is built into `plugins/ida/skills/rewrite/SKILL.md` and `plugins/ida/agents/ida.md:65`, verified across Claude Code, Cowork, Antigravity (`agy`), and OpenClaw builds, and synced across `plugins/ida/README.md`, `specs/enforcement/evidence-contract.md`, `specs/README.md`, and `specs/decisions/0021-ida-citations-below-the-fold.md:9`. It awaits independent step 10 post-build review and live verification. Merging PR `#3982` into `dev` is reserved to the owner.
 
 ## Context and Problem Statement
 
@@ -41,13 +41,13 @@ Where should the self-contained briefing standard live, and what is the least wo
 - **Principles served ([`specs/VISION.md`](../VISION.md))**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, and `Know before changing`.
 - **Axioms**: serves `human-readability-first`, `single-source-of-truth`, `proportionate`, `categorical-imperative`, and `judgment-non-delegable`, and aligns with `honest-epistemics` (missing context is looked up before sending, never guessed). Zero edits under `plugins/crew/rules/`, so step 7 of [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) does not apply.
 - **Classification (`specs/FRAMEWORK-CHANGE.md` step 2)**: **`rule`** (heaviest class that applies, matching [ADR 0021](0021-ida-citations-below-the-fold.md), because it changes what face Ida holds a **Summary** to on receipt). No universal axiom changes.
-- **Authority and limits**: The owner's 2026-12-27 direction restores wording the owner previously had and adds no prohibition. A reviewer or author who wants other wording says why, and it goes back to the coordinating agent. The direction originally scoped this change to `feat/v2-conformance` only (no `main`, release, tag, merge of PR `#3962`, or edits to `plugins/ida-telegram/` or any axiom). Because PR `#3962` subsequently merged `feat/v2-conformance` into `dev` (`89602c570`) at 2026-12-27T06:49:26Z and deleted `feat/v2-conformance`, this proposed record is opened on a draft pull request targeting `dev` pending branch-target confirmation and independent step 6 alignment and axiom review before anything is built.
+- **Authority and limits**: The owner's 2026-12-27 direction restores wording the owner previously had and adds no prohibition. A reviewer or author who wants other wording says why, and it goes back to the coordinating agent. The direction originally scoped this change to `feat/v2-conformance` only (no `main`, release, tag, merge of PR `#3962`, or edits to `plugins/ida-telegram/` or any axiom). Because PR `#3962` subsequently merged `feat/v2-conformance` into `dev` (`89602c570`) at 2026-12-27T06:49:26Z and deleted `feat/v2-conformance`, this record is delivered on PR `#3982` targeting `dev`; it passed independent step 6 review (`#issuecomment-8114532586`) and has been built on this branch pending step 10 review and owner merge.
 
 ### Relationship to Existing Decisions (ADRs 0008, 0017, and 0021)
 
 - **[ADR 0008](0008-reserved-decisions-reach-the-user-once.md)**: Complementary; zero changes to ADR 0008 or `exercise-authority`. ADR 0008 governs _whether_ and _who_ brings a reserved decision to the user (after settling from axioms and user rulings first, and recording the recommendation and facts in the task body) and leaves user-facing presentation and gating in `plugins/ida/skills/rewrite/SKILL.md` (`0008:32`). This record governs _how_ the user-facing message presents that decision so the user can decide cold without looking up referenced clauses or logs. Notably, the observed failure was itself a reserved decision whose escalation gate fired while its user-facing message failed cold readability. `plugins/ida/skills/rewrite/SKILL.md:52` (`**Bring only their decisions**`) stays untouched.
-- **[ADR 0017](0017-two-ida-receipt-checking-chain.md)**: Builds directly on ADR 0017's two-Ida chain, fresh `/rewrite` loading on every round (`plugins/ida/agents/ida.md:59,125,132`), and the 2026-12-26 reply-style clean-up (`c71d0af7d`) establishing `plugins/ida/skills/rewrite/SKILL.md` as the sole canonical home for reply style. All substantive self-containment wording and the worked example live solely in `rewrite/SKILL.md`. The single sentence added to `plugins/ida/agents/ida.md:65` does not duplicate the rule's body or examples; it mirrors the existing `"too long included"` cue already at `:65` to set face Ida's cold-reader stance, justified by the trial runs (0 of 2 without it vs 2 of 2 with it). No change to ADR 0017's checking mechanics, three checker actions, unchecked-delivery path, verbatim relay, or `ida` tool envelope.
-- **[ADR 0021](0021-ida-citations-below-the-fold.md)**: Complementary division of labour, zero conflict. ADR 0021 places exact source pointers (file path and line, record plain name and ID, issue/PR/commit/URL) **below the fold** (`plugins/ida/skills/rewrite/SKILL.md:33-36`); this record requires plain-language explanation of what each thing is, what it does, and what each decision option means **above the fold** so the user never has to open a citation just to understand the message or decide. Both reinforce plain-language naming of IDs (ADR 0021's `"a record's plain name and ID"` at `:34` and this proposal's removal of `"where the source gives one"` at `:43`). Note that inserting `**Self-contained**` before `**Shape**` will shift `**Citations below the fold**` down from `:33-36`, so ADR 0021's line reference should be updated during the build step.
+- **[ADR 0017](0017-two-ida-receipt-checking-chain.md)**: Builds directly on ADR 0017's two-Ida chain, fresh `/rewrite` loading on every round (`plugins/ida/agents/ida.md:59,125,132`), and the 2026-12-26 reply-style clean-up (`c71d0af7d`) establishing `plugins/ida/skills/rewrite/SKILL.md` as the sole canonical home for reply style. All substantive self-containment wording and the worked example live solely in `rewrite/SKILL.md`. The single sentence added to `plugins/ida/agents/ida.md:65` does not duplicate the rule's body or examples; it mirrors the existing `"too long included"` cue already at `:65` to set face Ida's cold-reader stance, justified by the trial runs (0 of 2 under current text vs 2 of 2 under the proposed wording). No change to ADR 0017's checking mechanics, three checker actions, unchecked-delivery path, verbatim relay, or `ida` tool envelope.
+- **[ADR 0021](0021-ida-citations-below-the-fold.md)**: Complementary division of labour, zero conflict. ADR 0021 places exact source pointers (file path and line, record plain name and ID, issue/PR/commit/URL) **below the fold** (`plugins/ida/skills/rewrite/SKILL.md:33-36`); this record requires plain-language explanation of what each thing is, what it does, and what each decision option means **above the fold** so the user never has to open a citation just to understand the message or decide. Both reinforce plain-language naming of IDs (ADR 0021's `"a record's plain name and ID"` at `:34` and this proposal's removal of `"where the source gives one"` at `:43`). Note that inserting `**Self-contained**` before `**Shape**` shifted `**Citations below the fold**` down from `:33-36` to `:50-53`; ADR 0021's current-state reference (`0021:9`) was updated to `:50-53` during this build.
 
 ### Audit of Opposing or Pulling Text in `plugins/ida/`
 
@@ -63,7 +63,7 @@ Every file in `plugins/ida/` was read and checked for text pulling against self-
   5. `plugins/ida/skills/rewrite/SKILL.md:19` (`"Add no fact or source the source lacks"`), `:21` (`"Where the source is unclear, say what is unclear rather than guess"`), and `plugins/ida/agents/ida.md:64` (`"adds no claim, source, guessed label, offer, or broader scope absent from **Argument**"`): harmonize with `"if you don't know, find out before you send"` and `"(looked up, never guessed)"` by requiring the twin to fetch missing facts into **Argument** (via read-only named-record tools for knowledge-base records, or by asking the crew agent with repository access since `ida.md:88` grants no file, shell, or web tools) before writing **Summary** -- never inventing them during a rewrite. Face Ida rejects rather than invents, and standalone `/rewrite` falls back to `:21` when primary sources are unreachable.
   6. `plugins/ida/agents/ida.md:110` (`**Stop on grounded answers**`): asking a crew agent to explain an unexplained file/line or bare reference in its report completes an incomplete answer rather than widening scope or double-checking; noted so twins do not misread `:110` as barring `"find out before you send"`.
   7. `plugins/ida/skills/rewrite/SKILL.md:29` (`"keep it as short as the ask allows"`) and `:32` (`"detail, method, evidence, example links and technical explanation go in the **Argument** or below the fold"`): complementary -- brevity forbids padding, not cold-read context, and essential meaning and trade-offs stay above the fold while supporting detail and evidence fold or stay in **Argument**.
-  8. `plugins/ida/skills/nope/SKILL.md` (`:16, :20, :26`), `plugins/ida/agents/ida.agy.yaml`, and `plugins/ida/manifest/plugin.json`: no opposing text (`nope` defers directly to `ida:rewrite`). `plugins/ida/README.md:7,37` is documentation rather than a runtime instruction and will sync during the build step.
+  8. `plugins/ida/skills/nope/SKILL.md` (`:16, :20, :26`), `plugins/ida/agents/ida.agy.yaml`, and `plugins/ida/manifest/plugin.json`: no opposing text (`nope` defers directly to `ida:rewrite`). `plugins/ida/README.md:7,37` is documentation rather than a runtime instruction and was synced during this build.
 
 ## Considered Options
 
@@ -77,11 +77,11 @@ Every file in `plugins/ida/` was read and checked for text pulling against self-
 
 Choose **Option 4**. `plugins/ida/skills/rewrite/SKILL.md` is the one home for how Ida talks: her twin writes from it, face Ida judges against it, and `/nope`, Claude Duet, and the Telegram plugin's drafts point to it. Adding the single cold-reader stance sentence to `plugins/ida/agents/ida.md:65` mirrors `"too long included"` without duplicating the rule body or example.
 
-### Proposed Wording (Exact)
+### Built Wording (Exact)
 
 In `plugins/ida/skills/rewrite/SKILL.md`:
 
-1. Register 1, after `"everything else is the agent's to carry."` (`:25`) and before `"**Shape**"` (`:27`), add:
+1. Register 1, after `"everything else is the agent's to carry."` (`:25`) and before `"**Shape**"` (now `:44`), added at `:27-42`:
 
 ```markdown
 **Self-contained**
@@ -102,17 +102,17 @@ RIGHT:
 > You asked to approve every prohibition yourself, and these are two.
 ```
 
-2. `"Name things"` (`:43`): `"Give every ID its plain-language name where the source gives one (never guess or invent a label)"` becomes `"Give every ID its plain-language name (looked up, never guessed)"`.
-3. `"Keep the hedges"` (`:44`): cut `"restated context, "` from `"Cut reasoning, reassurance, restated context, process narration"`.
-4. `"One decision at a time"` (`:51`): `"ready to decide cold with a recommendation and every fact the choice turns on"` becomes `"ready to decide cold: state what is being decided, the trade-offs and what follows from each answer, with a recommendation and every fact the choice turns on"`.
+2. `"Name things"` (was `:43`, now `:60`): `"Give every ID its plain-language name where the source gives one (never guess or invent a label)"` becomes `"Give every ID its plain-language name (looked up, never guessed)"`.
+3. `"Keep the hedges"` (was `:44`, now `:61`): cut `"restated context, "` from `"Cut reasoning, reassurance, restated context, process narration"`.
+4. `"One decision at a time"` (was `:51`, now `:68`): `"ready to decide cold with a recommendation and every fact the choice turns on"` becomes `"ready to decide cold: state what is being decided, the trade-offs and what follows from each answer, with a recommendation and every fact the choice turns on"`.
 
 In `plugins/ida/agents/ida.md`, step 3, `"Presentation quality, brevity, and layout"` (`:65`):
 
 - `"Judge **Summary** against the freshly loaded `ida:rewrite` skill on every round, and reject it when it fails materially, too long included."` becomes `"Judge **Summary** against the freshly loaded `ida:rewrite` skill on every round, reading it as the user will: later, with nothing but this message. Reject it when it fails materially, too long or not self-contained included."`
 
-### Deferred Build-Time Syncs
+### Build-Time Syncs
 
-No file under `plugins/` or `tests/` is edited in this proposal. Once step 6 passes and the change is built, sync `plugins/ida/README.md:7,37`, `specs/enforcement/evidence-contract.md:12,30`, `specs/decisions/0021-ida-citations-below-the-fold.md` (moved `plugins/ida/skills/rewrite/SKILL.md:33-36` line reference), and flip this record's status and `specs/README.md` entry to accepted/built.
+Built the exact wording into `plugins/ida/skills/rewrite/SKILL.md` (`:27-42`, `:60`, `:61`, `:68`) and `plugins/ida/agents/ida.md:65`, verified across Claude Code, Cowork, Antigravity (`agy`), and OpenClaw targets, and synced `plugins/ida/README.md:7,37`, `specs/enforcement/evidence-contract.md:6,12,30`, `specs/decisions/0021-ida-citations-below-the-fold.md:9` (`SKILL.md:50-53`), `pyproject.toml` (`[[tool.refcheck.allow]]` for the fictional `agents/router.md` path in the worked example), this record's status and text, and `specs/README.md`. Other decision records under `specs/decisions/` (such as `0012` and `0017`) were intentionally left untouched on this PR because parallel work on decision records runs on its own branch.
 
 ### Enforcement Check ([`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md), Step 4)
 
@@ -177,3 +177,4 @@ No file under `plugins/` or `tests/` is edited in this proposal. Once step 6 pas
 ## History
 
 - **2026-12-27**: Proposed (unbuilt) ahead of independent step 6 alignment and axiom review. Opened on branch `docs/adr-0024-self-contained-ida-rewrite` as a draft pull request targeting `dev` because PR `#3962` merged `feat/v2-conformance` into `dev` (`89602c570`) at 2026-12-27T06:49:26Z and deleted `feat/v2-conformance`.
+- **2026-12-27 (step 6 PASS and build)**: Independent step 6 review of commit `743d7e606` returned `PASS` (posted at PR `#3982` `#issuecomment-8114532586`). Built the exact wording into `plugins/ida/skills/rewrite/SKILL.md` (`:27-42`, `:60`, `:61`, `:68`) and `plugins/ida/agents/ida.md:65`, verified across Claude Code, Cowork, Antigravity (`agy`), and OpenClaw targets, applied the step 6 note on trial attribution above, added a narrow `[[tool.refcheck.allow]]` entry in `pyproject.toml` for the fictional `agents/router.md` example path so `SKILL.md` keeps the exact wording unchanged, and synced `plugins/ida/README.md:7,37`, `specs/enforcement/evidence-contract.md:6,12,30`, `specs/decisions/0021-ida-citations-below-the-fold.md:9`, and `specs/README.md`. Other decision records under `specs/decisions/` were left untouched because parallel work runs on another branch.
