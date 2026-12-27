@@ -49,7 +49,7 @@ desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
 `ida-telegram` channel. _Core (ida)_ is a long-lived container running the
 framework with the user's directions. _Web_ is Claude Code on the web, which runs
 the framework. _agy_ is an interactive Antigravity session. A core container that carries the
-Telegram channel takes the Telegram column too. In a Cowork session the hooks do nothing, so none of this applies there.
+Telegram channel takes the Telegram column too. In a Cowork session the hooks run the same way as in any other Claude session; when PKB or tracing variables (or the corresponding `crew` plugin options) are unset, `SessionStart` reports what is off and the hooks exit cleanly.
 
 **Cells.** _required_: the hook refuses, fails or loses its purpose on that
 surface without it. _optional_: read if set; behaviour degrades or falls back

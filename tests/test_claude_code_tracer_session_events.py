@@ -790,11 +790,7 @@ def test_dispatch_skips_unmapped_agy_event_without_wildcard_handler(tmp_path):
         "HANDLERS = {'SessionStart': [on_start]}\n",
         encoding="utf-8",
     )
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("CLAUDE_CODE_IS_COWORK", "CLAUDE_CODE_ENTRYPOINT")
-    }
+    env = dict(os.environ)
     env["HOME"] = str(tmp_path)
     proc = subprocess.run(
         [sys.executable, str(hooks_dir / "dispatch.py"), "agy", "PostInvocation"],

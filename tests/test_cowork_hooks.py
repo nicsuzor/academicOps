@@ -1,20 +1,13 @@
-"""Plugin hooks do nothing in a Claude Cowork session.
+"""Plugin hooks run in Claude Cowork sessions like any other Claude session.
 
-Cowork, in the Claude desktop app, lacks the environment ``SessionStart``
-needs. So the hook entry point -- ``dispatch.py`` -- exits silently, emitting
-nothing, when the environment carries the signal Claude Code's own process sets
-for a Cowork session, and behaves normally without it.
-
-The signal is read from the Claude Code 2.1.314 binary: the host-set variable
-``CLAUDE_CODE_IS_COWORK``, and the ``CLAUDE_CODE_ENTRYPOINT`` values the
-client itself labels "Cowork" (``local-agent``, ``remote_cowork``, plus the
-``remote_cowork_trigger`` scheduled-run entrypoint and the ``local_agent``
-spelling it normalises to ``local-agent``). A hook inherits the parent
-environment (hooks reference, "Inherited environment").
+There is no Cowork-specific skip in ``dispatch.py``. No hook rewrites tool
+arguments (``updatedInput``), and when PKB or tracing endpoints are unset,
+``SessionStart`` reports what is off and every hook exits cleanly.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -26,15 +19,17 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-# ida owns SessionStart metadata, the control signal that hooks still run
-# outside Cowork, and handles every event exercised here.
-IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
+CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
 
 
 def _staged_dispatch(tmp_path: Path) -> Path:
     hooks = tmp_path / "staged_hooks"
-    shutil.copytree(IDA_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(CREW_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(REPO_ROOT / "lib" / "hooks" / "dispatch.py", hooks / "dispatch.py")
+    shutil.copy2(
+        REPO_ROOT / "lib" / "hooks" / "claude_code_tracer.py",
+        hooks / "claude_code_tracer.py",
+    )
     return hooks / "dispatch.py"
 
 
@@ -54,10 +49,8 @@ NOT_COWORK_ENVS = [
     pytest.param({}, id="no-marker"),
     pytest.param({"CLAUDE_CODE_ENTRYPOINT": "cli"}, id="entrypoint-cli"),
     pytest.param({"CLAUDE_CODE_ENTRYPOINT": "claude-vscode"}, id="entrypoint-vscode"),
-    # The desktop app's Code tab is not Cowork.
     pytest.param({"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}, id="entrypoint-desktop"),
     pytest.param({"CLAUDE_CODE_ENTRYPOINT": "remote_desktop"}, id="entrypoint-remote_desktop"),
-    # A cloud session is remote but keeps its hooks.
     pytest.param(
         {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_ENTRYPOINT": "remote"},
         id="cloud-session",
@@ -67,12 +60,12 @@ NOT_COWORK_ENVS = [
     pytest.param({"CLAUDE_CODE_IS_COWORK": "false"}, id="is-cowork-false"),
 ]
 
-# One payload per event the Cowork failure was observed on, plus Stop.
 _PAYLOADS = {
     "SessionStart": {"hook_event_name": "SessionStart", "session_id": "test-session"},
     "UserPromptSubmit": {
         "hook_event_name": "UserPromptSubmit",
         "session_id": "test-session",
+        "agent_type": "ida",
         "prompt": "what did we decide about the build?",
     },
     "PreToolUse": {
@@ -81,25 +74,60 @@ _PAYLOADS = {
         "tool_name": "mcp__pkb__search",
         "tool_input": {"query": "observability"},
     },
+    "PostToolUse": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "test-session",
+        "tool_name": "mcp__pkb__search",
+        "tool_input": {"query": "observability"},
+        "tool_response": {"result": "ok"},
+    },
     "Stop": {"hook_event_name": "Stop", "session_id": "test-session"},
 }
 
+_STRIPPED_ENV_PREFIXES = (
+    "CLAUDE_CODE_",
+    "CLAUDE_PLUGIN_OPTION_",
+    "OTEL_",
+    "GENAI_ENGINE_TRACE_",
+)
+_STRIPPED_ENV_KEYS = frozenset(
+    {
+        "BETA_TRACING_ENDPOINT",
+        "PKB_MCP_URL",
+        "PKB_MCP_TOOL_PREFIX",
+        "CF_ACCESS_CLIENT_ID",
+        "CF_ACCESS_CLIENT_SECRET",
+        "AOPS_TELEMETRY_FAILURE_MODE",
+        "CLAUDE_ENV_FILE",
+        "AOPS_HOOK_LOG_PATH",
+        "AOPS_TRACER_STATE_DIR",
+        "TRACER_STATE_DIR",
+        "AOPS_TRACER_DIR",
+        "AOPS_SESSION_POINTER_DIR",
+        "AOPS_IMAGE_STALE",
+        "AOPS_IMAGE_STALENESS_WARNING",
+    }
+)
 
-def _hook_env(tmp_path: Path, extra: dict[str, str]) -> dict[str, str]:
-    """A hook environment with every Claude Code marker removed, then ``extra``.
 
-    ``PKB_MCP_URL`` points at a host that does not resolve, so a SessionStart
-    that runs emits its metadata line and a UserPromptSubmit that runs fails
-    loudly in its output rather than reaching anything. ``CLAUDE_ENV_FILE`` is
-    dropped so SessionStart cannot write into the developer's own session file.
-    """
+def _unconfigured_hook_env(tmp_path: Path, extra: dict[str, str]) -> dict[str, str]:
+    """A hermetic hook environment with PKB and tracing unset, plus ``extra``."""
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("CLAUDE_CODE_") and k not in ("CLAUDE_ENV_FILE", "AOPS_HOOK_LOG_PATH")
+        if not k.startswith(_STRIPPED_ENV_PREFIXES) and k not in _STRIPPED_ENV_KEYS
     }
-    env["PKB_MCP_URL"] = "http://pkb.invalid/mcp"
+    env["HOME"] = str(tmp_path / "home")
+    env["AOPS_TRACER_STATE_DIR"] = str(tmp_path / "tracer")
+    env["AOPS_SESSION_POINTER_DIR"] = str(tmp_path / "pointers")
     env["AOPS_HOOK_LOG_PATH"] = str(tmp_path / "fires.jsonl")
+    env.update(extra)
+    return env
+
+
+def _hook_env(tmp_path: Path, extra: dict[str, str]) -> dict[str, str]:
+    """A hermetic hook environment with an unresolvable ``PKB_MCP_URL`` and ``extra``."""
+    env = _unconfigured_hook_env(tmp_path, {"PKB_MCP_URL": "http://pkb.invalid/mcp"})
     env.update(extra)
     return env
 
@@ -115,53 +143,85 @@ def _run(script: Path, args: list[str], payload: dict, env: dict[str, str]):
     )
 
 
-# ---------------------------------------------------------------------------
-# The one decision, as a function
-# ---------------------------------------------------------------------------
+def _assert_no_updated_input(payload: dict) -> None:
+    assert "updatedInput" not in payload
+    specific = payload.get("hookSpecificOutput")
+    if isinstance(specific, dict):
+        assert "updatedInput" not in specific
 
 
-@pytest.mark.parametrize("extra", COWORK_ENVS)
-def test_is_cowork_recognises_the_client_signal(extra):
-    from dispatch import is_cowork
-
-    assert is_cowork(extra) is True
-
-
-@pytest.mark.parametrize("extra", NOT_COWORK_ENVS)
-def test_is_cowork_is_false_on_every_other_surface(extra):
-    from dispatch import is_cowork
-
-    assert is_cowork(extra) is False
+def _load_dispatch_module():
+    path = REPO_ROOT / "lib" / "hooks" / "dispatch.py"
+    spec = importlib.util.spec_from_file_location("dispatch_no_updated_input", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
 # ---------------------------------------------------------------------------
-# dispatch.py: every event is silent in Cowork
+# dispatch.py: Cowork runs hooks identically and exits cleanly unconfigured
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("extra", COWORK_ENVS)
-@pytest.mark.parametrize("event", sorted(_PAYLOADS))
-def test_dispatch_emits_nothing_in_cowork(tmp_path, event, extra):
-    env = _hook_env(tmp_path, extra)
+def test_cowork_session_start_runs_and_reports_unconfigured_services(tmp_path, extra):
+    env = _unconfigured_hook_env(tmp_path, extra)
+    proc = _run(
+        _staged_dispatch(tmp_path), ["claude", "SessionStart"], _PAYLOADS["SessionStart"], env
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert (tmp_path / "fires.jsonl").exists()
+    out = json.loads(proc.stdout)
+    _assert_no_updated_input(out)
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert "session: test-session" in context
+    assert "pkb: prompt grounding off (PKB_MCP_URL unset)" in context
+    assert "tracing: unconfigured" in context
+    assert "PKB prompt grounding is off" in context
+    assert "OpenTelemetry tracing is off" in context
+    user_msg = out["systemMessage"]
+    assert "PKB prompt grounding is off" in user_msg
+    assert "OpenTelemetry tracing is off" in user_msg
+
+
+@pytest.mark.parametrize("extra", COWORK_ENVS)
+@pytest.mark.parametrize("event", ("PostToolUse", "PreToolUse", "Stop", "UserPromptSubmit"))
+def test_cowork_hooks_exit_cleanly_without_endpoints_or_updated_input(tmp_path, event, extra):
+    env = _unconfigured_hook_env(tmp_path, extra)
     proc = _run(_staged_dispatch(tmp_path), ["claude", event], _PAYLOADS[event], env)
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "", f"{event} emitted in Cowork: {proc.stdout!r}"
-    assert not (tmp_path / "fires.jsonl").exists(), "the dispatcher logged a fire in Cowork"
+    assert (tmp_path / "fires.jsonl").exists()
+    if event == "PreToolUse":
+        assert proc.stdout == ""
+    elif proc.stdout.strip():
+        _assert_no_updated_input(json.loads(proc.stdout))
 
 
-@pytest.mark.parametrize("extra", NOT_COWORK_ENVS)
-def test_dispatch_session_start_still_speaks_elsewhere(tmp_path, extra):
-    """The control: without the signal SessionStart emits its metadata as before."""
-    env = _hook_env(tmp_path, extra)
+@pytest.mark.parametrize("extra", COWORK_ENVS + NOT_COWORK_ENVS)
+def test_session_start_speaks_identically_in_cowork_and_elsewhere(tmp_path, extra):
+    """Cowork and every other Claude surface emit identical SessionStart metadata."""
+    env = _hook_env(tmp_path, {**extra, "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel.invalid:4318"})
     proc = _run(
         _staged_dispatch(tmp_path), ["claude", "SessionStart"], _PAYLOADS["SessionStart"], env
     )
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
+    _assert_no_updated_input(out)
     context = out["hookSpecificOutput"]["additionalContext"]
     assert "session: test-session" in context
     assert "pkb: http://pkb.invalid/mcp" in context
+    assert "tracing: http://otel.invalid:4318" in context
     assert (tmp_path / "fires.jsonl").exists()
+
+
+def test_dispatch_never_renders_updated_input():
+    dispatch = _load_dispatch_module()
+    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "Stop"):
+        for kind in (dispatch.Kind.ADVISE, dispatch.Kind.REFUSE, dispatch.Kind.BLOCK):
+            rendered = dispatch.render("claude", event, dispatch.Result("msg", "user", kind))
+            _assert_no_updated_input(rendered)
 
 
 def _load_handlers():
