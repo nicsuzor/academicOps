@@ -71,7 +71,7 @@ refuses (`lib/hooks/claude_code_tracer.py`, `get_telemetry_failure_mode`).
 **Polecat containers have no column.** A polecat is a headless, totally
 disposable worker container with strictly limited permissions: its image bakes
 one read-only framework plugin build (excluding channel-only plugins such as
-`ida-telegram`), the launcher injects a fixed worker-scoped environment allowlist, it
+`ida-telegram`) that only crew containers load, the launcher injects a fixed worker-scoped environment allowlist, it
 mounts no host or interactive-container directories (such as `scratch`
 folders), and it receives its instructions as its prompt. Nothing written inside
 the container persists on exit except what is pushed to GitHub, saved through
