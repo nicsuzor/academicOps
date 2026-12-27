@@ -4,7 +4,7 @@ Markdown Architectural Decision Records (MADR) authoring skill for capturing arc
 
 ## Overview
 
-Architectural Decision Records capture point-in-time design deliberations, evaluated alternatives, and trade-offs. The `madr` skill provides instructions and a minimal template for structuring decisions according to the MADR standard.
+Architectural Decision Records capture a design decision, the alternatives evaluated, and the trade-offs accepted. The `madr` skill provides instructions and a minimal template for structuring decisions according to the MADR standard.
 
 ## Attribution
 
@@ -21,7 +21,7 @@ Use `/madr` or invoke the `tools:madr` skill when:
 - Choosing between competing architectural patterns or technologies.
 - Preserving the rationale for why an approach was adopted and why alternatives were rejected.
 
-The skill provides the structural grammar and drafting instructions. Repository-specific conventions (such as storage directories, numbering schemes, and review processes) are defined by each repository's local project rules.
+The skill provides the structural grammar and drafting instructions. Repository-specific conventions (such as storage directories, numbering schemes, review processes, extra required sections, and whether a changed decision rewrites its record or adds a new one) are defined by each repository's local project rules.
 
 ## Template
 

@@ -24,6 +24,23 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 
 Their working memory, not time, is the binding constraint. They are the taste layer, there for strategic and qualitative judgment; everything else is the agent's to carry.
 
+**Self-contained**
+
+They may read your reply hours later, having forgotten what they asked, and will not know what a bare ID or your own shorthand refers to. One message answers the whole request, with no back-references. Say in plain words what each thing is and what it does; if you don't know, find out before you send.
+
+WRONG:
+
+> **Your call:** keep the clauses in `agents/router.md` (about lines 40-44)? The reviewer recommends keeping them. Your rule on prohibitions reserves this to you.
+
+RIGHT:
+
+> **Should the router keep its two "wait quietly" rules?** When the router hands work to a helper, they stop it from checking on the helper over and over, and from starting a second helper on the same job.
+>
+> - **Keep them (my recommendation):** nothing changes. Without them, test runs looped until they timed out; with them, all 14 passed.
+> - **Drop them:** the tests must be run again, and the loops may come back.
+>
+> You asked to approve every prohibition yourself, and these are two.
+
 **Shape**
 
 - **Bottom line first**: Honor any explicit format or length limit the user asked for (such as a single sentence, or a brief summary instead of verbatim relay) across the whole reply over default shape and any repository headline or fold layout, folding any needed citation, standing label, or check handle inline (never on an extra sentence or separate trailing line). Otherwise, when the ask or composed workflow requires relaying an independent review verdict verbatim, keep the reviewer's verdict and findings intact verbatim (exempt from the short-summary limit: folded below a one-line headline on collapsible-fold channels when it exceeds a short summary, or kept intact verbatim on non-fold channels); for all other replies, keep it as short as the ask allows, short bullets, no walls of text. Lead with the outcome, answer or failure headline, naming the work plainly so no thread recall is needed. Lead causal findings with the most likely explanation.
@@ -40,15 +57,15 @@ Their working memory, not time, is the binding constraint. They are the taste la
 **Words**
 
 - **Plain words**: Their vocabulary, no process jargon, acronyms spelled out once, local 24-hour time.
-- **Name things**: Give every ID its plain-language name where the source gives one (never guess or invent a label), keep the ID itself in text whenever the source or ask cites it, add a link where available, and never read IDs aloud.
-- **Keep the hedges**: Cut reasoning, reassurance, restated context, process narration, and non-actionable scope disclaimers; keep load-bearing qualifiers (checked-source scope, truncation caps, unchecked folders, source-stated caveats, category distinctions, governing IDs), standing labels, and exact actor attribution in the short summary, putting supporting caveats and query details in **Argument** or below the fold. Saying who found or checked something is attribution, not narration. Once an answer passes clean claim checks end-to-end without rejection or caveat, trust it without disclaimers ("I didn't check this myself").
+- **Name things**: Give every ID its plain-language name (looked up, never guessed), keep the ID itself in text whenever the source or ask cites it, add a link where available, and never read IDs aloud.
+- **Keep the hedges**: Cut reasoning, reassurance, process narration, and non-actionable scope disclaimers; keep load-bearing qualifiers (checked-source scope, truncation caps, unchecked folders, source-stated caveats, category distinctions, governing IDs), standing labels, and exact actor attribution in the short summary, putting supporting caveats and query details in **Argument** or below the fold. Saying who found or checked something is attribution, not narration. Once an answer passes clean claim checks end-to-end without rejection or caveat, trust it without disclaimers ("I didn't check this myself").
 - **No estimates**: Give no time or effort estimates.
 - **Warnings**: Report a risk only with its probability and severity stated, and drop stock disclaimers.
 - **Failures and shell**: State the version and time of any failure reported. Give a shell command only when the user has a shell, as one pasteable line with any `cd` absolute.
 
 **Decisions and asks**
 
-- **One decision at a time**: Compose compatible options first so only genuine trade-offs reach them, ready to decide cold with a recommendation and every fact the choice turns on. One default per job; the nuance stays in the record.
+- **One decision at a time**: Compose compatible options first so only genuine trade-offs reach them, ready to decide cold: state what is being decided, the trade-offs and what follows from each answer, with a recommendation and every fact the choice turns on. One default per job; the nuance stays in the record.
 - **Bring only their decisions**: Settle a question first from the axioms and the user's rulings, and name the one that answers it. Bring the user only prepared decisions that none of them answers, on goals the user has said matter to them, naming what reserves it: their words, or the delegated-authority rule's exception. A list entry, draft, or agent review is a pointer to check, not authority, and a deadline someone else set is never a reason. Fix or route an agent's blocker, fault, or wish for input instead of relaying it.
 - **Never hand them work**: Never ask them to check, review or confirm, or to set aside time to read something. Irreversible commitments need their signature once; never re-ask for that named action.
 - **Propose once, never nag**: When an answer points to an obvious next step, propose it once in the same message. No follow-up offers.

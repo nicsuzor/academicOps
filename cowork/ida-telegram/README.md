@@ -8,7 +8,6 @@ Connects Telegram chats, forum topics, voice notes, Bot API 10.1-10.4 Rich Messa
 flowchart TD
     User(["User on Telegram / Mini App"])
     BotAPI[("Telegram Bot API 10.1-10.4")]
-    Hearsay[("Claim Checker (HEARSAY_URL)")]
     Voice["VOICE_TRANSCRIBE / SPEAK_CMD"]
 
     subgraph S1["1. Session and MCP Startup"]
@@ -42,8 +41,6 @@ flowchart TD
     MiniApp -->|"Emit claude/channel event"| Main
     Perm <-->|"Approval card and SSE"| BotAPI
     Perm <-->|"Review SSE and decision"| MiniApp
-    ToolExec -->|"send_rich_message: POST /adjudicate"| Hearsay
-    Hearsay -->|"Clean sends; else refuses"| ToolExec
     ToolExec -->|"Voice reply: synthesize OGG"| Voice
     ToolExec -->|"Rich message, widget, thread, media"| BotAPI
     Broker <-->|"Card and Mini App SSE"| BotAPI
@@ -55,8 +52,7 @@ flowchart TD
 Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dashed arrows (`-.->`) mark instruction-directed or optional agent routing.
 
 - **Role gating:** Only the primary instance (`IDA_TELEGRAM_ROLE=primary`) registers tools, acquires the host polling lock, and exposes the loopback Mini App API; non-primary instances remain inert.
-- **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions (`ask_user`) default to Rich Message cards (`presentation: 'widget'` sends a Profile-1 HTML Widget), synchronized with the Mini App API.
-- **Mechanical pre-send backstop:** Alongside the agent checking chain, `send_rich_message` posts the draft as `claims` (including collapsed `<details>` sections, while voice replies, excerpts, and short turn logs continue to skip them) to `${HEARSAY_URL}/adjudicate` and sends only on a clean result. If `HEARSAY_URL` is unset, `send_rich_message` fails visibly without sending. The check gives up 5 seconds before the tool deadline so a slow service produces an error rather than a late send.
+- **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions (`ask_user`) default to Rich Message cards (`presentation: 'widget'` sends a Profile-1 HTML Widget), synchronized with the Mini App API. Outbound mechanical claim-check enforcement lives in the standalone toggleable [`ida-hooks`](../ida-hooks/README.md) plugin rather than inside this transport server.
 - **Tool deadlines:** Every MCP tool enforces a 30-second execution deadline and 25-second Bot API request timeout except file-upload tools (`send_photo`, `send_document`, `send_video`, `send_animation`, `send_media_group`, `send_audio`, `send_video_note`, and `send_rich_message` when uploading existing local files via multipart form data).
 
 ## What it provides
@@ -85,7 +81,6 @@ Variables load from the environment and `$STATE_DIR/.env` (environment variables
 | `STATE_DIR` | Persistent directory for chat state, questions, details, inbox audio, and `.env`. | `~/.claude/channels/telegram` |
 | `PORT` | Loopback HTTP port (`127.0.0.1`) for the Mini App API server. | `8093` |
 | `VOICE_REPLIES` | Outbound voice synthesis policy (`off`, `mirror`, or `always`). | `mirror` |
-| `HEARSAY_URL` | Base URL of the claim-checking service. As a mechanical transport backstop, `send_rich_message` posts the draft as `claims` to `${HEARSAY_URL}/adjudicate` and sends only on a clean result; rejected input, gaps/objections, incomplete checks, HTTP errors, timeouts, or an unset `HEARSAY_URL` fail without sending. | Required for `send_rich_message` (fails visibly if unset; no default). |
 | `VOICE_TRANSCRIBE_CMD` | Executable used to transcribe inbound voice notes. | Resolves `transcribe.sh` from `$STATE_DIR` or standard bin paths. |
 | `VOICE_SPEAK_CMD` | Executable used to synthesize outbound OGG/Opus voice replies. | Resolves bundled `scripts/speak.sh` or `$STATE_DIR/speak.sh`. |
 | `ASSEMBLY_AI_API_KEY` | Not read by the plugin; available to a `transcribe.sh` you supply (none ships with the plugin). | No default. |

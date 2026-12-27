@@ -7,7 +7,7 @@ description: Authoring standard and quality checklist for agent-facing instructi
 
 ## Rule
 
-- **Tell agents what to do**: Start from the assumption that an agent does what it is told. State what the reader does or returns by function, leave restrictions to permissions, and keep clarifying limits inside positive directions. Include a prohibition only with a three-part written case stating what it prevents, why it is certainly needed, and why a permission cannot enforce it.
+- **Tell agents what to do**: Start from the assumption that an agent does what it is told. State what the reader does or returns by function, leave restrictions to permissions (removing disallowed tools or capabilities from the agent's surface rather than forbidding them in prose), and keep clarifying limits inside positive directions. Include a prohibition only with a three-part written case stating what it prevents, why it is certainly needed, and why a permission cannot enforce it.
 - **Role assignments stay local**: Naming which component performs a job describes who does it and never licenses adding exclusions on other roles.
 - **Reference by function**: Rewrite cross-plugin and MCP-server references by function unless justified by a written case on the merits; keep concrete names only in a component's own definition, manifest, or binding adapter, or where the component is the subject of the text.
 - **Specify outcomes**: Name the required outcome, leaving the method to the agent.
@@ -22,13 +22,14 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
    - State only the contract with another component, leaving its role, rules, internals, and differences to its own definition.
    - State the reader's own rules directly, never by contrast with other roles, because a reader that can cast itself as the other role will exempt itself.
-4. **State plain contracts**: An agent definition says plainly what the agent does. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow.
+4. **State plain contracts**: An agent definition says plainly what the agent does. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow. Specify verbatim preservation whenever downstream checks depend on exact provenance, citations, or authority records.
 5. **Decouple persona from execution (Who vs How)**: Personas define identity, authority, and tone; skills define reusable, agent-agnostic execution recipes.
 6. **Progressive disclosure over monolithic injection**: Expose routing metadata upfront, load procedural bodies just-in-time, and offload dense references to on-demand files.
 7. **Write for a headless worker**: Assume unattended execution with no human in the loop. Proceed straight through to completion; at an unresolved fork or approval boundary, record the reserved decision and stop only the dependent branch (continuing independent work and minting post-fork tasks only after resolution).
 8. **Promise only what the executor delivers**: Output contracts list only artifacts and state the executing agent produces, never another party's subsequent act, sign-off, or user installation/deployment of a shipped release.
 9. **Verification must be real**: Demand direct inspection of live artifacts (outputs, logs, diffs) rather than compliance checklists.
-10. **Conceptual density over bureaucratic padding**: Maximize conceptual leverage per token and strip incident stories, post-mortems, and boilerplate filler, while explicitly preserving distinctive authorial voice and high-leverage public-law vocabulary (constitutionalism, democratic theory, separation of powers, administrative law -- e.g., _ultra vires_, _abdication_, _ministerial_, _jurisdiction_, _delegated authority_, _standing mandate_, _duty to give reasons_, _hearsay_, _seamless web_, _checks and balances_). Jurisprudential concepts activate deep latent model priors around authority limits, institutional separation of powers, and non-delegable discretion that bloodless corporate prose forfeits; terse never means telegraphic.
+10. **Bound iterative loops**: When a procedure can repeat across rounds (revisions, rejections, or multi-turn checks), require loading any governing rubric or skill fresh on each round and include a non-converging stop clause that halts with the exact unresolved defect instead of cycling to timeout.
+11. **Conceptual density over bureaucratic padding**: Maximize conceptual leverage per token and strip incident stories, post-mortems, and boilerplate filler, while explicitly preserving distinctive authorial voice and high-leverage public-law vocabulary (constitutionalism, democratic theory, separation of powers, administrative law -- e.g., _ultra vires_, _abdication_, _ministerial_, _jurisdiction_, _delegated authority_, _standing mandate_, _duty to give reasons_, _hearsay_, _seamless web_, _checks and balances_). Jurisprudential concepts activate deep latent model priors around authority limits, institutional separation of powers, and non-delegable discretion that bloodless corporate prose forfeits; terse never means telegraphic.
 
 ## Persona, Skill & Disclosure Boundaries
 
@@ -60,9 +61,10 @@ Frontmatter descriptions are the primary routing surface (target 150-400 chars; 
 
 Keep operational content concise (target 30-80 lines; 150-200 lines review trigger):
 
-- **Structural anchoring & caching**: Place critical invariants first and stopping rules at the start or end (U-shaped attention); emit static rules/templates before variable tail content to maximize prompt caching.
+- **Structural anchoring & caching**: Place critical invariants first and stopping rules at the start or end (U-shaped attention); place load-bearing invariants in system prompts rather than relying on mid-stream injected reminders; remove any opposing default or dual-mode branch across loaded files; and emit static rules/templates before variable tail content to maximize prompt caching.
 - **Deletion test & schemas**: Delete or relocate any line whose removal leaves the median task unaffected, provide structural skeletons (`required` fields, `additionalProperties: false`) rather than exhaustive examples, and state current rules only.
-- **General examples only**: Include an example when it shows a pattern faster than a rule can, written as the most general instance that still shows it. Use placeholders for agent, skill, tool, path, model, and harness names, because a concrete example couples the instruction to one component or harness and gets copied literally.
+- **General examples only**: Include an example when it shows a pattern faster than a rule can, using generic placeholders for agent, skill, tool, path, model, and harness names so nothing gets copied literally.
+  - For high-slip judgment or formatting rules that a bare imperative misses, include a concise `WRONG` / `RIGHT` contrast pair using generic placeholders.
 - **Positive imperatives with functional reasoning**: Frame rules around what to do ("Use X because Y"). Strip boilerplate padding without flattening distinctive authorial voice or public-law terminology.
 - **Scannable clauses, no walls of text**: Split dense multi-clause obligations into focused sentences or indented sub-bullets rather than packing 400+ character single-line bullets.
 

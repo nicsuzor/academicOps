@@ -53,16 +53,14 @@ class Kind(Enum):
     """One of three dispositions, in descending order of force.
 
     ``REFUSE`` denies a tool call outright and is reserved for structural
-    impossibility -- the session as configured cannot carry the call out, so
-    letting it through produces a hang rather than an outcome. It is never a
-    rule verdict.
+    impossibility or opt-in external claim-checker refusals (``ida-hooks``) --
+    never hook-side prose parsing or mutable agent-name rules.
 
     ``BLOCK`` refuses to let a *stop* land: the turn continues so the agent
     can do the thing the hook asked for. It is legal only on the events in
     ``BLOCKABLE_EVENTS``, because no other event has a stop to withhold.
 
-    ``ADVISE`` is neither: text the agent reads and weighs, which is what
-    every rule-driven handler is limited to.
+    ``ADVISE`` is neither: text the agent reads and weighs.
 
     One field with three values rather than a flag per disposition, so a result
     cannot hold two at once. The renderers resolve the dispositions in their own
@@ -160,7 +158,9 @@ def is_continuation(event: str, raw: dict[str, Any]) -> bool:
     handler, so every current and future Stop/SubagentStop handler is covered
     without having to remember it.
     """
-    return event in CONTINUATION_EVENTS and bool(raw.get("stop_hook_active"))
+    return event in CONTINUATION_EVENTS and bool(
+        raw.get("stop_hook_active") or raw.get("continuationActive")
+    )
 
 
 TO_CANONICAL = {
@@ -310,13 +310,24 @@ def _render_claude(result: Result, event: str) -> dict:
     return output
 
 
-def _render_agy(result: Result, event: str = "") -> dict:
-    """agy has no blockable event, so a block reaches it as advice or not at all.
+def _render_agy(result: Result, event: str = "", raw: dict[str, Any] | None = None) -> dict:
+    """Render a Result for Antigravity (agy) protojson hook contracts.
 
-    Its ``PostInvocation`` response contract is a bare object with no disposition
-    field to carry one, and the invocation has already ended by the time the
-    event fires. The text still has somewhere to go, so it goes there.
+    On ``Stop``, agy accepts only ``{"decision": "continue", "reason": ...}``
+    (honoured only on normal ``NO_TOOL_CALL`` completion) or ``{}`` to allow
+    stopping; ``injectSteps`` is rejected by agy's Stop protojson parser.
     """
+    if event == "Stop":
+        if result.kind is Kind.BLOCK:
+            term = str((raw or {}).get("terminationReason") or "").strip()
+            if term and term != "NO_TOOL_CALL":
+                return {}
+            out: dict[str, Any] = {"decision": "continue"}
+            if result.inject_text:
+                out["reason"] = result.inject_text
+            return out
+        return {}
+
     if result.kind is Kind.REFUSE:
         return {"decision": "deny", "reason": result.inject_text}
 
@@ -340,13 +351,18 @@ def _render_agy(result: Result, event: str = "") -> dict:
     return {"injectSteps": steps}
 
 
-def render(client: str, event: str, result: Result | None) -> dict:
+def render(
+    client: str,
+    event: str,
+    result: Result | None,
+    raw: dict[str, Any] | None = None,
+) -> dict:
     if result is None:
         return {}
     if client == "claude":
         return _render_claude(result, event)
     if client == "agy":
-        return _render_agy(result, event)
+        return _render_agy(result, event, raw=raw)
     return {}
 
 
@@ -700,7 +716,7 @@ def main(argv: list[str]) -> int:
     results = [_run_handler(h, ctx) for h in kept_handlers]
     result = _merge(results)
 
-    output = render(client, event, result)
+    output = render(client, event, result, raw=raw)
     if output:
         print(json.dumps(output))
     return 0
@@ -855,18 +871,24 @@ def _has_subagent_marker(text: str) -> bool:
     return "<subagent_reminder>" in text or "invoked by a caller agent" in text
 
 
-def _initial_agy_turn_content(ctx: HookContext) -> str:
-    """Content of the first non-harness turn-start entry in an agy transcript."""
+def _initial_agy_turn_entry(ctx: HookContext) -> dict[str, Any] | None:
+    """First non-harness turn-start entry in an agy transcript."""
     for entry in _read_all_agy_entries(ctx):
         entry_type = entry.get("type")
         if entry_type == "USER_INPUT":
-            return str(entry.get("content") or "")
+            return entry
         if entry_type == "SYSTEM_MESSAGE":
             content = str(entry.get("content") or "")
             if _is_session_start_or_harness_injection(content):
                 continue
-            return content
-    return ""
+            return entry
+    return None
+
+
+def _initial_agy_turn_content(ctx: HookContext) -> str:
+    """Content of the first non-harness turn-start entry in an agy transcript."""
+    entry = _initial_agy_turn_entry(ctx)
+    return str(entry.get("content") or "") if entry else ""
 
 
 def _is_subagent_conversation(ctx: HookContext) -> bool:
@@ -893,7 +915,7 @@ def _is_subagent_conversation(ctx: HookContext) -> bool:
                     return True
         except Exception:
             pass
-    if ctx.client == "agy" and ctx.event == "PreToolUse":
+    if ctx.client == "agy":
         direct_prompt = raw.get("prompt")
         if direct_prompt is None and hasattr(ctx, "prompt"):
             direct_prompt = ctx.prompt
@@ -901,7 +923,14 @@ def _is_subagent_conversation(ctx: HookContext) -> bool:
             direct_prompt = direct_prompt.get("text") or direct_prompt.get("content") or ""
         if _has_subagent_marker(str(direct_prompt or "")):
             return True
-        return _has_subagent_marker(_initial_agy_turn_content(ctx))
+        initial = _initial_agy_turn_entry(ctx)
+        if initial is not None:
+            init_content = str(initial.get("content") or "")
+            if _has_subagent_marker(init_content):
+                return True
+            if initial.get("type") == "SYSTEM_MESSAGE" and agy_arrival(init_content):
+                return True
+        return False
     prompt = prompt_text(ctx) or ""
     if _has_subagent_marker(prompt):
         return True

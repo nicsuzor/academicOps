@@ -18,6 +18,13 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 | Boundary-checked tool descriptions reduce failure | Mini-manual descriptions minimize bad tool calls | MCP Discovery Specifications |
 | Passive references suffer from low retrieval | Unprompted file references drop to <20% read rate vs >95% under explicit procedural triggers | SkillsBench, arXiv:2602.12670 |
 | Negative instruction dilution | Long negative enumerations degrade affirmative task recall by up to 25% | IFEval, arXiv:2507.22462 |
+| System-prompt placement beats mid-stream reminders | Moving an incoming-brief invariant from a large mid-stream reminder to the system prompt lifted compliance on a mid-tier client from 0/18 to 6/12 (end-of-body append) and 3/3 (top-of-body prepend); 3/3 probe without auto mode vs 2/3 with auto mode (secondary client already 3/3 pre-injection) | Framework live trials (ADR 0011) |
+| Capability removal beats prose bans | Disallowed search tools left in grants caused 5/6 bypasses; removing search grants yielded 24/24 direct-search exclusions with listing/resolve pivots until narrowed, then 0/21 bypasses across fast-tier, mid-tier, and secondary-client runs | Framework live trials (ADR 0012) |
+| Bundled `WRONG` / `RIGHT` contrast pairs beat bare imperatives | Bundled self-contained rule + generic contrast pair + opposing-phrase cleanup lifted authoring from 0/3 (2/3 bare rule) to 3/3 and cold-reader judging from 0/2 to 2/2 (small sample) | Framework live trials (proposed PR #3982) |
+| Fresh per-round rubric reload prevents multi-turn drift | Requiring fresh skill loading per turn lifted Turn-2 reloads from 0/2 to 2/2 on one client (secondary client remained 0/1 in that round) | Framework live trials |
+| Non-converging stop clauses prevent timeout loops | Adding an explicit stop-and-report clause addressed multi-round cycling that caused 367s timeouts (ADR 0017) and yielded 0 loops across a 14-run follow-up smoke suite | Framework live trials (ADR 0017) |
+| Literal handoff contracts stop silent condensing | Specifying character-for-character verbatim handoffs lifted exact receipt checks from 0/4 (4/4 condensed) to 5/5 on the affected client | Framework live trials |
+| Removing opposing defaults eliminates cross-channel leaks | Deleting conflicting fold/layout phrasing across loaded files dropped CLI markup leaks from 4/5 to 0/40 on one client and 0/35 on the other | Framework live trials |
 
 ## Format Limits
 
