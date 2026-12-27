@@ -8,7 +8,7 @@ decision-makers: framework maintainers
 
 ## Context and Problem Statement
 
-The v2 conformance cycle added 3,201 net lines of tests and test scaffolding in five days: tests of a test helper, assertions that built markdown contained given paragraphs, permutations of cases already covered, and checks that removed code stayed removed. On 2026-12-27 the owner directed a severe cut: mechanical tests are the wrong tool for an agent-instruction harness, agent behaviour is tested under a supervising agent, and only what is genuinely useful and necessary stays. PR `#3983` removed 2,976 of those lines and kept three pieces.
+The v2 conformance cycle added 3,201 net lines of tests and test scaffolding in five days: tests of a test helper, assertions that built markdown contained given paragraphs, permutations of cases already covered, and checks that removed code stayed removed. On 2026-12-27 the owner directed a severe cut: mechanical tests are the wrong tool for an agent-instruction harness, agent behaviour is tested under a supervising agent, and only what is genuinely useful and necessary stays. PR `#3983` removed a net 2,976 of those lines.
 
 `.agents/rules/tests-verify-behaviour.md` already banned mirror tests and tests of markdown, yet every line cut had been written under it. It set no bar for whether a test is needed at all, and two of its lines pushed volume: a test for every fix, and hooks spawned across every environment. `specs/FRAMEWORK-CHANGE.md` (`Adding a New Component`) also asked for an integration test with new code.
 
@@ -18,7 +18,8 @@ What bar does a test meet to enter or stay in this repository's suite, and where
 
 - **Goal**: The suite holds only tests that are useful and necessary; how agents behave is judged in supervised live runs.
 - **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `Agents judge; mechanisms deliver`, and `Nothing certifies itself`.
-- **Classification**: **`rule`** (`specs/FRAMEWORK-CHANGE.md` step 2) -- rewords one repository rule. Instructions only, the lightest kind (`.agents/rules/enforcement-changes.md`): zero hooks, zero CI gates, zero axiom edits.
+- **Classification**: **`rule`** (`specs/FRAMEWORK-CHANGE.md` step 2) -- rewords one repository rule. Instructions only, the lightest kind: zero hooks, zero CI gates, zero axiom edits.
+- **Trigger, surface, and scope (`.agents/rules/enforcement-changes.md`)**: triggered when a test is written, reviewed, or removed; the surface is the one repository rule and the two texts that point to it; scope is this repository's suite and no other project.
 
 ## Considered Options
 
@@ -29,20 +30,20 @@ What bar does a test meet to enter or stay in this repository's suite, and where
 
 ## Decision Outcome
 
-Chosen option: **Option 3**. `.agents/rules/tests-verify-behaviour.md` now reads:
+Chosen option: **Option 3**. [`.agents/rules/tests-verify-behaviour.md`](../../.agents/rules/tests-verify-behaviour.md) holds the wording; this record holds what changed and why.
 
-- **Necessity bar**: keep or add a test only when its author can name what would go wrong without it and why an agent supervising a live session would not see it: a failure in deterministic code that is silent, out of band, or already irreversible by the time anyone looks. A test that does not meet the bar is deleted.
-- **Agents are judged, not asserted**: instructions, skills, and agent behaviour are verified in live runs read by a supervising agent, and specs by review. Code never grades prose or a session.
-- **Outputs, not contents**: tests exercise public interfaces against real outputs, never internals, private helpers, configs, built markdown, or source text. Test helpers and scaffolding get no tests of their own.
-- **Banned**: mirror, tautological, implementation-coupled, and one-off tests; permutations of a case already covered; tests that a removed thing stays removed.
-- **Quality**: unchanged (single-behaviour, hermetic, independently expected; doubles are never evidence of agent behaviour; policy inputs in `tests/policy.toml`).
+- **Added, the necessity bar**: a test is kept or added only when its author can name what would go wrong without it and why an agent supervising a live session would not see it: a failure in deterministic code that is silent, out of band, or already irreversible by the time anyone looks. A test that does not meet the bar is deleted, and the rule gives the three kinds the v2 cycle produced as examples (a permutation of a case already covered, a check that a removed thing stays removed, a test of a test helper). The three conditions are the reasons PR `#3983` gave for each piece it kept, which the owner approved; they apply the owner's direction and `Agents judge; mechanisms deliver`.
+- **Added, where agent behaviour is verified**: instructions, skills, and agent behaviour are verified in live runs read by a supervising agent, and specs by review (the rule previously said this in a parenthesis).
+- **Folded in**: the defect check (name the failure first; the test fails when it is present) is now part of the bar.
+- **Removed**: a red-before-fix test for every fix, because a fix earns a test only by meeting the bar; and spawning hooks across environments to assert a fail-closed exit, because it produced 45 runs of one case and a hook test that meets the bar needs no separate mandate.
+- **Unchanged**: outputs not contents (sharpened to name private helpers, built markdown, and source text), the banned defects, policy inputs in `tests/policy.toml`, and the quality line, including that evidence of agent behaviour comes only from the observed-trace store.
 
-Removed from the rule: a red-before-fix test for every fix, and spawning hooks across environments. `specs/FRAMEWORK-CHANGE.md` (`Adding a New Component`, step 4) now asks for a test only where this rule calls for one. The three pieces PR `#3983` kept show the bar applied: the loopback launcher that keeps live tests off the live knowledge base ([ADR 0023](0023-isolated-test-kb-and-bulk-delete-confirmation.md)), one trace-duration test, and one bot-token isolation check. Tests that predate v2 are judged against the same bar in a follow-on change.
+`specs/FRAMEWORK-CHANGE.md` (`Adding a New Component`, step 4) and `.github/copilot-instructions.md` now ask for a test only where the rule calls for one. PR `#3983` applied the bar to the tests v2 added and kept two, each with a named unseen failure: one trace-duration test and one bot-token isolation check. The loopback launcher it also kept is a safety tool for live runs, not a test ([ADR 0023](0023-isolated-test-kb-and-bulk-delete-confirmation.md)). Tests that predate v2 are judged against the same bar in a follow-on change.
 
 ### Delivery, Leakage, and Placement
 
 - **Audience**: Agents and contributors writing, reviewing, or removing tests in this repository.
-- **Delivery**: `.agents/rules/tests-verify-behaviour.md` is a repository rule (`trigger: always_on` frontmatter, `read`) named as required reading by `AGENTS.md` and `.agents/CORE.md` (`read`; whether a given session loads it is `inferred`). `specs/FRAMEWORK-CHANGE.md` is read for every framework change (`read`).
+- **Delivery**: `.agents/rules/tests-verify-behaviour.md` is a repository rule (`trigger: always_on` frontmatter, `read`) reached from `AGENTS.md` through `.agents/CORE.md`, which names `.agents/rules/` under `Read first`, and pointed to by `.github/copilot-instructions.md` and step 4 of `Adding a New Component` (`read`; whether a given session loads it is `inferred`).
 - **Leakage**: None -- `.agents/` is absent from every built plugin (`observed`: no match in `make build` output), so installed plugins and other repositories never load it.
 - **Placement**: The existing test rule is the one place a test writer in this repository already reads. An axiom would bind every project to this repository's testing choice; a workflow step would miss ad hoc edits.
 
