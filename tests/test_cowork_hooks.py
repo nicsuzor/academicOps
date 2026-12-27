@@ -27,6 +27,7 @@ _STRIP_PREFIXES = (
 )
 _STRIP_KEYS = {
     "AOPS_BOT_GH_TOKEN",
+    "AOPS_GIT_CONFIG_GLOBAL",
     "CLAUDE_ENV_FILE",
     "HTTP_PROXY",
     "HTTPS_PROXY",
@@ -34,6 +35,8 @@ _STRIP_KEYS = {
     "https_proxy",
     "ALL_PROXY",
     "all_proxy",
+    "NO_PROXY",
+    "no_proxy",
     "GIT_ASKPASS",
     "SSH_ASKPASS",
 }

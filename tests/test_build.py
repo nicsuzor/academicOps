@@ -163,28 +163,40 @@ def test_agy_plugins_dir_prevents_bulk_install_overwrite(tmp_path: Path) -> None
     assert not (alpha_agy / ".claude-plugin").exists()
     assert not (alpha_agy / ".mcp.json").exists()
 
-    if shutil.which("agy"):
-        fake_home = tmp_path / "home"
-        fake_home.mkdir()
-        env = {**os.environ, "HOME": str(fake_home)}
-        res = subprocess.run(
-            ["agy", "plugin", "install", str(dist_root)],
-            capture_output=True,
-            text=True,
-            env=env,
-            check=False,
-        )
-        assert res.returncode == 0, f"agy plugin install failed:\n{res.stdout}\n{res.stderr}"
-        import_manifest = json.loads(
-            (fake_home / ".gemini" / "config" / "import_manifest.json").read_text(encoding="utf-8")
-        )
-        assert {entry["name"]: entry["source"] for entry in import_manifest["imports"]} == {
-            "fixture-alpha": "antigravity",
-            "fixture-beta": "antigravity",
-        }
-        installed_alpha = fake_home / ".gemini" / "config" / "plugins" / "fixture-alpha"
-        assert (installed_alpha / "plugin.json").is_file()
-        assert (installed_alpha / "hooks.json").is_file()
-        assert (installed_alpha / "mcp_config.json").is_file()
-        assert not (installed_alpha / ".claude-plugin").exists()
-        assert not (installed_alpha / ".mcp.json").exists()
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("agy") is None, reason="agy CLI not installed")
+def test_agy_plugin_install_uses_plugins_subdir(tmp_path: Path) -> None:
+    """Real `agy plugin install <dir>` installs antigravity plugins from `<dir>/plugins/`."""
+    dist_root = tmp_path / "dist"
+    build_all(
+        TESTDATA,
+        dist_root,
+        marketplace_path=MARKETPLACE,
+        clients=("claude", "agy", "openclaw"),
+        version=VERSION,
+    )
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    env = {**os.environ, "HOME": str(fake_home)}
+    res = subprocess.run(
+        ["agy", "plugin", "install", str(dist_root)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert res.returncode == 0, f"agy plugin install failed:\n{res.stdout}\n{res.stderr}"
+    import_manifest = json.loads(
+        (fake_home / ".gemini" / "config" / "import_manifest.json").read_text(encoding="utf-8")
+    )
+    assert {entry["name"]: entry["source"] for entry in import_manifest["imports"]} == {
+        "fixture-alpha": "antigravity",
+        "fixture-beta": "antigravity",
+    }
+    installed_alpha = fake_home / ".gemini" / "config" / "plugins" / "fixture-alpha"
+    assert (installed_alpha / "plugin.json").is_file()
+    assert (installed_alpha / "hooks.json").is_file()
+    assert (installed_alpha / "mcp_config.json").is_file()
+    assert not (installed_alpha / ".claude-plugin").exists()
+    assert not (installed_alpha / ".mcp.json").exists()

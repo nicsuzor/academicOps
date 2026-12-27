@@ -154,7 +154,13 @@ def _run_shipped_hook(
     env = dict(os.environ)
     env.pop("CLAUDE_CODE_REMOTE", None)
     env.pop("VIRTUAL_ENV", None)
+    for k in list(env):
+        if k.startswith(("GH_", "GITHUB_", "GIT_CONFIG_")):
+            env.pop(k, None)
     for k in (
+        "AOPS_BOT_GH_TOKEN",
+        "AOPS_GIT_CONFIG_GLOBAL",
+        "CLAUDE_ENV_FILE",
         "GENAI_ENGINE_TRACE_ENDPOINT",
         "CF_ACCESS_CLIENT_ID",
         "CF_ACCESS_CLIENT_SECRET",

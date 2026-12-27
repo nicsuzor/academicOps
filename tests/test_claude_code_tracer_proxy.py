@@ -2,20 +2,11 @@
 
 from __future__ import annotations
 
-import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
-
-import pytest
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
-
-if str(IDA_HOOKS) not in sys.path:
-    sys.path.insert(0, str(IDA_HOOKS))
 
 import claude_code_tracer as cct
+import pytest
 
 _ENV_VARS = (
     "HTTPS_PROXY",

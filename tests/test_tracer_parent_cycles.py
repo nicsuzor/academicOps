@@ -9,21 +9,14 @@ inspect the parent ids of the spans that reach the exporter.
 from __future__ import annotations
 
 import json
-import sys
 import threading
 from pathlib import Path
 from unittest.mock import patch
 
+import claude_code_tracer as cct
 import pytest
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
-if str(IDA_HOOKS) not in sys.path:
-    sys.path.insert(0, str(IDA_HOOKS))
-
-import claude_code_tracer as cct
 
 CONFIG = {"endpoint": "http://collector.invalid:4318", "project_name": "test"}
 SESSION = "sess-parent-cycles"
