@@ -99,6 +99,26 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 
 Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation are specified in [`specs/enforcement/task-contract.md`](specs/enforcement/task-contract.md) and [`specs/polecat/polecat-system.md`](specs/polecat/polecat-system.md).
 
+## Tracing coverage
+
+Which surfaces send OpenTelemetry traces to the trace store, and which should. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md), which asks for every execution surface.
+
+| Surface | Works now? | Can it? | Should it? | Gap |
+| :- | :- | :- | :- | :- |
+| Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
+| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive, but no model calls, so no tokens or cost. |
+| Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
+| Polecat crew containers | Yes | Yes | Yes | None found. |
+| Polecat bare workers | No, exit record only | Yes, if the launcher passes trace-store credentials | Undecided | Nothing shows what the worker did. The spec currently accepts the exit record plus the saved session log. |
+| Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
+| GitHub Actions (`claude.yml`) | Not seen | Yes | Yes | Wired up, but no agent job has succeeded since the wiring was added, so it is untested. |
+| Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
+| Claude Cowork | Not seen | Yes, through the `crew` hooks | Yes | The hooks used to skip Cowork. That skip is gone, but no Cowork session has been confirmed since. |
+| OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
+| claude.ai chat (web, desktop, mobile) | No | No | No | It loads no plugins or hooks. Anthropic's [own export](https://claude.com/docs/cowork/monitoring) sends events, not traces, and is for Team and Enterprise plans. Calls it makes to the framework MCP servers are still recorded by those servers. |
+
+Setup for each surface is in [`INSTALL.md`](INSTALL.md#tracing-crew).
+
 ## Contributing
 
 The source lives on the `dev` branch (`main` carries only the built distribution). Each release builds the plugins and attaches them to a [GitHub Release](https://github.com/nicsuzor/academicOps/releases). Setup, checks, and the pull request process are in [`CONTRIBUTING.md`](CONTRIBUTING.md); agent rules for working in this repository start at [`AGENTS.md`](AGENTS.md) and [`.agents/CORE.md`](.agents/CORE.md).
