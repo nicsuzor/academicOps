@@ -109,7 +109,7 @@ Which surfaces send OpenTelemetry traces to the trace store, and which should. _
 | Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive, but no model calls, so no tokens or cost. |
 | Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
 | Polecat crew containers | Yes | Yes | Yes | None found. |
-| Polecat bare workers | No, exit record only | Yes, if the launcher passes trace-store credentials | Undecided | Nothing shows what the worker did. The spec currently accepts the exit record plus the saved session log. |
+| Polecat bare workers | No, exit record only | Yes | Undecided | They load no plugins, so nothing in the container emits traces. The `agy` transcript is saved to disk every 30 seconds and at exit, but nothing turns it into a trace. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
 | GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
 | Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
