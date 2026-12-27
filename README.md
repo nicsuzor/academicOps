@@ -102,15 +102,17 @@ Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation a
 
 ## Tracing coverage
 
-Which surfaces send OpenTelemetry traces to the trace store, and which should. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md), which asks for every execution surface.
+Which surfaces send OpenTelemetry traces to the trace store, and which should. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md).
+
+We don't routinely trace unattended sessions. Their tasks provide the oversight: we check at the boundaries, on what goes in (acceptance criteria) and what comes out (the hand-over, the pull request and the exit record), rather than watching each step. Bare polecat workers therefore run no plugins. Their transcripts are saved, so a run can still be looked into afterwards.
 
 | Surface | Works now? | Can it? | Should it? | Gap |
 | :- | :- | :- | :- | :- |
 | Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
 | Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive, but no model calls, so no tokens or cost. |
 | Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
-| Polecat crew containers | Yes | Yes | Yes | None found. |
-| Polecat bare workers | No, exit record only | Yes | Undecided | They load no plugins, so nothing in the container emits traces. The `agy` transcript is saved to disk every 30 seconds and at exit, but nothing turns it into a trace. |
+| Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
+| Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
 | GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
 | Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
