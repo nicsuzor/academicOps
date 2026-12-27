@@ -138,11 +138,11 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `AOPS_HOOK_LOG_PATH` -- hook fire log | `lib/hooks/dispatch.py` `_log_fire` | optional | optional | optional | optional | optional |
 | `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/crew/hooks/handlers.py` `_export_session_id`; read by `lib/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Claim check before sending (ida-telegram)
+### Outbound claim-check hooks (ida-hooks)
 
 | Variable | Read at | Laptop | Telegram | Core (ida) | Web | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; required for `ida-telegram` `send_rich_message` (`ida` does not read it) | `plugins/ida-telegram/src/config.ts` `loadConfig`; `plugins/ida-telegram/src/core/channel-core.ts` `checkClaimsBeforeSend` | optional | required | required (when carrying Telegram) | optional | not set |
+| `HEARSAY_URL` -- base URL of the claim-checking service; read by optional `ida-hooks` (`ida` and `ida-telegram` do not read it; `SessionStart` warns when unset) | `plugins/ida-hooks/hooks/handlers.py` `_hearsay_url` | optional | optional (required when `ida-hooks` enabled) | optional (required when `ida-hooks` enabled) | optional | optional (required when `ida-hooks` enabled) |
 
 ### Telegram channel (ida-telegram)
 

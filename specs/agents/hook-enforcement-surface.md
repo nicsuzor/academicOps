@@ -5,7 +5,7 @@ status: ready
 
 # Hook enforcement surface per client
 
-A hook is a **delivery channel, never a verdict**: it injects context, routes events, and blocks structurally impossible actions while qualitative judgment remains with agents (see [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md)). Shared handler dispatch lives in `lib/hooks/dispatch.py`; client registration lives in `plugins/crew/manifest/hooks.json` and the adapters under `build/clients/` (`claude.py`, `agy.py`, `openclaw.py`).
+A hook is a **delivery channel, never a verdict**: it injects context, routes events, and enforces structural impossibility or opt-in external claim-checker refusals (`plugins/ida-hooks`, calling `POST ${HEARSAY_URL}/adjudicate` with zero hook-side prose parsing) while qualitative judgment remains with agents and the external claim checker (see [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md) and [ADR 0027](../decisions/0027-ida-hooks-outbound-claim-check.md)). Shared handler dispatch lives in `lib/hooks/dispatch.py`; client registration lives in `plugins/crew/manifest/hooks.json`, `plugins/ida-hooks/manifest/hooks.json`, and the adapters under `build/clients/` (`claude.py`, `agy.py`, `openclaw.py`).
 
 Note: `build/manifest.py` merges client manifests; an omitted `clients.openclaw` block inherits from `clients.claude`, so `Stop` hooks registered for Claude inherit into OpenClaw unless overridden.
 
@@ -15,20 +15,20 @@ Note: `build/manifest.py` merges client manifests; an omitted `clients.openclaw`
 | :- | :- | :- | :- | :- | :- |
 | `SessionStart` | Session boot | Nested matcher | Flat list | `advise` (`additionalContext` / `ephemeralMessage`, `systemMessage`) | Injects startup `CORE.md` and env metadata on every Claude surface (including Cowork); reports when PKB grounding or tracing is unset. |
 | `UserPromptSubmit` | Pre-turn input | Nested matcher | `PreInvocation` | `advise`, `refuse` | Runs prompt hydration. On `agy`, `PreInvocation` fires on every LLM step (no turn-only hook) and lacks sender metadata. |
-| `PreToolUse` | Before tool call | `matcher` regex | `matcher` | `refuse` (`deny`), `advise`, `updatedInput` (Claude) | `refuse` only for structural impossibility. `agy` wraps MCP calls in `call_mcp_tool`. Cowork blocks `updatedInput`; no aOps hook returns `updatedInput`. |
+| `PreToolUse` | Before tool call | `matcher` regex | `matcher` | `refuse` (`deny`), `advise`, `updatedInput` (Claude) | `refuse` for structural impossibility or opt-in `ida-hooks` external claim-checker refusals (never hook-side prose parsing). `agy` wraps MCP calls in `call_mcp_tool`. Cowork blocks `updatedInput`; no aOps hook returns `updatedInput`. |
 | `PostToolUse` | After tool call | `matcher` regex | `matcher` | `advise` | Claude includes output payload; `agy` omits output payload. |
 | `PostToolUseFailure` | Tool error | `matcher` | Unmapped (`PostToolUse.error`) | `advise` | Telemetry error capture. |
 | `PostToolBatch` | Parallel batch end | Flat list | None | `advise` | Cross-batch review prompts; Claude Code only. |
 | `SubagentStart` | Child init | Flat list | None | `advise` | Subagent-only reminders. |
-| `Stop` / `SubagentStop` | Turn / child stop | Flat list | `Stop` only | Claude `block` / `advise`; `agy` `advise` only | `block` grants one extra turn (`stop_hook_active` anti-loop). `SubagentStop` reaches only the stopping child, never the parent. `agy` downgrades `block` to advice. |
+| `Stop` / `SubagentStop` | Turn / child stop | Flat list | `Stop` only | Claude `block` / `advise`; `agy` `block` (`decision: "continue"`) on `NO_TOOL_CALL`, else `{}` | `block` grants one extra turn (`stop_hook_active` / `continuationActive` anti-loop). `SubagentStop` reaches only the stopping child, never the parent. On `agy`, `Stop` also fires in subagents (isolated via `_is_subagent_conversation`), non-`NO_TOOL_CALL` exits suppress `block`, and non-`block` results emit `{}` (dropping `advise` because `agy`'s `Stop` protojson accepts only `decision`/`reason`). |
 | `SessionEnd` | Session exit | Supported | None | Silent | Flushes telemetry. |
 
 Auxiliary Claude Code events registered in `CANONICAL_EVENTS` (`PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `StopFailure`) emit diagnostic or telemetry `advise`.
 
 ## Dispositions and channel boundaries
 
-1. **`refuse`**: denies execution outright (`permissionDecision: "deny"` / `decision: "deny"`) strictly for structural impossibility, never prose quality.
-2. **`block`**: legal only on `Stop` and `SubagentStop` (`BLOCKABLE_EVENTS` in `lib/hooks/dispatch.py`); downgraded to advice elsewhere and on `agy`, and guarded once per chain by `stop_hook_active`.
+1. **`refuse`**: denies execution outright (`permissionDecision: "deny"` / `decision: "deny"`) for structural impossibility or opt-in `ida-hooks` external claim-checker refusals (never hook-side prose parsing or mutable agent-name rules).
+2. **`block`**: legal only on `Stop` and `SubagentStop` (`BLOCKABLE_EVENTS` in `lib/hooks/dispatch.py`); emits `decision: "block"` on Claude Code and `decision: "continue"` on `agy` `Stop` (when `terminationReason == "NO_TOOL_CALL"`), guarded once per chain by `stop_hook_active` / `continuationActive`. Non-`block` results on `agy` `Stop` emit `{}` (dropping `advise` because `agy` rejects `injectSteps` on `Stop`).
 3. **`advise`**: agent context (`additionalContext`, capped at 10,000 chars per hook on Claude Code with overflow spilled to a file and 2,000-char preview; `ephemeralMessage` silent in `agy` JSONL) versus terminal user notices (`systemMessage`).
 
 ## Verified client boundaries
