@@ -93,7 +93,13 @@ def test_consolidated_three_plugins_build_structure(built_real):
 
         has_core = (src_dir / "CORE.md").is_file()
         has_hooks = (src_dir / "manifest" / "hooks.json").is_file()
+        hooks_manifest = (
+            json.loads((src_dir / "manifest" / "hooks.json").read_text("utf-8"))
+            if has_hooks
+            else {}
+        )
         has_python_hooks = (src_dir / "hooks" / "handlers.py").is_file()
+        has_agy_tracer = (src_dir / "hooks" / "agy_tracer.py").is_file()
         has_rules = (src_dir / "rules").is_dir()
         has_auto_mode = (src_dir / "manifest" / "auto-mode.json").is_file()
         if name in hookless_policy:
@@ -127,16 +133,25 @@ def test_consolidated_three_plugins_build_structure(built_real):
                     assert server in built_manifest.get("mcpServers", {})
 
             if has_hooks:
-                if client == "agy":
-                    assert (build_dir / "hooks.json").is_file()
+                hooks_clients = hooks_manifest.get("clients", {})
+                client_hooks_block = hooks_clients.get(client)
+                if client == "openclaw" and client_hooks_block is None:
+                    client_hooks_block = hooks_clients.get("claude")
+                client_has_hooks = bool(hooks_clients.get("__base__") or client_hooks_block)
+                if client_has_hooks:
+                    if client == "agy":
+                        assert (build_dir / "hooks.json").is_file()
+                    else:
+                        assert (build_dir / "hooks" / "hooks.json").is_file()
                 else:
-                    assert (build_dir / "hooks" / "hooks.json").is_file()
+                    assert not (build_dir / "hooks" / "hooks.json").exists()
+                    assert not (build_dir / "hooks.json").exists()
                 if has_python_hooks:
                     assert (build_dir / "hooks" / "dispatch.py").is_file()
                     assert (build_dir / "hooks" / "handlers.py").is_file()
                     if client == "claude":
                         assert (build_dir / "hooks" / "claude_code_tracer.py").is_file()
-                    elif client == "agy":
+                    elif client == "agy" and has_agy_tracer:
                         assert (build_dir / "hooks" / "agy_tracer.py").is_file()
                 else:
                     for hook_file in (src_dir / "hooks").iterdir():

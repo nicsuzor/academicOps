@@ -1,7 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-24
 decision-makers: framework maintainers
+superseded-by:
+  - 0027-ida-hooks-outbound-claim-check.md
 supersedes:
   - 0006-telegram-claim-check-ask-resolution.md
 ---
