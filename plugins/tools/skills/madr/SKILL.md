@@ -27,5 +27,5 @@ Every MADR document follows a five-part structure:
 
 ## Invariants and Scope Boundaries
 
-- **Brevity**: Keep records concise (typically 30-60 lines).
+- **Brevity**: Keep records concise (typically 30-60 lines). Where the repository's own process requires further sections, state each once, as briefly as it can be said.
 - **Changing a decision**: Where records are kept as current state, rewrite the existing record whole and move the earlier position to a dated line under `## History`; otherwise record a new decision.

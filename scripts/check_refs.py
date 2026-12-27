@@ -2,7 +2,9 @@
 """Fail when a document references a repository path that does not exist.
 
 Configured under ``[tool.refcheck]`` in ``pyproject.toml``: ``include`` lists the
-document globs scanned, and each ``[[tool.refcheck.allow]]`` entry exempts named
+document globs scanned, ``links_only`` lists the globs among them where only
+markdown link targets are checked (decision records name removed files and build
+output in code spans), and each ``[[tool.refcheck.allow]]`` entry exempts named
 references that deliberately point outside this repository.
 
 Run directly (``uv run python scripts/check_refs.py``) or via ``make lint``.
@@ -146,11 +148,11 @@ def is_repo_shaped(ref: str, top_level: set[str]) -> bool:
 class RefCheck:
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.includes, self.allowances = self._config()
+        self.includes, self.links_only, self.allowances = self._config()
         self.paths = self._repo_paths()
         self.top_level = {p.split("/", 1)[0] for p in self.paths}
 
-    def _config(self) -> tuple[list[str], list[Allowance]]:
+    def _config(self) -> tuple[list[str], list[str], list[Allowance]]:
         data = tomllib.loads((self.root / "pyproject.toml").read_text(encoding="utf-8"))
         cfg = data.get("tool", {}).get("refcheck")
         if not cfg:
@@ -163,7 +165,7 @@ class RefCheck:
                     f"x [[tool.refcheck.allow]] entry is missing {sorted(missing)}: {entry}"
                 )
             allowances.append(Allowance(entry["docs"], frozenset(entry["refs"]), entry["reason"]))
-        return list(cfg.get("include", [])), allowances
+        return list(cfg.get("include", [])), list(cfg.get("links_only", [])), allowances
 
     def _repo_paths(self) -> set[str]:
         """Every path git knows about, plus every directory containing one.
@@ -226,7 +228,10 @@ class RefCheck:
             rel_doc = doc.relative_to(self.root).as_posix()
             text = doc.read_text(encoding="utf-8", errors="replace")
             exempt = [a for a in self.allowances if fnmatch(rel_doc, a.docs)]
+            links_only = any(fnmatch(rel_doc, pattern) for pattern in self.links_only)
             for lineno, kind, raw, unconditional in candidates(text):
+                if links_only and kind != "link":
+                    continue
                 ref = clean(raw)
                 if ref is None:
                     continue
