@@ -53,5 +53,5 @@ Chosen option: **Option 4**.
 
 ## History
 
-- **2026-12-25**: Proposed after `rc.25` Claude runs spawned twins on `fast`; revised after Step 6 `REVISE` (`#issuecomment-8075459739`) to scope the 2026-12-05 ruling honestly to `ida.md` + `CORE.md` and fix `handlers.py` delivery citations (`44a66d9d0`, built 2026-12-26).
+- **2026-12-25**: Proposed after `rc.25` Claude runs spawned twins on `fast`; revised to scope the 2026-12-05 ruling honestly to `ida.md` + `CORE.md` and fix `handlers.py` delivery citations (`44a66d9d0`, built 2026-12-26).
 - **2026-12-26**: Amended twice and built (`550d1d7ca`, `bf9a288e9`): first removed `fast` step-down on twins and narrowed `fast` to settled `fast`-tier roles or checks using no tools after `rc.29` `fast`-tier twin/lookup failures; then aligned `james.md`, `SURFACE-INIT.md`, and `specs/agents/agy-headless.md` with `CORE.md` to close the remaining cross-surface contradiction.

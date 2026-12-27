@@ -56,5 +56,5 @@ Under `## Register 1: the user` (`Shape`), `plugins/ida/skills/rewrite/SKILL.md`
 
 ## History
 
-- **2026-12-26 (initial build)**: Proposed (`121ae48f3`), narrowed after Step 6 `REVISE` (`#issuecomment-8078479956`) to state the rule once in `rewrite/SKILL.md` Register 1 (protecting Register 2 outside-reader drafts and verbatim review verdicts) with two short conflict-removing clauses in `ida.md` (`16206d659`, built after Step 6 re-review `PASS` `#issuecomment-8078605575`).
+- **2026-12-26 (initial build)**: Proposed (`121ae48f3`), narrowed to state the rule once in `rewrite/SKILL.md` Register 1 (protecting Register 2 outside-reader drafts and verbatim review verdicts) with two short conflict-removing clauses in `ida.md` (`16206d659`).
 - **2026-12-26 (single-home reply-style clean-up)**: When [ADR 0017](0017-two-ida-receipt-checking-chain.md)'s owner-directed reply-style clean-up (`c71d0af7d`) removed duplicated style and dump lists from `plugins/ida/agents/ida.md`, the two conflict-removing clauses in `ida.md` were removed as well, leaving `plugins/ida/skills/rewrite/SKILL.md` as the sole home of the rule.

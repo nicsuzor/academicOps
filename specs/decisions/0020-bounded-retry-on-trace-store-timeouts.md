@@ -21,7 +21,7 @@ decision-makers: framework maintainers
 - **Option 1: Change nothing** -- Leaves timeout retry bounds unstated in `/phoenix`, allowing agents to loop through alternative scans until outer CLI timeouts kill the session without returning verbatim errors.
 - **Option 2: Halt on the first query timeout with zero retries** -- Prevents legitimate broad cross-session SQL scans on large SQLite trace stores from recovering cleanly with one smaller time window or leaner projection.
 - **Option 3: State a one-narrowed-retry and immediate-halt rule in positive wording in `phoenix/SKILL.md` with a brief additive pointer in `resources/span-store.md` (chosen)** -- Keys the halt strictly to `"a query and its one narrowed retry"` so unrelated queries in a multi-query analysis do not falsely halt, avoids duplicating existing `.jsonl` fallback rules, and stops timeout loops cleanly.
-- **Option 4: Duplicate forbidding retry/fallback clauses and incident-specific metric bans across both files** -- Rejected (`#issuecomment-8075459739`) for embedding standalone prohibitions, over-fitting to one count-query incident (`General, never specific`), and duplicating `phoenix/SKILL.md`'s canonical `.jsonl` ban (`single-source-of-truth`).
+- **Option 4: Duplicate forbidding retry/fallback clauses and incident-specific metric bans across both files** -- Rejected for embedding standalone prohibitions, over-fitting to one count-query incident (`General, never specific`), and duplicating `phoenix/SKILL.md`'s canonical `.jsonl` ban (`single-source-of-truth`).
 
 ## Decision Outcome
 
@@ -52,5 +52,5 @@ Chosen option: **Option 3**.
 
 ## History
 
-- **2026-12-25**: Proposed after `rc.25` `agy-s-phoenix` timeout-loop failure (`9074a530c`); revised after Step 6 `REVISE` (`#issuecomment-8075459739`) to drop forbidding parentheticals, incident-shaped count-substitution text, and duplicated `.jsonl` clauses in favour of single-sourced positive wording (`44a66d9d0`).
-- **2026-12-26**: Built at `plugins/tools/skills/phoenix/SKILL.md` and `plugins/tools/skills/phoenix/resources/span-store.md` after Step 6 re-review `PASS` (`#issuecomment-8077067995`).
+- **2026-12-25**: Proposed after `rc.25` `agy-s-phoenix` timeout-loop failure (`9074a530c`); revised to drop forbidding parentheticals, incident-shaped count-substitution text, and duplicated `.jsonl` clauses in favour of single-sourced positive wording (`44a66d9d0`).
+- **2026-12-26**: Built at `plugins/tools/skills/phoenix/SKILL.md` and `plugins/tools/skills/phoenix/resources/span-store.md`.

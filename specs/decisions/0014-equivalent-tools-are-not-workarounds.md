@@ -61,5 +61,5 @@ Chosen option: **Option 2**.
 
 ## History
 
-- **2026-12-25**: Proposed and built across 9 non-axiom repository files for `#3972` after Step 6 `PASS` (`6c7f07e3c`), narrowing `#3847` and recording a reserved single-sentence axiom clarification for the owner.
+- **2026-12-25**: Proposed and built across 9 non-axiom repository files for `#3972` (`6c7f07e3c`), narrowing `#3847` and recording a reserved single-sentence axiom clarification for the owner.
 - **2026-12-27**: Reserved axiom-clarification proposal superseded by [ADR 0022](0022-remove-fail-fast-axiom-and-simplify-failure-rules.md) (`fd6a1ec58`), which removed `fail-fast.md` and simplified failure axioms without exception clauses; non-axiom equivalent-tool rules from this record remain in force.

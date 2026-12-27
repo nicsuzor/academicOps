@@ -55,5 +55,5 @@ Chosen option: **Option 3**.
 
 ## History
 
-- **2026-12-25**: Proposed after reverting an unreviewed `"command(*)"` edit to `worker.claude.md` (source of the retained filename); live container probing on `agy` `1.6.4` uncovered silent `EPERM` terminal-sandbox fail-open, selecting non-shell removal and symmetric IPv4/IPv6 loopback denies (`070ecd35c`, built after Step 6 `PASS`).
+- **2026-12-25**: Proposed after reverting an unreviewed `"command(*)"` edit to `worker.claude.md` (source of the retained filename); live container probing on `agy` `1.6.4` uncovered silent `EPERM` terminal-sandbox fail-open, selecting non-shell removal and symmetric IPv4/IPv6 loopback denies (`070ecd35c`).
 - **2026-12-26**: Aligned `plugins/crew/agents/james.md`, `plugins/ida/agents/ida.md`, `plugins/ida/README.md`, and `specs/enforcement/evidence-contract.md` (`550d1d7ca`) so cross-client prose marks the Claude-only `worker` launcher `(where available)` rather than referencing a stripped agent on `agy` and OpenClaw.

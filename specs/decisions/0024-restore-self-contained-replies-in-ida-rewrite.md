@@ -55,4 +55,4 @@ Trials on one Claude Sonnet model, using one failed message (inputs not held in 
 - **2026-08 to 2026-09**: `ida.md` carried the standard, finally worded "He may read your reply hours later, having forgotten what he asked. No back-references." (`0dd3bacf6`).
 - **2026-10-10 to 2026-11-20**: Cut to "Usable cold without back-references" (`3f0925367`), then removed during instruction slimming (`25e9b1925`, PR `#3731`).
 - **2026-12-21 to 2026-12-25**: The reply-rewriting skill became the one home for style (`80a1abc97`) and told writers to cut restated context; ID naming was later limited to "where the source gives one".
-- **2026-12-27**: Proposed, passed the step 6 review, and built (`a204123ea`, PR `#3982`), targeting `dev` because the branch first directed had already been merged and deleted.
+- **2026-12-27**: Proposed and built (`a204123ea`, PR `#3982`), targeting `dev` because the branch first directed had already been merged and deleted.

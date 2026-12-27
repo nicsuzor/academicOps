@@ -50,4 +50,4 @@ Chosen option: **Option 2**, because one canonical instruction in `plugins/ida/a
 ## History
 
 - **2026-12-24**: Proposed after reverting an unreviewed direct edit (`59adf22d` -> `9604b1cc3`) that contradicted `ida.md`'s `"paraphrasing or splitting only when needed"` parenthetical and lacked dependency bounds.
-- **2026-12-25**: Built after Step 6 `PASS` (`825b21a98`), then refined in place alongside [ADR 0016](0016-composition-uses-the-brief-only-to-select-workflows.md) and [ADR 0017](0017-two-ida-receipt-checking-chain.md) to keep a single multi-topic turn in one twin and require sequential receipt-checked hand-offs for dependent cross-role steps after live runs observed twin-splitting and premature parallel cross-role launches.
+- **2026-12-25**: Built (`825b21a98`), then refined in place alongside [ADR 0016](0016-composition-uses-the-brief-only-to-select-workflows.md) and [ADR 0017](0017-two-ida-receipt-checking-chain.md) to keep a single multi-topic turn in one twin and require sequential receipt-checked hand-offs for dependent cross-role steps after live runs observed twin-splitting and premature parallel cross-role launches.

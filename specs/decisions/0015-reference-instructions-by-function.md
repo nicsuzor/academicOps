@@ -66,5 +66,5 @@ Chosen option: **Option 3**.
 
 ## History
 
-- **2026-12-25 (initial pass)**: Proposed as an `axiom`-class pass (`988e7ca75`), narrowed after Step 6/7 `REVISE` to non-axiom `rule` class leaving all 26 universal axioms untouched (`36f91cf04`), and built across 71 files plus 8 workflow-store records under three keep-exceptions including `"sole component for a stated reason"` (`4d2d16587`).
+- **2026-12-25 (initial pass)**: Proposed as an `axiom`-class pass (`988e7ca75`), narrowed to non-axiom `rule` class leaving all 26 universal axioms untouched (`36f91cf04`), and built across 71 files plus 8 workflow-store records under three keep-exceptions including `"sole component for a stated reason"` (`4d2d16587`).
 - **2026-12-25 (conformance amendment)**: Rewritten in place and applied across `feat/v2-conformance` to reflect the owner's evening conformance rulings -- retiring the `"sole component for a stated reason"` exception, requiring three-part written cases for prohibitions and merit cases for cross-plugin/MCP names, protecting clarifying limits inside positive directions, and barring exclusions derived from another component's role assignment.
