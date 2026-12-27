@@ -71,5 +71,5 @@ Chosen option: **Option 3**.
 
 ## History
 
-- **2026-12-27 (proposal)**: Proposed (`946cd36ed`, revised at `842709312` to move `halt-on-failure.md` to `none/`) after the owner directed removing `fail-fast` rather than adding exceptions; revised to the owner's newly approved wording for Changes 3, 4, and 5 (`5d77eaafd`) to close `CORE.md`'s delivery gap for write-performing agents and the literal tension between unqualified `halt-on-failure`, unblocked `exercise-authority`, and `closure.md`.
+- **2026-12-27 (proposal)**: Proposed (`946cd36ed`, revised at `842709312` to move `halt-on-failure.md` to `none/`) after the owner directed removing `fail-fast` rather than adding exceptions; revised to the owner's newly approved wording for Changes 3, 4, and 5 (`5d77eaafd`) to close `CORE.md`'s delivery gap for write-performing agents and narrow the literal tension between unqualified `halt-on-failure`, unblocked `exercise-authority`, and `closure.md`.
 - **2026-12-27 (built & merged)**: Applied Changes 1--5 under `plugins/crew/rules/` with `tests/test_build.py` and `specs/README.md` updated (`fd6a1ec58`), and merged to `dev` in PR `#3962` (`89602c570`).
