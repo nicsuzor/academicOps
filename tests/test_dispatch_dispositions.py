@@ -24,7 +24,7 @@ DISPATCH = REPO_ROOT / "lib" / "hooks" / "dispatch.py"
 
 
 @pytest.fixture
-def staged(tmp_path) -> Path:
+def staged(tmp_path: Path) -> Path:
     """A plugin `hooks/` directory holding only the shared dispatcher."""
     hooks = tmp_path / "hooks"
     hooks.mkdir()
@@ -50,11 +50,12 @@ def parsed(proc) -> dict | None:
     return json.loads(out) if out else None
 
 
-def test_the_continuation_guard_is_in_the_runtime_not_the_handler(staged):
-    """A block gives the session another turn, which stops again and re-fires
-    the hook with `stop_hook_active` set. Firing again there is the loop that
-    never lets a session end, so a handler with no guard of its own must still
-    stay silent on the marked stop."""
+def test_the_continuation_guard_is_in_the_runtime_not_the_handler(staged: Path) -> None:
+    """A block gives the session another turn, which stops again with `stop_hook_active` set.
+
+    Firing again there loops forever, so a handler with no guard of its own
+    must still stay silent on the marked stop.
+    """
     (staged / "handlers.py").write_text(
         "from dispatch import block\n\n"
         "def always(ctx):\n"
@@ -70,34 +71,25 @@ def test_the_continuation_guard_is_in_the_runtime_not_the_handler(staged):
     assert proc.stdout.strip() == "", "a handler with no guard of its own still fired"
 
 
-@pytest.mark.parametrize("event", ["Stop", "SubagentStop"])
-def test_a_block_outranks_an_advisory_when_handlers_are_merged(staged, event):
-    """`_merge` takes the strongest disposition, so an advisory registered
-    alongside a gate cannot displace it — first-registered order must not
-    decide which one the client sees.
-
-    This holds within one plugin's process only. Two plugins on the same event
-    are two processes and never reach `_merge` at all.
-    """
+def test_a_block_outranks_an_advisory_when_handlers_are_merged(staged: Path) -> None:
+    """`_merge` takes the strongest disposition so registration order cannot drop a block."""
     (staged / "handlers.py").write_text(
         "from dispatch import block, warn\n\n"
         "def advise(ctx):\n"
         "    return warn('just a note')\n\n"
         "def gate(ctx):\n"
         "    return block('the real instruction')\n\n"
-        "HANDLERS = {'Stop': [advise, gate], 'SubagentStop': [gate, advise]}\n",
+        "HANDLERS = {'Stop': [advise, gate]}\n",
         encoding="utf-8",
     )
-    out = parsed(fire(staged, "claude", event, {"session_id": "s1"}))
+    out = parsed(fire(staged, "claude", "Stop", {"session_id": "s1"}))
     assert out == {"decision": "block", "reason": "the real instruction"}, (
-        f"{event}: registration order decided the disposition"
+        "registration order decided the disposition"
     )
 
 
-def test_a_block_on_a_non_blockable_event_degrades_and_says_so(staged):
-    """Claude Code has no `decision` field on `PreToolUse`, so emitting one
-    there would be a no-op a handler could mistake for enforcement. It becomes
-    an advisory instead, and the misuse is reported."""
+def test_a_block_on_a_non_blockable_event_degrades_and_says_so(staged: Path) -> None:
+    """Claude Code has no `decision` field on `PreToolUse`, so a block degrades to an advisory."""
     (staged / "handlers.py").write_text(
         "from dispatch import block\n\n"
         "def misplaced(ctx):\n"

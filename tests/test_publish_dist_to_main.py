@@ -1,4 +1,4 @@
-"""Behavioral tests for scripts/publish-dist-to-main.sh."""
+"""Behavioral test for scripts/publish-dist-to-main.sh."""
 
 from __future__ import annotations
 
@@ -93,28 +93,3 @@ def test_publish_prunes_stale_source_entries_and_keeps_dist_outputs(tmp_path: Pa
         ".aops-image-metadata.json",
         ".github/workflows/auto-retarget-pr.yml",
     }.issubset(published)
-
-
-def test_publish_is_idempotent_after_stale_entries_are_removed(tmp_path: Path) -> None:
-    _, src, dist = _seed_repos(tmp_path)
-
-    first = subprocess.run(
-        ["bash", str(SCRIPT), str(dist), "2.0.0"],
-        cwd=src,
-        env=_clean_env(),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert first.returncode == 0, first.stderr
-
-    second = subprocess.run(
-        ["bash", str(SCRIPT), str(dist), "2.0.0"],
-        cwd=src,
-        env=_clean_env(),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert second.returncode == 0, second.stderr
-    assert "nothing to publish" in second.stdout

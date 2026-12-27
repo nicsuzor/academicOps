@@ -39,7 +39,7 @@ Chosen option: **Option 3**. [`.agents/rules/tests-verify-behaviour.md`](../../.
 - **Unchanged**: outputs not contents (sharpened to name private helpers, built markdown, and source text), the banned defects, policy inputs in `tests/policy.toml`, and the rest of the quality line.
 - **Changed**: the quality line's last clause now reads "observed runs (the live session or its stored trace)" so that it agrees with the line on agent behaviour.
 
-`specs/FRAMEWORK-CHANGE.md` (`Adding a New Component`, step 4) and `.github/copilot-instructions.md` now ask for a test only where the rule calls for one, and `specs/polecat/spec-partial-work-tight-loop-delivery.md` (clause 3) asks that each acceptance criterion of a partial chunk be verified by observed evidence where it asked for a green test. PR `#3983` applied the bar to the tests v2 added and kept two, each with a named unseen failure: one trace-duration test and one bot-token isolation check. The loopback launcher it also kept is a safety tool for live runs, not a test ([ADR 0023](0023-isolated-test-kb-and-bulk-delete-confirmation.md)). Tests that predate v2 are judged against the same bar in a follow-on change.
+`specs/FRAMEWORK-CHANGE.md` (`Adding a New Component`, step 4) and `.github/copilot-instructions.md` now ask for a test only where the rule calls for one, and `specs/polecat/spec-partial-work-tight-loop-delivery.md` (clause 3) asks that each acceptance criterion of a partial chunk be verified by observed evidence where it asked for a green test. PR `#3983` applied the bar to the tests v2 added and kept two, each with a named unseen failure: one trace-duration test and one bot-token isolation check. The loopback launcher it also kept is a safety tool for live runs, not a test ([ADR 0023](0023-isolated-test-kb-and-bulk-delete-confirmation.md)). The pre-v2 suite was judged against the same bar, leaving only tests with named silent, out-of-band, or irreversible failures and zero skipped tests.
 
 ### Delivery, Leakage, and Placement
 
@@ -57,3 +57,4 @@ Chosen option: **Option 3**. [`.agents/rules/tests-verify-behaviour.md`](../../.
 ## History
 
 - **2026-12-27**: Recorded after PR `#3983` applied the bar to the tests v2 added.
+- **2026-12-27 (pre-v2 trim)**: Applied the bar across the remaining pre-v2 tests and fixtures, removing disabled-hook tests, skipped tests, private-helper tests, mirrors, and redundant permutations.
