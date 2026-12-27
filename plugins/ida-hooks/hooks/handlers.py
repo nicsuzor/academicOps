@@ -129,28 +129,40 @@ def _clean_rich_text(text: str) -> str:
     return cleaned.strip()
 
 
+def _collect_block_values(val: Any, parts: list[str]) -> None:
+    if isinstance(val, str):
+        if val.strip():
+            parts.append(_clean_rich_text(val))
+    elif isinstance(val, list):
+        for item in val:
+            _collect_block_values(item, parts)
+    elif isinstance(val, dict):
+        btype = str(val.get("type") or "").strip().lower()
+        if btype in ("thinking", "button_row", "divider", "hr"):
+            return
+        for key in (
+            "markdown",
+            "html",
+            "text",
+            "content",
+            "summary",
+            "title",
+            "caption",
+            "items",
+            "blocks",
+            "children",
+            "headers",
+            "rows",
+            "cells",
+        ):
+            if key in val:
+                _collect_block_values(val.get(key), parts)
+
+
 def _extract_blocks(blocks: Any) -> list[str]:
     parts: list[str] = []
-    if not isinstance(blocks, list):
-        return parts
-    for item in blocks:
-        if not isinstance(item, dict):
-            continue
-        btype = str(item.get("type") or "").strip().lower()
-        if btype in ("thinking", "button_row", "divider", "hr"):
-            continue
-        for key in ("markdown", "html", "text", "content", "summary", "title", "caption"):
-            val = item.get(key)
-            if isinstance(val, str) and val.strip():
-                parts.append(_clean_rich_text(val))
-        for list_key in ("items", "blocks", "children", "rows"):
-            nested = item.get(list_key)
-            if isinstance(nested, list):
-                for sub in nested:
-                    if isinstance(sub, str) and sub.strip():
-                        parts.append(_clean_rich_text(sub))
-                    elif isinstance(sub, dict):
-                        parts.extend(_extract_blocks([sub]))
+    if isinstance(blocks, list):
+        _collect_block_values(blocks, parts)
     return parts
 
 
@@ -282,9 +294,15 @@ def _agy_latest_turn_step_index(ctx: HookContext) -> str:
 
 def _turn_cap_key(ctx: HookContext) -> str:
     turn_key = (ctx.prompt_id or "").strip()
-    if not turn_key and ctx.client == "agy":
-        idx = _agy_latest_turn_step_index(ctx)
-        turn_key = f"step-{idx}" if idx else ""
+    if not turn_key:
+        if ctx.client == "agy":
+            idx = _agy_latest_turn_step_index(ctx)
+            turn_key = f"step-{idx}" if idx else ""
+        elif ctx.transcript_path:
+            turn_entries = _read_claude_turn_entries(ctx.transcript_path)
+            if turn_entries:
+                first_uuid = str(turn_entries[0].get("uuid") or "")
+                turn_key = f"turn-{first_uuid}" if first_uuid else f"len-{len(turn_entries)}"
     raw_key = f"{ctx.session_id}|{ctx.agent_id}|{turn_key}"
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:16]
 
@@ -519,9 +537,7 @@ def _agy_turn_state(ctx: HookContext) -> tuple[str, bool, bool]:
     for idx, entry in enumerate(turn_entries):
         if entry.get("type") != "PLANNER_RESPONSE":
             continue
-        resp_text = str(entry.get("response") or "").strip()
-        if resp_text:
-            final_text = resp_text
+        final_text = str(entry.get("response") or "").strip()
         raw_tcs = entry.get("tool_calls")
         if isinstance(raw_tcs, list) and raw_tcs:
             batch: list[tuple[str, dict[str, Any]]] = []
@@ -534,16 +550,18 @@ def _agy_turn_state(ctx: HookContext) -> tuple[str, bool, bool]:
                 batch.append((tname, targs))
                 leaf, unwrapped = _unwrap_tool(tname, targs)
                 if leaf in OUTBOUND_PROSE_TOOLS and extract_tool_prose(leaf, unwrapped):
-                    # Check following GENERIC step(s) for tool failure before marking succeeded.
+                    # Require at least one following non-failed GENERIC step before marking succeeded.
+                    saw_generic = False
                     failed = False
                     for follow in turn_entries[idx + 1 :]:
                         if follow.get("type") == "PLANNER_RESPONSE":
                             break
                         if follow.get("type") == "GENERIC":
+                            saw_generic = True
                             status = str(follow.get("status") or "").upper()
                             if status in ("ERROR", "FAILED", "DENIED", "CANCELED"):
                                 failed = True
-                    if not failed:
+                    if saw_generic and not failed:
                         has_succeeded_outbound = True
             if batch:
                 last_tool_calls = batch

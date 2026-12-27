@@ -198,6 +198,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
                 },
             ),
             (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-11223344"}),
+            (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-55667788"}),
             (500, {"error": "boom"}),
         ]
     )
@@ -248,6 +249,30 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
         )
         assert handlers.pre_tool_use_handler(ctx_agy) is None
         assert stub.calls[1]["body"]["claims"] == "Clean update"
+
+        # 3b. Structured blocks extract table headers, 2D rows, and cells while dropping thinking blocks
+        ctx_blocks = dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            session_id="s1",
+            prompt_id="p1b",
+            tool="mcp__plugin_ida-telegram_telegram__send_rich_message",
+            tool_input={
+                "blocks": [
+                    {"type": "thinking", "text": "hidden thought"},
+                    {
+                        "type": "table",
+                        "headers": ["Metric", "Value"],
+                        "rows": [["Precision", "99%"]],
+                    },
+                    {"type": "row", "cells": ["CellClaim"]},
+                ]
+            },
+        )
+        assert handlers.pre_tool_use_handler(ctx_blocks) is None
+        block_claims = stub.calls[2]["body"]["claims"]
+        assert "hidden thought" not in block_claims
+        assert all(tok in block_claims for tok in ("Metric", "Precision", "99%", "CellClaim"))
 
         # 4. Non-prose tools and inter-agent tools never hit /adjudicate
         before = len(stub.calls)
@@ -302,6 +327,14 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
                     "clean": False,
                     "incomplete": False,
                     "argdown": "// logic objections\n[Gap]: Unsupported",
+                },
+            ),
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Unconfirmed send",
                 },
             ),
         ]
@@ -470,5 +503,42 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
             "decision": "continue",
             "reason": res_agy.inject_text,
         }
+
+        # 4. agy outbound call without a following GENERIC result step fails closed (does not skip Stop)
+        agy_unconfirmed_tx = _write_jsonl(
+            tmp_path / "agy-unconfirmed.jsonl",
+            [
+                {
+                    "step_index": 0,
+                    "source": "USER_EXPLICIT",
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>Send update</USER_REQUEST>",
+                },
+                {
+                    "step_index": 1,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "response": "Fallback prose claim",
+                    "tool_calls": [
+                        {
+                            "name": "call_mcp_tool",
+                            "args": {
+                                "ToolName": '"mcp__hearthbot__post_message"',
+                                "Arguments": '{"text": "Update"}',
+                            },
+                        }
+                    ],
+                },
+            ],
+        )
+        res_unconfirmed = handlers.stop_handler(
+            dispatch.HookContext(
+                client="agy",
+                event="Stop",
+                transcript_path=agy_unconfirmed_tx,
+                raw={"terminationReason": "NO_TOOL_CALL"},
+            )
+        )
+        assert res_unconfirmed is not None and res_unconfirmed.kind is dispatch.Kind.BLOCK
     finally:
         stub.close()

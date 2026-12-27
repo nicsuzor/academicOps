@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida-hooks",
-      "description": "Standalone, independently toggleable outbound claim-check hooks enforcing POST ${HEARSAY_URL}/adjudicate on user-facing send tools and root Stop replies.",
+      "description": "Standalone, independently toggleable outbound claim-check hooks enforcing POST /adjudicate via HEARSAY_URL on user-facing send tools and root Stop replies.",
       "author": {
         "name": "Nicolas Suzor"
       },
