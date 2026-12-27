@@ -21,7 +21,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. No
    - **instruction or feature**: changes what an agent is told or what a component does, and no rule;
    - **rule**: adds, removes, or changes a rule, or a mechanism that holds agents to one. A workflow step that holds agents to a rule, such as a review, is a mechanism;
    - **axiom**: adds, removes, or rewords an axiom.
-3. **Decide in the record.** Write the subject's decision record as an architectural decision record (context, considered options, decision outcome, and consequences) serving as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Open the pull request with the record as its first commit.
+3. **Decide in the record.** Write the subject's decision record as an architectural decision record (context, considered options, decision outcome, and consequences) serving as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Keep the record as the standing decision ([ADR 0025](decisions/0025-decision-records-state-the-standing-decision.md)): a change to a decision rewrites its record whole and leaves one dated line per superseded position under `## History`; each element steps 3-7 ask for appears once, as briefly as it can be said; review verdicts, build status, and checklists stay on the pull request (or on the task, for a change committed directly). Open the pull request with the record as its first commit.
 4. **Rule or axiom:** apply `.agents/rules/enforcement-changes.md` inside the record: lightest kind first, and a cited pattern of failures for anything heavier than instructions.
 5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where a deployment maintains one and the change touches its coordinator, thread, and owner rules, then put in the record:
    - **audience**: the sessions the rule is for;
@@ -64,7 +64,7 @@ For net-new framework capabilities (hook, skill, script, or command):
 1. **Necessity**: Search existing components for the same function; record why they fall short. If one already does the job, stop and say so.
 2. **Success criteria**: State what the component must do and how it will be seen working.
 3. **Build**: One source of truth; minimal scope.
-4. **Prove**: Executable code: run it end to end (add an integration test where the suite covers that area). A skill: a run following it meets the criteria. Never a test asserting a file's wording.
+4. **Prove**: Executable code: run it end to end, adding a test only where [`.agents/rules/tests-verify-behaviour.md`](../.agents/rules/tests-verify-behaviour.md) calls for one. A skill: a run following it meets the criteria. Never a test asserting a file's wording.
 5. **Indexes**: Reconcile any registry or index the component belongs in.
 6. **Commit and push** to the repository's working branch.
 

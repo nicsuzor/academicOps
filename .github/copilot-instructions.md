@@ -66,7 +66,7 @@ Use descriptive messages that say what changed and why.
 - **`halt-on-failure`**: No custom workarounds, silent fallbacks, or `--no-verify`/`--force`/skip flags. If a tool fails and no equivalent authorized tool can do the job under the same authority, identity, and safeguards, halt and report (another adequate tool is not a workaround unless a stated reason limits the route; still report and fix or track broken tools to done).
 - **`single-source-of-truth`**: Never create backup files (`.bak`, `_old`). Git is the backup system.
 - **`honest-epistemics`**: Check actual state, never assume.
-- **No single-use scripts.** Write proper tests.
+- **No single-use scripts.** Add a test only where `.agents/rules/tests-verify-behaviour.md` calls for one.
 
 ### What NOT to Do
 
