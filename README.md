@@ -111,7 +111,7 @@ Which surfaces send OpenTelemetry traces to the trace store, and which should. _
 | Polecat crew containers | Yes | Yes | Yes | None found. |
 | Polecat bare workers | No, exit record only | Yes, if the launcher passes trace-store credentials | Undecided | Nothing shows what the worker did. The spec currently accepts the exit record plus the saved session log. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
-| GitHub Actions (`claude.yml`) | Not seen | Yes | Yes | Wired up, but no agent job has succeeded since the wiring was added, so it is untested. |
+| GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
 | Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
 | Claude Cowork | Not seen | Yes, through the `crew` hooks | Yes | The hooks used to skip Cowork. That skip is gone, but no Cowork session has been confirmed since. |
 | OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
