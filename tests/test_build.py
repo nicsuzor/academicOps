@@ -1747,12 +1747,23 @@ def test_claude_and_agy_crew_agents_inject_receiver_check_and_drop_prose_axioms_
         (dist_root / "crew-claude" / "auto-mode.json").read_text(encoding="utf-8")
     )["autoMode"]
     all_entries = [entry for entries in auto_mode.values() for entry in entries]
-    for heading in ("## Do One Thing", "## Closure", "## Fail Fast"):
+    for heading in (
+        "## Do One Thing",
+        "## Closure",
+        "## Halt on Failure",
+        "## Check Before Retrying Writes",
+    ):
         assert not any(heading in entry for entry in all_entries), heading
-    assert len(auto_mode["soft_deny"]) == 5  # "$defaults" + 4 remaining per-action rules
+    assert len(auto_mode["soft_deny"]) == 4  # "$defaults" + 3 remaining per-action rules
     for client in ("claude", "agy"):
         rule_names = {p.name for p in (dist_root / f"crew-{client}" / "rules").glob("*.md")}
-        assert {"do-one-thing.md", "closure.md", "fail-fast.md"} <= rule_names
+        assert {
+            "do-one-thing.md",
+            "closure.md",
+            "halt-on-failure.md",
+            "check-before-retrying-writes.md",
+        } <= rule_names
+        assert "fail-fast.md" not in rule_names
 
 
 @pytest.mark.parametrize("client", ["claude", "agy"])
