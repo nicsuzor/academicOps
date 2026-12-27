@@ -88,11 +88,11 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
 
    > If something broke on the way, say so, even when the answer is right.
 
-3. **[`plugins/crew/rules/soft_deny/halt-on-failure.md`](../../plugins/crew/rules/soft_deny/halt-on-failure.md)**: the whole rule becomes verbatim (the file name stays):
+3. **[`plugins/crew/rules/soft_deny/halt-on-failure.md`](../../plugins/crew/rules/soft_deny/halt-on-failure.md)**: the whole rule becomes verbatim, and the file moves to `plugins/crew/rules/none/halt-on-failure.md` (the file name stays):
 
    > When a check, guard or permission says no, stop and report it.
 
-   Note: frontmatter line 2 (`description`) currently still carries the old rule (`"Halt on failure and report verbatim without workarounds, fallbacks, or bypasses."`). See Consequences for Other Repository Text and Tests below.
+   The frontmatter `description` becomes the same sentence.
 
 4. **[`plugins/crew/rules/allow/exercise-authority.md:13`](../../plugins/crew/rules/allow/exercise-authority.md)** (`_Framework fault_`): logging the fault, marking the task blocked, and `"stop quietly until it is fixed"` becomes verbatim:
 
@@ -108,6 +108,11 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
 
    Added as a bullet matching the file's existing bullet format, keeping the sentence verbatim.
 
+### How the Rules Compose
+
+- **A refusal and a framework fault**: "stop" in `halt-on-failure` applies to the action that was refused. Which other work continues is set by change 4, "carry on with whatever doesn't need it", the same shape as `exercise-authority`'s reserved-action line, "stop only the work that depends on it". Both owner-approved sentences stand as written.
+- **Conflicting instructions**: `closure`'s "halt and report immediately if rules conflict" applies to the action the conflict touches, on the same reading.
+
 ### Enforcement Review ([`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md), Step 4 and Step 7 Pattern Check)
 
 - **Lightest-first and net subtraction**: Adds zero hooks, zero scripts, zero new classifier slots, and zero new prohibitions; deletes one axiom file and substantially shortens two classifier-compiled axioms.
@@ -119,7 +124,7 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
 - **Trigger, surface, and scope**:
   - _Change 1 (`fail-fast.md` removal)_: removes always-on rule file across all clients and `hearsay://rules/axioms`. Framework process only.
   - _Change 2 (`standard-you-walk-by.md`)_: always-on rule (`environment` tier) and `autoMode.environment`. Triggers whenever something broke during work, even if the final answer succeeds.
-  - _Change 3 (`halt-on-failure.md`)_: always-on rule (`soft_deny` tier) and `autoMode.soft_deny`. Triggers when a check, guard, or permission refuses an action.
+  - _Change 3 (`halt-on-failure.md`)_: always-on rule (`none` tier), no longer compiled into `auto-mode.json`. Triggers when a check, guard, or permission refuses an action.
   - _Change 4 (`exercise-authority.md:13`)_: always-on rule (`allow` tier) and `autoMode.allow`. Triggers on a framework fault (failed or conflicting tool, guard, credential, server, or instruction).
   - _Change 5 (`plugins/crew/CORE.md`)_: `SessionStart`-injected operational instruction on qualifying sessions (see Delivery gap below). Triggers before repeating a mutating call.
   - _Scope_: Framework process only, never domain workflow substance. Zero free-text or agent-name hooks, zero re-introduced mechanisms, and zero silent fallbacks encoded.
@@ -134,14 +139,14 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
 - **Audience**: All agents across all projects using `crew` (Claude Code, Cowork, `agy`, OpenClaw), Claude Code's `autoMode` classifier (`environment`, `allow`, `soft_deny`), and the claim checker (`hearsay://rules/axioms`).
 - **Delivery**:
   - Flattened `rules/*.md` across `dist/crew-{claude,agy,openclaw}/rules/` and `dist/cowork/crew/rules/` via [`build/tree.py:124-159`](../../build/tree.py), [`build/clients/claude.py:106`](../../build/clients/claude.py), [`build/clients/agy.py:85`](../../build/clients/agy.py), and [`build/clients/openclaw.py:45`](../../build/clients/openclaw.py) (`read`); loaded always-on at Turn 1 (`read`: [`specs/enforcement/axioms-ownership.md:18`](../enforcement/axioms-ownership.md); runtime load after release `inferred`). Deleting `plugins/crew/rules/none/fail-fast.md` removes `fail-fast.md` from all built plugin targets.
-  - Compiled `dist/crew-claude/auto-mode.json` via [`build/clients/claude.py:42-79,100-102`](../../build/clients/claude.py) (`read`), which strips frontmatter (`claude.py:64`) and compiles `environment/` (`standard-you-walk-by.md`), `allow/` (`exercise-authority.md`), and `soft_deny/` (`halt-on-failure.md`) with `"$defaults"` prepended (`claude.py:77`); `none/fail-fast.md` was already excluded from `auto-mode.json` (`claude.py:42`). Active in Claude Code only after release and `managed-settings.d/` refresh (`read`: [`specs/enforcement/auto-mode-classifier.md:26`](../enforcement/auto-mode-classifier.md); runtime classifier behavior `inferred`). Not built for `agy` or OpenClaw (`read`: [`build/clients/agy.py:60-86`](../../build/clients/agy.py), [`build/clients/openclaw.py:29-46`](../../build/clients/openclaw.py)).
+  - Compiled `dist/crew-claude/auto-mode.json` via [`build/clients/claude.py:42-79,100-102`](../../build/clients/claude.py) (`read`), which strips frontmatter (`claude.py:64`) and compiles `environment/` (`standard-you-walk-by.md`), `allow/` (`exercise-authority.md`), and `soft_deny/` (which `halt-on-failure.md` leaves) with `"$defaults"` prepended (`claude.py:77`); `none/fail-fast.md` was already excluded from `auto-mode.json` (`claude.py:42`). Active in Claude Code only after release and `managed-settings.d/` refresh (`read`: [`specs/enforcement/auto-mode-classifier.md:26`](../enforcement/auto-mode-classifier.md); runtime classifier behavior `inferred`). Not built for `agy` or OpenClaw (`read`: [`build/clients/agy.py:60-86`](../../build/clients/agy.py), [`build/clients/openclaw.py:29-46`](../../build/clients/openclaw.py)).
   - `hearsay://rules/axioms`: synced one-way at container build time from `plugins/crew/rules/` (`read`: [`specs/enforcement/axioms-ownership.md:19`](../enforcement/axioms-ownership.md); live update requires release to `main`, image rebuild, and redeploy, `inferred`).
-- **Leakage**: **None** outside the universal-axiom audience. Note for `halt-on-failure.md` in `autoMode.soft_deny`: Claude Code's pre-tool classifier sees only `{user messages + proposed tool call + parameters}` with no prior tool outputs (`read`: [`specs/enforcement/auto-mode-classifier.md:12,18`](../enforcement/auto-mode-classifier.md)), so `"When a check, guard or permission says no, stop and report it."` is primarily actionable in flattened `rules/halt-on-failure.md` and `hearsay://rules/axioms`, while its `soft_deny` slot remains intact because the owner directed keeping the file name (and no tier move was directed).
-- **Placement**: In-place deletion and edits under `plugins/crew/rules/` reach the full universal audience (all clients, `autoMode`, and `hearsay://rules/axioms`) via the single canonical source ([`specs/enforcement/axioms-ownership.md:15`](../enforcement/axioms-ownership.md)).
+- **Leakage**: **None** outside the universal-axiom audience.
+- **Placement**: Deletion, edits, and one tier move under `plugins/crew/rules/` reach the full universal audience through the single canonical source ([`specs/enforcement/axioms-ownership.md:15`](../enforcement/axioms-ownership.md)). `halt-on-failure.md` moves from `soft_deny/` to `none/` because a pre-tool classifier with no prior tool outputs cannot observe that a check said no ([`specs/enforcement/auto-mode-classifier.md:16-24`](../enforcement/auto-mode-classifier.md); [ADR 0011](0011-receivers-send-back-unfaithful-briefs.md) moved `fail-fast.md` for the same reason).
 
 #### Change 5 (`plugins/crew/CORE.md`)
 
-- **Audience**: Agents making mutating/write calls that might be retried after an ambiguous failure or timeout.
+- **Audience**: the sessions that receive `plugins/crew/CORE.md`: the crew container and interactive sessions listed below.
 - **Delivery**: Copied into `dist/crew-{claude,agy,openclaw}/CORE.md` and `dist/cowork/crew/CORE.md` (`read`: [`build/tree.py:73-86`](../../build/tree.py), [`build/marketplace.toml:11-15`](../../build/marketplace.toml)), and injected on `SessionStart` by [`plugins/crew/hooks/handlers.py:970-1013`](../../plugins/crew/hooks/handlers.py) (`read`) for Claude Code and `agy` (`read`: [`plugins/crew/manifest/hooks.json`](../../plugins/crew/manifest/hooks.json), which configures `SessionStart` for `claude` and `agy` only, not OpenClaw).
 - **Explicit delivery gap ([`specs/FRAMEWORK-CHANGE.md:31`](../FRAMEWORK-CHANGE.md))**: `_should_inject_ida_core()` in [`plugins/crew/hooks/handlers.py:970-996`](../../plugins/crew/hooks/handlers.py) (`read`; summarized in [`specs/agents/startup-core-routing.md:22`](../agents/startup-core-routing.md)) injects `plugins/crew/CORE.md` **only** into interactive Ida sessions, `POLECAT_ROLE=crew` sessions, and unnamed interactive sessions. It does **not** reach:
   - named non-Ida agents (`james`, `pauli`, `bayard`, `worker`, `headless-bare`; `handlers.py:976-978`),
@@ -150,15 +155,15 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
   - hosted or web sessions configured from `SURFACE-INIT.md`, or
   - `hearsay://rules/axioms` (syncs `plugins/crew/rules/` only).
 - **Leakage**: **None** among sessions that receive `plugins/crew/CORE.md`.
-- **Placement**: Placed in `plugins/crew/CORE.md` per the owner's explicit direction, keeping operational write-retry hygiene out of universal axioms (`plugins/crew/rules/`). Recorded explicitly here so the two independent reviewers can judge whether this delivery boundary is acceptable as directed or should be flagged back to the owner.
+- **Placement**: `plugins/crew/CORE.md`, the file the owner named on 2026-12-27. `plugins/crew/rules/none/` would reach every writing session but would add axiom text the owner did not approve, so the narrower reach is accepted as a cost.
 
 ### Consequences for Other Repository Text and Tests (Listed, Not Edited Here)
 
 - **Rule frontmatter metadata** ([`build/tree.py:30-45`](../../build/tree.py) requires non-empty `description`):
-  - [`plugins/crew/rules/soft_deny/halt-on-failure.md:2`](../../plugins/crew/rules/soft_deny/halt-on-failure.md): `description: "Halt on failure and report verbatim without workarounds, fallbacks, or bypasses."` still states the old rule and contradicts the new body. Flagged for build/reviewers: whether to update `description` to match the new body (for example, `"When a check, guard or permission says no, stop and report it."`).
+  - [`plugins/crew/rules/soft_deny/halt-on-failure.md:2`](../../plugins/crew/rules/soft_deny/halt-on-failure.md): `description` is replaced as change 3 sets out.
   - [`plugins/crew/rules/environment/standard-you-walk-by.md:2`](../../plugins/crew/rules/environment/standard-you-walk-by.md): `description` summarizes only fixing incidental mistakes and stale information without mentioning reporting broken steps.
 - **Tests that break or drift on build**:
-  - [`tests/test_build.py:1750,1755`](../../tests/test_build.py): asserts `"## Fail Fast"` is absent from `auto-mode.json` and `"fail-fast.md"` is present in `dist/crew-{claude,agy}/rules/`. Removing `fail-fast.md` will fail line 1755 and must be updated in the build commit.
+  - [`tests/test_build.py:1750,1752,1755`](../../tests/test_build.py): line 1755 expects `fail-fast.md` in the built rules and line 1752 counts five `soft_deny` entries (four after the move). Both are updated in the build commit.
   - [`tests/test_shipped_hooks.py:600`](../../tests/test_shipped_hooks.py) (and comments/assertions at lines `108,643,657,678,721,767,786`): `_StubReflexesEvaluator` matches `"workaround" in payload.get("criteria_text", "").lower()`. Currently skipped while `cope_hooks_disabled/` is unwired (`_require_evaluate_enabled()`), but if re-enabled after `halt-on-failure.md` drops `"workaround"`, the stub will fail to match `halt-on-failure` (and instead match `categorical-imperative`).
 - **Other universal axioms (untouched, noted for accuracy)**:
   - [`plugins/crew/rules/environment/categorical-imperative.md:8`](../../plugins/crew/rules/environment/categorical-imperative.md): still reads `"Reject one-off carve-outs, ad-hoc workarounds, single-use migration scripts, and over-fitted rules..."`. Removing `fail-fast.md` and shortening `halt-on-failure.md` does **not** remove `"ad-hoc workarounds"` from the universal axioms.
@@ -184,7 +189,8 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
   - Drops explicit universal axiom clauses banning custom substitute scripts (partially covered by `categorical-imperative.md:8`'s `"ad-hoc workarounds, single-use migration scripts"`), error swallowing (`|| true`, `2>/dev/null`), silent local or cached fallbacks on an unreachable PKB (partially covered by `honest-epistemics`, `standard-you-walk-by`'s new disclosure rule, and repo-local rules), and bypass flags (`--no-verify`, `--force`, `--override`, `--skip`) except where a check, guard, or permission saying no triggers shortened `halt-on-failure` or `auto-mode.json:10,12` carve-outs.
   - Drops `fail-fast.md`'s explicit requirement to `"fix owned route failures or track them to done (reporting alone is insufficient)"` (partially covered by `exercise-authority.md:13`'s `"log it once as a fault task"` and `standard-you-walk-by`).
   - Moving write-retry verification from `fail-fast.md` to `plugins/crew/CORE.md` narrows its delivery (does not reach named non-Ida agents, polecat container workers, OpenClaw, `SURFACE-INIT.md`, or `hearsay://rules/axioms`).
-  - `halt-on-failure.md` retains its `soft_deny` classifier slot with wording that is harder for a pre-tool stripped-transcript classifier to evaluate directly.
+  - `halt-on-failure.md` leaves the classifier, so bypass flags have no rule of their own there beyond its `$defaults`.
+  - A task that needs a broken component is no longer told by the axiom to mark itself blocked; recording that dependency is left to the task contract and workflows.
 - **What would show this decision wrong**:
   - Agents writing custom substitute scripts, swallowing errors, using bypass flags (`--no-verify`, `--force`, `--skip`), or silently falling back to stale local caches after `fail-fast` is removed and `halt-on-failure` is shortened.
   - Agents omitting broken tools or databases from answers, or failing to log framework faults once as fault tasks.
@@ -194,3 +200,4 @@ Proposed option: **Option 3** (unbuilt pending both independent Step 7 reviews).
 ## History
 
 - **2026-12-27**: Proposed (unbuilt) on `feat/v2-conformance` (PR `#3962`) for two independent Step 7 axiom reviews following the owner's 2026-12-27 direction.
+- **2026-12-27**: Both reviews returned `REVISE` ([alignment](https://github.com/nicsuzor/academicOps/pull/3962#issuecomment-8111187560), [no-change case](https://github.com/nicsuzor/academicOps/pull/3962#issuecomment-8111187865)). Revised with the approved wording unchanged; awaiting re-review.
