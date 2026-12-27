@@ -139,6 +139,7 @@ include = [
   ".github/copilot-instructions.md",
   "specs/VISION.md",
   "specs/README.md",
+  "specs/decisions/*.md",
   "specs/enforcement/*.md",
   "specs/meta/*.md",
   "specs/observability/*.md",
@@ -146,6 +147,8 @@ include = [
   "specs/telegram/*.md",
   "specs/agents/*.md",
 ]
+# Decision records name removed files and build output in code spans; their links must still resolve.
+links_only = ["specs/decisions/*.md"]
 
 [[tool.refcheck.allow]]
 docs = "plugins/tools/skills/new-project/**"

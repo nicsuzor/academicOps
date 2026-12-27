@@ -17,7 +17,7 @@ Live in `plugins/crew/rules/` (universal axioms, owned by the user; see [axioms 
 
 ## 2. Specs and Decisions -- for devs and auditors
 
-Live in `specs/<subsystem>/<name>.md` (intended behavior, shared contracts, and non-obvious invariants of one feature or subsystem; no private identifiers or decision history) and `specs/decisions/<NNNN>-<slug>.md` (concise Markdown Architectural Decision Records when a framework change records evaluated options).
+Live in `specs/<subsystem>/<name>.md` (intended behavior, shared contracts, and non-obvious invariants of one feature or subsystem; no private identifiers or decision history) and `specs/decisions/<NNNN>-<slug>.md` (concise Markdown Architectural Decision Records when a framework change records evaluated options, each kept as the standing decision per [ADR 0025](../decisions/0025-decision-records-state-the-standing-decision.md)).
 
 ## 3. State -- current SSoT for what the system is right now
 

@@ -40,4 +40,4 @@ This repository holds only the shipped plugins and the cross-cutting framework s
 8. **Know before changing.** Read authoritative sources and decision records first ([doc taxonomy](meta/doc-taxonomy.md)).
 9. **Nothing certifies itself.** Workflow-composed review certifies work where required; behaviour changes are proven where they run.
 10. **Core is small; the rest is replaceable.** Task, memory, review are core; domain skills shrink as outside tools improve.
-11. **Current state only.** Specs state current truth; rationale lives in git.
+11. **Current state only.** Specs and decision records state current truth; a decision record keeps the reasons for what stands, and superseded detail lives in git.
