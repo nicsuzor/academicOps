@@ -24,7 +24,7 @@ flowchart TD
     subgraph S3["3. Permissions and Telegram-Ida"]
         Claude <-->|"Permission request / decision"| Perm["PermissionRelay"]
         Main -.->|"Optional: load telegram skills"| Main
-        Main -.->|"Instructed: brief + args + evidence"| TIda["Subagent telegram-ida"]
+        Main -.->|"Instructed: args + auth + checked chain"| TIda["Subagent telegram-ida"]
         TIda -.->|"Instructed: return defects if invalid"| Main
         TIda -.->|"Instructed: call Telegram MCP tool"| ToolExec["Tool Executor"]
         Main -.->|"Unblocked if instruction skipped"| ToolExec
@@ -37,13 +37,13 @@ flowchart TD
     User -->|"Message, voice, reaction, tap"| BotAPI
     User <-->|"Mini App review or answer"| MiniApp
     BotAPI -->|"Long-poll getUpdates"| Poller
-    Poller -->|"Set 👀 + save inbound prompt"| BotAPI
+    Poller -->|"Set 👀"| BotAPI
     Poller -->|"Voice note: transcribe"| Voice
     MiniApp -->|"Emit claude/channel event"| Main
     Perm <-->|"Approval card and SSE"| BotAPI
     Perm <-->|"Review SSE and decision"| MiniApp
     ToolExec -->|"send_rich_message: POST /adjudicate"| Hearsay
-    Hearsay -->|"PASS sends; else refuses"| ToolExec
+    Hearsay -->|"Clean sends; else refuses"| ToolExec
     ToolExec -->|"Voice reply: synthesize OGG"| Voice
     ToolExec -->|"Rich message, widget, thread, media"| BotAPI
     Broker <-->|"Card and Mini App SSE"| BotAPI
@@ -55,14 +55,15 @@ flowchart TD
 Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dashed arrows (`-.->`) mark instruction-directed or optional agent routing.
 
 - **Role gating:** Only the primary instance (`IDA_TELEGRAM_ROLE=primary`) registers tools, acquires the host polling lock, and exposes the loopback Mini App API; non-primary instances remain inert.
-- **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions default to Profile-1 HTML Widgets (`ask_user`) synchronized with the Mini App API.
-- **Claim check before sending:** With `HEARSAY_URL` set, `send_rich_message` asks the claim-checking service to judge the draft (including collapsed `<details>` sections, while voice replies, excerpts, and short turn logs continue to skip them) before anything reaches Telegram. Inbound prompts are persisted in full (not the 240-character turn log) and indexed by chat, message, and thread while skipping system-only notices. The `ask` resolves in order: (1) if `proactive: true`, the required `ask` framed as a standing instruction (answering no inbound ask; fails closed if omitted or blank); (2) the recorded inbound prompt for `reply_to` when set and found; (3) an explicit non-empty `ask`; (4) the latest recorded inbound prompt in the target thread, falling back to latest in the chat. The check gives up 5 seconds before the tool deadline so a slow service produces an error rather than a late send.
+- **Channel transport:** Inbound Telegram updates from allowlisted user IDs mark arrival with `👀`, transcribe voice notes or fetch attachments, and deliver events into the agent turn queue. Outbound answers and reports use Rich Messages (`send_rich_message`) or private-chat streaming drafts (`send_message_draft`), while interactive questions and decisions (`ask_user`) default to Rich Message cards (`presentation: 'widget'` sends a Profile-1 HTML Widget), synchronized with the Mini App API.
+- **Mechanical pre-send backstop:** Alongside the agent checking chain, `send_rich_message` posts the draft as `claims` (including collapsed `<details>` sections, while voice replies, excerpts, and short turn logs continue to skip them) to `${HEARSAY_URL}/adjudicate` and sends only on a clean result. If `HEARSAY_URL` is unset, `send_rich_message` fails visibly without sending. The check gives up 5 seconds before the tool deadline so a slow service produces an error rather than a late send.
 - **Tool deadlines:** Every MCP tool enforces a 30-second execution deadline and 25-second Bot API request timeout except file-upload tools (`send_photo`, `send_document`, `send_video`, `send_animation`, `send_media_group`, `send_audio`, `send_video_note`, and `send_rich_message` when uploading existing local files via multipart form data).
 
 ## What it provides
 
 | Kind | Name | Purpose |
 | :- | :- | :- |
+| Agent | `telegram-ida` | The only agent that calls Telegram tools; checks send authorization, checked-chain presence, formatting/routing, and collapsed `<details>` folds against `telegram://instructions`, and sends unchanged or returns defects. |
 | Skill | `telegram` | Guides message-kind selection across Rich Messages, streaming Rich drafts, HTML Widgets, interactive buttons, reactions, threads, voice, and bot commands. |
 | Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
 | Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |
@@ -84,10 +85,10 @@ Variables load from the environment and `$STATE_DIR/.env` (environment variables
 | `STATE_DIR` | Persistent directory for chat state, questions, details, inbox audio, and `.env`. | `~/.claude/channels/telegram` |
 | `PORT` | Loopback HTTP port (`127.0.0.1`) for the Mini App API server. | `8093` |
 | `VOICE_REPLIES` | Outbound voice synthesis policy (`off`, `mirror`, or `always`). | `mirror` |
-| `HEARSAY_URL` | Base URL of the claim-checking service. When set, `send_rich_message` first posts the draft and resolved `ask` (`proactive` + standing-instruction `ask`, `reply_to` inbound prompt, explicit `ask`, or latest in target thread then chat) to `${HEARSAY_URL}/adjudicate` and sends only on a `PASS` verdict; a failed check is returned as a tool error and nothing is sent. | Unset (no check) |
+| `HEARSAY_URL` | Base URL of the claim-checking service. As a mechanical transport backstop, `send_rich_message` posts the draft as `claims` to `${HEARSAY_URL}/adjudicate` and sends only on a clean result; rejected input, gaps/objections, incomplete checks, HTTP errors, timeouts, or an unset `HEARSAY_URL` fail without sending. | Required for `send_rich_message` (fails visibly if unset; no default). |
 | `VOICE_TRANSCRIBE_CMD` | Executable used to transcribe inbound voice notes. | Resolves `transcribe.sh` from `$STATE_DIR` or standard bin paths. |
 | `VOICE_SPEAK_CMD` | Executable used to synthesize outbound OGG/Opus voice replies. | Resolves bundled `scripts/speak.sh` or `$STATE_DIR/speak.sh`. |
-| `ASSEMBLY_AI_API_KEY` | API key passed to the default AssemblyAI voice transcription script. | No default. |
+| `ASSEMBLY_AI_API_KEY` | Not read by the plugin; available to a `transcribe.sh` you supply (none ships with the plugin). | No default. |
 | `GEMINI_API_KEY` | API key passed to the default Gemini speech synthesis script. | No default. |
 | `GEMINI_TTS_MODEL` | Gemini TTS model ID used by `scripts/speak.sh`. | Required when using Gemini TTS; fails fast if unset. |
 | `GEMINI_TTS_VOICE` | Prebuilt Gemini TTS voice name used by `scripts/speak.sh`. | `Aoede` |

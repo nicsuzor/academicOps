@@ -7,11 +7,9 @@ tools:
   - read_file
   - write_file
   - edit_file
-  - run_command
   - search_web
 inheritMcp: false
 inheritCustomizations: false
-commandExecutionPolicy: sandbox
 mcpServers:
   - name: chrome-devtools
     command: npx
@@ -24,6 +22,7 @@ mcpServers:
       - "--no-usage-statistics"
       - "--blocked-url-pattern=*://localhost:*/*"
       - "--blocked-url-pattern=*://127.0.0.1:*/*"
+      - "--blocked-url-pattern=*://[::1]:*/*"
 ---
 
 Do the job you are given and return the result.

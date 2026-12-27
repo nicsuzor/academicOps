@@ -69,7 +69,7 @@ jobs:
             echo "DISPATCH_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      # Traces this job's Claude Code session to Phoenix with the ida tracer
+      # Traces this job's Claude Code session to the configured trace store
       # (scripts/ci_otel_hooks.py). Unconfigured or failing, it leaves the agent
       # untraced and never fails the job.
       - name: Configure OTel tracing
@@ -102,12 +102,11 @@ jobs:
           # For comment triggers: empty string → action reads instructions from the comment.
           prompt: ${{ steps.dispatch.outputs.prompt }}
 
-          # Full Bash/file access, matching the other pipeline agents
-          # (agent-mechanic.yml, agent-enforcer.yml, agent-qa.yml,
-          # agent-pre-admission-responder.yml). Without this, Claude can
-          # diagnose a stuck PR (e.g. a merge conflict) but cannot fetch,
-          # rebase, or push a fix -- see PR #2048 for the failure mode this
-          # closes.
+          # Full Bash/file access, matching the other PR-context pipeline agents.
+          # Without this, Claude can diagnose a stuck PR (e.g. a merge conflict)
+          # but cannot fetch, rebase, or push a fix -- see PR #2048 for the
+          # failure mode this closes.
+          # Binds the mid-tier capability tier (concrete model ID required by claude-code-action).
           claude_args: '--model sonnet --allowed-tools "Bash,Read,Edit,Write"'
           show_full_output: true
 
@@ -153,7 +152,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      # Traces this job's Claude Code session to Phoenix with the ida tracer
+      # Traces this job's Claude Code session to the configured trace store
       # (scripts/ci_otel_hooks.py). Unconfigured or failing, it leaves the agent
       # untraced and never fails the job.
       - name: Configure OTel tracing
@@ -180,6 +179,7 @@ jobs:
           additional_permissions: |
             actions: read
 
+          # Binds the mid-tier capability tier (concrete model ID required by claude-code-action).
           claude_args: '--model sonnet'
           show_full_output: true
 

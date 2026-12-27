@@ -15,11 +15,35 @@ carry one, and the build marks you executable.
 """
 
 import os
+import re
 import shutil
 import stat
 from pathlib import Path
 
+import yaml
+
 from build.errors import BuildError
+
+_RULE_FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---(?:\n|$)", re.DOTALL)
+
+
+def _check_rule_frontmatter(md_file: Path, prefix: str) -> None:
+    """Every rule needs YAML frontmatter with a non-empty ``description`` and
+    ``trigger: always_on`` (specs/enforcement/axioms-ownership.md); fail the build otherwise."""
+    m = _RULE_FRONTMATTER_RE.match(md_file.read_text(encoding="utf-8"))
+    if not m:
+        raise BuildError(f"{prefix}rule {md_file.name!r} has no YAML frontmatter")
+    try:
+        fm = yaml.safe_load(m.group(1))
+    except yaml.YAMLError as e:
+        raise BuildError(f"{prefix}rule {md_file.name!r}: invalid YAML frontmatter: {e}") from e
+    if not isinstance(fm, dict) or not str(fm.get("description") or "").strip():
+        raise BuildError(
+            f"{prefix}rule {md_file.name!r}: frontmatter needs a non-empty description"
+        )
+    if fm.get("trigger") != "always_on":
+        raise BuildError(f"{prefix}rule {md_file.name!r}: frontmatter needs trigger: always_on")
+
 
 # Development artifacts. Never in a stage tree, a build dir, a tarball, or the
 # cowork channel.
@@ -100,7 +124,8 @@ def assert_no_build_artifacts(root: Path) -> None:
 def flatten_rules(rules_dir: Path, plugin_name: str = "") -> None:
     """Flatten ``rules/**/*.md`` into ``rules/<filename>.md``.
 
-    Raises BuildError if two files share the same basename across subdirectories.
+    Raises BuildError if two files share the same basename across subdirectories,
+    or if a rule lacks valid frontmatter (``description``, ``trigger: always_on``).
     Drops non-markdown placeholder files inside subdirectories (e.g. ``.gitkeep``)
     and removes all subdirectories under ``rules/``.
     """
@@ -119,6 +144,10 @@ def flatten_rules(rules_dir: Path, plugin_name: str = "") -> None:
                 f"{prefix}duplicate rule filename {md_file.name!r} under rules/: {prev} and {curr}"
             )
         seen[md_file.name] = md_file
+
+    prefix = f"{plugin_name}: " if plugin_name else ""
+    for src in seen.values():
+        _check_rule_frontmatter(src, prefix)
 
     for name, src in seen.items():
         dst = rules_dir / name

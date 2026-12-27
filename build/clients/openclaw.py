@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from build.agents import resolve_client_agents
+from build.agents import has_custom_receiver_check, resolve_client_agents
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -82,8 +82,12 @@ def _adapt_agents(build_dir: Path) -> None:
 
         body = m.group(2).lstrip("\n")
 
+        has_custom_receiver_check(frontmatter, md_file)
+
         openclaw_frontmatter: dict[str, Any] = {
-            k: v for k, v in frontmatter.items() if k not in ("name", "description", "tools")
+            k: v
+            for k, v in frontmatter.items()
+            if k not in ("name", "description", "tools", "receiver_check")
         }
         openclaw_frontmatter = {
             "name": name,

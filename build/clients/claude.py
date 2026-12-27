@@ -7,8 +7,13 @@
 - manifest/auto-mode.json + rules/{environment,allow,soft_deny,hard_deny}/*.md
                           -> auto-mode.json (curated autoMode classifier rules,
   as a settings fragment Claude Code reads as-is from a managed-settings.d
-  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`)
-- rules/**/*.md         -> rules/<filename>.md (flattened)
+  drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`; rules/none/*.md
+  is excluded from auto-mode.json)
+- agents/*.md             -> for crew only, prepends the closing receiver-check
+  paragraph from rules/none/do-one-thing.md verbatim unless the agent declares
+  build-only `receiver_check: custom` (validated and stripped; fails closed if
+  the rule is missing or `receiver_check` carries an unsupported value)
+- rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
 """
 
@@ -18,7 +23,12 @@ from pathlib import Path
 
 import yaml
 
-from build.agents import resolve_client_agents
+from build.agents import (
+    extract_crew_receiver_check,
+    has_custom_receiver_check,
+    resolve_client_agents,
+    strip_frontmatter,
+)
 from build.context import BuildContext
 from build.errors import BuildError
 from build.tools import (
@@ -30,13 +40,6 @@ from build.tree import flatten_rules
 
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 _AUTO_MODE_BUCKETS = ("environment", "allow", "soft_deny", "hard_deny")
-
-
-def _strip_frontmatter(text: str) -> str:
-    m = _FRONTMATTER_RE.match(text)
-    if m:
-        return m.group(2).strip()
-    return text.strip()
 
 
 def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
@@ -58,7 +61,7 @@ def _compile_auto_mode(ctx: BuildContext) -> dict[str, list[str]]:
             for md_file in sorted(bucket_dir.glob("*.md")):
                 if not md_file.is_file():
                     continue
-                body = _strip_frontmatter(md_file.read_text(encoding="utf-8"))
+                body = strip_frontmatter(md_file.read_text(encoding="utf-8"))
                 if body and body not in seen:
                     seen.add(body)
                     entries.append(body)
@@ -98,11 +101,12 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     if auto_mode:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
-    _adapt_agents(build_dir)
+    receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
+    _adapt_agents(build_dir, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 
 
-def _adapt_agents(build_dir: Path) -> None:
+def _adapt_agents(build_dir: Path, *, prepend_body: str | None = None) -> None:
     """Validate and rewrite each agent under `agents/` for Claude Code."""
     agents_dir = build_dir / "agents"
     if not agents_dir.is_dir():
@@ -139,8 +143,12 @@ def _adapt_agents(build_dir: Path) -> None:
 
         body = m.group(2).lstrip("\n")
 
+        custom_receiver_check = has_custom_receiver_check(frontmatter, md_file)
+
         claude_frontmatter: dict = {
-            k: v for k, v in frontmatter.items() if k not in ("name", "description", "tools")
+            k: v
+            for k, v in frontmatter.items()
+            if k not in ("name", "description", "tools", "receiver_check")
         }
         claude_frontmatter = {
             "name": name,
@@ -161,7 +169,9 @@ def _adapt_agents(build_dir: Path) -> None:
             claude_frontmatter["tools"] = processed_tools
 
         target = agents_dir / f"{name}.md"
-        _write_agent_md(target, claude_frontmatter, body.strip())
+        should_prepend = bool(prepend_body) and not custom_receiver_check
+        final_body = f"{prepend_body}\n\n{body.strip()}" if should_prepend else body.strip()
+        _write_agent_md(target, claude_frontmatter, final_body)
         if md_file != target:
             md_file.unlink()
             if (

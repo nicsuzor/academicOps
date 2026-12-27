@@ -25,10 +25,12 @@ import contextlib
 import fcntl
 import json
 import logging
+import math
 import os
 import re
 import socket
 import sys
+import tempfile
 import time
 import urllib.parse
 from collections.abc import Callable
@@ -951,10 +953,27 @@ def _load_state(session_id: str) -> dict:
 
 
 def _save_state(session_id: str, state: dict) -> None:
+    tmp_path: str | None = None
     try:
-        _state_path(session_id).write_text(json.dumps(state))
+        path = _state_path(session_id)
+        payload = json.dumps(state)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            delete=False,
+        ) as tmp:
+            tmp_path = tmp.name
+            tmp.write(payload)
+        os.replace(tmp_path, path)
+        tmp_path = None
     except Exception as e:
         log.warning("Failed to save state for %s: %s", session_id, e)
+    finally:
+        if tmp_path is not None:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
 
 
 def _delete_state(session_id: str) -> None:
@@ -2977,7 +2996,7 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
         prev_tp = _get_cached_transcript_path(data, state, session_id)
         _emit_pending_llm_spans(state, prev_tp, config, force_remaining=True)
         _complete_turn(state, config, now_ns)
-        state.pop("pending_tools", None)
+        _clear_pending_tools_for_owner(state, None)
 
     transcript_path = _get_cached_transcript_path(data, state, session_id)
     if transcript_path and os.path.exists(transcript_path):
@@ -3090,8 +3109,55 @@ def _get_latest_human_message(transcript_path: str) -> str:
         return ""
 
 
+def _tool_call_id(data: dict) -> str:
+    """Return the tool_use / tool_call identifier carried by a hook payload, or empty string."""
+    return str(
+        data.get("tool_use_id")
+        or data.get("toolUseId")
+        or data.get("tool_call_id")
+        or data.get("id")
+        or ""
+    ).strip()
+
+
+def _pending_entry_agent_id(key: str, entry: Any) -> str | None:
+    """Return the subagent id owning a pending_tools entry, or None for the main thread."""
+    if not isinstance(entry, dict):
+        return None
+    if "agent_id" in entry:
+        val = entry.get("agent_id")
+        return str(val).strip() or None if val else None
+    # Legacy state files written before pending entries stored agent_id explicitly:
+    # non-Agent subagent keys used "<tool_name>@<agent_id>".
+    head = key.split("#", 1)[0]
+    if "@" in head:
+        return head.rsplit("@", 1)[1].strip() or None
+    return None
+
+
+def _clear_pending_tools_for_owner(state: dict, owner_agent_id: str | None) -> None:
+    """Drop pending tool entries owned by *owner_agent_id* (None = main thread).
+
+    In-process Claude Code subagents share the main session's state file and run
+    asynchronously across main-thread turns. Scoping cleanup by owner keeps
+    in-flight subagent start times intact across main-thread Stop and
+    UserPromptSubmit, and lets SubagentStop clear only that subagent's orphans.
+    """
+    pending = state.get("pending_tools")
+    if not isinstance(pending, dict) or not pending:
+        state.pop("pending_tools", None)
+        return
+    remaining = {
+        k: v for k, v in pending.items() if _pending_entry_agent_id(k, v) != owner_agent_id
+    }
+    if remaining:
+        state["pending_tools"] = remaining
+    else:
+        state.pop("pending_tools", None)
+
+
 def _pending_tool_key(data: dict, tool_name: str) -> str:
-    """Pending-tools key of a non-Agent tool call.
+    """Base pending-tools key of a non-Agent tool call (scoped to subagent when present).
 
     A subagent's calls are keyed apart from the main thread's, so a subagent
     Bash and a main-thread Bash pending together do not overwrite each other.
@@ -3100,39 +3166,96 @@ def _pending_tool_key(data: dict, tool_name: str) -> str:
     return f"{tool_name}@{agent_id}" if agent_id else tool_name
 
 
+_UNSET = object()
+
+
 def _find_pending_tool_entry(
     state: dict,
     tool_name: str,
     data_tool_input: Any,
     pending_key: str | None = None,
+    *,
+    tool_call_id: str | None = None,
+    agent_id: Any = _UNSET,
 ) -> tuple[dict, str]:
     """Return (pending_entry, pending_key) for the given tool.
 
-    For Agent/Task tools, parallel calls each get a compound key
-    ``"{tool_name}#{span_id}"``.  We find the right entry by matching
-    ``tool_input``; if no match, fall back to the first entry with the right
-    prefix so single-agent sessions and legacy state files still work.
-
-    For all other tools the key is *pending_key* (``_pending_tool_key``),
-    defaulting to ``tool_name``.
+    Matches only entries owned by the same agent (main thread vs specific
+    subagent) for *tool_name*. When *tool_call_id* is present, exact call-id
+    matching runs first and entries carrying a different *tool_call_id* are
+    never stolen. Falls back to exact ``tool_input`` match and then FIFO
+    (oldest ``start_ns``) for callers or legacy state files without call ids.
     """
     pending = state.get("pending_tools", {})
-    prefix = f"{tool_name}#"
+    tuid = str(tool_call_id or "").strip()
+    if agent_id is _UNSET:
+        target_agent: str | None = None
+        if pending_key and "@" in pending_key.split("#", 1)[0]:
+            target_agent = pending_key.split("#", 1)[0].rsplit("@", 1)[1].strip() or None
+    else:
+        target_agent = str(agent_id or "").strip() or None
+    base_key = pending_key or (f"{tool_name}@{target_agent}" if target_agent else tool_name)
 
-    if tool_name in ("Agent", "Task"):
-        # Pass 1: exact tool_input match
-        if data_tool_input is not None:
-            for k, v in pending.items():
-                if k.startswith(prefix) and v.get("tool_input") == data_tool_input:
-                    return v, k
-        # Pass 2: any entry with this tool's prefix (single-agent / legacy key)
-        for k, v in pending.items():
-            if k.startswith(prefix) or k == tool_name:
+    if not isinstance(pending, dict) or not pending:
+        return {}, base_key
+
+    # Fast path for exact call-id keys before scanning.
+    if tuid:
+        fast_keys = (
+            (f"{tool_name}#{_agent_span_id(tuid)}", f"{base_key}#{tuid}")
+            if tool_name in ("Agent", "Task")
+            else (f"{base_key}#{tuid}",)
+        )
+        for fk in fast_keys:
+            fv = pending.get(fk)
+            if (
+                isinstance(fv, dict)
+                and _pending_entry_agent_id(fk, fv) == target_agent
+                and (not fv.get("tool_call_id") or str(fv["tool_call_id"]) == tuid)
+            ):
+                return fv, fk
+
+    candidates: list[tuple[str, dict]] = []
+    for k, v in pending.items():
+        if not isinstance(v, dict):
+            continue
+        v_tool = v.get("tool_name") or k.split("#", 1)[0].split("@", 1)[0]
+        if v_tool != tool_name:
+            continue
+        if _pending_entry_agent_id(k, v) != target_agent:
+            continue
+        candidates.append((k, v))
+
+    candidates.sort(key=lambda item: (item[1].get("start_ns") or 0, item[0]))
+
+    # Pass 1: exact tool_call_id match.
+    if tuid:
+        for k, v in candidates:
+            if str(v.get("tool_call_id") or "") == tuid:
                 return v, k
-        return {}, tool_name
 
-    key = pending_key or tool_name
-    return pending.get(key, {}), key
+    # Exclude entries belonging to a different known tool_call_id so a call whose
+    # PreToolUse was lost cannot steal an in-flight sibling's start time.
+    compatible = [
+        (k, v)
+        for k, v in candidates
+        if not (tuid and v.get("tool_call_id") and str(v["tool_call_id"]) != tuid)
+    ]
+
+    # Pass 2: exact tool_input match (oldest start_ns first).
+    if data_tool_input is not None:
+        for k, v in compatible:
+            if v.get("tool_input") == data_tool_input:
+                return v, k
+
+    # Pass 3: legacy exact base_key or oldest compatible entry.
+    for k, v in compatible:
+        if k == base_key:
+            return v, k
+    if compatible:
+        k, v = compatible[0]
+        return v, k
+    return {}, base_key
 
 
 def _find_active_agent_span_id(
@@ -3140,7 +3263,7 @@ def _find_active_agent_span_id(
     current_pending_key: str,
     tool_name: str,
 ) -> str | None:
-    """Return the pre_allocated_span_id of the innermost pending Agent/Task call.
+    """Return the pre_allocated_span_id of the innermost pending main-thread Agent/Task call.
 
     When an inline subagent (e.g. Explore) makes tool calls within the parent
     session, those calls appear in pending_tools alongside the Agent entry.
@@ -3150,7 +3273,8 @@ def _find_active_agent_span_id(
 
     An Agent/Task call is never parented under another pending Agent/Task
     call: parallel Agent calls in one session are siblings, and two of them
-    finishing together would otherwise name each other as parent.
+    finishing together would otherwise name each other as parent. Subagent-owned
+    nested Agent calls are also excluded so they never parent main-thread tools.
     """
     if tool_name in ("Agent", "Task"):
         return None
@@ -3160,6 +3284,8 @@ def _find_active_agent_span_id(
     for k, v in pending.items():
         if k == current_pending_key:
             continue  # don't self-reference
+        if _pending_entry_agent_id(k, v) is not None:
+            continue
         base_tool = k.split("#")[0] if "#" in k else k
         if base_tool in ("Agent", "Task") and v.get("pre_allocated_span_id"):
             if v.get("start_ns", 0) > best_start_ns:
@@ -3303,7 +3429,7 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
                 "tool_calls": [],
             },
         )
-        tuid = str(data.get("tool_use_id") or data.get("toolUseId") or data.get("id") or "")
+        tuid = _tool_call_id(data)
         pmc.setdefault("tool_calls", []).append(
             {
                 "name": tool_name,
@@ -3321,25 +3447,26 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
         pmc["output_mime"] = "application/json"
         pmc["tool_call_ids"] = [tc["id"] for tc in pmc["tool_calls"] if tc.get("id")]
 
+    tuid = _tool_call_id(data)
     pending_entry: dict[str, Any] = {
         "tool_name": tool_name,
         "tool_input": tool_input,
         "start_ns": now_ns,
+        "agent_id": subagent_id,
     }
+    if tuid:
+        pending_entry["tool_call_id"] = tuid
     mcp_srv = data.get("mcp_server") or data.get("mcpServer")
     if mcp_srv is not None:
         pending_entry["mcp_server"] = mcp_srv
 
-    if tool_name in ("Agent", "Task") and current_trace:
-        agent_span_id = _new_span_id()
-        tuid = str(data.get("tool_use_id") or data.get("toolUseId") or "")
-        if tuid:
-            agent_span_id = _agent_span_id(tuid)
-
+    if tool_name in ("Agent", "Task") and (current_trace or subagent_rec is not None):
+        agent_span_id = _agent_span_id(tuid) if tuid else _new_span_id()
         pending_entry["pre_allocated_span_id"] = agent_span_id
         pending_key = f"{tool_name}#{agent_span_id}"
     else:
-        pending_key = _pending_tool_key(data, tool_name)
+        base_key = _pending_tool_key(data, tool_name)
+        pending_key = f"{base_key}#{tuid or _new_span_id()}"
 
     state.setdefault("pending_tools", {})[pending_key] = pending_entry
     _save_state(session_id, state)
@@ -3407,26 +3534,39 @@ def _finish_tool_call(
 
         tool_name = data.get("tool_name", "unknown")
         data_tool_input = data.get("tool_input")
+        tool_call_id = _tool_call_id(data) or None
         current_tool, pending_key = _find_pending_tool_entry(
             state,
             tool_name,
             data_tool_input,
             _pending_tool_key(data, tool_name),
+            tool_call_id=tool_call_id,
+            agent_id=subagent_id,
         )
         tool_input = data_tool_input or current_tool.get("tool_input", {})
         tool_response = data.get("tool_response", {})
-        start_ns = current_tool.get("start_ns", end_ns - 1_000_000)
+        start_ns = current_tool.get("start_ns")
+        if start_ns is None:
+            raw_dur = data.get("duration_ms")
+            if raw_dur is None:
+                raw_dur = data.get("durationMs")
+            dur_ms: float | int | None = None
+            if isinstance(raw_dur, (int, float)) and not isinstance(raw_dur, bool):
+                dur_ms = raw_dur
+            elif isinstance(raw_dur, str) and raw_dur.strip():
+                try:
+                    dur_ms = float(raw_dur.strip())
+                except ValueError:
+                    dur_ms = None
+            if dur_ms is not None and math.isfinite(dur_ms) and dur_ms >= 0:
+                start_ns = end_ns - int(round(dur_ms * 1_000_000))
+            else:
+                start_ns = end_ns - 1_000_000
         # For Agent tool calls the span ID was pre-allocated at PreToolUse time so
         # the subagent could reference it as its parent span. A failed call's
         # span keeps a fresh id.
         pre_allocated_span_id = None if is_failure else current_tool.get("pre_allocated_span_id")
 
-        tool_call_id = (
-            data.get("tool_use_id")
-            or data.get("toolUseId")
-            or data.get("tool_call_id")
-            or data.get("id")
-        )
         mcp_server = (
             data.get("mcp_server") or data.get("mcpServer") or current_tool.get("mcp_server")
         )
@@ -3549,9 +3689,6 @@ def _finish_tool_call(
 
         pt = state.get("pending_tools", {})
         pt.pop(pending_key, None)
-        if not subagent_id:
-            # Fall back to tool_name for any entry written with the old plain key.
-            pt.pop(tool_name, None)
         _save_state(session_id, state)
 
     _build_and_export_spans(
@@ -3749,6 +3886,8 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
             "attributes": attrs,
             "force_span_id": True,
         }
+        _clear_pending_tools_for_owner(state, agent_id)
+        _save_state(session_id, state)
         _build_and_export_spans(
             config=config,
             session_id=phoenix_session_id,
@@ -3760,7 +3899,6 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
             cwd=state.get("cwd"),
             known_parents=_known_span_parents(current_trace) if current_trace else None,
         )
-        _save_state(session_id, state)
 
 
 def _end_turn(session_id: str, state: dict) -> None:
@@ -3776,7 +3914,7 @@ def _end_turn(session_id: str, state: dict) -> None:
             "trace_id": ct["trace_id"],
             "root_span_id": ct["root_span_id"],
         }
-    state.pop("pending_tools", None)
+    _clear_pending_tools_for_owner(state, None)
     state.pop("transcript_path", None)
     _save_state(session_id, state)
 

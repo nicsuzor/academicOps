@@ -6,6 +6,7 @@ import { PermissionRelay } from "../src/mcp/permissions.js";
 import { rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { startMockHearsayServer } from "./helpers/mock-hearsay.js";
 
 describe("Questions are never assumed: Asynchronous Broker", () => {
   const testStateDir = join(tmpdir(), "ida-telegram-q-test-" + Math.random().toString(36).substring(7));
@@ -94,6 +95,8 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     const { TelegramBotClient } = await import("../src/telegram/bot.js");
     const { PluginStore } = await import("../src/store.js");
     const { PermissionRelay } = await import("../src/mcp/permissions.js");
+    const hearsay = startMockHearsayServer();
+    try {
 
     const config = {
       botToken: "test-token",
@@ -107,6 +110,7 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
       voiceSpeakCmd: "",
       voiceReplies: "off" as const,
       botCommands: [],
+      hearsayUrl: hearsay.url,
     };
 
     const store = new PluginStore(testStateDir);
@@ -313,6 +317,9 @@ describe("Questions are never assumed: Asynchronous Broker", () => {
     const edit4 = apiCalls.find((c) => c.method === "editMessageText" && c.payload.message_id === 104);
     expect(edit4).toBeDefined();
     expect(edit4?.payload.text as string).toContain("Selected: Merge PR #418 (Recommended) ✅");
+    } finally {
+      hearsay.stop();
+    }
   });
 
   test("Mini App question answer settles pending question, edits the Telegram chat card, and emits channel event (FR-2.6)", async () => {

@@ -151,7 +151,6 @@ include = [
 docs = "plugins/tools/skills/new-project/**"
 refs = [
   ".agents/INDEX.md",
-  ".claude/settings.json",
   ".claude/settings.local.json",
   "scripts/refresh.sh",
   "docs/METHODOLOGY.md",

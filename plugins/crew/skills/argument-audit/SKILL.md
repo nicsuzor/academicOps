@@ -5,7 +5,7 @@ description: Audit and stress-test a scholarly, legal, policy, or qualitative ar
 
 # Argument Audit
 
-Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in plain Argdown as the `argdown-toulmin` skill describes. Every finding is an ordinary named claim, in a prose sentence, aimed at the claim or step it concerns.
+Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations). Every finding is an ordinary named claim, in a prose sentence, aimed at the claim or step it concerns.
 
 ## Procedure
 
@@ -36,4 +36,4 @@ An undercut looks like this:
 
 Deliver the argument with your findings attached where they apply, and a short list of the gaps. For each gap recommend the cheapest fix that works: narrow the claim so it matches what the evidence shows, supply the missing rule from existing scholarship, or run a specific check that rules out a rival.
 
-When saving to a PKB note, file it beside the audited artefact.
+When saving to a knowledge-base note, file it beside the audited artefact.

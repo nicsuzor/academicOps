@@ -1127,7 +1127,6 @@ def test_post_mcp_search_does_not_initialize_on_404_or_generic_400():
         "/status",
         "/cmd   ",
         "/crew:pull",
-        "/ida:pull",
         "/",
     ],
 )
@@ -1200,7 +1199,7 @@ def test_channel_wrapped_human_prompts_send_full_text_up_to_8kb():
 
 
 def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
-    """AC2: /cmd <arg> prompts send <arg> whole up to 8 KB, while /pull, /crew:pull, and /ida:pull skip hydration."""
+    """AC2: /cmd <arg> prompts send <arg> whole up to 8 KB, while /pull and /crew:pull skip hydration."""
     arg_500 = "y" * 500
     prompt = f"/cmd {arg_500}"
     ctx = HookContext(
@@ -1221,8 +1220,6 @@ def test_slash_command_with_arg_sends_arg_whole_up_to_8kb():
         "/pull work-item-1",
         "/crew:pull",
         "/crew:pull work-item-1",
-        "/ida:pull",
-        "/ida:pull work-item-1",
     ):
         ctx_pull = HookContext(
             client="claude",

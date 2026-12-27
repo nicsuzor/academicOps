@@ -13,7 +13,7 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 
 - **Eligible session**: Top-level `ida` session (`agent_type` resolving to `ida` via client payload, Linux `agy` `--agent` ancestry, or `CLAUDE_AGENT_NAME`/`AGY_AGENT_NAME`/`AOPS_AGENT_NAME`) with empty `agent_id` and no subagent conversation ancestry.
 - **Eligible input**: Real interactive console prompt, unwrapped `<channel ...>` body, or `/cmd <arg>` (searching `<arg>` whole up to 8 KB); on `agy`, `USER_INPUT` turns at `invocationNum == 0` only (extracting `<USER_REQUEST>` or stripping leading `<CONTEXT_SUMMARY>`).
-- **Excluded (zero PKB calls)**: Non-`ida` agents, unnamed sessions, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` / `/ida:pull` (bare or with arguments).
+- **Excluded (zero PKB calls)**: Non-`ida` agents, unnamed sessions, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` (bare or with arguments).
 
 ## Hook -> MCP Contract
 
@@ -24,5 +24,5 @@ Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions 
 ## Budgets and Failure Surfacing
 
 - **Bounds**: 5-second connect-and-search timeout; 8 KB (8,192-char) query cap; 8,000-char injected output cap (marked truncated).
-- **Output**: Advisory context wrapped in `<academicOps PKB search results>` tags; empty or no-match results inject nothing.
+- **Output**: Advisory context wrapped in `<academicOps PKB search results>` tags; empty or no-match results inject nothing. In two-Ida sessions, face Ida forwards injected results to her twin as separated advisory context (distinct from the user's verbatim request and adding no prescribed search method).
 - **Failures**: HTTP 401/403 (naming `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`), timeouts, and unreachable endpoints inject a single-line `aops hooks: handler 'hydrate' failed with ...` notice and let the turn proceed with zero fallback routes.

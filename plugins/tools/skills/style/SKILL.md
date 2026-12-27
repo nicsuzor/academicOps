@@ -37,7 +37,7 @@ Assemble the specification skeleton:
 ## Language & Idiom
 
 - **Signature phrases**: "{phrases used across samples}"
-- **Anti-patterns (Never use)**: "{phrases or structures avoided}"
+- **Anti-patterns (Avoided phrases)**: "{phrases or structures avoided}"
 - **Preferred substitutions**: Use "{author term}" instead of "{standard term}"
 
 ## Structure & Register

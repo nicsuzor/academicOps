@@ -12,10 +12,6 @@ Runs a multi-source or structured investigation in-session with minimal ceremony
 1. Check the relevant primary sources directly (knowledge base, repository, live state, or the trace store for past agent behaviour).
 2. Synthesize and return the answer directly with citations to what you checked.
 
-## Boundary
-
-In-session work skips unsupervised ceremony. Single-step lookups and direct commands need no workflow -- execute them directly. If the ask requires repository edits, sustained multi-step execution, or a separate isolated session, hand it to a worker task instead of running it in-session.
-
 ## Output contract
 
 Direct cited synthesis returned in-session (nothing written to the task graph).

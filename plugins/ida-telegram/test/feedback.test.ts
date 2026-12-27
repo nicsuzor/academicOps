@@ -8,6 +8,7 @@ import { TelegramBotClient } from "../src/telegram/bot.js";
 import { PluginStore } from "../src/store.js";
 import { QuestionBroker } from "../src/telegram/questions.js";
 import { PermissionRelay } from "../src/mcp/permissions.js";
+import { CLEAN_HEARSAY_RESPONSE, HEARSAY_TEST_URL, isHearsayAdjudicateUrl } from "./helpers/mock-hearsay.js";
 
 describe("Feedback: vote buttons default and opt-in", () => {
   let testStateDir: string;
@@ -30,6 +31,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
       ALLOWED_USER_IDS: "1111111111",
       STATE_DIR: testStateDir,
       VOICE_REPLIES: "off",
+      HEARSAY_URL: HEARSAY_TEST_URL,
     });
 
     const store = new PluginStore(config.stateDir);
@@ -39,6 +41,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
     const apiCalls: Array<{ method: string; body: any }> = [];
     const origFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
       const method = String(url).split("/").pop() || "";
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       apiCalls.push({ method, body });
@@ -82,6 +85,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
       ALLOWED_USER_IDS: "1111111111",
       STATE_DIR: testStateDir,
       VOICE_REPLIES: "off",
+      HEARSAY_URL: HEARSAY_TEST_URL,
     });
 
     const store = new PluginStore(config.stateDir);
@@ -91,6 +95,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
     const apiCalls: Array<{ method: string; body: any }> = [];
     const origFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
       const method = String(url).split("/").pop() || "";
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       apiCalls.push({ method, body });
@@ -135,6 +140,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
       ALLOWED_USER_IDS: "1111111111",
       STATE_DIR: testStateDir,
       VOICE_REPLIES: "off",
+      HEARSAY_URL: HEARSAY_TEST_URL,
     });
 
     const store = new PluginStore(config.stateDir);
@@ -144,6 +150,7 @@ describe("Feedback: vote buttons default and opt-in", () => {
     const apiCalls: Array<{ method: string; body: any }> = [];
     const origFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (isHearsayAdjudicateUrl(url)) return Response.json(CLEAN_HEARSAY_RESPONSE);
       const method = String(url).split("/").pop() || "";
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       apiCalls.push({ method, body });

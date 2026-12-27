@@ -23,9 +23,9 @@ Use when comparing approaches to produce a specification or decision:
 
 Use when cataloguing tools, datasets, or literature:
 
-1. **Scope & thresholds**: Define explicit inclusion criteria, negative exclusion boundaries, and testable thresholds.
+1. **Scope & thresholds**: Define explicit inclusion criteria and testable thresholds.
 2. **Item schema**: Specify required table columns (e.g. name, URL, mechanism, provenance).
-3. **Verifiable grounding**: Require active source links consulted by the tool, label claims vs benchmarks, and include an anti-padding instruction ("return only genuine matches").
+3. **Verifiable grounding**: Require active source links consulted by the tool, label claims vs benchmarks, and ask for genuine matches.
 
 ## Source Bundles
 
@@ -35,12 +35,12 @@ Use when cataloguing tools, datasets, or literature:
 
 ## Task Template
 
-When the composed workflow uses PKB probe tasks, store authored prompts in the sourcing probe task (otherwise deliver to the destination specified by the composed workflow and task):
+When the composed workflow tracks probe tasks in the task tracker, store authored prompts in the sourcing probe task (otherwise deliver to the destination specified by the composed workflow and task):
 
 ````markdown
 # Probe: <goal>
 
-**Type**: probe | **Effort**: 0.5d | **Tool**: Gemini Deep Research
+**Kind**: research probe | **Tool**: <tool> (plus any metadata required by the task tracker)
 
 ## Problem
 
@@ -56,9 +56,9 @@ When the composed workflow uses PKB probe tasks, store authored prompts in the s
 
 - [ ] Run prompt in <tool>
 - [ ] Verify `Works Cited` and `Weakest links` sections exist prior to capture
-- [ ] Ingest via `deep-research` skill to the workflow-specified destination (e.g., `knowledge/<topic>/<slug>.md` when PKB capture is selected)
+- [ ] Ingest the output with figure extraction and transcription to the workflow-specified destination (e.g., `knowledge/<topic>/<slug>.md` when knowledge-base capture is selected)
 ````
 
 ## Iteration
 
-Refine outputs by strengthening constraints: name omitted traditions, force distinction between conflated concepts, or promote citation requirements to required section headings.
+Refine outputs by naming omitted traditions, distinguishing conflated concepts, or promoting citation requirements to required section headings.

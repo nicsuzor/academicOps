@@ -29,10 +29,64 @@ from pathlib import Path
 
 import yaml
 
+from build.context import BuildContext
 from build.errors import BuildError
 
 CLIENTS = ("claude", "agy", "openclaw")
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
+_RECEIVER_CHECK_PREFIX = "**Check every incoming brief before acting**:"
+_RECEIVER_CHECK_KEY = "receiver_check"
+_RECEIVER_CHECK_CUSTOM = "custom"
+
+
+def has_custom_receiver_check(frontmatter: dict, source_path: Path) -> bool:
+    """Validate optional build-only `receiver_check` frontmatter opt-out flag.
+
+    Returns True when an agent declares `receiver_check: custom` (carrying its own
+    owner-directed brief check in body prose and opting out of the generic crew
+    receiver-check prepend). Raises BuildError on any unrecognized value so typos
+    fail closed instead of silently opting out or leaking an unknown key.
+    """
+    if _RECEIVER_CHECK_KEY not in frontmatter:
+        return False
+    value = frontmatter[_RECEIVER_CHECK_KEY]
+    if value == _RECEIVER_CHECK_CUSTOM:
+        return True
+    raise BuildError(
+        f"{source_path}: unsupported {_RECEIVER_CHECK_KEY!r} value {value!r}; "
+        f"expected {_RECEIVER_CHECK_CUSTOM!r}"
+    )
+
+
+def strip_frontmatter(text: str) -> str:
+    """Return markdown body with any leading YAML frontmatter removed."""
+    m = _FRONTMATTER_RE.match(text)
+    if m:
+        return m.group(2).strip()
+    return text.strip()
+
+
+def extract_crew_receiver_check(ctx: BuildContext) -> str:
+    """Read the closing receiver-check paragraph from crew's rules/none/do-one-thing.md.
+
+    Reads from `ctx.plugin.source_dir` because `_stage_plugin` flattens the staged
+    `rules/` tree before client adapters run. Fails closed if the file or its
+    closing receiver-check paragraph is missing.
+    """
+    rule_path = ctx.plugin.source_dir / "rules" / "none" / "do-one-thing.md"
+    if not rule_path.is_file():
+        raise BuildError(
+            f"{ctx.plugin.directory}: missing rules/none/do-one-thing.md required for "
+            f"{ctx.client} crew agent receiver-check injection"
+        )
+    body = strip_frontmatter(rule_path.read_text(encoding="utf-8"))
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    if not paragraphs or not paragraphs[-1].startswith(_RECEIVER_CHECK_PREFIX):
+        raise BuildError(
+            f"{ctx.plugin.directory}: rules/none/do-one-thing.md is missing its closing "
+            "receiver-check paragraph"
+        )
+    return paragraphs[-1]
 
 
 def _merge_frontmatter_overlay(target: Path, overlay: Path) -> None:

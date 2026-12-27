@@ -1,6 +1,6 @@
 ---
 name: diagram
-description: Draw, edit, and review diagrams -- Mermaid for version-controlled flowcharts, sequences, and architecture; Excalidraw for mind maps, concept maps, PKB graphs, and sketches. Covers layout routing, pkb-excalidraw CLI, SVG/PNG rendering, visual QA, and PKB sync. Not for plotting quantitative data or UI mockups.
+description: Draw, edit, and review diagrams -- Mermaid for version-controlled flowcharts, sequences, and architecture; Excalidraw for mind maps, concept maps, knowledge-base graphs, and sketches. Covers layout routing, pkb-excalidraw CLI, SVG/PNG rendering, visual QA, and knowledge-base sync. Not for plotting quantitative data or UI mockups.
 ---
 
 # Diagram
@@ -37,9 +37,9 @@ Identify the chart's core objective (the action or decision it enables) and read
 
 Before editing or validating `.excalidraw` JSON, read [references/excalidraw-reference.md](references/excalidraw-reference.md).
 
-- **Use `pkb-excalidraw` first**: Prefer `pkb-excalidraw` over raw JSON edits because mutations refuse to save invalid files. When updating an existing canvas, edit in place (`move-elem`, `set-text`/`fit`, `update`, `delete-elem`) to preserve every `id` for `pkb excalidraw diff`/`sync`; never draw a parallel duplicate system alongside old elements.
+- **Use `pkb-excalidraw` first**: Prefer `pkb-excalidraw` (the sole schema-enforcing Excalidraw validator and headless renderer) over raw JSON edits because mutations refuse to save invalid files. When updating an existing canvas, edit in place (`move-elem`, `set-text`/`fit`, `update`, `delete-elem`) to preserve every `id` for knowledge-base canvas diff/sync (`pkb excalidraw diff`/`sync`); never draw a parallel duplicate system alongside old elements.
 - **Hierarchies (nest first, arrow last)**: Use large unboxed headlines for top levels, plain panels for groups, columns for sub-groups, and packed small boxes for leaves. Draw labelled connectors only for moves between groups (grid-routed; curved 12% off-centre max 60 px; relax-then-repair free layouts; at most 5 colors bound to node kind).
-- **Output persistence & PKB note derivation**: When creating a PKB note from a canvas, pass the canvas's PKB-relative path as `source` (or set `parent` to a node in that directory).
+- **Output persistence & knowledge-base note derivation**: When creating a knowledge-base note from a canvas, link it to the canvas's relative path or containing node following the knowledge base's capture conventions.
 
 ## Rendering and Visual QA
 

@@ -12,10 +12,6 @@ Gives a fast, grounded judgment on an artifact or warning in-session without mul
 1. Inspect the artifact alongside the relevant live state or governing records.
 2. Report what holds up, what does not, and any recommended next step, citing primary sources.
 
-## Boundary
-
-Do not make repository edits in-session. Any work that needs a separate isolated session, formal sign-off, or repository changes belongs in a worker task.
-
 ## Output contract
 
 Concise cited assessment returned in-session (nothing written to the task graph).

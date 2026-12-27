@@ -11,6 +11,7 @@ import { StdioMcpServer } from "../src/mcp/server.js";
 import { rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { startMockHearsayServer } from "./helpers/mock-hearsay.js";
 
 describe("Shared Telegram Channel Core & Specification Compliance", () => {
   const testStateDir = join(tmpdir(), "ida-tg-shared-" + Math.random().toString(36).substring(7));
@@ -369,7 +370,9 @@ describe("Shared Telegram Channel Core & Specification Compliance", () => {
   // --- AC5: Four outbound transport tools adhering to parameter and return schemas ---
 
   test("AC5: StdioMcpServer exposes the outbound transport tools adhering to parameter and return schemas", async () => {
-    const config = createTestConfig();
+    const hearsay = startMockHearsayServer();
+    try {
+    const config = createTestConfig({ hearsayUrl: hearsay.url });
     const store = new PluginStore(testStateDir);
     const broker = new QuestionBroker(testStateDir);
     const permRelay = new PermissionRelay(testStateDir);
@@ -462,5 +465,8 @@ describe("Shared Telegram Channel Core & Specification Compliance", () => {
     });
     const editParsed = JSON.parse((editRes?.result as any)?.content[0]?.text);
     expect(editParsed.success).toBe(true);
+    } finally {
+      hearsay.stop();
+    }
   });
 });

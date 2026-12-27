@@ -6,9 +6,9 @@ Domain research skills for academicOps covering empirical analysis, transformati
 
 ```mermaid
 flowchart TD
-    Caller(["User or Crew Subagent"])
+    Caller(["User or Calling Agent"])
     Phoenix[("Arize Phoenix MCP")]
-    PKB[("PKB MCP Server")]
+    PKB[("Knowledge-Base MCP Server")]
     Remote[("Google Drive (rclone) / Web")]
     Local["Local Toolchains and Raw Data"]
 
@@ -46,6 +46,7 @@ Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed a
 | - | - | - |
 | Skill | `analyst` | Reproducible empirical research data pipelines and transformation/presentation separation. |
 | Skill | `argument-map` | Builds reviewable plain Argdown maps, gap lists, and overview pages. |
+| Skill | `craft` | Authoring standard and checklist for agent-facing instructions and workflow templates. |
 | Skill | `dbt` | Version-controlled SQL transformations in staging, intermediate, and mart layers. |
 | Skill | `deep-research` | Deep-research prompt authoring and structured capture with figure extraction. |
 | Skill | `diagram` | Mermaid flowcharts/architecture diagrams and Excalidraw canvases with visual QA. |
@@ -65,7 +66,8 @@ Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed a
 | Variable | Purpose |
 | - | - |
 | `ACA_DATA` | Base directory resolved by `pdf` when locating a default signature asset (`assets/signature.png` under `ACA_DATA`). |
+| `PKB_REPO` | Optional `<owner>/<repo>` slug used by `argument-map`'s `skills/argument-map/scripts/render.py` when resolving a knowledge-base note ID via the GitHub CLI. |
 
 ## What it depends on
 
-- **Optional domain toolchains (per skill invoked)**: Python analysis stack (`duckdb`, `pandas`, `scipy`, `matplotlib`, `seaborn`, `statsmodels`, `streamlit`, `pyyaml`), `dbt-core` adapters, `pandoc` + `weasyprint`, `@argdown/cli` + `pkb-excalidraw`, `rclone`, and Phoenix MCP access when invoking `phoenix`.
+- **Optional domain toolchains (per skill invoked)**: Python analysis stack (`duckdb`, `pandas`, `scipy`, `matplotlib`, `seaborn`, `statsmodels`, `streamlit`, `pyyaml`), `dbt-core` adapters, `pandoc` + `weasyprint`, `@argdown/cli` + `pkb-excalidraw` (plus `gh` when resolving note IDs via `PKB_REPO`), `rclone`, and Phoenix MCP access when invoking `phoenix`.

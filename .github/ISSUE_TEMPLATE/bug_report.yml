@@ -46,8 +46,8 @@ body:
         Please provide details about your environment:
         - OS: [e.g. macOS, Ubuntu]
         - Python version: [e.g. 3.11.5]
-        - academicOps version: [run `pkb --version` or check `pyproject.toml`]
-        - Model used (if applicable): [e.g. Claude 3.5 Sonnet]
+        - academicOps version: [check `pyproject.toml` or the installed plugin manifest version]
+        - Model used (if applicable): [provider and model identifier]
     validations:
       required: true
   - type: textarea

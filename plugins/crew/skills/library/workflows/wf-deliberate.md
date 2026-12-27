@@ -10,13 +10,15 @@ tags: [wf-template, design, strategy, critical]
 1. **Study before solving.** Read everything about the subject and what it serves before considering any solution.
 2. **Conflicting approaches.** Have fresh reviewers each argue for a different approach, including the scope baseline as one option.
 3. **Strategy.** Reconcile those views into a plan at the highest level of abstraction, focused on strategic direction.
-4. **Check strategic fit and review the strategy.** Check strategic fit (right question, PKB truth, standing rules, delegated authority) during planning, then have a fresh reviewer test the strategy and revise until it holds up.
-5. **Detail.** Add detail to the reviewed strategy, then have a fresh reviewer check its reasoning and qualitative fit for purpose and revise until it passes.
-6. **Stop.** Implement nothing. File the reviewed plan and record the pending approval (`exercise-authority`); create no waiting implementation task.
+4. **Check strategic fit and review the strategy.** Check strategic fit (right question, knowledge-base truth, standing rules, delegated authority) during planning, then have the strategy independently reviewed and revise until it holds up.
+5. **Detail.** Add detail to the reviewed strategy, then have the detailed plan independently reviewed and revise until it passes.
+6. **Stop and hand over the plan.** File the reviewed plan and record the pending approval under the delegated-authority rule, leaving implementation and its tasks until approval arrives.
+
+Assemble each review to suit what turns on the plan; this workflow does not say how the judgment is reached.
 
 ## Output contract
 
-The reviewed strategy and detailed plan, filed with the pending approval recorded on it. Once approved, decomposed implementation tasks fold same-session, same-surface steps into checklists and pass one independent in-session review of the proposed task plan before creation (never as a tracked task itself).
+The reviewed strategy and detailed plan, filed with the pending approval recorded on it. Once approved, decomposed implementation tasks fold same-session, same-surface steps into checklists and pass one independent in-session review of the proposed task plan before creation (run in-session rather than tracked as a separate task).
 
 ## When to include
 
