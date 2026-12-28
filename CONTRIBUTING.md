@@ -35,7 +35,7 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set.
+Open against the open release branch (`release/vX.Y.Z`), or against the dispatched base branch when one is set. Only the release branch itself goes to `dev`, as one squash-merged pull request after its betas have run for a while (`main` is distribution only, written by the release pipeline). See [How work reaches `dev`](specs/build-and-install.md#how-work-reaches-dev).
 
 - Required PR checks run via [`.github/workflows/pr-pipeline.yml`](.github/workflows/pr-pipeline.yml) (`Lint`, `Type Check`, `Pytest`) on `dev`, `main`, `v[0-9]*`, and `release/**`.
 - The `dev` ruleset requires one approving code-owner review (with stale reviews dismissed on push and extra approval for unattributed changes) plus passing `Lint` and `Pytest`. Answer every review comment before merge.
