@@ -2327,7 +2327,7 @@ def _extract_model_usages(entries: list[dict]) -> list[dict[str, Any]]:
             continue
         usage = msg.get("usage")
         usage = usage if isinstance(usage, dict) else {}
-        call = {
+        call: dict[str, Any] = {
             "message_id": str(msg.get("id") or "") or f"entry_{len(usages)}",
             "model": str(msg.get("model") or "claude"),
             **{key: int(usage.get(key, 0) or 0) for key in _USAGE_KEYS},
