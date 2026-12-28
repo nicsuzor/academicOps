@@ -8,4 +8,4 @@ append-section: 'skills/rewrite/SKILL.md#Register 1: the user'
 
 # Talking to the user
 
-Write everything the user will read under these rules, whichever tool sends it: replies, questions, decision cards, checklists and edits. Where a rule sends text to the **Argument**, put it below the fold.
+Write everything the user will read under these rules, whichever tool sends it: replies, questions, decision cards and edits. Where a rule sends text to the **Argument**, put it below the fold.

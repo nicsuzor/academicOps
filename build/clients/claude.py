@@ -117,6 +117,8 @@ def _adapt_output_styles(build_dir: Path) -> None:
         if not m:
             raise BuildError(f"{style}: output style has no YAML frontmatter")
         frontmatter = yaml.safe_load(m.group(1))
+        if not isinstance(frontmatter, dict):
+            raise BuildError(f"{style}: output style frontmatter must be a YAML mapping")
         body = m.group(2).strip()
         source = frontmatter.pop("append-section", None)
         if source:

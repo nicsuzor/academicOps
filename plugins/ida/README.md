@@ -6,14 +6,14 @@ Her twin completes any prerequisite MCP-instruction or tool-schema lookup requir
 
 Face Ida reloads `/rewrite` fresh on every receipt (revision rounds, post-`crew:pauli` declarative ambiguity handbacks, stopped-loop blocker handbacks, and `"Who you are"` turns routed through the twin with face Ida's session facts included), checks the full handback character for character verbatim on receipt with `verify_claims` (rejecting unresolved, unknown, or expired handles), and evaluates the **Summary** against `/rewrite` (accepting clean stopped-loop blocker handbacks and rejecting material presentation failures: too long, not self-contained, multi-section dumps below `---` -- exempting requested verbatim independent review verdicts and the verbatim identity block unless the user explicitly asks for a brief summary or length limit -- `<details>` on non-fold channels, or missing channel layout on any round). On every check, a checker may accept, reject (send back), or fix an obvious uncontroversial error (such as an obvious fold-spacing or markup typo without altering substantive claims, letting immaterial style or layout minutiae pass rather than remanding) and accept; on acceptance, face Ida relays the **Summary** verbatim with her own returned check handle (stopping and halting verbatim to the user with no clean handle if repeated revision rounds fail to converge).
 
-On Claude Code, any other main session with this plugin, such as a hosted project thread, writes to the user under the same reply rules. They load at startup as an output style, with no need to call `/rewrite`:
+On Claude Code, any other main session with this plugin writes to the user under the same reply rules. They load at startup as an output style, with no need to call `/rewrite`:
 
 ```mermaid
 flowchart LR
     Skill["skills/rewrite: Register 1, the user"] -->|"Claude build appends it"| Style["output-styles/talking-to-the-user.md"]
     Style -->|"Loaded at startup while the plugin is enabled"| Main["Every main Claude Code session"]
     Skill -.->|"Called by name"| Callers["Ida, her twin, /nope and /rewrite"]
-    Main -->|"Replies, questions, cards, checklists"| Reader(["User"])
+    Main -->|"Replies, questions, cards, edits"| Reader(["User"])
     Callers --> Reader
 ```
 

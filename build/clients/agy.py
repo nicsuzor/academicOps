@@ -84,7 +84,8 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     _adapt_agents(build_dir, ctx, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
     # Only Claude Code reads output styles.
-    shutil.rmtree(build_dir / "output-styles", ignore_errors=True)
+    if (build_dir / "output-styles").is_dir():
+        shutil.rmtree(build_dir / "output-styles")
 
 
 def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:
