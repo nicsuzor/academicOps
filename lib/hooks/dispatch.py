@@ -154,7 +154,7 @@ def is_continuation(event: str, raw: dict[str, Any]) -> bool:
     ``stop_hook_active=true``. Treating that re-entry as a fresh stop is the
     loop that hit ``router.py`` on 2026-07-13. Callers must check this before
     ``normalize()``, before logging the fire, and before loading or running any
-    handler -- structurally, in the dispatcher itself rather than in each
+    ``HANDLERS`` entry -- structurally, in the dispatcher itself rather than in each
     handler, so every current and future Stop/SubagentStop handler is covered
     without having to remember it.
     """
@@ -213,7 +213,7 @@ def _log_fire(ctx: HookContext) -> None:
         pass
 
 
-def _load_handlers(event: str, hooks_dir: Path) -> list[Handler]:
+def _load_handlers(event: str, hooks_dir: Path, registry_name: str = "HANDLERS") -> list[Handler]:
     handlers_path = hooks_dir / "handlers.py"
     if not handlers_path.exists():
         return []
@@ -223,7 +223,7 @@ def _load_handlers(event: str, hooks_dir: Path) -> list[Handler]:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
-    registry = getattr(module, "HANDLERS", {})
+    registry = getattr(module, registry_name, {})
     handlers = list(registry.get(event, []))
     for h in registry.get("*", []):
         if h not in handlers:
@@ -684,6 +684,15 @@ def main(argv: list[str]) -> int:
 
     # Do not fire if we have already prevented a stop event this turn
     if is_continuation(event, raw):
+        # The model answered again before this stop, which only observers need to
+        # see. Their results are dropped, so none of them can block it.
+        observers = _handlers_for_client(
+            _load_handlers(event, hooks_dir, "CONTINUATION_HANDLERS"), client
+        )
+        if observers:
+            ctx = normalize(client, event, raw, hooks_dir)
+            for observer in observers:
+                _run_handler(observer, ctx)
         return 0
 
     ctx = normalize(client, event, raw, hooks_dir)

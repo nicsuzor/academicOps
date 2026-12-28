@@ -109,7 +109,7 @@ We don't routinely trace unattended sessions. Their tasks provide the oversight:
 | Surface | Works now? | Can it? | Should it? | Gap |
 | :- | :- | :- | :- | :- |
 | Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
-| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive. Model calls, tokens and cost have been seen from headless cloud runs (28 December), not yet from a web, mobile or project session. |
+| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns, tools, model calls and tokens arrive from project threads (28 December); web and mobile sessions are untested. A project's coordinator session keeps no transcript where its hooks run, so its model calls and tokens are missing and each turn says so. |
 | Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
