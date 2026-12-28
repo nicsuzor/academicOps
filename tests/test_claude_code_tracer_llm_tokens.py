@@ -89,6 +89,10 @@ def _assistant_entry(
     return {"type": "assistant", "timestamp": ts, "message": msg}
 
 
+def _tool_use(tool_use_id: str) -> dict:
+    return {"type": "tool_use", "id": tool_use_id, "name": "Bash", "input": {}}
+
+
 def _user_entry(text: str, ts: str = "2026-10-24T00:00:00.000Z") -> dict:
     return {"type": "user", "timestamp": ts, "message": {"role": "user", "content": text}}
 
@@ -180,6 +184,156 @@ def test_delayed_transcript_usage_resolves_on_later_flush(tracer_env, exporter):
     assert attrs_2["llm.token_count.completion"] == 30
 
 
+_USAGE = {"input_tokens": 10, "output_tokens": 5}
+
+
+# ---------------------------------------------------------------------------
+# AC4: The transcript decides how many model calls a turn has
+# ---------------------------------------------------------------------------
+
+
+class _LiveSession:
+    """Fires hooks and writes transcript entries in the order Claude Code does."""
+
+    def __init__(self, transcript: Path) -> None:
+        self.transcript = transcript
+        self.entries: list[dict] = []
+
+    def hook(self, handler, **data) -> None:
+        base = {
+            "session_id": SESSION,
+            "prompt_id": "p1",
+            "transcript_path": str(self.transcript),
+        }
+        handler({**base, **data}, CONFIG)
+
+    def write(self, *entries: dict) -> None:
+        self.entries.extend(entries)
+        _write_transcript(self.transcript, self.entries)
+
+    def prompt(self, text: str) -> None:
+        self.hook(cct.handle_user_prompt_submit, prompt=text)
+        self.write(_user_entry(text))
+
+    def run_tool(self, tool_use_id: str) -> None:
+        call = {"tool_name": "Bash", "tool_input": {"command": tool_use_id}}
+        self.hook(cct.handle_pre_tool, **call, tool_use_id=tool_use_id)
+        self.hook(
+            cct.handle_post_tool,
+            **call,
+            tool_use_id=tool_use_id,
+            tool_response=f"result of {tool_use_id}",
+        )
+
+
+def test_tools_of_one_response_run_in_sequence_are_one_model_call(tracer_env, exporter):
+    """Tools that one response asks for can each start after the last has finished."""
+    live = _LiveSession(tracer_env)
+    live.prompt("Touch three files")
+    live.write(
+        *(
+            _assistant_entry("msg_1", "claude-opus", _USAGE, [_tool_use(t)])
+            for t in ("t1", "t2", "t3")
+        )
+    )
+    for tool_use_id in ("t1", "t2", "t3"):
+        live.run_tool(tool_use_id)
+    live.write(_assistant_entry("msg_2", "claude-opus", _USAGE, [{"type": "text", "text": "x"}]))
+    live.hook(cct.handle_stop, last_assistant_message="Done.")
+
+    first, second = exporter.kind("LLM")
+    assert first.attributes["llm.message.id"] == "msg_1"
+    assert second.attributes["llm.message.id"] == "msg_2"
+    assert all(t in first.attributes["output.value"] for t in ("t1", "t2", "t3"))
+    assert "result of t3" in second.attributes["input.value"]
+    assert second.attributes["output.value"] == "Done."
+    assert {t.parent.span_id for t in exporter.kind("TOOL")} == {first.context.span_id}
+
+
+@pytest.mark.parametrize("continuation_uses_a_tool", [False, True])
+def test_model_calls_after_a_refused_reply_are_recorded_once(
+    tracer_env, exporter, continuation_uses_a_tool
+):
+    """A Stop hook that refuses the reply makes Claude Code ask again with no new prompt."""
+    live = _LiveSession(tracer_env)
+    live.prompt("How many?")
+    live.write(_assistant_entry("msg_1", "claude-opus", _USAGE))
+    live.hook(cct.handle_stop, last_assistant_message="Forty.", stop_hook_active=False)
+    live.write({**_user_entry("Stop hook feedback"), "isMeta": True})
+    expected = ["msg_1", "msg_2"]
+    if continuation_uses_a_tool:
+        live.write(_assistant_entry("msg_2", "claude-opus", _USAGE, [_tool_use("t1")]))
+        live.run_tool("t1")
+        expected.append("msg_3")
+    live.write(_assistant_entry(expected[-1], "claude-opus", _USAGE))
+    live.hook(cct.handle_stop, last_assistant_message="Unknown.", stop_hook_active=True)
+
+    assert [s.attributes["llm.message.id"] for s in exporter.kind("LLM")] == expected
+    refused, continued = exporter.named("claude-code-turn")
+    assert refused.attributes["output.value"] == "Forty."
+    assert continued.attributes["output.value"] == "Unknown."
+    assert continued.attributes["turn.source"] == "continuation"
+    assert continued.parent.span_id == refused.context.span_id
+    assert len({s.context.trace_id for s in exporter.spans}) == 1
+
+
+@pytest.mark.parametrize("next_event", ["prompt", "session end"])
+def test_an_interrupted_second_reply_is_recorded_at_the_next_event(
+    tracer_env, exporter, next_event
+):
+    """Interrupting the model after a refusal fires no tool hook and no Stop."""
+    live = _LiveSession(tracer_env)
+    live.prompt("How many?")
+    live.write(_assistant_entry("msg_1", "claude-opus", _USAGE))
+    live.hook(cct.handle_stop, last_assistant_message="Forty.", stop_hook_active=False)
+    live.write({**_user_entry("Stop hook feedback"), "isMeta": True})
+    live.write(_assistant_entry("msg_2", "claude-opus", _USAGE))
+    expected = ["msg_1", "msg_2"]
+    if next_event == "prompt":
+        live.hook(cct.handle_user_prompt_submit, prompt="Next", prompt_id="p2")
+        live.write(_user_entry("Next"), _assistant_entry("msg_3", "claude-opus", _USAGE))
+        live.hook(cct.handle_stop, last_assistant_message="Ok.", prompt_id="p2")
+        expected.append("msg_3")
+    else:
+        live.hook(cct.handle_session_end)
+
+    assert [s.attributes["llm.message.id"] for s in exporter.kind("LLM")] == expected
+    refused, continued = exporter.named("claude-code-turn")[:2]
+    assert continued.attributes["turn.source"] == "continuation"
+    assert continued.parent.span_id == refused.context.span_id
+
+
+def test_a_turn_with_no_new_prompt_does_not_resend_earlier_calls(tracer_env, exporter):
+    """A tool can open a turn when no UserPromptSubmit fired and the prompt id is new."""
+    live = _LiveSession(tracer_env)
+    live.prompt("First")
+    live.write(_assistant_entry("msg_1", "claude-opus", _USAGE))
+    live.hook(cct.handle_stop, last_assistant_message="One.")
+    live.write(_assistant_entry("msg_2", "claude-opus", _USAGE, [_tool_use("t1")]))
+    call = {"tool_name": "Bash", "tool_input": {"command": "x"}, "tool_use_id": "t1"}
+    live.hook(cct.handle_pre_tool, **call, prompt_id="p2")
+    live.hook(cct.handle_post_tool, **call, prompt_id="p2", tool_response="r")
+    live.write(_assistant_entry("msg_3", "claude-opus", _USAGE))
+    live.hook(cct.handle_stop, last_assistant_message="Two.", prompt_id="p2")
+
+    sent = [s.attributes["llm.message.id"] for s in exporter.kind("LLM")]
+    assert sent == ["msg_1", "msg_2", "msg_3"]
+
+
+def test_a_session_with_no_transcript_records_no_invented_model_calls(tracer_env, exporter):
+    """Some hosted sessions run hooks where no transcript is written."""
+    tracer_env.unlink()
+    live = _LiveSession(tracer_env)
+    live.hook(cct.handle_user_prompt_submit, prompt="Hello")
+    live.run_tool("t1")
+    live.hook(cct.handle_stop, last_assistant_message="Hi.")
+
+    assert exporter.kind("LLM") == []
+    (root,) = exporter.named("claude-code-turn")
+    assert root.attributes["model_calls.missing"] == "no transcript"
+    assert root.attributes["output.value"] == "Hi."
+
+
 def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
     tracer_env, exporter, monkeypatch
 ):
@@ -193,6 +347,7 @@ def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
     monkeypatch.setenv("TRACEPARENT", "00-11112222333344445555666677778888-aaaabbbbccccdddd-01")
 
     def _run_turn(sid: str) -> None:
+        tracer_env.write_text("")
         cct.handle_user_prompt_submit(
             {"session_id": sid, "prompt": "Check dedup", "transcript_path": str(tracer_env)},
             CONFIG,

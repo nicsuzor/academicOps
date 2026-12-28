@@ -71,6 +71,23 @@ def test_the_continuation_guard_is_in_the_runtime_not_the_handler(staged: Path) 
     assert proc.stdout.strip() == "", "a handler with no guard of its own still fired"
 
 
+def test_an_observer_of_a_re_fired_stop_runs_but_cannot_block_it(staged):
+    """The tracer must see the stop that follows a refused reply, and nothing
+    registered for it may refuse that reply again."""
+    (staged / "handlers.py").write_text(
+        "from pathlib import Path\n"
+        "from dispatch import block\n\n"
+        "def observe(ctx):\n"
+        "    Path(__file__).with_name('seen').write_text(ctx.event)\n"
+        "    return block('again')\n\n"
+        "HANDLERS = {}\n"
+        "CONTINUATION_HANDLERS = {'Stop': [observe]}\n",
+        encoding="utf-8",
+    )
+    assert parsed(fire(staged, "claude", "Stop", {"stop_hook_active": True})) is None
+    assert (staged / "seen").read_text() == "Stop"
+
+
 def test_a_block_outranks_an_advisory_when_handlers_are_merged(staged: Path) -> None:
     """`_merge` takes the strongest disposition so registration order cannot drop a block."""
     (staged / "handlers.py").write_text(
