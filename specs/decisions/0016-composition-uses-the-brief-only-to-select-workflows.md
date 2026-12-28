@@ -71,7 +71,6 @@ Chosen option: **Option 3**, reached by every session through **Option 7**.
 - Bad, because new tasks take two hops (placement, then composition) before dispatch, and the task server can mark leaf tasks ready immediately after placement -- relying on caller ordering and claim-time composition (`james.md`, `pull/SKILL.md`) to ensure steps exist before work runs.
 - Bad, because the owner-directed in-session urgency override can bypass workflow-composed reviews on hard-to-undo general requests worded as urgent in-session (this record does not claim the owner weighed that cost).
 - **What would show this decision wrong**: Compositions repeating caller status notes, loaded session rules, or unrequired gates; user-quoted limits or workflow-required steps being dropped; `bayard` creating tasks, reading non-workflow subject files, or bouncing briefs over caller process detail alone; tasks running uncomposed; or recurring jobs re-composing on unchanged asks.
-
 - **What would show the startup line wrong**: Sessions given work starting it without a workflow, plain questions going through composition, or sessions handing back without accounting for their criteria.
 
 ## History
