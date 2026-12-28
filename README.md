@@ -65,7 +65,7 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`) and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
+| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`), which every main Claude Code session with the plugin follows when it writes to you, Ida or not, and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
 | [`ida-hooks`](plugins/ida-hooks/README.md) | Optional, independently toggleable outbound claim-check hooks (`SessionStart`, `PreToolUse` on known prose send tools, and root `Stop`) calling `POST ${HEARSAY_URL}/adjudicate`. |
 | [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`), headless worker profiles (`worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools/README.md) | On-demand skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
