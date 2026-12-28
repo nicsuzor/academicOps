@@ -450,6 +450,8 @@ def _parse_mcp_response(raw_body: str) -> str:
         else:
             texts.append(str(item))
 
+    if result.get("isError"):
+        raise RuntimeError(f"PKB search error: {' '.join(' '.join(texts).split())}")
     structured = result.get("structuredContent") or {}
     if structured.get("reranker_degraded") and not structured.get("count"):
         raise RuntimeError("the PKB was too busy to rank this search and withheld its matches")

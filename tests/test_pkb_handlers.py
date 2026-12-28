@@ -1463,6 +1463,13 @@ def test_hydrate_joins_topics_over_the_search_limit():
     assert sorted("\n".join(queries).splitlines()) == sorted(items)
 
 
+def test_tool_error_reply_is_a_failure_not_a_result():
+    """An error the PKB returns as tool output must not be injected as search results."""
+    body = '{"result": {"isError": true, "content": [{"type": "text", "text": "Unknown\\ntool"}]}}'
+    with pytest.raises(RuntimeError, match="PKB search error: Unknown tool"):
+        handlers._parse_mcp_response(body)
+
+
 def test_split_topics_shares_the_limit_between_queued_messages():
     """A long message queued behind short ones is still split, in the searches they leave free."""
     long = "Fix the login page.\r\n\r\nBook the venue\nfor March.\nCut the release"
