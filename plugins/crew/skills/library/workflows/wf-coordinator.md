@@ -13,7 +13,7 @@ Routes a coordinator ask (working directly for the user) to the function that fi
 ## Functions
 
 - **Bounded in-session question or live-state lookup**: answer directly from primary sources with citations.
-- **Quick in-session check of an artifact or warning**: inspect primary evidence and give a direct judgment without multi-lens review ceremony.
+- **Quick in-session check of an artifact or warning**: inspect primary evidence and give a direct judgment.
 - **Lightweight in-session scoping or coordination**: ground trade-offs in primary sources and present a recommendation.
 - **Delegating work**: hand it to another agent (such as a worker container) as a goal, acceptance criteria and a delivery place, then catch up asynchronously.
 - **Graph reconciliation**: bring the task graph back in line with reality after an absence or before a briefing.
