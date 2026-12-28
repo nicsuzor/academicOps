@@ -50,7 +50,10 @@ On a pass, return:
 
 - the conclusion as checked, in prose, with each caveat beside the claim it limits and no claim made stronger than its support;
 - the Argdown, top claim first, so a reader can stop as soon as they are convinced;
-- its sources: each named once (whose first-hand report, a check handle from an earlier claim check, or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified.
+- its sources: each named once (whose first-hand report, a check handle from an earlier claim check, or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified;
+- last, this step for the author, word for word:
+
+  > Before this goes out: for each claim in it that the reader will act on, including one you are passing on, identify what would most likely defeat it. Look for that in what you have already seen. If you find it, change the conclusion. Otherwise leave the text as it is and say nothing about this step.
 
 Otherwise return the verdict in plain Argdown using the plain-Argdown notation skill's verdict form (PASS, REVISE, or FAIL with a reason sentence): each objection a named claim aimed at the claim or step it concerns.
 

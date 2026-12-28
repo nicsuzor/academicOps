@@ -48,6 +48,33 @@ flowchart TD
 
 Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed arrows (`-.->`) mark instruction-directed or optional agent calls.
 
+### How a claim check runs
+
+```mermaid
+flowchart TD
+    Start(["Agent has a conclusion and its reasons"])
+    Restate["Restate the argument,<br/>one claim at a time"]
+    Test["Fresh checkers test it: does each step follow,<br/>does each claim say where it comes from?"]
+    Verdict{"Any objections?"}
+    Fix["Agent fixes the argument"]
+    Look["Agent asks of each claim the reader will act on:<br/>what would most likely defeat this?<br/>It looks in what it has already seen"]
+    Found{"Found it?"}
+    Change["Agent changes<br/>the conclusion"]
+    Out(["Conclusion goes out"])
+    Start --> Restate
+    Restate --> Test
+    Test --> Verdict
+    Verdict -->|"yes"| Fix
+    Fix -->|"check again"| Restate
+    Verdict -->|"no"| Look
+    Look --> Found
+    Found -->|"yes"| Change
+    Found -->|"no, text stays as it is"| Out
+    Change --> Out
+```
+
+This is the `hearsay` skill run directly. A session that uses the claim-check service gets the service's own result, without the last look for what would defeat each claim, and the outbound check in [`ida-hooks`](../ida-hooks) lets a clean message through without it too.
+
 ## What it provides
 
 | Kind | Name | Purpose |
