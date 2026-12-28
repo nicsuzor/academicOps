@@ -309,8 +309,8 @@ def _turn_cap_key(ctx: HookContext) -> str:
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:16]
 
 
-def _is_resend_after_denial(ctx: HookContext) -> bool:
-    """Return whether this send follows a refusal, using up the pass that refusal left."""
+def _take_pass(ctx: HookContext) -> bool:
+    """Return whether the last send this turn was refused, clearing that record."""
     cap_file = _cap_state_dir() / f"{_turn_cap_key(ctx)}.json"
     try:
         cap_file.unlink()
@@ -321,7 +321,8 @@ def _is_resend_after_denial(ctx: HookContext) -> bool:
     return True
 
 
-def _record_denial(ctx: HookContext) -> None:
+def _record_denial(ctx: HookContext) -> bool:
+    """Record a refusal so the next send goes through; return whether it was saved."""
     cap_dir = _cap_state_dir()
     try:
         cap_dir.mkdir(parents=True, exist_ok=True)
@@ -330,7 +331,8 @@ def _record_denial(ctx: HookContext) -> None:
         cap_file = cap_dir / f"{_turn_cap_key(ctx)}.json"
         cap_file.write_text(json.dumps({"ts": now}), encoding="utf-8")
     except OSError:
-        pass
+        return False
+    return True
 
 
 def _call_adjudicate(base_url: str, claims: str) -> tuple[str, str]:
@@ -611,15 +613,18 @@ def pre_tool_use_handler(ctx: HookContext) -> Result | None:
     prose = extract_tool_prose(leaf, args)
     if not prose:
         return None
-    if _is_resend_after_denial(ctx):
-        return None
+    must_deliver = _take_pass(ctx)
 
     status, detail = _call_adjudicate(base_url, prose)
     if status == "clean":
         return None
     if status == "reject":
-        _record_denial(ctx)
-        return refuse(f"Outbound claim check failed before {leaf}: {detail}")
+        if not must_deliver and _record_denial(ctx):
+            return refuse(f"Outbound claim check failed before {leaf}: {detail}")
+        return warn(
+            f"This {leaf} goes out with claim-check faults still in it. Correct what stands: {detail}",
+            user_text=f"ida-hooks: {leaf} went out with claim-check faults still in it",
+        )
 
     outage_msg = f"ida-hooks: claim checker unavailable (allowing unchecked {leaf}): {detail}"
     return warn(outage_msg, user_text=outage_msg)

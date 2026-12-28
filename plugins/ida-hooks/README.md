@@ -5,18 +5,17 @@ Standalone, independently toggleable outbound claim-check hooks for interactive 
 ## What it does
 
 - **`SessionStart`**: Emits a visible advisory warning when `HEARSAY_URL` is unset so misconfiguration is never silent.
-- **`PreToolUse`**: Calls `POST ${HEARSAY_URL}/adjudicate` before known user-facing prose send tools (including Telegram `send_rich_message`, `ask_user`, `edit_message`, `send_poll`, captioned media, `send_widget` captions, `send_group_message`, and external chat channel send tools), unwrapping `call_mcp_tool` on `agy`. Refuses on gaps or objections, lets the next send in that turn through as the corrected resend, then checks again, so a refused progress note does not leave the final reply unchecked; allows delivery with an advisory notice on checker outage or when `HEARSAY_URL` is unset.
+- **`PreToolUse`**: Calls `POST ${HEARSAY_URL}/adjudicate` before known user-facing prose send tools (including Telegram `send_rich_message`, `ask_user`, `edit_message`, `send_poll`, captioned media, `send_widget` captions, `send_group_message`, and external chat channel send tools), unwrapping `call_mcp_tool` on `agy`. Refuses on gaps or objections, but never twice running: the send after a refusal goes out, and if it still has faults the agent is told which. Allows delivery with an advisory notice on checker outage or when `HEARSAY_URL` is unset.
 - **`Stop`**: Calls `POST ${HEARSAY_URL}/adjudicate` on root user-facing prose turns (`Claude Code` and `agy`), skipping subagents, active async handoff wait turns, and turns with a succeeded gated outbound channel send tool. Blocks at most once per turn (`stop_hook_active` / `continuationActive`).
 
 ```mermaid
 flowchart TD
-    A["The agent sends the user a message"] --> B{"Was its last message<br>this turn refused?"}
-    B -- "Yes: this is the corrected resend" --> S["The user gets it"]
-    B -- No --> C["The claim checker reads it"]
-    C -- "Clean, or the checker is down" --> S
-    C -- "Gaps or objections" --> R["Refused, with the reasons"]
-    R --> F["The agent corrects it"] --> A
-    S -. "next message" .-> A
+    A["The agent sends the user a message"] --> C["The claim checker reads it"]
+    C -- "clean, or the checker is down" --> S["The user gets it"]
+    C -- "faults" --> B{"Was the last message<br>this turn refused?"}
+    B -- "no" --> R["Refused, with the faults"]
+    R -- "agent corrects it" --> A
+    B -- "yes" --> W["The user gets it, and the agent<br>is told which faults stand"]
 ```
 
 ## Configuration

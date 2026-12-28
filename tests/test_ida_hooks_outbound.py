@@ -199,6 +199,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
                     "argdown": "// logic objections\n[Gap]: Uncited claim",
                 },
             ),
+            (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-00112233"}),
             (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-11223344"}),
             (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-55667788"}),
             (500, {"error": "boom"}),
@@ -250,7 +251,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
             },
         )
         assert handlers.pre_tool_use_handler(ctx_agy) is None
-        assert stub.calls[1]["body"]["claims"] == "Clean update"
+        assert stub.calls[2]["body"]["claims"] == "Clean update"
 
         # 3b. Structured blocks extract table headers, 2D rows, and cells while dropping thinking blocks
         ctx_blocks = dispatch.HookContext(
@@ -272,7 +273,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
             },
         )
         assert handlers.pre_tool_use_handler(ctx_blocks) is None
-        block_claims = stub.calls[2]["body"]["claims"]
+        block_claims = stub.calls[3]["body"]["claims"]
         assert "hidden thought" not in block_claims
         assert all(tok in block_claims for tok in ("Metric", "Precision", "99%", "CellClaim"))
 
@@ -557,7 +558,8 @@ def test_final_reply_is_checked_after_a_progress_note_was_refused(
         "incomplete": False,
         "argdown": "// logic objections\n[Gap]: No source",
     }
-    server = _MockHearsay([(200, objection), (200, objection)])
+    clean = {"clean": True, "incomplete": False}
+    server = _MockHearsay([(200, r) for r in (objection, objection, objection, clean, objection)])
     monkeypatch.setenv("HEARSAY_URL", server.url)
 
     def send(text: str):
@@ -574,12 +576,15 @@ def test_final_reply_is_checked_after_a_progress_note_was_refused(
 
     try:
         assert send("Progress note").kind is dispatch.Kind.REFUSE
-        assert send("Corrected progress note") is None
+        delivered = send("Progress note, still unsourced")
+        assert delivered.kind is dispatch.Kind.ADVISE and "No source" in delivered.inject_text
         assert send("Final reply").kind is dispatch.Kind.REFUSE
         assert send("Corrected final reply") is None
+        monkeypatch.setattr(handlers, "_record_denial", lambda ctx: False)
+        assert send("Refusal that cannot be saved").kind is dispatch.Kind.ADVISE
     finally:
         server.close()
-    assert [c["body"]["claims"] for c in server.calls] == ["Progress note", "Final reply"]
+    assert len(server.calls) == 5
 
 
 def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
