@@ -22,7 +22,7 @@ State what needs doing, never how. Decompose runs nothing; what the record canno
    - **Capabilities**: For each component, name required tools, services, data, and credentials and check the record. Ground on recorded working capabilities; add a prerequisite node when absent or refused everywhere; mint a probe linked by a prerequisite edge when unrecorded (writing its finding back as a capability record).
 3. **Expand within reliable inference**:
    - **Objective altitude**: Keep nodes at objective level bounded to shipping the deliverable and informing the user -- never mechanisms, tool-flag probes, or post-release user installation.
-   - **Candidate options & stop-at-fork rule**: Keep competing candidate options and evaluation criteria inside the scoping task or ADR body until chosen; when chosen, carry forward only the selected option under the governing parent (linked by a prerequisite edge from the scoping task where separate). Separate decision points from validation nodes, and stop dependent branches at forks per the task-intake stop-at-fork rule.
+   - **Candidate options & stop-at-fork rule**: Keep competing candidate options and evaluation criteria inside the scoping task body until chosen; when chosen, carry forward only the selected option under the governing parent (linked by a prerequisite edge from the scoping task where separate). Separate decision points from validation nodes, and stop dependent branches at forks per the task-intake stop-at-fork rule.
 4. **Resolve unknowns**:
    - **Decide**: Choose the obvious path and record the rationale in one bullet.
    - **Defer**: Mint an empirical probe task and link dependent nodes to it with prerequisite edges.

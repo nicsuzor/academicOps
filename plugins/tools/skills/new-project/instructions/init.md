@@ -15,10 +15,10 @@ Verify `<org>/<name>` does not already exist on GitHub using an available GitHub
 
 Create minimal files matching approved selections:
 
-- **`.agents/CORE.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and links to `README.md`, `docs/METHODOLOGY.md`, and created guides.
+- **`.agents/CORE.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and links to `README.md`, `METHODOLOGY.md`, and created guides.
 - **`AGENTS.md`**: Universal operational instructions, research data immutability notice, and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
 - **Client settings** (when required by the selected agent client): Minimal schema-backed client configuration, adding a default project agent only when needed.
-- **`README.md`**, **`CHANGELOG.md`**, **`docs/METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.
+- **`README.md`**, **`CHANGELOG.md`**, **`METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.
 - **`.gitignore`**: Ignore local client settings (such as `.claude/settings.local.json`), Python caches (`.venv/`, `__pycache__/`), secrets, OS files, and selected tool outputs (`data/raw/`, `*.parquet`, `*.duckdb`, `_site/`, `_freeze/`, `target/`, `dbt_packages/`, `mlruns/`).
 - **`.pre-commit-config.yaml`**, **`.markdownlint-cli2.jsonc`**, **`.markdownlint-rules/no-horizontal-rules.js`**: Standard `pre-commit-hooks` (whitespace, YAML, `--maxkb=500`), `markdownlint-cli2` (disallowing horizontal dividers), formatter, `ruff-pre-commit`, and `nbstripout` when notebooks are used.
 - **`pyproject.toml`**: PEP 621 metadata (`requires-python = ">=3.11"`), `[tool.ruff]` (`target-version = "py311"`, `line-length = 120`, `["E", "F", "I", "UP"]`), `[tool.pytest.ini_options]` (`testpaths = ["tests"]`), and selected dependencies.

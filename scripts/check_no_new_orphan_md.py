@@ -1,24 +1,7 @@
 #!/usr/bin/env -S uv run python
-"""Pre-commit hook: block new orphan markdown files (R5.6).
+"""Pre-commit hook: block new markdown files outside the paths in ALLOWED_PATTERNS.
 
-Fails when a commit adds a new `.md` file outside the canonical-location
-allowlist. Modifications and renames of existing files are permitted.
-
-Canonical locations (allowed adds):
-- plugins/**/*.md                    plugin content
-- plugins.disabled/specs/**/*.md     retired design intent
-- specs/**/*.md                      specifications
-- tests/**/*.md                      test fixtures + evidentiary data
-- templates/**/*.md                  scaffold templates
-- .agents/**/*.md                    project-local rules + status
-- .github/**/*.md                    GitHub-surface docs
-- .claude/**/*.md                    Claude configuration docs
-- README.md, CHANGELOG.md, GEMINI.md, INSTALL.md, CONTRIBUTING.md, AGENTS.md, RULES.md at repo root only
-
-The point: agents must place new markdown in a canonical home, or the
-content belongs in the task body / parent epic / PKB instead.
-
-Reference: aops/RULES.md R5.6.
+Modifications and renames of existing files are permitted.
 """
 
 from __future__ import annotations
@@ -107,27 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     if not blocked:
         return 0
 
-    sys.stderr.write(
-        "BLOCK: new orphan markdown files (R5.6 — no new orphan markdown).\n"
-        "\n"
-        "These adds are outside the canonical-location allowlist:\n"
-    )
+    sys.stderr.write("BLOCK: new markdown files outside the documentation folders:\n")
     for p in blocked:
         sys.stderr.write(f"  - {p}\n")
     sys.stderr.write(
-        "\nWorker findings, capability docs, summaries, and explainers belong\n"
-        "in: the task body, the parent epic, the PKB (via the remember skill),\n"
-        "or a file explicitly named in an approved plan.\n"
-        "\n"
-        "Canonical locations for new .md files:\n"
-        "  - plugins/**/*.md              specs/**/*.md\n"
-        "  - templates/**/*.md            tests/**/*.md\n"
-        "  - .agents/**/*.md              .github/**/*.md\n"
-        "  - README.md / CHANGELOG.md / CONTRIBUTING.md / INSTALL.md (root)\n"
-        "\n"
-        "If this addition is legitimate, surface it to the user; once\n"
-        "authorised in-session, R8.1's in-session-authorisation carve-out\n"
-        "permits committing with --no-verify.\n"
+        'See "Before adding a document" in specs/meta/doc-taxonomy.md for where the content goes.\n'
     )
     return 1
 

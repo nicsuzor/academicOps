@@ -18,7 +18,7 @@ Order work toward an academic output so form and venue follow evidence (each sta
    - **Design sign-off**: once every part is live-proven, the research design is a choice reserved to the user under the delegated-authority rule: record it as a reserved action; collection waits on it.
    - **Bounded-cost check**: if scaling collection crosses an unbounded-reach/cost boundary or a choice reserved to the user under the delegated-authority rule, record it as a reserved action naming scope, volume and expected cost.
    - **Collect**: small batch first, then scale in steps. Source datasets hold only intrinsic properties of the data and remain immutable; duplicate primary ids stop the run.
-   - Build the researcher's workbook stage by stage as each part is proven, and record each decision fork as a short architectural decision record.
+   - Build the researcher's workbook stage by stage as each part is proven, and record each decision fork, with the options and the reason, in the chapter it affects.
 6. **Form and venue**: chosen from what the evidence supports.
 7. **Draft**: output in that form, saved where the task names.
 

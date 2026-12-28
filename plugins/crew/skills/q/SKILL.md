@@ -20,8 +20,8 @@ Situate asks on the right tracker: parented, connected, consolidated, and review
 
 ## Authority and Headless Intake
 
-- Record commitments violating affordable loss as a decision record with a recommendation. Keep competing options inside one scoping task or ADR, and model empirical unknowns as probe blockers.
-- For email or mobile capture, read full threads, attachments, and reachable links first (note unreachable sources directly rather than minting tasks to read them). Discard `noise`, fold `reference` into existing notes/tasks, turn `opportunity` (mail serving a goal the user has recorded, never an outside deadline or request alone) into a single decision record with options and a recommendation, capture `action`/drafts, and leave uncertain items untouched.
+- Record commitments violating affordable loss in the task body with a recommendation. Keep competing options inside one scoping task, and model empirical unknowns as probe blockers.
+- For email or mobile capture, read full threads, attachments, and reachable links first (note unreachable sources directly rather than minting tasks to read them). Discard `noise`, fold `reference` into existing notes/tasks, turn `opportunity` (mail serving a goal the user has recorded, never an outside deadline or request alone) into a single decision task with options and a recommendation, capture `action`/drafts, and leave uncertain items untouched.
 
 ## Task Body Contract and Pre-Mint Review
 

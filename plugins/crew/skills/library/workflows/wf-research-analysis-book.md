@@ -11,7 +11,7 @@ Builds or extends the workbook at the start of a research book: an analytical in
 
 ## Obligations
 
-- **One chapter per pipeline stage**, in the order the work runs (sourcing, sampling, collection, ingestion, transformation, labelling or scoring, analysis). Each holds together: the method as run (query or code, parameters, config, a decision record for each fork), run logs and receipts, completeness checks (expected against received, missingness, drops and their causes), data-quality checks, and the measures that stage supports.
+- **One chapter per pipeline stage**, in the order the work runs (sourcing, sampling, collection, ingestion, transformation, labelling or scoring, analysis). Each holds together: the method as run (query or code, parameters, config, the options and reason for each fork), run logs and receipts, completeness checks (expected against received, missingness, drops and their causes), data-quality checks, and the measures that stage supports.
 - **Indicators, not interpretation**: present computed values with denominators, uncertainty and any declared threshold; limit prose to what each step does and how each measure is computed, leaving readings, takeaways, and interpretations of actual or possible results to the researcher.
 - **Computed, never hand-typed**: every number, table, figure and check result renders from pipeline outputs and real test runs; failed, skipped or missing checks show as such. Duplicate primary ids fail the build.
 - **Full data**: complete, inspectable tables with drill-down from aggregate to record, not curated highlights. Keep every existing check and measure visible when reorganising.

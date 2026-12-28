@@ -153,10 +153,9 @@ links_only = ["specs/decisions/*.md"]
 [[tool.refcheck.allow]]
 docs = "plugins/tools/skills/new-project/**"
 refs = [
-  ".agents/INDEX.md",
   ".claude/settings.local.json",
   "scripts/refresh.sh",
-  "docs/METHODOLOGY.md",
+  "METHODOLOGY.md",
   "docs/ETHICS.md",
   "dbt_project/dbt_project.yml",
   "dbt_project/profiles.yml",

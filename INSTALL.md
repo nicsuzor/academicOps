@@ -147,21 +147,7 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 ### Telegram channel (ida-telegram)
 
-Read by `plugins/ida-telegram/src/config.ts` `loadConfig` (from the process
-environment, then `$STATE_DIR/.env`) unless noted. Every other surface: not set.
-
-| Variable | Read at | Telegram |
-| - | - | - |
-| `TELEGRAM_BOT_TOKEN` | `loadConfig`; `server.ts` starts the bot only when set | required |
-| `MINI_APP_URL`, else `IDA_WEB_URL` -- the Mini App's public URL; `loadConfig` throws without it | `loadConfig` | required |
-| `IDA_TELEGRAM_ROLE` -- `primary` on the one instance that polls | `loadConfig`; `plugins/ida-telegram/src/role.ts` `checkRole` | required |
-| `ALLOWED_USER_IDS`, else `TELEGRAM_ALLOW_FROM` | `loadConfig` | required |
-| `STATE_DIR` | `loadConfig` | optional |
-| `CF_ACCESS_TEAM_DOMAIN` (or `CF_ACCESS_TEAM_NAME`), `CF_ACCESS_AUD`, `CF_ACCESS_ALLOWED_EMAILS`, `CF_ACCESS_CERTS_URL`, `CF_ACCESS_KEYS` (or `CF_ACCESS_PUBKEY`) -- Mini App access check | `loadConfig` | optional |
-| `IDA_BRIDGE_TOKEN`, else `BRIDGE_TOKEN` | `loadConfig` | optional |
-| `VOICE_REPLIES`, `VOICE_TRANSCRIBE_CMD`, `VOICE_SPEAK_CMD` | `loadConfig` | optional |
-| `GEMINI_API_KEY`, `GEMINI_TTS_VOICE` -- Gemini voice replies | `plugins/ida-telegram/scripts/speak-gemini.py` | optional |
-| `TELEGRAM_API_BASE_URL`, `MAX_CHAT_CHARS`, `PORT`, `IDA_NAME` (or `INSTANCE_NAME`, `INSTANCE_ID`), `TELEGRAM_BOT_COMMANDS`, `TELEGRAM_AUTO_INTERRUPT`, `GITHUB_TOKEN` | `loadConfig` | optional |
+The settings, their defaults and which are required are in [`plugins/ida-telegram/README.md`](plugins/ida-telegram/README.md). They are read from the process environment, then `$STATE_DIR/.env`.
 
 ### Other plugins
 
