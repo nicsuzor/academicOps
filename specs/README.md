@@ -40,7 +40,7 @@ Overview of the repository and its six plugins: [`README.md`](../README.md). Con
 
 ## Agents
 
-- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for top-level `ida` user prompts.
+- [agents/prompt-hydration.md](agents/prompt-hydration.md) -- synchronous `hydrate` hook-to-MCP contract for user prompts in interactive sessions.
 - [agents/startup-core-routing.md](agents/startup-core-routing.md) -- workspace startup files and plugin-scoped `SessionStart` `CORE.md` injection contract.
 - [agents/mcp-server-instructions.md](agents/mcp-server-instructions.md) -- owned MCP server instruction/resource namespaces, tight-coupling and fail-fast YAML rules, and unsupported harness features.
 - [agents/hook-enforcement-surface.md](agents/hook-enforcement-surface.md) -- hook event mapping, dispositions, and verified client boundaries for Claude Code and Antigravity (`agy`).

@@ -48,7 +48,7 @@ The table's columns are fixed (fact, value, source, how checked, result). Which 
 
 - **Audience**: every session that starts such a run, or makes the files it runs from.
 - **Delivery**:
-  - `CORE.md` reaches interactive sessions with crew's hooks at session start (observed on Claude Code in a cloud Project thread; read for the rest in `_should_inject_ida_core`, `plugins/crew/hooks/handlers.py`).
+  - `CORE.md` reaches interactive sessions with crew's hooks at session start (observed on Claude Code in a cloud Project thread; read for the rest in `_is_interactive_session`, `plugins/crew/hooks/handlers.py`).
   - `ida.md` reaches Ida's twin, whom `CORE.md` does not reach (read: ADR 0024).
   - `pull` reaches a session that claims a task, whatever steps the task already carries (read).
   - Composed steps reach dispatched workers, now including tasks that hold one directed action (read: `reify`, `bayard`).
