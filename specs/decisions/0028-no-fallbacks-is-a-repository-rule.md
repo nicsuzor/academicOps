@@ -12,7 +12,7 @@ Agents working on this repository keep adding fallback routes to its configurati
 
 The rules against them were cut in steps. On 2026-11-20, `25e9b1925` removed `.agents/rules/no-fallbacks.md`, which barred fallback paths and swallowed errors, and narrowed `No defaults` in `.agents/CORE.md` to `No hardcoded defaults`. The universal `fail-fast` axiom, which barred falling back to unauthorized defaults, was removed on 2026-12-27 ([ADR 0022](0022-remove-fail-fast-axiom-and-simplify-failure-rules.md)). None of them named fallback variables.
 
-The pattern is in shipped code. `lib/hooks/claude_code_tracer.py` tries three names for the trace endpoint, while the startup warning in `plugins/crew/hooks/handlers.py` names only one of them, so a reader cannot tell which to set. On 2026-12-28 an agent recommended fallback URLs in hook code as the fix for a setting that did not reach a surface.
+The pattern is in shipped code. `lib/hooks/claude_code_tracer.py` tries three names for the trace endpoint, while the startup warning in `plugins/crew/hooks/handlers.py` names only one of them, so a reader cannot tell which is in force. On 2026-12-28 an agent recommended fallback URLs in hook code as the fix for a setting that did not reach a surface.
 
 On 2026-12-28 the owner directed that the rule return to the framework's rules, and gave its meaning: one single configuration, no default values, and never a fallback to other configuration variables.
 
@@ -38,7 +38,7 @@ Where does the rule live, and what does it say?
 Chosen option: **Option 3**. [`.agents/rules/no-fallbacks.md`](../../.agents/rules/no-fallbacks.md) holds the wording. `.agents/CORE.md` states its operative points and links to it. The line there against hardcoded values stays, renamed `Nothing hardcoded`.
 
 - **Scope**: settings that code reads or a deployment supplies. Function arguments and instructions that tell an agent what to choose, such as the base branch in `.agents/CORE.md`, are not settings. Choosing between available tools that do the same job stays with [ADR 0014](0014-equivalent-tools-are-not-workarounds.md), and failed tools and refusals stay with the axioms ADR 0022 set.
-- **Client `userConfig`**: it is a way to set the one variable, not a second setting. Code that silently ranks two supplied values breaches the rule, as `apply_plugin_options` in `lib/hooks/dispatch.py` does when the environment and `userConfig` differ. `.agents/CORE.md` now says that `userConfig` may set the variable.
+- **Client `userConfig`**: a plugin option that feeds an environment variable is a second route to one setting, and the code has to rank the two when they differ. Settings therefore come from environment variables only, and `.agents/CORE.md` no longer offers `userConfig` as an alternative. A surface that cannot set environment variables does not get the setting until that is fixed.
 - **Existing fallbacks**: each is removed as a change of its own, because removing one can stop a deployment that relied on it.
 
 ### Delivery, Leakage, and Placement
