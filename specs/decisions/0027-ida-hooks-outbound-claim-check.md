@@ -67,7 +67,7 @@ Chosen option: **Option 4**.
 - **Refuse until clean**: closes the gap, but a checker that keeps objecting blocks delivery without end.
 - **Let one send through unchecked, then resume**: cheaper by one check, but a final reply sent straight after a refused note still goes out unchecked, and nobody learns that a resend kept its faults.
 - **Match the pass to the refused message**: the hook would have to judge whether two texts are the same message.
-- **Check every send, never refuse twice running (chosen)**: nothing goes out unread while the checker is up, and delivery is always possible, for one more check (up to 120 seconds) after each refusal.
+- **Check every send, never refuse twice running (chosen)**: no covered send goes out unread while the checker is up, and delivery is always possible, for one more check (up to 120 seconds) after each refusal.
 
 ### Delivery, Leakage, and Placement
 
