@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview), or Antigravity
+- A [supported surface](README.md#supported-surfaces): Claude Code, Claude Code cloud, Projects, Duet, or Antigravity
 - Node.js and `@argdown/cli` (`npm install -g @argdown/cli@2.0.0`; the version `package.json` pins) for Argdown argument gating
 - Docker, only if you want polecat's containerised workers
 
@@ -17,8 +17,18 @@ mkdir -p ~/academicOps-release && cd ~/academicOps-release
 gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
-# 3. Start Claude Code with the plugins you want:
+# 3. Copy crew's rules, because Claude Code doesn't load them from the plugin
+#    (on your own machine; for the cloud, see below):
+rm -rf ~/.claude/rules/aops/crew && mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
+
+# 4. Start Claude Code with the plugins you want:
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
+```
+
+In Claude Code cloud and Projects, put this in the environment's setup script instead:
+
+```bash
+curl -fsSL https://github.com/nicsuzor/academicOps/releases/latest/download/crew-claude.tar.gz | tar -xz -C /tmp && mkdir -p ~/.claude/rules/aops && rm -rf ~/.claude/rules/aops/crew && cp -r /tmp/crew-claude/rules ~/.claude/rules/aops/crew
 ```
 
 Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz` for Claude Code and `<plugin>-agy.tar.gz` for Antigravity. Source lives on `dev`; `main` carries only the built distribution that clients auto-update from. Use a release archive (or a local `make build`) to get a built plugin.
@@ -26,7 +36,7 @@ Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz`
 The `pkb` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
 - **Local Claude Code (CLI and Desktop Code tab)**: `claude mcp add --transport http --scope user pkb <PKB_MCP_URL>`. Must use `--scope user` (`~/.claude.json`), or project scope (`.mcp.json` via `--scope project`); `--scope local` was observed to register nothing. Registering `pkb` in `~/.claude.json` or `.mcp.json` with a resolved URL is also required for Claude Desktop's local Code tab: Desktop mounts `claude.ai` remote connectors under account-specific UUIDs (`mcp__<uuid>__*`) that `ida`'s `mcp__pkb__*` tool allowlist cannot match, whereas a user- or project-scoped `pkb` entry takes precedence over a `claude.ai` connector pointing at the same URL and exposes `mcp__pkb__*`.
-- **Claude Code Cloud / Cowork**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
+- **Claude Code cloud, Projects and Duet**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
 - **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/pkb.json`).
 
 Plugins install with no `--config`: `ida-telegram` installs the same way as
@@ -42,14 +52,21 @@ each plugin's own `plugins/<dir>/README.md` documents its complete surface.
 Hooks and MCP servers are separate processes: they read only the environment
 the client is launched from (the shell, launchd, the container, or the cloud
 environment's settings), never the agent's own shell. Set each variable there.
+On local Claude Code, a plugin's settings can set these variables for that plugin's
+hooks instead: `PKB_MCP_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`,
+`GENAI_ENGINE_TRACE_ENDPOINT` and `GENAI_ENGINE_TRACE_PROTOCOL` in `crew`, and
+`HEARSAY_URL` in `ida-hooks`. Set each in one place only. If the two hold
+different values, neither is used and `SessionStart` names the variable
+(`lib/hooks/dispatch.py` `apply_plugin_options`).
 No value is given here; every one is the installer's choice.
 
 **Surfaces.** _Laptop_ is Claude Code on the user's own machine (CLI or the
 desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
 `ida-telegram` channel. _Core (ida)_ is a long-lived container running the
-framework with the user's directions. _Web_ is Claude Code on the web, which runs
-the framework. _agy_ is an interactive Antigravity session. A core container that carries the
-Telegram channel takes the Telegram column too. In a Cowork session the hooks run the same way as in any other Claude session; when PKB or tracing variables are unset, `SessionStart` reports what is off and the hooks exit cleanly.
+framework with the user's directions. _Web_ is Claude Code cloud, including the
+cloud threads of a Project; set its variables in the cloud environment. Duet has no column, because how
+it passes variables to hooks is not documented. _agy_ is an interactive Antigravity session. A core container that carries the
+Telegram channel takes the Telegram column too. When PKB or tracing variables are unset, `SessionStart` reports what is off and the hooks exit cleanly.
 
 **Cells.** _required_: the hook refuses, fails or loses its purpose on that
 surface without it. _optional_: read if set; behaviour degrades or falls back
@@ -233,7 +250,7 @@ uv sync
 make build
 ```
 
-Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
+Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions. Check [what each surface already loads](README.md#hooks-rules-and-instructions) first, so you don't repeat your claude.ai preferences.
 
 ## Polecat
 

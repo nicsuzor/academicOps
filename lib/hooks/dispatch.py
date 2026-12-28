@@ -13,8 +13,8 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field, fields
+from collections.abc import Callable, MutableMapping
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
@@ -657,11 +657,58 @@ def _instrument_otel_events(ctx: HookContext) -> None:
         otel_mod.record_subagent_stop(ctx, config=config)
 
 
+_PLUGIN_OPTION_PREFIX = "CLAUDE_PLUGIN_OPTION_"
+
+
+def apply_plugin_options(environ: MutableMapping[str, str]) -> list[str]:
+    """Set each variable the handlers read from the plugin option of the same name.
+
+    Claude Code exports a saved ``userConfig`` option ``<key>`` to that plugin's
+    hooks as ``CLAUDE_PLUGIN_OPTION_<KEY>``; here it becomes ``<KEY>``. Neither
+    source outranks the other: when both are set to different values the variable
+    is removed, and its name is returned for ``SessionStart`` to report. The
+    removed value is kept as ``UNUSED_<KEY>``, which only the trace redactor
+    reads: the agent's own shell still holds it, so a tool could print it.
+    """
+    conflicts: list[str] = []
+    for name in sorted(environ):
+        if not name.startswith(_PLUGIN_OPTION_PREFIX):
+            continue
+        option = environ[name].strip()
+        if not option:
+            continue
+        target = name.removeprefix(_PLUGIN_OPTION_PREFIX)
+        current = environ.get(target, "").strip()
+        if current and current != option:
+            environ[f"UNUSED_{target}"] = environ.pop(target).strip()
+            conflicts.append(target)
+        else:
+            environ[target] = option
+    return conflicts
+
+
+def _name_conflicts(result: Result | None, conflicts: list[str]) -> Result:
+    """Put the conflicts first in ``result``, whatever its disposition."""
+    message = " ".join(
+        f"{target} is set twice with different values: in this plugin's settings "
+        f"({target.lower()}) and as an environment variable. Neither is used until one is removed."
+        for target in conflicts
+    )
+    if result is None:
+        return warn(message, user_text=message)
+    return replace(
+        result,
+        inject_text="\n\n".join(filter(None, (message, result.inject_text))),
+        user_text=" ".join(filter(None, (message, result.user_text))),
+    )
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print("usage: dispatch.py <client> <event>", file=sys.stderr)
         return 1
     client, wire_event = argv[1], argv[2]
+    conflicts = apply_plugin_options(os.environ)
 
     raw: dict[str, Any] = {}
     if not sys.stdin.isatty():
@@ -703,6 +750,8 @@ def main(argv: list[str]) -> int:
 
     results = [_run_handler(h, ctx) for h in kept_handlers]
     result = _merge(results)
+    if conflicts and event == "SessionStart":
+        result = _name_conflicts(result, conflicts)
 
     output = render(client, event, result, raw=raw)
     if output:

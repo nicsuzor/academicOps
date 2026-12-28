@@ -1576,13 +1576,11 @@ def _redact_secrets(value: Any) -> str:
 
     # Match by name shape, not a list of known names, so a credential the
     # container injects later is masked without a redactor change (#3586).
-    secrets = [os.environ.get("CF_ACCESS_CLIENT_ID")]
-    for k, v in os.environ.items():
-        if k.endswith(("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET")) and v:
-            secrets.append(v)
+    secret_names = ("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET", "CF_ACCESS_CLIENT_ID")
+    secrets = [v for k, v in os.environ.items() if k.endswith(secret_names)]
 
     for secret in secrets:
-        if secret and len(secret) > 4:
+        if len(secret) > 4:
             s = s.replace(secret, "<REDACTED_SECRET>")
     return s
 
