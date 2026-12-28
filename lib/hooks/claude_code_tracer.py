@@ -2298,13 +2298,20 @@ def _subagent_record(
     return record
 
 
-def _model_calls_before_latest_prompt(transcript_path: str | None) -> int:
-    """Count the model calls that precede the latest human message in the transcript."""
+def _model_calls_before_unprompted_turn(state: dict, transcript_path: str | None) -> int | None:
+    """Count the model calls that precede a turn no UserPromptSubmit opened.
+
+    Those are the calls before the latest human message, and any that the turn
+    before this one already recorded. None when there is no transcript.
+    """
+    if not transcript_path:
+        return None
+    recorded = (state.get("last_trace") or {}).get("model_calls_at_end") or 0
     entries = _read_transcript_entries(transcript_path)
     for idx in range(len(entries) - 1, -1, -1):
         if _is_human_message(entries[idx]):
-            return len(_extract_model_usages(entries[:idx]))
-    return 0
+            return max(recorded, len(_extract_model_usages(entries[:idx])))
+    return recorded
 
 
 def _llm_span_id(message_id: str) -> str:
@@ -2919,8 +2926,9 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
         state["agent_name"] = client_agent
 
     # Complete the previous turn's trace if one is in progress (unclosed turn fallback).
+    prev_tp = _get_cached_transcript_path(data, state, session_id)
+    _reopen_for_unrecorded_calls(state, data, prev_tp)
     if state.get("current_trace"):
-        prev_tp = _get_cached_transcript_path(data, state, session_id)
         _emit_pending_llm_spans(state, prev_tp, config, closing_ns=now_ns)
         _complete_turn(state, config, now_ns)
         _clear_pending_tools_for_owner(state, None)
@@ -3325,7 +3333,7 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
             "prompt_preview": _truncate(prompt_preview) if prompt_preview else "",
             "turn_source": turn_source,
             "context_attrs": _extract_payload_context_attrs(data, state),
-            "model_calls_at_start": _model_calls_before_latest_prompt(transcript_path),
+            "model_calls_at_start": _model_calls_before_unprompted_turn(state, transcript_path),
             "emitted_llm_span_count": 0,
         }
         if env_tp:
@@ -3803,15 +3811,35 @@ def _reopen_refused_turn(state: dict, data: dict) -> None:
     """Continue the turn that Stop closed, when a Stop hook then refused its reply.
 
     Claude Code asks the model again under the same prompt id and sends no
-    UserPromptSubmit. The closed turn's root span is already exported, so the
-    continuation is a second turn span beneath it, in the same trace, holding
-    the model calls made since.
+    UserPromptSubmit.
+    """
+    prompt_id = _sync_prompt_id(data, None)
+    if prompt_id and prompt_id == (state.get("last_trace") or {}).get("prompt_id"):
+        _reopen_last_turn(state, data)
+
+
+def _reopen_for_unrecorded_calls(state: dict, data: dict, transcript_path: str | None) -> None:
+    """Continue the last turn if it made model calls after Stop that no hook reported.
+
+    This happens when a refused reply's second try is interrupted: no tool runs
+    and no Stop fires before the next prompt or the end of the session.
+    """
+    recorded = (state.get("last_trace") or {}).get("model_calls_at_end")
+    if recorded is None or _native_claude_span_tracing_active():
+        return
+    if len(_extract_model_usages(_read_transcript_entries(transcript_path))) > recorded:
+        _reopen_last_turn(state, data)
+
+
+def _reopen_last_turn(state: dict, data: dict) -> None:
+    """Open a continuation of the turn that Stop closed.
+
+    The closed turn's root span is already exported, so the continuation is a
+    second turn span beneath it, in the same trace, holding the model calls
+    made since.
     """
     last = state.get("last_trace")
     if state.get("current_trace") or not isinstance(last, dict):
-        return
-    prompt_id = _sync_prompt_id(data, None)
-    if not prompt_id or prompt_id != last.get("prompt_id"):
         return
     state["current_trace"] = {
         "trace_id": last["trace_id"],
@@ -3819,9 +3847,9 @@ def _reopen_refused_turn(state: dict, data: dict) -> None:
         "parent_span_id": last["root_span_id"],
         "turn_start_ns": last["end_ns"],
         "turn_number": last["turn_number"],
-        "prompt_id": prompt_id,
-        "prompt_preview": "Reply refused by a Stop hook",
-        "turn_source": "stop_hook",
+        "prompt_id": last["prompt_id"],
+        "prompt_preview": "Continued after Stop with no new prompt",
+        "turn_source": "continuation",
         "context_attrs": _extract_payload_context_attrs(data, state),
         "model_calls_at_start": last["model_calls_at_end"],
         "emitted_llm_span_count": 0,
@@ -4059,8 +4087,9 @@ def handle_session_end(data: dict, config: dict) -> None:
     end_ns = time.time_ns()
     with _session_lock(session_id):
         state = _load_state(session_id)
+        transcript_path = _get_cached_transcript_path(data, state, session_id)
+        _reopen_for_unrecorded_calls(state, data, transcript_path)
         if state.get("current_trace"):
-            transcript_path = _get_cached_transcript_path(data, state, session_id)
             _emit_pending_llm_spans(state, transcript_path, config, closing_ns=end_ns)
             _complete_turn(state, config, end_ns)
         _delete_state(session_id)
