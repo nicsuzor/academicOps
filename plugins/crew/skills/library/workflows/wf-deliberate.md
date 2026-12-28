@@ -14,7 +14,7 @@ tags: [wf-template, design, strategy, critical]
 5. **Detail.** Add detail to the reviewed strategy, then have the detailed plan independently reviewed and revise until it passes.
 6. **Stop and hand over the plan.** File the reviewed plan and record the pending approval under the delegated-authority rule, leaving implementation and its tasks until approval arrives.
 
-Assemble each review to suit what turns on the plan; this workflow does not say how the judgment is reached.
+Assemble each review to suit what turns on the plan.
 
 ## Output contract
 

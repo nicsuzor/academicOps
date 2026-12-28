@@ -2,24 +2,24 @@
 id: wf-review-in-session
 title: In-session independent review
 type: workflow
-description: "Review: run an independent review within the current session via a contextless subagent acting read-only (mechanically read-only where the harness supports it, otherwise strictly read-only by brief) whose review is passed on verbatim; use for routine, low-risk, or defeasible work."
+description: "Review: run an independent review within the current session via a contextless subagent acting read-only whose review is passed on verbatim; use for routine, low-risk, or defeasible work."
 tags: [wf-template, workflow, review, in-session]
 ---
 
 Runs the review procedure inside the current session through a fresh subagent.
 
-## Requirements
+## Steps
 
-1. **Zero additional context (acting read-only)**: Spawn a fresh subagent acting read-only (mechanically read-only where the harness supports it, otherwise strictly read-only by brief) given only the neutral review brief (passing an explicit allowlisted review-capable agent type when running under a scoped agent allowlist), with no access to the parent session's conversation history, scratch files or working notes.
-2. **Verbatim relay**: Pass the subagent's review and verdict on unchanged; never paraphrase away defects, soften findings, or override its verdict.
+1. **Start the reviewer**: Spawn a fresh subagent acting read-only and give it the neutral review brief and nothing else (passing an explicit allowlisted review-capable agent type when running under a scoped agent allowlist).
+2. **Pass the review on verbatim**: Put the subagent's review and verdict, unchanged, at the task's destination.
 
-## If any requirement cannot be met
+## If the review cannot run
 
-If any requirement cannot be met for any reason (for example: subagent spawning is unavailable, parent context cannot be isolated from the subagent, the subagent cannot inspect the real artifact, or verbatim relay cannot be guaranteed), stop the review step instead of substituting a self-review. Persist any completed work to the task's durable destination, then release the task as `failed` with a reason naming which requirement could not be met and stating that the task must be split into separate implementation and isolated-review tasks before re-dispatch.
+When no subagent can be started, or it cannot open the real artifact, persist any completed work to the task's durable destination, then release the task as `failed`, saying which of the two happened and that the task needs splitting into an implementation task and an isolated-review task before re-dispatch.
 
 ## Output contract
 
-The subagent's verbatim review and verdict at the task's destination, or a `failed` release citing the unmet condition so the task can be split.
+The subagent's verbatim review and verdict at the task's destination, or a `failed` release saying why the review could not run.
 
 ## When to include
 
