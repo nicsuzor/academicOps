@@ -13,7 +13,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
 from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime
 from enum import Enum
@@ -657,11 +657,49 @@ def _instrument_otel_events(ctx: HookContext) -> None:
         otel_mod.record_subagent_stop(ctx, config=config)
 
 
+_PLUGIN_OPTION_PREFIX = "CLAUDE_PLUGIN_OPTION_"
+
+
+def apply_plugin_options(environ: MutableMapping[str, str]) -> list[str]:
+    """Set each variable the handlers read from the plugin option of the same name.
+
+    Claude Code exports a saved ``userConfig`` option ``<key>`` to that plugin's
+    hooks as ``CLAUDE_PLUGIN_OPTION_<KEY>``; here it becomes ``<KEY>``. Neither
+    source outranks the other: when both are set to different values the variable
+    is removed, and its name is returned for ``SessionStart`` to report.
+    """
+    conflicts: list[str] = []
+    for name in sorted(environ):
+        if not name.startswith(_PLUGIN_OPTION_PREFIX):
+            continue
+        option = environ[name].strip()
+        if not option:
+            continue
+        target = name.removeprefix(_PLUGIN_OPTION_PREFIX)
+        current = environ.get(target, "").strip()
+        if current and current != option:
+            del environ[target]
+            conflicts.append(target)
+        else:
+            environ[target] = option
+    return conflicts
+
+
+def _conflict_result(conflicts: list[str]) -> Result:
+    message = " ".join(
+        f"{target} is set twice with different values: in this plugin's settings "
+        f"({target.lower()}) and as an environment variable. Neither is used until one is removed."
+        for target in conflicts
+    )
+    return warn(message, user_text=message)
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print("usage: dispatch.py <client> <event>", file=sys.stderr)
         return 1
     client, wire_event = argv[1], argv[2]
+    conflicts = apply_plugin_options(os.environ)
 
     raw: dict[str, Any] = {}
     if not sys.stdin.isatty():
@@ -693,6 +731,8 @@ def main(argv: list[str]) -> int:
     kept_handlers = _handlers_for_client(_load_handlers(event, hooks_dir), client)
 
     results = [_run_handler(h, ctx) for h in kept_handlers]
+    if conflicts and event == "SessionStart":
+        results.insert(0, _conflict_result(conflicts))
     result = _merge(results)
 
     output = render(client, event, result, raw=raw)
