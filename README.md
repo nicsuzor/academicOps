@@ -133,8 +133,8 @@ We don't routinely trace unattended sessions. Their tasks provide the oversight:
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
-| GitHub Actions (`claude.yml`) | Untested since recent changes | Yes | Yes | A real job's traces arrived before those changes. |
-| Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
+| GitHub Actions (`claude.yml`) | Untested | Yes | Yes | Not yet tested on the current version. |
+| Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | Untested. |
 | OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
 
 Setup for each surface is in [`INSTALL.md`](INSTALL.md#tracing-crew).
