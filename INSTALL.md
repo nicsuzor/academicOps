@@ -19,7 +19,7 @@ for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
 # 3. Copy crew's rules, because Claude Code doesn't load them from the plugin
 #    (in the cloud, do this in the environment's setup script):
-mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
+rm -rf ~/.claude/rules/aops/crew && mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
 
 # 4. Start Claude Code with the plugins you want:
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida

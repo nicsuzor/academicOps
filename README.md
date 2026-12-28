@@ -85,7 +85,11 @@ mkdir -p ~/academicOps-release && cd ~/academicOps-release
 gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
-# 3. Start Claude Code with the plugins you want:
+# 3. Copy crew's rules, because Claude Code doesn't load them from the plugin
+#    (in the cloud, do this in the environment's setup script):
+rm -rf ~/.claude/rules/aops/crew && mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
+
+# 4. Start Claude Code with the plugins you want:
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
@@ -116,7 +120,7 @@ What reaches an agent when a session starts:
 | Surface | Hooks (knowledge base lookup, tracing, `ida-hooks`) | Rules: project | Rules: personal | Instructions: project and plugin | Instructions: personal | Would `SURFACE-INIT.md` repeat your claude.ai preferences? |
 | :- | :- | :- | :- | :- | :- | :- |
 | **Claude Code** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules once copied there | `CLAUDE.md`, or `AGENTS.md` where there is none; both `CORE.md` files through crew's hook | `~/.claude/CLAUDE.md`; claude.ai preferences unknown | Not needed: plugins load |
-| **Claude Code cloud** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules, if the environment's setup script puts them there | Every repository's `CLAUDE.md`; crew's `CORE.md` through its hook; `AGENTS.md` and `.agents/CORE.md` only when the session has one repository | `~/.claude/CLAUDE.md`, if the setup script writes it; claude.ai preferences unknown | Not needed: plugins load |
+| **Claude Code cloud** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules, if the environment's setup script puts them there | Every repository's `CLAUDE.md`; crew's `CORE.md` through its hook; `AGENTS.md` (where there is no `CLAUDE.md`) and `.agents/CORE.md` only when the session has one repository | `~/.claude/CLAUDE.md`, if the setup script writes it; claude.ai preferences unknown | Not needed: plugins load |
 | **Projects** (cloud threads) | Yes | `<repo>/.claude/rules/` from every attached repository | Same as Claude Code cloud | Same as Claude Code cloud, plus the project's own instructions and memory | **claude.ai preferences**; `~/.claude/CLAUDE.md`, if the setup script writes it | Not needed: plugins load. Pasted into project instructions, **yes** |
 | **Duet** | Depends on how its environment is set up | Unknown | Unknown | Both `CORE.md` files if crew's hook runs; otherwise unknown | **claude.ai preferences**, probably: Duet uses [your account settings](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet) | **Probably yes**, wherever the two cover the same thing |
 | **`agy`** | Yes, with fewer events: none for subagents starting or stopping | `<repo>/.agents/rules/` | `~/.gemini/config/rules/`; crew's rules load with the plugin | `AGENTS.md` and `GEMINI.md`; both `CORE.md` files through crew's hook | `AGENTS.md` and `GEMINI.md` in `~/.gemini/` and `~/.gemini/config/`; never claude.ai preferences | No, and not needed: plugins load |
