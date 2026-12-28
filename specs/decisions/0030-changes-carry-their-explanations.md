@@ -17,7 +17,7 @@ Changes to how something works arrived, in several repositories, with the overvi
 ## Considered Options
 
 - **Change nothing**: the explanations keep going stale.
-- **Clarify or cut existing text**: widening the decision-record workflow would reach only changes that touch a recorded decision, and many feature changes do not.
+- **Clarify or cut existing text**: the decision-record workflow exists to settle and record a decision, and is also selected for designs and reviews; widening it would put upkeep of guides and diagrams into that work.
 - **A startup line, or a sentence in an agent definition**: rejected by the owner. It belongs in a workflow, and the plugin serves every subject.
 - **A step in the general carry-out and review workflows**: puts text about changing features into work of every kind.
 - **A workflow of its own, for work that changes how something works (chosen)**.
