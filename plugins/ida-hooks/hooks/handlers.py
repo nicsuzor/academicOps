@@ -223,6 +223,7 @@ def extract_tool_prose(leaf_name: str, args: dict[str, Any]) -> str:
         "caption",
         "question",
         "explanation",
+        "reason",
     ):
         val = args.get(key)
         if isinstance(val, str) and val.strip():
@@ -244,9 +245,10 @@ def extract_tool_prose(leaf_name: str, args: dict[str, Any]) -> str:
             if isinstance(opt, str) and opt.strip():
                 parts.append(opt.strip())
             elif isinstance(opt, dict):
-                txt = opt.get("text") or opt.get("label")
-                if isinstance(txt, str) and txt.strip():
-                    parts.append(txt.strip())
+                for okey in ("text", "label", "consequence"):
+                    txt = opt.get(okey)
+                    if isinstance(txt, str) and txt.strip():
+                        parts.append(txt.strip())
 
     if "media" in args and isinstance(args["media"], list):
         for m in args["media"]:
@@ -337,7 +339,8 @@ def _call_adjudicate(base_url: str, claims: str) -> tuple[str, str]:
     req = urllib.request.Request(
         url,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        # Named because Cloudflare refuses Python's default "Python-urllib" agent (error 1010).
+        headers={"Content-Type": "application/json", "User-Agent": "academicOps (ida-hooks)"},
         method="POST",
     )
     try:
@@ -422,9 +425,13 @@ def _call_adjudicate(base_url: str, claims: str) -> tuple[str, str]:
     if clean and not objections:
         return "clean", ref_id
 
-    detail_parts: list[str] = []
-    if argdown:
-        detail_parts.append(argdown)
+    # Gaps and objections go first: the restated argument ahead of them can be
+    # long enough that the cap below would otherwise cut off every finding.
+    marker = re.search(r"^// (?:restate gaps|\w+ objections)", argdown, re.MULTILINE)
+    split_at = marker.start() if marker else 0
+    detail_parts: list[str] = [
+        p for p in (argdown[split_at:].strip(), argdown[:split_at].strip()) if p
+    ]
     for obj in objections:
         bare = re.sub(r"^\[[^\]]+\]\s*", "", obj)
         if not argdown or bare not in argdown:
