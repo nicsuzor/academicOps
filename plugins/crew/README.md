@@ -48,6 +48,23 @@ flowchart TD
 
 Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed arrows (`-.->`) mark instruction-directed or optional agent calls.
 
+### How a piece of work runs
+
+```mermaid
+flowchart TD
+    Ask(["Your ask"]) -->|"multi-step job"| Compose["bayard picks the workflows that fit"]
+    Ask -->|"single directed action"| Do
+    Compose --> Do["Do the work"]
+    Do --> Changed{"Does it change what a feature<br/>does or how it works?"}
+    Changed -->|"yes"| Docs["Update its README, guides and<br/>flow charts in the same change"]
+    Changed -->|"no"| Review
+    Docs --> Review["Independent review, where the stakes call for one"]
+    Review -->|"defect, including a flow chart<br/>left out of date or missing"| Do
+    Review -->|"pass"| Deliver["Deliver, with links to what was updated"]
+```
+
+These steps are instructions to agents: the startup rules in `CORE.md` and the workflow templates carry them.
+
 ## What it provides
 
 | Kind | Name | Purpose |
