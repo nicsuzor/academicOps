@@ -216,6 +216,13 @@ def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
     assert exporter.kind("LLM") == []
     assert len(exporter.named("claude-code-turn")) == 1
 
+    # An unsampled TRACEPARENT (Claude Code in the cloud) exports no native spans
+    exporter.spans.clear()
+    with monkeypatch.context() as mp:
+        mp.setenv("TRACEPARENT", "00-11112222333344445555666677778888-aaaabbbbccccdddd-00")
+        _run_turn(f"{SESSION}-tp-unsampled")
+    assert len(exporter.kind("LLM")) == 1
+
     exporter.spans.clear()
     monkeypatch.setenv("OTEL_TRACES_EXPORTER", "none")
     _run_turn(f"{SESSION}-tp-none")
@@ -226,3 +233,18 @@ def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
     monkeypatch.setenv("AOPS_HOOK_EMIT_LLM_SPANS", "1")
     _run_turn(f"{SESSION}-tp-override")
     assert len(exporter.kind("LLM")) == 1
+
+
+def test_subagent_events_do_not_rename_the_session_they_run_in(exporter, tracer_env):
+    base = {"session_id": SESSION, "transcript_path": str(tracer_env)}
+    sub = {**base, "agent_id": "a1b2c3", "agent_type": "crew:bayard"}
+    cct.handle_user_prompt_submit({**base, "prompt": "Compose a workflow"}, CONFIG)
+    cct.handle_subagent_start(sub, CONFIG)
+    call = {**sub, "tool_name": "Read", "tool_use_id": "toolu_1", "tool_input": {"file_path": "x"}}
+    cct.handle_pre_tool(call, CONFIG)
+    cct.handle_post_tool({**call, "tool_response": "ok"}, CONFIG)
+    cct.handle_subagent_stop(sub, CONFIG)
+    cct.handle_stop({**base, "last_assistant_message": "Composed."}, CONFIG)
+
+    turn = exporter.named("claude-code-turn")[-1]
+    assert "agent.name" not in turn.attributes
