@@ -36,13 +36,23 @@ How should `academicOps` codify and apply this instruction standard across non-a
 - **Option 5: Enforce naming and prohibition rules with regex linters or blocking hooks** -- Rejected under `judgment-non-delegable`, `no-over-engineering`, and `.agents/rules/enforcement-changes.md`, because distinguishing a clarifying limit from a prohibition or judging a written case is semantic judgment.
 - **Option 6: A rule against design worries in instructions** -- Covers one symptom in one kind of output, so notes to self, repeated reminders and the next variant each need a rule of their own.
 - **Option 7: A rule against notes to self and reminders in outputs** -- Covers more output kinds but still lists symptoms.
-- **Option 8: Every output is written for a known category of audience, stated once in `human-readability-first` (chosen)** -- The cases above are all instances of it, and it holds on unlike ones: a brief to a subagent, a commit message, a methods note for a researcher. It extends the one axiom that already governs agent-written prose and replaces its `"for human reviewers"`, which did not fit instructions, whose reader is an agent. A wider rule, justifying every action by its audience, is `categorical-imperative` territory and gives a writer nothing to do.
+- **Option 8: Every output is written for a known category of audience, stated once in `human-readability-first` (chosen)** -- The reader gets what they need to know, act on or check now and do not already have, and a person who may read the text comes first. The cases above are all instances of it, and it holds on unlike ones: a brief to a subagent, a commit message, a methods note for a researcher, or a data file or tool call, whose audience is a program. It extends the one axiom that already governs agent-written prose. A wider rule, justifying every action by its audience, is `categorical-imperative` territory and gives a writer nothing to do. A shorter wording, `"need to know or act on"` with a list of output kinds in place of the priority for people, was rejected: it weakened that priority, invited cutting the reasons and sources a reader checks, let through a reminder the reader already has or cannot yet act on, and the list only added length.
 - **Option 9: Leave outputs to the craft skill, pull request template and contributor guides** -- Each reaches one kind of output or one repository.
 - **Option 10: Check audience with a hook or pattern match** -- Rejected under `judgment-non-delegable`.
 
 ## Decision Outcome
 
 Chosen options: **Option 3** and, for audience, **Option 8**.
+
+### The Audience Rule Applied to the Reported Outputs
+
+| Output | Reader | Why the text goes |
+| - | - | - |
+| Design worry in an instruction | The agent carrying it out | It gives nothing to act on. |
+| Vouching for reviewers in a posted review | Whoever weighs the verdict | They need the verdict and its reasons; how the work is divided is already settled by the workflow. |
+| Note or reminder to self in an output | The person or agent it is sent to | It is for the author. |
+| Repeated caveat in a reply | The user | They already have it, and could not act on it until a new release. |
+| Hold on merging in a pull request body | Whoever merges | They already have the merge rule, so the note gives them nothing. |
 
 ### Governing Instruction Standard
 
