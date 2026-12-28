@@ -1457,6 +1457,12 @@ def stop(ctx: HookContext) -> Result | None:
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
+def stop_after_refusal(ctx: HookContext) -> Result | None:
+    """Trace the model calls made after a Stop hook refused the reply."""
+    _run_claude_tracer(ctx, "handle_stop")
+    return None
+
+
 def subagent_stop(ctx: HookContext) -> Result | None:
     """Trace subagent completion on SubagentStop."""
     _run_claude_tracer(ctx, "handle_subagent_stop")
@@ -1515,3 +1521,6 @@ HANDLERS: dict[str, list] = {
     "PostCompact": [post_compact],
     "SessionEnd": [session_end],
 }
+
+# Run on a re-fired stop, where dispatch.py runs nothing in HANDLERS.
+CONTINUATION_HANDLERS: dict[str, list] = {"Stop": [stop_after_refusal]}
