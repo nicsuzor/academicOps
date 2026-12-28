@@ -34,6 +34,7 @@ flowchart TD
         Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
         Sub -.->|"Handback or send back (peer hand-offs return to the briefing coordinator)"| Session
         Sub -.->|"Optional (james): crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+        Session -.->|"Instructed: before a costly or irreversible run"| Pre["Pre-flight fact check (wf-preflight)"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"After a tool call: warn or block on OTel error"| Session
     end
 
@@ -74,7 +75,7 @@ These are instructions; no hook enforces them.
 
 ### What happens to each message
 
-In the same sessions, the prompt hook searches the knowledge base for the user's own words and adds what it finds. It searches each paragraph or list item separately, up to 6 searches a turn, and says when one matched nothing or failed. A failed search never stops the turn.
+In the same sessions, the prompt hook searches the knowledge base for the user's own words and adds what it finds. It searches each paragraph or list item separately, up to 6 searches a turn, and says when one matched nothing or failed. Each search returns up to 5 results and gives up after 10 seconds. A failed search never stops the turn.
 
 It does not search automated wake-ups, messages from other agents, a slash command with no arguments, or `/pull`. The full contract is in [`specs/agents/prompt-hydration.md`](../../specs/agents/prompt-hydration.md).
 
@@ -89,6 +90,8 @@ It does not search automated wake-ups, messages from other agents, a slash comma
 | `bayard` | Picks the workflows a job needs and turns them into steps and acceptance criteria. |
 | `worker` | Hands one job of under five minutes to a headless `agy` and returns its answer. No shell commands, commits or knowledge base access for the job. Claude Code only. |
 | `headless-bare` | The `agy` profile that `worker` runs, confined to its working directory and temporary directories. `agy` only. |
+
+The build puts the rule to check every incoming brief at the top of these agents' instructions, except `bayard`, which has its own version, and `headless-bare` on `agy`.
 
 ### Skills
 
@@ -145,6 +148,8 @@ The build compiles all but `none`, plus the entries in [`manifest/auto-mode.json
 | Subagent starts or stops | `SubagentStart`, `SubagentStop` | None | Traces it. |
 | Permission, notification, compaction, session end | `PermissionRequest`, `PermissionDenied`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd` | None | Traces it. |
 
+`otel_headers_helper.py`, shipped beside the hooks, supplies request headers for Claude Code's own trace export ([setup](../../INSTALL.md#tracing-crew)).
+
 The hooks never judge what an agent does. They block only when `AOPS_TELEMETRY_FAILURE_MODE` is `block` and tracing is unconfigured or failing. The rule-checking hooks in `cope_hooks_disabled/` ship with the plugin but are not connected to any event.
 
 ## How it is configured
@@ -170,6 +175,7 @@ On local Claude Code, `PKB_MCP_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SE
 | `AOPS_BOT_GH_TOKEN` | Bot GitHub token written at `SessionStart` to a mode-`0600` `hosts.yml` inside a mode-`0700` `GH_CONFIG_DIR` (never into `CLAUDE_ENV_FILE`), with empty token exports and `GIT_CONFIG_COUNT` delegating GitHub HTTPS `git` auth to `gh auth git-credential`. |
 | `AOPS_GIT_CONFIG_GLOBAL` | Git config file the session uses in place of the user's own, unless `GIT_CONFIG_GLOBAL` is already set. |
 | `CLAUDE_ENV_FILE` | Set by Claude Code, never by hand: the file through which `SessionStart` passes these settings to the agent's shell. |
+| `POLECAT_ROLE`, `AOPS_POLECAT_CONTAINER`, `POLECAT_TARGET_TASK`, `POLECAT_TASK` | Set for container runs. Any role but `crew` turns off this plugin's `CORE.md` and the knowledge base search. Without a role, so does a container or task marker (including `AOPS_TASK_ID`), except in a session running as Ida. |
 | `AOPS_IMAGE_PLUGINS_VERSION`, `AOPS_IMAGE_STALE`, `AOPS_IMAGE_STALENESS_WARNING` | Baked container plugin version and staleness banner overrides. |
 | `ANTIGRAVITY_APP_DATA_DIR` | Override Antigravity app-data directory for Gemini token extraction. |
 
