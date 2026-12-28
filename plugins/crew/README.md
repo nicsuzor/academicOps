@@ -63,7 +63,7 @@ flowchart TD
     Review -->|"pass"| Deliver["Deliver, with links to what was updated"]
 ```
 
-These steps are instructions to agents: the startup rules in `CORE.md` and the workflow templates carry them.
+These steps are instructions to agents, carried by the startup rules in `CORE.md`, the workflow templates and the `james` agent.
 
 ## What it provides
 
