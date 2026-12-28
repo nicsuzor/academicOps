@@ -1115,6 +1115,28 @@ _LOCAL_COMMAND_PREFIXES = (
 )
 
 
+def _read_transcript_entries(transcript_path: str | None) -> list[dict]:
+    """Parse the transcript's JSON lines, skipping blank, partial and non-object ones."""
+    if not transcript_path:
+        return []
+    try:
+        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as e:
+        log.debug("Failed reading transcript %s: %s", transcript_path, e)
+        return []
+    entries: list[dict] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+    return entries
+
+
 def _is_human_message(entry: dict) -> bool:
     """True for a transcript entry that is a prompt opening a turn.
 
@@ -1151,19 +1173,7 @@ def _is_human_message(entry: dict) -> bool:
 
 def _count_human_messages(transcript_path: str) -> int:
     """Count human (non-tool-result) user messages to detect turn boundaries."""
-    try:
-        count = 0
-        for line in Path(transcript_path).read_text().splitlines():
-            if not line.strip():
-                continue
-            try:
-                if _is_human_message(json.loads(line)):
-                    count += 1
-            except json.JSONDecodeError:
-                pass
-        return count
-    except Exception:
-        return 0
+    return sum(_is_human_message(entry) for entry in _read_transcript_entries(transcript_path))
 
 
 def _extract_human_message_text(entry: dict) -> str:
@@ -1180,65 +1190,49 @@ def _extract_human_message_text(entry: dict) -> str:
     return ""
 
 
-def _resolve_verified_human_count_at_start(
+def _resolve_model_calls_at_start(
     transcript_path: str,
+    prompt_id: str,
     prompt: str,
     prompt_preview: str = "",
     turn_number: int = 1,
 ) -> int | None:
-    """Find the verified human_count_at_start for the current turn in the transcript.
+    """Count the model calls that precede the current turn's prompt in the transcript.
 
-    When transcript discovery is delayed, the transcript was unavailable at
-    UserPromptSubmit. This function locates the current turn's user prompt entry
-    in the now-available transcript and returns the count of human messages
-    preceding it.
-
-    If the current turn's prompt cannot be identified in the transcript (e.g.
-    the transcript hasn't been written to disk yet, or only contains earlier
-    turns), returns None so usage joins are deferred.
+    Used when the transcript was unavailable at UserPromptSubmit. The prompt is
+    the latest entry with the hook's prompt text that is a human message or
+    carries the hook's ``prompt_id``. The id alone is not enough: a forked
+    session's copied history carries the new turn's id throughout. Returns None
+    when the prompt is not there yet, so usage joins are deferred.
     """
-    if not transcript_path or not os.path.exists(transcript_path):
-        return None
+    entries = _read_transcript_entries(transcript_path)
+    human = [idx for idx, entry in enumerate(entries) if _is_human_message(entry)]
 
-    try:
-        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-        human_entries: list[dict[str, Any]] = []
-        for line in lines:
-            if not line.strip():
+    target_prompt = (prompt or prompt_preview).strip()
+    if target_prompt:
+        for idx in range(len(entries) - 1, -1, -1):
+            entry = entries[idx]
+            has_id = (
+                bool(prompt_id)
+                and entry.get("type") == "user"
+                and entry.get("promptId") == prompt_id
+            )
+            if not has_id and not _is_human_message(entry):
                 continue
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if _is_human_message(entry):
-                human_entries.append(entry)
+            text = _extract_human_message_text(entry).strip()
+            # Claude Code can write a label line above a message no human sent
+            if text == target_prompt or (has_id and text.endswith(f"\n{target_prompt}")):
+                return len(_extract_model_usages(entries[:idx]))
+            if prompt_preview.endswith("...[truncated]"):
+                prefix = prompt_preview[:-14].strip()
+                if prefix and text.startswith(prefix):
+                    return len(_extract_model_usages(entries[:idx]))
 
-        if not human_entries:
-            return None
+    # The first turn of a session with one human message has no prior turns
+    if turn_number <= 1 and len(human) == 1:
+        return 0
 
-        target_prompt = (prompt or prompt_preview).strip()
-
-        # If we have a prompt to match, search backwards (the active turn's prompt
-        # is the most recent matching user message in the transcript)
-        if target_prompt:
-            for idx in range(len(human_entries) - 1, -1, -1):
-                text = _extract_human_message_text(human_entries[idx]).strip()
-                if text == target_prompt:
-                    return idx
-                if prompt_preview.endswith("...[truncated]"):
-                    prefix = prompt_preview[:-14].strip()
-                    if prefix and text.startswith(prefix):
-                        return idx
-
-        # If this is the very first turn of the session and only 1 human message exists in the transcript,
-        # there are no prior turns
-        if turn_number <= 1 and len(human_entries) == 1:
-            return 0
-
-        return None
-    except Exception as e:
-        log.debug("Failed resolving verified boundary from %s: %s", transcript_path, e)
-        return None
+    return None
 
 
 def _next_turn_number(state: dict, prior_human_count: int) -> int:
@@ -2294,6 +2288,15 @@ def _subagent_record(
     return record
 
 
+def _model_calls_before_latest_prompt(transcript_path: str | None) -> int:
+    """Count the model calls that precede the latest human message in the transcript."""
+    entries = _read_transcript_entries(transcript_path)
+    for idx in range(len(entries) - 1, -1, -1):
+        if _is_human_message(entries[idx]):
+            return len(_extract_model_usages(entries[:idx]))
+    return 0
+
+
 def _llm_span_id(message_id: str) -> str:
     """Span id for the LLM span of one API response, derived from its message.id."""
     import hashlib
@@ -2301,12 +2304,16 @@ def _llm_span_id(message_id: str) -> str:
     return hashlib.sha256(f"llm:{message_id}".encode()).hexdigest()[:16]
 
 
-def _extract_model_usages_from_transcript(
-    transcript_path: str | None,
-    human_count_at_start: int = 0,
-    stop_at_next_prompt: bool = True,
-) -> list[dict[str, Any]]:
-    """Extract model call token usages and model name from the transcript for the turn.
+_USAGE_KEYS = (
+    "input_tokens",
+    "output_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+)
+
+
+def _extract_model_usages(entries: list[dict]) -> list[dict[str, Any]]:
+    """Extract token usage and model name for each model call, in transcript order.
 
     In accordance with the Client Hook Emission Contract, this function reads
     ONLY token counts (input_tokens, output_tokens, cache_read_input_tokens,
@@ -2316,96 +2323,27 @@ def _extract_model_usages_from_transcript(
     Entries sharing the same message.id are grouped into one model call (taking the
     fullest usage snapshot).
     """
-    if not transcript_path or not os.path.exists(transcript_path):
-        return []
-
     usages: list[dict[str, Any]] = []
-    try:
-        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-        human_count = 0
-        in_turn = human_count_at_start == 0
-
-        current_group_id: str | None = None
-        group_model: str = "claude"
-        group_usage: dict[str, Any] = {}
-
-        def _flush_group() -> None:
-            nonlocal current_group_id, group_model, group_usage
-            if current_group_id is None:
-                return
-            usages.append(
-                {
-                    "message_id": current_group_id,
-                    "model": group_model,
-                    "input_tokens": int(group_usage.get("input_tokens", 0) or 0),
-                    "output_tokens": int(group_usage.get("output_tokens", 0) or 0),
-                    "cache_read_input_tokens": int(
-                        group_usage.get("cache_read_input_tokens", 0) or 0
-                    ),
-                    "cache_creation_input_tokens": int(
-                        group_usage.get("cache_creation_input_tokens", 0) or 0
-                    ),
-                }
-            )
-            current_group_id = None
-            group_model = "claude"
-            group_usage = {}
-
-        for line in lines:
-            if not line.strip():
-                continue
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-
-            if _is_human_message(entry):
-                human_count += 1
-                if human_count > human_count_at_start:
-                    if in_turn and stop_at_next_prompt and usages:
-                        break
-                    in_turn = True
-            elif in_turn and entry.get("type") == "assistant":
-                msg = entry.get("message")
-                if not isinstance(msg, dict):
-                    continue
-                msg_id = str(msg.get("id") or "")
-                model = str(msg.get("model") or "claude")
-                usage = msg.get("usage")
-                usage_dict = usage if isinstance(usage, dict) else {}
-
-                if msg_id and msg_id == current_group_id:
-                    cur_tot = sum(
-                        int(group_usage.get(k, 0) or 0)
-                        for k in (
-                            "input_tokens",
-                            "output_tokens",
-                            "cache_read_input_tokens",
-                            "cache_creation_input_tokens",
-                        )
-                    )
-                    new_tot = sum(
-                        int(usage_dict.get(k, 0) or 0)
-                        for k in (
-                            "input_tokens",
-                            "output_tokens",
-                            "cache_read_input_tokens",
-                            "cache_creation_input_tokens",
-                        )
-                    )
-                    if new_tot >= cur_tot:
-                        group_usage = usage_dict
-                    if model:
-                        group_model = model
-                else:
-                    _flush_group()
-                    current_group_id = msg_id if msg_id else f"entry_{len(usages)}"
-                    group_model = model
-                    group_usage = usage_dict
-
-        _flush_group()
-    except Exception as e:
-        log.debug("Failed reading transcript usages from %s: %s", transcript_path, e)
+    for entry in entries:
+        if entry.get("type") != "assistant":
+            continue
+        msg = entry.get("message")
+        if not isinstance(msg, dict):
+            continue
+        usage = msg.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        call: dict[str, Any] = {
+            "message_id": str(msg.get("id") or "") or f"entry_{len(usages)}",
+            "model": str(msg.get("model") or "claude"),
+            **{key: int(usage.get(key, 0) or 0) for key in _USAGE_KEYS},
+        }
+        if usages and usages[-1]["message_id"] == call["message_id"]:
+            previous = usages[-1]
+            if sum(call[k] for k in _USAGE_KEYS) < sum(previous[k] for k in _USAGE_KEYS):
+                call = {**previous, "model": call["model"]}
+            usages[-1] = call
+        else:
+            usages.append(call)
     return usages
 
 
@@ -2430,33 +2368,34 @@ def _emit_pending_llm_spans(
     if emitted >= len(model_calls):
         return
 
-    human_count_at_start = current_trace.get("human_count_at_start")
-    if human_count_at_start is None:
-        if transcript_path and os.path.exists(transcript_path):
-            verified = _resolve_verified_human_count_at_start(
-                transcript_path,
-                current_trace.get("prompt", ""),
-                current_trace.get("prompt_preview", ""),
-                turn_number=current_trace.get("turn_number", 1),
+    calls_at_start = current_trace.get("model_calls_at_start")
+    if calls_at_start is None and transcript_path and os.path.exists(transcript_path):
+        calls_at_start = _resolve_model_calls_at_start(
+            transcript_path,
+            current_trace.get("prompt_id") or "",
+            current_trace.get("prompt", ""),
+            current_trace.get("prompt_preview", ""),
+            turn_number=current_trace.get("turn_number", 1),
+        )
+        if calls_at_start is not None:
+            current_trace["model_calls_at_start"] = calls_at_start
+            state["human_messages_consumed"] = max(
+                state.get("human_messages_consumed", 0),
+                _count_human_messages(transcript_path),
             )
-            if verified is not None:
-                human_count_at_start = verified
-                current_trace["human_count_at_start"] = verified
-                state["human_messages_consumed"] = max(
-                    state.get("human_messages_consumed", 0),
-                    verified + 1,
-                )
 
-    if human_count_at_start is None:
+    if calls_at_start is None:
         if not force_remaining:
             # Defer usage joins until a verified boundary is available
             return
         usages = []
     else:
-        usages = _extract_model_usages_from_transcript(transcript_path, human_count_at_start)
+        usages = _extract_model_usages(_read_transcript_entries(transcript_path))[calls_at_start:]
         if retry_delay_s > 0 and len(usages) < len(model_calls):
             time.sleep(retry_delay_s)
-            usages = _extract_model_usages_from_transcript(transcript_path, human_count_at_start)
+            usages = _extract_model_usages(_read_transcript_entries(transcript_path))[
+                calls_at_start:
+            ]
 
     unemitted = model_calls[emitted:]
     if not unemitted:
@@ -2937,15 +2876,18 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
 
     transcript_path = _get_cached_transcript_path(data, state, session_id)
     if transcript_path and os.path.exists(transcript_path):
-        current_human_count = _count_human_messages(transcript_path)
-        human_count_at_start: int | None = current_human_count
+        entries = _read_transcript_entries(transcript_path)
+        current_human_count = sum(map(_is_human_message, entries))
+        # Counted in model calls, not prompts: a project turn can open with several
+        # messages already in the transcript, or with one no human wrote.
+        model_calls_at_start: int | None = len(_extract_model_usages(entries))
         state["human_messages_consumed"] = max(
             state.get("human_messages_consumed", 0) + 1,
             current_human_count,
         )
     else:
         current_human_count = state.get("human_messages_consumed", 0)
-        human_count_at_start = None
+        model_calls_at_start = None
 
     turn_number = _next_turn_number(state, current_human_count)
 
@@ -2999,7 +2941,7 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
         "handback_subagent_id": handback_subagent_id,
         "channel_source": channel_source,
         "context_attrs": context_attrs,
-        "human_count_at_start": human_count_at_start,
+        "model_calls_at_start": model_calls_at_start,
         "model_calls": [],
         "emitted_llm_span_count": 0,
         "pending_model_call": {
@@ -3336,7 +3278,7 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
             "prompt_preview": _truncate(prompt_preview) if prompt_preview else "",
             "turn_source": turn_source,
             "context_attrs": _extract_payload_context_attrs(data, state),
-            "human_count_at_start": max(0, current_human_count - 1),
+            "model_calls_at_start": _model_calls_before_latest_prompt(transcript_path),
             "model_calls": [],
             "emitted_llm_span_count": 0,
             "pending_model_call": {
