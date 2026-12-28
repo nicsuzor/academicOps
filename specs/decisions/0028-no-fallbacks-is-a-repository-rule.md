@@ -12,7 +12,7 @@ Agents working on this repository keep adding fallback routes to its configurati
 
 The rules against them were cut in steps. On 2026-11-20, `25e9b1925` removed `.agents/rules/no-fallbacks.md`, which barred fallback paths and swallowed errors, and narrowed `No defaults` in `.agents/CORE.md` to `No hardcoded defaults`. The universal `fail-fast` axiom, which barred falling back to unauthorized defaults, was removed on 2026-12-27 ([ADR 0022](0022-remove-fail-fast-axiom-and-simplify-failure-rules.md)). None of them named fallback variables.
 
-The pattern is in shipped code. `lib/hooks/claude_code_tracer.py` tries three names for the trace endpoint, while the startup warning in `plugins/crew/hooks/handlers.py` names only one of them, so a reader cannot tell which is in force. On 2026-12-28 an agent recommended fallback URLs in hook code as the fix for a setting that did not reach a surface.
+The pattern was in shipped code when this was decided. `lib/hooks/claude_code_tracer.py` tried three names for the trace endpoint, while the startup warning in `plugins/crew/hooks/handlers.py` named only one of them, so a reader could not tell which is in force. On 2026-12-28 an agent recommended fallback URLs in hook code as the fix for a setting that did not reach a surface.
 
 On 2026-12-28 the owner directed that the rule return to the framework's rules, and gave its meaning: one single configuration, no default values, and never a fallback to other configuration variables.
 
