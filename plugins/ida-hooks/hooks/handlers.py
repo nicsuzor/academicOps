@@ -3,7 +3,7 @@
 Enforces ``POST ${HEARSAY_URL}/adjudicate`` at final user-facing exits:
 - ``SessionStart``: emits a visible warning when ``HEARSAY_URL`` is unset.
 - ``PreToolUse``: checks prose-bearing user-facing outbound send tools
-  (unwrapping ``call_mcp_tool`` on ``agy``), capped at one refusal per turn.
+  (unwrapping ``call_mcp_tool`` on ``agy``), never refusing two sends in a row.
 - ``Stop``: checks root user-facing prose turns, skipping subagents, async
   background handoff waits, and turns with a succeeded outbound send tool.
 
@@ -309,12 +309,19 @@ def _turn_cap_key(ctx: HookContext) -> str:
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:16]
 
 
-def _was_denied_this_turn(ctx: HookContext) -> bool:
+def _is_resend_after_denial(ctx: HookContext) -> bool:
+    """Return whether this send follows a refusal, using up the pass that refusal left."""
     cap_file = _cap_state_dir() / f"{_turn_cap_key(ctx)}.json"
-    return cap_file.is_file()
+    try:
+        cap_file.unlink()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        pass
+    return True
 
 
-def _record_denial_this_turn(ctx: HookContext) -> None:
+def _record_denial(ctx: HookContext) -> None:
     cap_dir = _cap_state_dir()
     try:
         cap_dir.mkdir(parents=True, exist_ok=True)
@@ -604,14 +611,14 @@ def pre_tool_use_handler(ctx: HookContext) -> Result | None:
     prose = extract_tool_prose(leaf, args)
     if not prose:
         return None
-    if _was_denied_this_turn(ctx):
+    if _is_resend_after_denial(ctx):
         return None
 
     status, detail = _call_adjudicate(base_url, prose)
     if status == "clean":
         return None
     if status == "reject":
-        _record_denial_this_turn(ctx)
+        _record_denial(ctx)
         return refuse(f"Outbound claim check failed before {leaf}: {detail}")
 
     outage_msg = f"ida-hooks: claim checker unavailable (allowing unchecked {leaf}): {detail}"

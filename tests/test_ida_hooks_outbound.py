@@ -224,7 +224,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
         sent_claims = stub.calls[0]["body"]["claims"]
         assert "internal" not in sent_claims and "btn" not in sent_claims and "Proof" in sent_claims
 
-        # 2. Second attempt in same turn is capped (never loops)
+        # 2. The resend after a refusal goes through (never loops)
         assert handlers.pre_tool_use_handler(ctx1) is None
 
         # 3. agy call_mcp_tool unwrapping + clean pass on new turn
@@ -546,10 +546,46 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
         stub.close()
 
 
+def test_final_reply_is_checked_after_a_progress_note_was_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """One refusal used to switch the check off for the rest of the turn, final reply included."""
+    dispatch, handlers = _load_modules()
+    monkeypatch.setattr(handlers, "_cap_state_dir", lambda: tmp_path / "caps")
+    objection = {
+        "clean": False,
+        "incomplete": False,
+        "argdown": "// logic objections\n[Gap]: No source",
+    }
+    server = _MockHearsay([(200, objection), (200, objection)])
+    monkeypatch.setenv("HEARSAY_URL", server.url)
+
+    def send(text: str):
+        return handlers.pre_tool_use_handler(
+            dispatch.HookContext(
+                client="claude",
+                event="PreToolUse",
+                session_id="s1",
+                prompt_id="p1",
+                tool="mcp__hearthbot__post_message",
+                tool_input={"text": text},
+            )
+        )
+
+    try:
+        assert send("Progress note").kind is dispatch.Kind.REFUSE
+        assert send("Corrected progress note") is None
+        assert send("Final reply").kind is dispatch.Kind.REFUSE
+        assert send("Corrected final reply") is None
+    finally:
+        server.close()
+    assert [c["body"]["claims"] for c in server.calls] == ["Progress note", "Final reply"]
+
+
 def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A cut-off refusal is silent: the agent resends the figure and the one-refusal cap lets it out."""
+    """A cut-off refusal is silent: the agent resends the figure and the resend goes out unchecked."""
     dispatch, handlers = _load_modules()
     monkeypatch.setattr(handlers, "_cap_state_dir", lambda: tmp_path / "caps")
     restated = "[Plate spacing]: The plates sit on the extrusion.\n" * 80
