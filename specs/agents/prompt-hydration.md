@@ -5,15 +5,15 @@ status: ready
 
 # Prompt Hydration
 
-Prompt hydration (`hydrate` in `plugins/crew/hooks/handlers.py`) queries the PKB synchronously before top-level `ida` user turns so real console prompts and inbound `<channel>` messages arrive grounded in prior knowledge and decisions.
+Prompt hydration (`hydrate` in `plugins/crew/hooks/handlers.py`) queries the PKB synchronously before user turns in every interactive session so real console prompts, inbound `<channel>` messages, and claude.ai Projects or Duet messages arrive grounded in prior knowledge and decisions.
 
 ## Trigger and Exclusions
 
 Fires on `UserPromptSubmit` (`PreInvocation` on `agy`) only when all conditions hold:
 
-- **Eligible session**: Top-level `ida` session (`agent_type` resolving to `ida` via client payload, Linux `agy` `--agent` ancestry, or `CLAUDE_AGENT_NAME`/`AGY_AGENT_NAME`/`AOPS_AGENT_NAME`) with empty `agent_id` and no subagent conversation ancestry.
-- **Eligible input**: Real interactive console prompt, unwrapped `<channel ...>` body, or `/cmd <arg>` (searching `<arg>` whole up to 8 KB); on `agy`, `USER_INPUT` turns at `invocationNum == 0` only (extracting `<USER_REQUEST>` or stripping leading `<CONTEXT_SUMMARY>`).
-- **Excluded (zero PKB calls)**: Non-`ida` agents, unnamed sessions, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` (bare or with arguments).
+- **Eligible session**: The sessions that receive `CORE.md` (`_is_interactive_session`, [startup-core-routing.md](startup-core-routing.md)): top-level `ida`, `crew`-role containers, and unnamed interactive sessions such as Projects coordinators and threads, with empty `agent_id` and no subagent conversation ancestry. The agent name resolves via client payload, Linux `agy` `--agent` ancestry, or `CLAUDE_AGENT_NAME`/`AGY_AGENT_NAME`/`AOPS_AGENT_NAME`.
+- **Eligible input**: Real interactive console prompt, unwrapped `<channel ...>` body, the user's own messages in a Projects or Duet envelope (`<wake>` `<message trigger="true" from="human" trust="principal">` and relayed `<cited author="user">`, unescaped), or `/cmd <arg>` (searching `<arg>` whole up to 8 KB); on `agy`, `USER_INPUT` turns at `invocationNum == 0` only (extracting `<USER_REQUEST>` or stripping leading `<CONTEXT_SUMMARY>`).
+- **Excluded (zero PKB calls)**: Named non-`ida` agents, unattended containers and task workers, subagents, `agy` `SYSTEM_MESSAGE` or continuation turns (`invocationNum > 0`), automated wakeups (`loop_wakeup`, `schedule_wakeup`, `poll_event`), non-`<channel>` system turns, Projects or Duet envelopes holding no user message (such as a status wake), coordinator notes, peer/agent/task/command/reminder wrappers (outer or nested inside `<channel>`), bare `/cmd`, and `/pull` / `/crew:pull` (bare or with arguments).
 
 ## Hook -> MCP Contract
 

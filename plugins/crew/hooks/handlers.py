@@ -3,6 +3,7 @@ from __future__ import annotations
 """crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
 import contextlib
+import html
 import json
 import logging
 import os
@@ -124,6 +125,17 @@ _CHANNEL_OPEN_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
+# claude.ai Projects and Duet deliver a turn as XML: the user's message in a
+# `<wake>`, and messages a coordinator hands on as `<cited>` entries in a relay.
+# Text inside is escaped, so a message cannot close its own tag.
+_PROJECT_ENVELOPE_RE = re.compile(r"^\s*<(?:session-context|coordinator-relay|wake)\b")
+_PROJECT_USER_MESSAGE_RE = re.compile(
+    r"<message\b(?=[^>]*\strigger=\"true\")(?=[^>]*\sfrom=\"human\")(?=[^>]*\strust=\"principal\")"
+    r"[^>]*>(.*?)</message>"
+    r"|<cited\b(?=[^>]*\sid=\"cmsg_)(?=[^>]*\sauthor=\"user\")[^>]*>(.*?)</cited>",
+    re.DOTALL,
+)
+
 _AUTOMATED_AUTHORS = frozenset({"loop_wakeup", "schedule_wakeup", "poll_event"})
 _CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
 _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
@@ -187,8 +199,17 @@ def _has_non_channel_wrapper(text: str) -> bool:
     return bool(_PEER_PREAMBLE.match(text) or _NON_CHANNEL_WRAPPER_RE.match(text))
 
 
+def _project_user_text(text: str) -> str:
+    """Return only the user's own messages from a Projects or Duet turn envelope."""
+    messages = (m.group(1) or m.group(2) or "" for m in _PROJECT_USER_MESSAGE_RE.finditer(text))
+    return "\n".join(html.unescape(m).strip() for m in messages).strip()
+
+
 def extract_prompt_query(prompt: str) -> str:
     """Extract searchable text from a real user prompt or `<channel>` envelope.
+
+    A Projects or Duet turn envelope is reduced to the user's own messages in it,
+    so an automated wake or a coordinator's note is never searched.
 
     Unwraps at most one outer `<channel ...>...</channel>` envelope (e.g.
     Telegram, Discord, Slack). Rejects peer preambles and non-channel
@@ -205,6 +226,8 @@ def extract_prompt_query(prompt: str) -> str:
     if not prompt:
         return ""
     text = _ANSI_ESCAPE_RE.sub("", prompt).strip()
+    if _PROJECT_ENVELOPE_RE.match(text):
+        text = _project_user_text(text)
     if not text or _has_non_channel_wrapper(text):
         return ""
 
@@ -617,8 +640,8 @@ def _run_pkb_search(
 
 
 def hydrate(ctx: HookContext) -> Result | None:
-    """Ground real user prompts for top-level Ida sessions in the PKB before acting."""
-    if not is_ida(ctx):
+    """Ground real user prompts for interactive sessions in the PKB before acting."""
+    if not _is_interactive_session(ctx):
         return None
 
     raw = ctx.raw or {}
@@ -959,8 +982,8 @@ def _session_pointer_dir() -> Path:
     return path
 
 
-def _should_inject_ida_core(ctx: HookContext) -> bool:
-    """Return True only when this session should receive crew's CORE.md rules."""
+def _is_interactive_session(ctx: HookContext) -> bool:
+    """Return True for a session a user talks to: Ida, a crew container, or an unnamed session."""
     polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
     if polecat_role and polecat_role != "crew":
         return False
@@ -990,10 +1013,10 @@ def _should_inject_ida_core(ctx: HookContext) -> bool:
 
 def session_start(ctx: HookContext) -> Result | None:
     """Inject metadata, crew CORE.md (when appropriate), and workspace CORE.md on SessionStart."""
-    inject_ida_core = _should_inject_ida_core(ctx)
+    inject_core = _is_interactive_session(ctx)
     metadata = _format_session_metadata(ctx)
     parts = [metadata]
-    if inject_ida_core:
+    if inject_core:
         core_path = (
             ctx.hooks_dir.parent
             if ctx.hooks_dir and str(ctx.hooks_dir) != "."
@@ -1066,7 +1089,7 @@ def session_start(ctx: HookContext) -> Result | None:
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
 
-    if inject_ida_core and ctx.session_id:
+    if inject_core and ctx.session_id:
         safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
         marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
         try:
