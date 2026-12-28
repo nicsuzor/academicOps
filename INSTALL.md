@@ -17,7 +17,11 @@ mkdir -p ~/academicOps-release && cd ~/academicOps-release
 gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
-# 3. Start Claude Code with the plugins you want:
+# 3. Copy crew's rules, because Claude Code doesn't load them from the plugin
+#    (in the cloud, do this in the environment's setup script):
+mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
+
+# 4. Start Claude Code with the plugins you want:
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
@@ -231,7 +235,7 @@ uv sync
 make build
 ```
 
-Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions.
+Built plugins are emitted under `dist/<plugin>-claude` and `dist/<plugin>-agy` (load directly with `--plugin-dir`, or install from the GitHub beta releases via `setup-ai-tools.sh`). For surfaces that do not load plugins (such as web or hosted chat clients), paste [`SURFACE-INIT.md`](SURFACE-INIT.md) into surface instructions. Check [what each surface already loads](README.md#hooks-rules-and-instructions) first, so you don't repeat your claude.ai preferences.
 
 ## Polecat
 

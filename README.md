@@ -94,7 +94,7 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 ## Supported surfaces
 
 - **Claude**: Claude Code (terminal, IDE extensions, desktop Code tab), Claude Code cloud, Projects, and Duet.
-- **Antigravity**: `agy` on your own machine. Its cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), is not supported, because it can't install these plugins.
+- **Antigravity**: `agy` on your own machine. Its cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), is not supported, because it installs plugins only from Google's Marketplace.
 
 |  | Claude Code | Claude Code cloud | Projects | Duet | `agy` | `agy` Remote Agents (not supported) |
 | :- | :- | :- | :- | :- | :- | :- |
@@ -103,13 +103,30 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 | **How plugins get there** | Release archive or marketplace | [Added to your claude.ai account](https://code.claude.com/docs/en/plugins/install) | [Added to your claude.ai account](https://code.claude.com/docs/en/claude-projects) | [Plugins supported](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet); which parts load is not documented | Release archive | Google Marketplace only |
 | **Skills** | Yes | Yes | Yes | Yes | Yes | Only those committed to an attached repository, or uploaded by hand |
 | **Helper agents** | Yes | Yes | Yes | Unknown | Yes | Unknown |
-| **Rules at startup** | Yes | Yes | Yes | Unknown | Yes | Only `AGENTS.md` and `GEMINI.md` files |
-| **Hooks** (knowledge base lookup, tracing, `ida-hooks`) | Yes | Yes | Yes | Depends on how its environment is set up | Yes, with fewer events: none for subagents starting or stopping | Unknown |
 | **Knowledge base (`pkb`) connection** | `claude mcp add` | claude.ai connector | claude.ai connector | claude.ai connector | `agy` MCP settings | Unknown; servers set up on your machine don't carry over |
 | **Settings for hooks** | Your shell, or `/plugin configure` | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
 | **Hooks from the repository's own Claude settings** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; `agy` has its own hooks file | Unknown |
 | **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
 | **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: no model calls, so no tokens or cost | Partly: same as Claude Code cloud | Unknown | Yes | No |
+
+### Hooks, rules and instructions
+
+What reaches an agent when a session starts:
+
+| Surface | Hooks (knowledge base lookup, tracing, `ida-hooks`) | Rules: project | Rules: personal | Instructions: project and plugin | Instructions: personal | Would `SURFACE-INIT.md` repeat your claude.ai preferences? |
+| :- | :- | :- | :- | :- | :- | :- |
+| **Claude Code** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules once copied there | `CLAUDE.md`, or `AGENTS.md` where there is none; both `CORE.md` files through crew's hook | `~/.claude/CLAUDE.md`; claude.ai preferences unknown | Not needed: plugins load |
+| **Claude Code cloud** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules, if the environment's setup script puts them there | Every repository's `CLAUDE.md`; crew's `CORE.md` through its hook; `AGENTS.md` and `.agents/CORE.md` only when the session has one repository | `~/.claude/CLAUDE.md`, if the setup script writes it; claude.ai preferences unknown | Not needed: plugins load |
+| **Projects** (cloud threads) | Yes | `<repo>/.claude/rules/` from every attached repository | Same as Claude Code cloud | Same as Claude Code cloud, plus the project's own instructions and memory | **claude.ai preferences**; `~/.claude/CLAUDE.md`, if the setup script writes it | Not needed: plugins load. Pasted into project instructions, **yes** |
+| **Duet** | Depends on how its environment is set up | Unknown | Unknown | Both `CORE.md` files if crew's hook runs; otherwise unknown | **claude.ai preferences**, probably: Duet uses [your account settings](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet) | **Probably yes**, wherever the two cover the same thing |
+| **`agy`** | Yes, with fewer events: none for subagents starting or stopping | `<repo>/.agents/rules/` | `~/.gemini/config/rules/`; crew's rules load with the plugin | `AGENTS.md` and `GEMINI.md`; both `CORE.md` files through crew's hook | `AGENTS.md` and `GEMINI.md` in `~/.gemini/` and `~/.gemini/config/`; never claude.ai preferences | No, and not needed: plugins load |
+| **`agy` Remote Agents** (not supported) | Unknown | Unknown | Unknown | `AGENTS.md` and `GEMINI.md` | `AGENTS.md` and `GEMINI.md` in `~/.gemini/`; never claude.ai preferences | No |
+| **Gemini app** (no plugins) | No | No | No | No | Only what you paste | No |
+
+- **claude.ai preferences** are the account-wide "Instructions for Claude" in your claude.ai settings.
+- **Both `CORE.md` files** are crew's own and the repository's `.agents/CORE.md`.
+- **Crew's rules** ship inside the plugin. `agy` loads them from there; Claude does not, so [copy them to the personal folder](INSTALL.md#from-the-release-channel).
+- **`SURFACE-INIT.md`** is for surfaces that load no plugins. Where claude.ai preferences already apply, paste only what they leave out; elsewhere, paste all of it.
 
 What each hook event can do on each client is in [`specs/agents/hook-enforcement-surface.md`](specs/agents/hook-enforcement-surface.md).
 
