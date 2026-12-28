@@ -267,17 +267,15 @@ def test_configured_merges_hooks_into_base_settings(tmp_path):
     assert settings["otelHeadersHelper"] == str(tmp_path / "otel" / "otel-headers.sh")
 
 
-def test_configured_via_otel_exporter_otlp_endpoint_populates_native_and_helper(tmp_path):
+def test_otel_endpoint_alone_leaves_the_run_untraced(tmp_path):
     env = {k: v for k, v in _CONFIGURED.items() if k != "GENAI_ENGINE_TRACE_ENDPOINT"}
     env["OTEL_EXPORTER_OTLP_ENDPOINT"] = "https://gateway.example.com/otel/v1/traces"
 
     proc = _run(tmp_path, env)
 
     assert proc.returncode == 0, proc.stderr
-    settings = _settings(tmp_path)
-    assert settings["env"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://gateway.example.com/otel"
-    assert settings["otelHeadersHelper"] == str(tmp_path / "otel" / "otel-headers.sh")
-    assert "OTEL_EXPORTER_OTLP_ENDPOINT" in (tmp_path / "otel" / "hook.sh").read_text()
+    assert _settings(tmp_path) == {}
+    assert "GENAI_ENGINE_TRACE_ENDPOINT" in proc.stdout
 
 
 def test_otel_headers_helper_wrapper_is_private_and_emits_expected_json(tmp_path):
@@ -378,9 +376,10 @@ def test_blank_endpoint_counts_as_unconfigured(tmp_path, value):
         ("CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"),
         ("CF_ACCESS_CLIENT_ID",),
         ("CF_ACCESS_CLIENT_SECRET",),
+        ("GENAI_ENGINE_TRACE_PROTOCOL",),
     ],
 )
-def test_missing_access_pair_counts_as_unconfigured(tmp_path, dropped):
+def test_missing_setting_counts_as_unconfigured(tmp_path, dropped):
     # Fork PRs and callers that don't pass the secrets: no hooks, rather than
     # every tool call waiting on a collector that will refuse the export. Half
     # a pair is not a credential either.
@@ -392,45 +391,6 @@ def test_missing_access_pair_counts_as_unconfigured(tmp_path, dropped):
     assert _settings(tmp_path) == {}
     for var in dropped:
         assert var in proc.stdout
-
-
-def test_hook_sh_propagates_default_http_protocol_when_only_otlp_endpoint_set(tmp_path):
-    """Configuring only OTEL_EXPORTER_OTLP_ENDPOINT propagates http/protobuf to hook.sh and discover_config()."""
-    env = {
-        "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel-collector.example.com",
-        "CF_ACCESS_CLIENT_ID": _CONFIGURED["CF_ACCESS_CLIENT_ID"],
-        "CF_ACCESS_CLIENT_SECRET": _CONFIGURED["CF_ACCESS_CLIENT_SECRET"],
-    }
-
-    proc = _run(tmp_path, env)
-    assert proc.returncode == 0, proc.stderr
-
-    hook_sh = tmp_path / "otel" / "hook.sh"
-    probe_code = (
-        "import json, os, sys\n"
-        f"sys.path.insert(0, {str(REPO_ROOT / 'lib' / 'hooks')!r})\n"
-        "import claude_code_tracer as cct\n"
-        "print(json.dumps({\n"
-        "    'otlp_protocol': os.environ.get('OTEL_EXPORTER_OTLP_PROTOCOL'),\n"
-        "    'config': cct.discover_config(),\n"
-        "}))\n"
-    )
-    (tmp_path / "otel" / "claude_code_tracer.py").write_text(probe_code, encoding="utf-8")
-
-    hook_proc = subprocess.run(
-        [str(hook_sh), "user_prompt_submit"],
-        input="{}",
-        env={"PATH": os.environ["PATH"]},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert hook_proc.returncode == 0, hook_proc.stderr
-    seen = json.loads(hook_proc.stdout)
-    assert seen["otlp_protocol"] == "http/protobuf"
-    assert seen["config"] is not None
-    assert seen["config"]["endpoint"] == "https://otel-collector.example.com/v1/traces"
-    assert seen["config"]["protocol"] == "http/protobuf"
 
 
 def test_hook_sh_exports_otel_traces_exporter_none_and_native_dedup_flags_from_base_settings(
@@ -451,7 +411,8 @@ def test_hook_sh_exports_otel_traces_exporter_none_and_native_dedup_flags_from_b
         encoding="utf-8",
     )
     env = {
-        "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel-collector.example.com",
+        "GENAI_ENGINE_TRACE_ENDPOINT": _CONFIGURED["GENAI_ENGINE_TRACE_ENDPOINT"],
+        "GENAI_ENGINE_TRACE_PROTOCOL": _CONFIGURED["GENAI_ENGINE_TRACE_PROTOCOL"],
         "CF_ACCESS_CLIENT_ID": _CONFIGURED["CF_ACCESS_CLIENT_ID"],
         "CF_ACCESS_CLIENT_SECRET": _CONFIGURED["CF_ACCESS_CLIENT_SECRET"],
     }

@@ -9,10 +9,9 @@ event (and nothing else from any plugin, so a CI agent is traced without
 inheriting plugin gates).
 
 Configuration comes from the same variables every other surface uses
-(``GENAI_ENGINE_TRACE_ENDPOINT`` or ``OTEL_EXPORTER_OTLP_ENDPOINT``,
-``GENAI_ENGINE_TRACE_PROTOCOL`` / ``OTEL_EXPORTER_OTLP_PROTOCOL``, and the
+(``GENAI_ENGINE_TRACE_ENDPOINT``, ``GENAI_ENGINE_TRACE_PROTOCOL``, and the
 Cloudflare Access pair ``CF_ACCESS_CLIENT_ID`` / ``CF_ACCESS_CLIENT_SECRET``).
-Without an endpoint and both halves of the Access pair the settings carry no
+Without the endpoint, the protocol and both halves of the Access pair the settings carry no
 hooks or helper and the run is untraced. Tracing never fails the run: setup
 problems degrade to no hooks with a ``::warning::``, and the hook wrapper
 always exits 0.
@@ -74,17 +73,12 @@ TOOL_EVENTS = {"PreToolUse", "PostToolUse", "PostToolUseFailure"}
 CONFIG_ENV = (
     "GENAI_ENGINE_TRACE_ENDPOINT",
     "GENAI_ENGINE_TRACE_PROTOCOL",
-    "OTEL_EXPORTER_OTLP_ENDPOINT",
-    "OTEL_EXPORTER_OTLP_PROTOCOL",
-    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
-    "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
     "CF_ACCESS_CLIENT_ID",
     "CF_ACCESS_CLIENT_SECRET",
 )
 # Native OTel & deduplication flags propagated from settings["env"] into hook.sh so
 # Claude Code's OTEL_* subprocess stripping does not hide them from the hook tracer.
 HOOK_NATIVE_ENV = (
-    "OTEL_EXPORTER_OTLP_PROTOCOL",
     "OTEL_TRACES_EXPORTER",
     "CLAUDE_CODE_ENABLE_TELEMETRY",
     "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
@@ -287,30 +281,26 @@ def _collect_base_env(base: dict[str, Any]) -> dict[str, str]:
 def build_settings(
     aops_root: Path, out_dir: Path, project: str, base: dict[str, Any], python: str | None
 ) -> dict[str, Any]:
-    endpoint = (
-        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT", "").strip()
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
-    )
+    endpoint = os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT", "").strip()
     if not endpoint:
         print(
-            "::notice::Trace endpoint unset; run untraced "
-            "(GENAI_ENGINE_TRACE_ENDPOINT / OTEL_EXPORTER_OTLP_ENDPOINT is not set)."
+            "::notice::Trace endpoint unset; run untraced (GENAI_ENGINE_TRACE_ENDPOINT is not set)."
         )
         print(
             "NOTICE: OpenTelemetry tracing unconfigured in CI "
-            "(GENAI_ENGINE_TRACE_ENDPOINT / OTEL_EXPORTER_OTLP_ENDPOINT unset). Run is untraced."
+            "(GENAI_ENGINE_TRACE_ENDPOINT unset). Run is untraced."
         )
         return base
     missing = [
         var
-        for var in ("CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET")
+        for var in ("GENAI_ENGINE_TRACE_PROTOCOL", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET")
         if not os.environ.get(var, "").strip()
     ]
     if missing:
         # A fork PR or a caller that doesn't pass the secrets: the collector would
         # refuse every export, after making each tool call wait for it.
         names = " and ".join(missing)
-        print(f"::notice::Cloudflare Access pair incomplete; run untraced ({names} not set).")
+        print(f"::notice::Tracing settings incomplete; run untraced ({names} not set).")
         print(f"NOTICE: OpenTelemetry tracing unconfigured in CI ({names} unset). Run is untraced.")
         return base
 
@@ -343,10 +333,7 @@ def build_settings(
     repo = (
         os.environ.get("AOPS_REPO", "").strip() or os.environ.get("GITHUB_REPOSITORY", "").strip()
     )
-    task_id = (
-        os.environ.get("AOPS_TASK_ID", "").strip()
-        or os.environ.get("GENAI_ENGINE_TASK_ID", "").strip()
-    )
+    task_id = os.environ.get("AOPS_TASK_ID", "").strip()
 
     native_env = helper_mod.build_claude_native_otel_env(
         endpoint,
