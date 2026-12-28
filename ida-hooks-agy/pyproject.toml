@@ -1,6 +1,6 @@
 [project]
 name = "ida-hooks"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 description = "Standalone, independently toggleable outbound claim-check hooks enforcing POST /adjudicate via HEARSAY_URL on user-facing send tools and root Stop replies."
 requires-python = ">=3.11"
 dependencies = [
