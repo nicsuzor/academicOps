@@ -17,7 +17,15 @@
         "hearsay"
       ]
     },
-    "claude": {},
+    "claude": {
+      "userConfig": {
+        "hearsay_url": {
+          "type": "string",
+          "title": "Claim checker URL",
+          "description": "Base URL of the claim-checking service. Leave empty to turn outbound claim checks off."
+        }
+      }
+    },
     "agy": {},
     "openclaw": {}
   }

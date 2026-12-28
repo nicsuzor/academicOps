@@ -48,7 +48,7 @@ With the `ida` plugin, every reply passes two Idas, and each checks what she rec
 
 If the claim check can't run, you still get the answer, plainly marked unchecked. Without the `ida` plugin, the agent you are talking to checks its own reply before sending it. All of this is by instruction. The [`ida` README](plugins/ida/README.md) has more.
 
-The optional `ida-hooks` plugin (Claude Code, `agy`, Cowork) adds a mechanical check: it posts replies, and messages from known send tools, to the claim checker before they go out, and stops one once if there are gaps or objections. It reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
+The optional `ida-hooks` plugin (Claude Code and `agy`) adds a mechanical check: it posts replies, and messages from known send tools, to the claim checker before they go out, and stops one once if there are gaps or objections. It reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
 
 Agents hand back a conclusion and its justification and send a weak report back to its author rather than re-checking its facts. The check procedure is in [`hearsay`](plugins/crew/skills/hearsay/SKILL.md), the Argdown form is in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md), and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
@@ -78,11 +78,60 @@ mkdir -p ~/academicOps-release && cd ~/academicOps-release
 gh release download --repo nicsuzor/academicOps --pattern '*-claude.tar.gz'
 for archive in *-claude.tar.gz; do tar -xzf "$archive"; done
 
-# 3. Start Claude Code with the plugins you want:
+# 3. Copy crew's rules, because Claude Code doesn't load them from the plugin
+#    (on your own machine; for the cloud, see below):
+rm -rf ~/.claude/rules/aops/crew && mkdir -p ~/.claude/rules/aops/crew && cp ~/academicOps-release/crew-claude/rules/*.md ~/.claude/rules/aops/crew/
+
+# 4. Start Claude Code with the plugins you want:
 claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-release/crew-claude --plugin-dir ~/academicOps-release/tools-claude --agent ida:ida
 ```
 
+In Claude Code cloud and Projects, put this in the environment's setup script instead:
+
+```bash
+curl -fsSL https://github.com/nicsuzor/academicOps/releases/latest/download/crew-claude.tar.gz | tar -xz -C /tmp && mkdir -p ~/.claude/rules/aops && rm -rf ~/.claude/rules/aops/crew && cp -r /tmp/crew-claude/rules ~/.claude/rules/aops/crew
+```
+
 Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md) (beta releases and `setup-ai-tools.sh` are the standard install path). For surfaces that do not load plugins (such as web or hosted chat clients), use the paste-ready instructions in [`SURFACE-INIT.md`](SURFACE-INIT.md).
+
+## Supported surfaces
+
+- **Claude**: Claude Code (terminal, IDE extensions, desktop Code tab), Claude Code cloud, Projects, and Duet.
+- **Antigravity**: `agy` on your own machine. Its cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), is not supported, because it installs plugins only from Google's Marketplace.
+
+|  | Claude Code | Claude Code cloud | Projects | Duet | `agy` | `agy` Remote Agents (not supported) |
+| :- | :- | :- | :- | :- | :- | :- |
+| **Runs on** | Your machine | Anthropic's cloud, or your own runners | Cloud sessions, or your machine through Remote Control | Its own cloud computer | Your machine | Google's cloud |
+| **Works with your computer off** | No | Yes | Yes, for cloud threads | Yes | No | Yes |
+| **How plugins get there** | Release archive or marketplace | [Added to your claude.ai account](https://code.claude.com/docs/en/plugins/install) | [Added to your claude.ai account](https://code.claude.com/docs/en/claude-projects) | [Plugins supported](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet); which parts load is not documented | Release archive | Google Marketplace only |
+| **Skills** | Yes | Yes | Yes | Yes | Yes | Only those committed to an attached repository, or uploaded by hand |
+| **Helper agents** | Yes | Yes | Yes | Unknown | Yes | Unknown |
+| **Knowledge base (`pkb`) connection** | `claude mcp add` | claude.ai connector | claude.ai connector | claude.ai connector | `agy` MCP settings | Unknown; servers set up on your machine don't carry over |
+| **Settings for hooks** | Plugin settings (`/plugin configure`), or your shell | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
+| **Hooks from the repository's own Claude settings** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; `agy` has its own hooks file | Unknown |
+| **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
+| **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: turns and tools arrive; model calls, tokens and cost have been seen from headless cloud runs, not yet from a web or mobile session | Threads: yes. Coordinator: turns and tools only, because its hooks can't reach a transcript to read model calls and tokens from | Unknown | Yes | No |
+
+### Hooks, rules and instructions
+
+What reaches an agent when a session starts:
+
+| Surface | Hooks (knowledge base lookup, tracing, `ida-hooks`) | Rules: project | Rules: personal | Instructions: project and plugin | Instructions: personal | Would `SURFACE-INIT.md` repeat your claude.ai preferences? |
+| :- | :- | :- | :- | :- | :- | :- |
+| **Claude Code** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules once copied there | `CLAUDE.md`, or `AGENTS.md` where there is none; both `CORE.md` files through crew's hook | `~/.claude/CLAUDE.md`; claude.ai preferences unknown | Not needed: plugins load |
+| **Claude Code cloud** | Yes | `<repo>/.claude/rules/` | `~/.claude/rules/`, including crew's rules, if the environment's setup script puts them there | Every repository's `CLAUDE.md`; crew's `CORE.md` through its hook; `AGENTS.md` (where there is no `CLAUDE.md`) and `.agents/CORE.md` only when the session has one repository | `~/.claude/CLAUDE.md`, if the setup script writes it; claude.ai preferences unknown | Not needed: plugins load |
+| **Projects** (cloud threads) | Yes | `<repo>/.claude/rules/` from every attached repository | Same as Claude Code cloud | Same as Claude Code cloud, plus the project's own instructions and memory | **claude.ai preferences**; `~/.claude/CLAUDE.md`, if the setup script writes it | Not needed: plugins load. Pasted into project instructions, **yes** |
+| **Duet** | Unknown | Unknown | Unknown | Both `CORE.md` files if crew's hook runs; otherwise unknown | **claude.ai preferences**, probably: Duet uses [your account settings](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet) | **Probably yes**, wherever the two cover the same thing |
+| **`agy`** | Yes, with fewer events: none for subagents starting or stopping | `<repo>/.agents/rules/` | `~/.gemini/config/rules/`; crew's rules load with the plugin | `AGENTS.md` and `GEMINI.md`; both `CORE.md` files through crew's hook | `AGENTS.md` and `GEMINI.md` in `~/.gemini/` and `~/.gemini/config/`; never claude.ai preferences | No, and not needed: plugins load |
+| **`agy` Remote Agents** (not supported) | Unknown | Unknown | Unknown | `AGENTS.md` and `GEMINI.md` | `AGENTS.md` and `GEMINI.md` in `~/.gemini/`; never claude.ai preferences | No |
+| **Gemini app** (no plugins) | No | No | No | No | Only what you paste | No |
+
+- **claude.ai preferences** are the account-wide "Instructions for Claude" in your claude.ai settings.
+- **Both `CORE.md` files** are crew's own and the repository's `.agents/CORE.md`.
+- **Crew's rules** ship inside the plugin. `agy` loads them from there; Claude does not, so [copy them to the personal folder](INSTALL.md#from-the-release-channel).
+- **`SURFACE-INIT.md`** is for surfaces that load no plugins. Where claude.ai preferences already apply, paste only what they leave out; elsewhere, paste all of it.
+
+What each hook event can do on each client is in [`specs/agents/hook-enforcement-surface.md`](specs/agents/hook-enforcement-surface.md).
 
 ## Where work runs
 
@@ -95,23 +144,18 @@ Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation a
 
 ## Tracing coverage
 
-Which surfaces send OpenTelemetry traces to the trace store, and which should. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md).
+The [supported surfaces](#supported-surfaces) should all send OpenTelemetry traces, and the matrix says which do. This table covers everything else that could send them. Tracing requirements are in [`specs/observability/observability.md`](specs/observability/observability.md).
 
 We don't routinely trace unattended sessions. Their tasks provide the oversight: we check at the boundaries, on what goes in (acceptance criteria) and what comes out (the hand-over, the pull request and the exit record), rather than watching each step. Bare polecat workers therefore run no plugins. Their transcripts are saved, so a run can still be looked into afterwards.
 
-| Surface | Works now? | Can it? | Should it? | Gap |
+| Source | Works now? | Can it? | Should it? | Gap |
 | :- | :- | :- | :- | :- |
-| Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
-| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive. Model calls, tokens and cost have been seen from headless cloud runs (28 December), not yet from a web, mobile or project session. |
-| Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
-| GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
-| Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
-| Claude Cowork | Not seen | Yes, through the `crew` hooks | Yes | The hooks used to skip Cowork. That skip is gone, but no Cowork session has been confirmed since. |
+| GitHub Actions (`claude.yml`) | Untested | Yes | Yes | Not yet tested on the current version. |
+| Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | Untested. |
 | OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
-| claude.ai chat (web, desktop, mobile) | No | No | No | It loads no plugins or hooks. Anthropic's [own export](https://claude.com/docs/cowork/monitoring) sends events, not traces, and is for Team and Enterprise plans. Calls it makes to the framework MCP servers are still recorded by those servers. |
 
 Setup for each surface is in [`INSTALL.md`](INSTALL.md#tracing-crew).
 
