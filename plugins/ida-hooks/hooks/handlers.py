@@ -429,13 +429,14 @@ def _call_adjudicate(base_url: str, claims: str) -> tuple[str, str]:
     # long enough that the cap below would otherwise cut off every finding.
     marker = re.search(r"^// (?:restate gaps|\w+ objections)", argdown, re.MULTILINE)
     split_at = marker.start() if marker else 0
-    detail_parts: list[str] = [
-        p for p in (argdown[split_at:].strip(), argdown[:split_at].strip()) if p
-    ]
+    detail_parts: list[str] = [argdown[split_at:].strip()] if marker else []
     for obj in objections:
         bare = re.sub(r"^\[[^\]]+\]\s*", "", obj)
-        if not argdown or bare not in argdown:
+        if bare not in argdown:
             detail_parts.append(obj)
+    restated = argdown[:split_at].strip() if marker else argdown
+    if restated:
+        detail_parts.append(restated)
     detail = ("\n".join(detail_parts) if detail_parts else body)[:2000]
     return "reject", f"Claim check found gaps or objections{meta_suffix}. {detail}"
 

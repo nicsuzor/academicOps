@@ -42,18 +42,18 @@ Chosen option: **Option 5**.
 
 The table's columns are fixed (fact, value, source, how checked, result). Which facts matter, and what counts as costly, stay with the agent's judgment.
 
-**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
+**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it, with the files it works from. It says that the hold is the user's own, because the claim check reads a reply on its face: in one replay it objected that waiting on the user breached `exercise-authority`, and the agent released the files it had held. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
 
 ### Delivery, Leakage, and Placement
 
 - **Audience**: every session that starts such a run, or makes the files it runs from.
 - **Delivery**:
   - `CORE.md` reaches interactive sessions with crew's hooks at session start (observed on Claude Code in a cloud Project thread; read for the rest in `_should_inject_ida_core`, `plugins/crew/hooks/handlers.py`).
-  - `ida.md` reaches Ida and her twin, whom `CORE.md` does not reach (read: ADR 0024).
+  - `ida.md` reaches Ida's twin, whom `CORE.md` does not reach (read: ADR 0024).
   - `pull` reaches a session that claims a task, whatever steps the task already carries (read).
   - Composed steps reach dispatched workers, now including tasks that hold one directed action (read: `reify`, `bayard`).
 - **Not reached**: a session without these plugins, such as a chat in a vendor's own app. No text in this repository reaches it; the server that makes the run's files is the place that would. Also a dispatched worker whose task was composed before this change and who does not enter through `pull`, and a named subagent whose brief leaves the check out.
-- **Leakage**: sessions that never start a costly run carry one extra line.
+- **Leakage**: sessions that never start a costly run carry one extra line, and Ida herself carries it twice (`CORE.md` and `ida.md`).
 - **Placement**: a `rules/` file would reach every agent with the plugin, but those files are axioms reserved to the owner. A project rule would reach only this repository.
 
 ### Consequences
