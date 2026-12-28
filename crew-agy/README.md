@@ -34,7 +34,7 @@ flowchart TD
     end
 
     User -->|"Submit prompt"| UPS
-    UPS -->|"Top-level Ida: POST search"| PKB
+    UPS -->|"Interactive session: POST search with the user's own words"| PKB
     PKB -->|"Inject PKB search results"| Session
     Session -.->|"Instructed: read pkb:// instructions"| PKB
     Sub -.->|"Voluntary: task and note CRUD"| PKB

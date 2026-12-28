@@ -724,7 +724,9 @@ def _native_claude_span_tracing_active() -> bool:
         return False
     if (os.environ.get("OTEL_TRACES_EXPORTER") or "").strip().lower() == "none":
         return False
-    if _parse_traceparent(os.environ.get("TRACEPARENT")) is not None:
+    # Claude Code in the cloud sets TRACEPARENT with the sampled flag off and exports no spans.
+    parsed = _parse_traceparent(os.environ.get("TRACEPARENT"))
+    if parsed is not None and int(parsed[2].rsplit("-", 1)[1], 16) & 1:
         return True
     if not _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY"):
         return False
@@ -3269,7 +3271,7 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
     resolved_cwd = resolve_cwd(data, state)
     if resolved_cwd and not state.get("cwd"):
         state["cwd"] = resolved_cwd
-    client_agent = resolve_client_agent_name(data)
+    client_agent = "" if _subagent_id(data) else resolve_client_agent_name(data)
     if client_agent and not state.get("agent_name"):
         state["agent_name"] = client_agent
 
@@ -4173,7 +4175,8 @@ def emit_debug_hook_span(
         resolved_cwd = resolve_cwd(data, state)
         if resolved_cwd:
             state["cwd"] = resolved_cwd
-        client_agent = resolve_client_agent_name(data)
+        # A subagent's event names the subagent, not the session it runs in.
+        client_agent = "" if _subagent_id(data) else resolve_client_agent_name(data)
         if client_agent:
             state["agent_name"] = client_agent
 
