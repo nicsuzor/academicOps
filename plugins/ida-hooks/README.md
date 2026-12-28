@@ -2,6 +2,23 @@
 
 Standalone, independently toggleable outbound claim-check hooks for interactive sessions.
 
+## How it works
+
+```mermaid
+flowchart TD
+    Start["Session starts"] -->|"HEARSAY_URL unset, or set to<br/>two different values"| Off["Warning shown: claim checks are off,<br/>messages go out unchecked"]
+    Send["Agent sends the user a message<br/>through a listed send tool"] --> Pre["PreToolUse hook:<br/>claim checker reads it before it is sent"]
+    Reply["Main agent ends its turn with a written reply<br/>(not waiting on background work, and no<br/>listed send tool delivered a message this turn)"] --> Stop["Stop hook:<br/>claim checker reads the reply"]
+    Pre -->|"clean, or checker unavailable<br/>(with an unchecked notice)"| User(["User gets the message"])
+    Pre -->|"gaps or objections"| Refuse["Message not sent;<br/>agent gets the objections"]
+    Refuse -->|"later sends this turn are not checked"| User
+    Stop -->|"clean, or checker unavailable<br/>(with an unchecked notice, except on agy)"| End(["Turn ends"])
+    Stop -->|"gaps or objections"| Continue["Agent must keep going,<br/>with the objections"]
+    Continue -->|"next reply this turn is not checked"| End
+```
+
+Other send tools, such as `AskUserQuestion`, are not checked. Neither are replies from subagents.
+
 ## What it does
 
 - **`SessionStart`**: Emits a visible advisory warning when `HEARSAY_URL` is unset so misconfiguration is never silent.
