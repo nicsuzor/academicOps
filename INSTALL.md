@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview), or Antigravity
+- A [supported surface](README.md#supported-surfaces): Claude Code, Claude Code cloud, Projects, Duet, or Antigravity
 - Node.js and `@argdown/cli` (`npm install -g @argdown/cli@2.0.0`; the version `package.json` pins) for Argdown argument gating
 - Docker, only if you want polecat's containerised workers
 
@@ -26,7 +26,7 @@ Each release carries one archive per plugin and client: `<plugin>-claude.tar.gz`
 The `pkb` MCP server is installed at user level across all surfaces, never shipped inside a plugin:
 
 - **Local Claude Code (CLI and Desktop Code tab)**: `claude mcp add --transport http --scope user pkb <PKB_MCP_URL>`. Must use `--scope user` (`~/.claude.json`), or project scope (`.mcp.json` via `--scope project`); `--scope local` was observed to register nothing. Registering `pkb` in `~/.claude.json` or `.mcp.json` with a resolved URL is also required for Claude Desktop's local Code tab: Desktop mounts `claude.ai` remote connectors under account-specific UUIDs (`mcp__<uuid>__*`) that `ida`'s `mcp__pkb__*` tool allowlist cannot match, whereas a user- or project-scoped `pkb` entry takes precedence over a `claude.ai` connector pointing at the same URL and exposes `mcp__pkb__*`.
-- **Claude Code Cloud / Cowork**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
+- **Claude Code cloud, Projects and Duet**: A `claude.ai` account connector named `pkb` (note: surfaces that expose connectors only under account-specific UUIDs without `~/.claude.json` or `.mcp.json` cannot satisfy `ida`'s `mcp__pkb__*` allowlist).
 - **Antigravity (agy)**: Configured in user-level MCP settings (`~/.gemini/antigravity-cli/settings.json` or `~/.gemini/antigravity-cli/mcp/pkb.json`).
 
 Plugins install with no `--config`: `ida-telegram` installs the same way as
@@ -47,9 +47,10 @@ No value is given here; every one is the installer's choice.
 **Surfaces.** _Laptop_ is Claude Code on the user's own machine (CLI or the
 desktop app's Code tab). _Telegram_ is an interactive Ida session carrying the
 `ida-telegram` channel. _Core (ida)_ is a long-lived container running the
-framework with the user's directions. _Web_ is Claude Code on the web, which runs
-the framework. _agy_ is an interactive Antigravity session. A core container that carries the
-Telegram channel takes the Telegram column too. In a Cowork session the hooks run the same way as in any other Claude session; when PKB or tracing variables (or the corresponding `crew` plugin options) are unset, `SessionStart` reports what is off and the hooks exit cleanly.
+framework with the user's directions. _Web_ is Claude Code cloud, including the
+cloud threads of a Project; set its variables in the cloud environment. Duet has no column, because how
+it passes variables to hooks is not documented. _agy_ is an interactive Antigravity session. A core container that carries the
+Telegram channel takes the Telegram column too. When PKB or tracing variables (or the corresponding `crew` plugin options) are unset, `SessionStart` reports what is off and the hooks exit cleanly.
 
 **Cells.** _required_: the hook refuses, fails or loses its purpose on that
 surface without it. _optional_: read if set; behaviour degrades or falls back

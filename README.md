@@ -53,7 +53,7 @@ Her twin completes any prerequisite MCP-instruction or tool-schema lookup requir
 | Face Ida hands an assertion down to her twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | After any prerequisite `verify_claims` MCP-instruction or tool-schema lookup, the twin checks the assertion against your verbatim request with `verify_claims` on its own and by reading before starting subject work (including orienting reads); returns an internal rejection for mismatches or pre-`pauli` ambiguity (and a declarative **Summary** + **Argument** for face Ida's normal receipt check if ambiguity remains after `pauli`'s checked reply). |
 | A subagent message returns to Ida's twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin waits for every in-session subagent she started or messaged (never dispatched container workers) to reply and calls `verify_claims` on each verbatim report on receipt while checking delegated-ask and delegated-role fidelity before relying on it or handing back; failing or out-of-scope reports return via a synchronous foreground call on blocking harnesses or the agent messaging tool with a silent wait on asynchronous harnesses. |
 | The twin returns Summary + Argument to face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` on receipt on both together, checks `/rewrite` quality, brevity, and that nothing unchecked reads as checked, and accepts (relaying verbatim with her own handle), fixes an obvious uncontroversial error and accepts, or rejects and sends back. |
-| A user-facing reply or channel send tool is about to go out | The optional `ida-hooks` plugin (`Claude Code`, `agy`, `Cowork`) | When enabled with `HEARSAY_URL` set, `PreToolUse` (on known prose send tools, including `send_rich_message`) and root `Stop` post the outbound prose to `/adjudicate` first and block/refuse once on gaps or objections. |
+| A user-facing reply or channel send tool is about to go out | The optional `ida-hooks` plugin (Claude Code and `agy`) | When enabled with `HEARSAY_URL` set, `PreToolUse` (on known prose send tools, including `send_rich_message`) and root `Stop` post the outbound prose to `/adjudicate` first and block/refuse once on gaps or objections. |
 
 The optional `ida-hooks` plugin reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
 
@@ -91,6 +91,31 @@ claude --plugin-dir ~/academicOps-release/ida-claude --plugin-dir ~/academicOps-
 
 Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`INSTALL.md`](INSTALL.md) (beta releases and `setup-ai-tools.sh` are the standard install path). For surfaces that do not load plugins (such as web or hosted chat clients), use the paste-ready instructions in [`SURFACE-INIT.md`](SURFACE-INIT.md).
 
+## Supported surfaces
+
+For Claude, academicOps supports exactly four surfaces: **Claude Code** on your own machine (terminal, IDE extensions, and the desktop app's Code tab), **Claude Code cloud**, **Projects**, and **Duet**. It also supports **Antigravity (`agy`)** on your own machine.
+
+Antigravity has its own cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), which runs sessions on Google's machines. It is a different thing from [Remote Control](https://antigravity.google/docs/remote-control), which only lets a phone or browser steer an `agy` session that is still running on your machine. Remote Agents is in the matrix for comparison but is **not supported**: it takes plugins only from Google's Marketplace, so the academicOps plugins can't be installed there.
+
+_Unknown_ means that neither the vendor's documentation nor a test of ours settles it.
+
+|  | Claude Code | Claude Code cloud | Projects | Duet | `agy` | `agy` Remote Agents (not supported) |
+| :- | :- | :- | :- | :- | :- | :- |
+| **Runs on** | Your machine | Anthropic's cloud, or your own runners | Cloud sessions, or your machine through Remote Control | Its own cloud computer | Your machine | Google's cloud |
+| **Works with your computer off** | No | Yes | Yes, for cloud threads | Yes | No | Yes |
+| **How plugins get there** | Release archive or marketplace | [Added to your claude.ai account](https://code.claude.com/docs/en/plugins/install) | [Added to your claude.ai account](https://code.claude.com/docs/en/claude-projects) | [Plugins supported](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet); which parts load is not documented | Release archive | Google Marketplace only |
+| **Skills** | Yes | Yes | Yes | Yes | Yes | Only from an attached repository's `.agents/skills`, or uploaded by hand |
+| **Helper agents** | Yes | Yes | Yes | Unknown | Yes | Unknown |
+| **Rules at startup** | Yes | Yes | Yes | Unknown | Yes | Only `AGENTS.md` and `GEMINI.md` files |
+| **Hooks** (knowledge base lookup, tracing, `ida-hooks`) | Yes | Yes | Yes | Depends on how its environment is set up | Yes, with fewer events: none for subagents starting or stopping | Unknown |
+| **Knowledge base (`pkb`) connection** | `claude mcp add` | claude.ai connector | claude.ai connector | claude.ai connector | `agy` MCP settings | Unknown; servers set up on your machine don't carry over |
+| **Settings for hooks** | Your shell, or `/plugin configure` | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
+| **Repository `.claude/settings.json` hooks** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; uses `.agents/hooks.json` | Unknown |
+| **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
+| **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: no model calls, so no tokens or cost | Partly: same as Claude Code cloud | Unknown | Yes | No |
+
+The tracing row is what the live trace store held for 27 December 2026 (UTC). The rest comes from vendor documentation, this repository's specs, and a live Projects thread, checked on 28 December 2026. What each hook event can do on each client is in [`specs/agents/hook-enforcement-surface.md`](specs/agents/hook-enforcement-surface.md).
+
 ## Where work runs
 
 | Place | Used for | What it is |
@@ -102,23 +127,18 @@ Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation a
 
 ## Tracing coverage
 
-Which surfaces send OpenTelemetry traces to the trace store, and which should. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md).
+The [supported surfaces](#supported-surfaces) should all send OpenTelemetry traces, and the matrix says which do. This table covers everything else that could send them. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md).
 
 We don't routinely trace unattended sessions. Their tasks provide the oversight: we check at the boundaries, on what goes in (acceptance criteria) and what comes out (the hand-over, the pull request and the exit record), rather than watching each step. Bare polecat workers therefore run no plugins. Their transcripts are saved, so a run can still be looked into afterwards.
 
-| Surface | Works now? | Can it? | Should it? | Gap |
+| Source | Works now? | Can it? | Should it? | Gap |
 | :- | :- | :- | :- | :- |
-| Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
-| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive, but no model calls, so no tokens or cost. |
-| Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
 | GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
 | Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
-| Claude Cowork | Not seen | Yes, through the `crew` hooks | Yes | The hooks used to skip Cowork. That skip is gone, but no Cowork session has been confirmed since. |
 | OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
-| claude.ai chat (web, desktop, mobile) | No | No | No | It loads no plugins or hooks. Anthropic's [own export](https://claude.com/docs/cowork/monitoring) sends events, not traces, and is for Team and Enterprise plans. Calls it makes to the framework MCP servers are still recorded by those servers. |
 
 Setup for each surface is in [`INSTALL.md`](INSTALL.md#tracing-crew).
 
