@@ -127,8 +127,14 @@ _CHANNEL_OPEN_RE = re.compile(
 
 # claude.ai Projects and Duet deliver a turn as XML: the user's message in a
 # `<wake>`, and messages a coordinator hands on as `<cited>` entries in a relay.
-# Text inside is escaped, so a message cannot close its own tag.
-_PROJECT_ENVELOPE_RE = re.compile(r"^\s*<(?:session-context|coordinator-relay|wake)\b")
+# Text inside is escaped, so a message cannot close its own tag. The opening
+# `<session-context>` holds instructions and memory, never the turn's message.
+_PROJECT_ENVELOPE_RE = re.compile(
+    r"^\s*<(?:session-context|system-note|coordinator-relay|relay|wake)(?=[\s>])"
+)
+_PROJECT_SESSION_CONTEXT_RE = re.compile(
+    r"<session-context\b([^>]*)>.*?</session-context\1>", re.DOTALL
+)
 _PROJECT_USER_MESSAGE_RE = re.compile(
     r"<message\b(?=[^>]*\strigger=\"true\")(?=[^>]*\sfrom=\"human\")(?=[^>]*\strust=\"principal\")"
     r"[^>]*>(.*?)</message>"
@@ -201,7 +207,8 @@ def _has_non_channel_wrapper(text: str) -> bool:
 
 def _project_user_text(text: str) -> str:
     """Return only the user's own messages from a Projects or Duet turn envelope."""
-    messages = (m.group(1) or m.group(2) or "" for m in _PROJECT_USER_MESSAGE_RE.finditer(text))
+    turn = _PROJECT_SESSION_CONTEXT_RE.sub("", text)
+    messages = (m.group(1) or m.group(2) or "" for m in _PROJECT_USER_MESSAGE_RE.finditer(turn))
     return "\n".join(html.unescape(m).strip() for m in messages).strip()
 
 

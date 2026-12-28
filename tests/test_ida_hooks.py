@@ -925,7 +925,7 @@ _WAKE = """<wake reason="mention" current-time="2026-01-01T00:00:00Z">
   <system-note>Harness note.</system-note>
 </wake>"""
 
-_RELAY = """<session-context nonce="n">Instructions.</session-context>
+_RELAY = """<session-context nonce="n">Memory: <cited id="cmsg_9" author="user">old</cited></session-context nonce="n">
 Inside, <cited author="user"> entries are messages from members; <cited author="coordinator"> are not.
 <coordinator-relay>
 <wake reason="spawn"><message trigger="true" from="system" trust="principal">You are a thread.</message></wake>
@@ -940,13 +940,22 @@ _STATUS_WAKE = """<wake reason="thread-computer-status">
   <system-note>status=not_linked</system-note>
 </wake>"""
 
+_NOTE_THEN_RELAY = """<system-note>Thread state: open.</system-note>
+<relay from="coordinator">
+  <cited id="cmsg_4" author="user" name="sam">ship the export fix</cited>
+  <note>Coordinator words.</note>
+</relay>"""
+
 
 @pytest.mark.parametrize(
     ("prompt", "searched"),
     [
         (_WAKE, "why isn't <b> indexed?"),
         (_RELAY, "find the export bug"),
+        (_NOTE_THEN_RELAY, "ship the export fix"),
+        (_NOTE_THEN_RELAY.split("\n", 1)[1], "ship the export fix"),
         (_STATUS_WAKE, None),
+        ("<system-note>Thread state: open.</system-note>", None),
     ],
 )
 def test_project_turns_search_only_the_users_words(prompt, searched, monkeypatch):
