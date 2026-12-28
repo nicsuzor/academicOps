@@ -89,6 +89,7 @@ def test_unconfigured_session_start_warns_and_injects_notice(capsys, tmp_path):
     assert "affects only session telemetry" in result.inject_text
     assert result.user_text is not None
     assert "OpenTelemetry tracing is off" in result.user_text
+    assert "GENAI_ENGINE_TRACE_ENDPOINT and GENAI_ENGINE_TRACE_PROTOCOL unset" in result.user_text
 
 
 def test_unconfigured_session_start_blocks_when_mode_is_block(monkeypatch, capsys, tmp_path):
@@ -155,6 +156,7 @@ def test_http_401_403_collector_rejection_logs_error_and_scrubs_secrets(capsys, 
     secret_token = "secret-super-sensitive-token-12345"
     config = {
         "endpoint": endpoint,
+        "protocol": "http/protobuf",
         "headers": {
             "Authorization": f"Bearer {secret_token}",
             "cf-access-client-secret": "cf-secret-xyz",
@@ -205,6 +207,7 @@ def test_http_403_injects_diagnostic_notice_into_session(capsys, monkeypatch, tm
                     "type": "auth_refusal",
                     "status_code": 403,
                     "endpoint": "https://collector.example.com",
+                    "protocol": "http/protobuf",
                 }
             }
         ),
@@ -235,7 +238,7 @@ def test_http_403_injects_diagnostic_notice_into_session(capsys, monkeypatch, tm
 def test_repeated_403_is_throttled_without_network_roundtrips(capsys):
     """AC-2.3: Repeated 401/403 rejections are throttled with zero subsequent network calls."""
     endpoint = "https://collector.example.com/v1/traces"
-    config = {"endpoint": endpoint, "headers": {}}
+    config = {"endpoint": endpoint, "protocol": "http/protobuf", "headers": {}}
     session_id = "sess-throttle-test"
 
     mock_resp = MagicMock()
@@ -282,7 +285,7 @@ def test_repeated_403_is_throttled_without_network_roundtrips(capsys):
 def test_network_timeout_surfacing(capsys):
     """AC-3.1: Network timeout logs error with error type, endpoint, and elapsed duration."""
     endpoint = "https://slow-collector.example.com/v1/traces"
-    config = {"endpoint": endpoint}
+    config = {"endpoint": endpoint, "protocol": "http/protobuf"}
     session_id = "sess-timeout-test"
 
     with patch("requests.Session.post", side_effect=TimeoutError("Connection timed out")):
@@ -299,7 +302,7 @@ def test_network_timeout_surfacing(capsys):
 def test_server_500_error_surfacing(capsys):
     """AC-3.2: 5xx server errors log HTTP status and response snippet."""
     endpoint = "https://error-collector.example.com/v1/traces"
-    config = {"endpoint": endpoint}
+    config = {"endpoint": endpoint, "protocol": "http/protobuf"}
     session_id = "sess-500-test"
 
     mock_resp = MagicMock()
@@ -320,7 +323,7 @@ def test_server_500_error_surfacing(capsys):
 
 def test_export_timeout_bounding():
     """AC-3.3: Exporter enforces timeout bounded <= 2.0s per request."""
-    config = {"endpoint": "https://collector.example.com"}
+    config = {"endpoint": "https://collector.example.com", "protocol": "http/protobuf"}
 
     with patch("requests.Session.post") as mock_post:
         mock_post.return_value.status_code = 200
@@ -368,7 +371,9 @@ def test_http_client_exporter_503_names_the_status(capsys):
     endpoint = "https://collector.example.com/v1/traces"
     target = _FakeExporter145(_FakeClientResult(False, 503, "Service Unavailable"))
     exp = claude_code_tracer.ErrorReportingExporter(
-        target=target, config={"endpoint": endpoint}, session_id="sess-145-503"
+        target=target,
+        config={"endpoint": endpoint, "protocol": "http/protobuf"},
+        session_id="sess-145-503",
     )
     assert exp.export([]) == SpanExportResult.FAILURE
     err = capsys.readouterr().err
@@ -381,7 +386,9 @@ def test_http_client_exporter_timeout_names_the_error(capsys):
     endpoint = "https://collector.example.com/v1/traces"
     target = _FakeExporter145(_FakeClientResult(False, None, None, TimeoutError("read timed out")))
     exp = claude_code_tracer.ErrorReportingExporter(
-        target=target, config={"endpoint": endpoint}, session_id="sess-145-timeout"
+        target=target,
+        config={"endpoint": endpoint, "protocol": "http/protobuf"},
+        session_id="sess-145-timeout",
     )
     assert exp.export([]) == SpanExportResult.FAILURE
     assert "(network error): TimeoutError" in capsys.readouterr().err
@@ -391,7 +398,7 @@ def test_http_client_exporter_success_reports_nothing(capsys):
     target = _FakeExporter145(_FakeClientResult(True, 200, "OK"))
     exp = claude_code_tracer.ErrorReportingExporter(
         target=target,
-        config={"endpoint": "https://c.example.com/v1/traces"},
+        config={"endpoint": "https://c.example.com/v1/traces", "protocol": "http/protobuf"},
         session_id="sess-145-ok",
     )
     assert exp.export([]) == SpanExportResult.SUCCESS
