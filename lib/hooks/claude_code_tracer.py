@@ -696,7 +696,15 @@ def _parse_traceparent(raw: str | None) -> tuple[str, str, str] | None:
 
 
 def _env_trace_context() -> tuple[str | None, str | None, str | None, str | None]:
-    """Return (trace_id, parent_span_id, traceparent, tracestate) from env when valid."""
+    """Return (trace_id, parent_span_id, traceparent, tracestate) from env when valid.
+
+    In the cloud TRACEPARENT belongs to the platform request that launched the
+    session, sampled or not, and one request can launch several sessions. The
+    trace store files each trace under one session, so joining it would merge
+    them. It is this session's own only where Claude Code exports native spans.
+    """
+    if _is_env_truthy("CLAUDE_CODE_REMOTE") and not _native_spans_configured():
+        return None, None, None, None
     parsed = _parse_traceparent(os.environ.get("TRACEPARENT"))
     if parsed is None:
         return None, None, None, None
@@ -724,10 +732,14 @@ def _native_claude_span_tracing_active() -> bool:
         return False
     if (os.environ.get("OTEL_TRACES_EXPORTER") or "").strip().lower() == "none":
         return False
-    # Claude Code in the cloud sets TRACEPARENT with the sampled flag off and exports no spans.
-    parsed = _parse_traceparent(os.environ.get("TRACEPARENT"))
-    if parsed is not None and int(parsed[2].rsplit("-", 1)[1], 16) & 1:
+    traceparent = _env_trace_context()[2]
+    if traceparent and int(traceparent.rsplit("-", 1)[1], 16) & 1:
         return True
+    return _native_spans_configured()
+
+
+def _native_spans_configured() -> bool:
+    """True when Claude Code's own span export is switched on in the environment."""
     if not _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY"):
         return False
     if _is_env_truthy("CLAUDE_CODE_ENHANCED_TELEMETRY_BETA") or _is_env_truthy(

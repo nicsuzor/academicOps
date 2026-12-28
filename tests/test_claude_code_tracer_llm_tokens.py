@@ -43,6 +43,7 @@ def tracer_env(tmp_path, monkeypatch):
     for var in (
         "AOPS_SESSION_ID",
         "CLAUDE_PROJECT_DIR",
+        "CLAUDE_CODE_REMOTE",
         "TRACEPARENT",
         "TRACESTATE",
         "CLAUDE_CODE_ENABLE_TELEMETRY",
@@ -223,6 +224,12 @@ def test_valid_traceparent_suppresses_llm_spans_unless_disabled_or_overridden(
         _run_turn(f"{SESSION}-tp-unsampled")
     assert len(exporter.kind("LLM")) == 1
 
+    # A cloud session's TRACEPARENT is the platform's, so a sampled one says nothing of native spans
+    exporter.spans.clear()
+    with monkeypatch.context() as mp:
+        mp.setenv("CLAUDE_CODE_REMOTE", "true")
+        _run_turn(f"{SESSION}-tp-cloud")
+    assert len(exporter.kind("LLM")) == 1
     exporter.spans.clear()
     monkeypatch.setenv("OTEL_TRACES_EXPORTER", "none")
     _run_turn(f"{SESSION}-tp-none")
