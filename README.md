@@ -108,7 +108,7 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 | **Skills** | Yes | Yes | Yes | Yes | Yes | Only those committed to an attached repository, or uploaded by hand |
 | **Helper agents** | Yes | Yes | Yes | Unknown | Yes | Unknown |
 | **Knowledge base (`pkb`) connection** | `claude mcp add` | claude.ai connector | claude.ai connector | claude.ai connector | `agy` MCP settings | Unknown; servers set up on your machine don't carry over |
-| **Settings for hooks** | Your shell | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
+| **Settings for hooks** | Plugin settings (`/plugin configure`), or your shell | Plugin settings in claude.ai, or [cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | Same as Claude Code cloud | Unknown | Your shell | Environment settings |
 | **Hooks from the repository's own Claude settings** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; `agy` has its own hooks file | Unknown |
 | **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
 | **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: no model calls, so no tokens or cost | Partly: same as Claude Code cloud | Unknown | Yes | No |
