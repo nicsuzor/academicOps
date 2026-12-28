@@ -56,6 +56,7 @@ def tracer_env(tmp_path, monkeypatch):
     for var in (
         "AOPS_SESSION_ID",
         "CLAUDE_PROJECT_DIR",
+        "CLAUDE_CODE_REMOTE",
         "TRACEPARENT",
         "TRACESTATE",
         "CLAUDE_CODE_ENABLE_TELEMETRY",

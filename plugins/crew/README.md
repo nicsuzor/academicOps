@@ -34,8 +34,8 @@ flowchart TD
     end
 
     User -->|"Submit prompt"| UPS
-    UPS -->|"Interactive session: POST search with the user's own words"| PKB
-    PKB -->|"Inject PKB search results"| Session
+    UPS -->|"Interactive session: one search per paragraph or list item of the user's own words"| PKB
+    PKB -->|"Inject results, no-match lines and failure notices"| Session
     Session -.->|"Instructed: read pkb:// instructions"| PKB
     Sub -.->|"Voluntary: task and note CRUD"| PKB
     Session -->|"Tool or subagent event"| THooks

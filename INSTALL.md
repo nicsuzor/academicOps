@@ -197,7 +197,9 @@ service-token pair, named after the HTTP headers it becomes:
   pick up.
 
 **Check it is working.** A grounded turn carries
-`<academicOps PKB search results>` in its hook context. A failing one carries
+`<academicOps PKB search results>` in its hook context, with a
+`No match in the PKB for: ...` line for each part of the prompt that found
+nothing. A failing one carries
 `aops hooks: handler 'hydrate' failed with ...`. The MCP client reports
 an HTTP 401 as `MCPError(-32603, 'Server returned an error response')`; seen
 on every prompt, that means the hook has no valid credential.

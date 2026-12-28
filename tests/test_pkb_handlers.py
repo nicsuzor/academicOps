@@ -71,15 +71,9 @@ def test_user_prompt_submit_sends_whole_prompt_up_to_8kb():
 
 
 def test_user_prompt_submit_strips_ansi_from_prompt():
-    """ANSI escape sequences in prompt are stripped before passing to pkb search."""
+    """ANSI escape sequences in prompt are stripped before the PKB is searched."""
     ansi_prompt = "\x1b[31mred text\x1b[0m with \x1b[1mbold\x1b[0m"
-    with (
-        patch.object(handlers, "_post_mcp_search", return_value="result line") as mock_client,
-        patch.dict("os.environ", {"PKB_MCP_URL": "http://test"}),
-    ):
-        out = handlers._run_pkb_search(ansi_prompt)
-        assert out == "result line"
-        mock_client.assert_called_once_with("http://test", "red text with bold", {})
+    assert handlers.extract_prompt_query(ansi_prompt) == "red text with bold"
 
 
 def test_run_pkb_search_caps_oversized_output():
@@ -1365,10 +1359,8 @@ def test_hydrate_generates_matching_prompt_id_when_absent(http_mcp_server, monke
     assert f"prompt.id={generated_pid}" in meta["baggage"]
 
 
-def test_hydrate_injects_nothing_when_server_returns_empty_content(
-    http_mcp_server, monkeypatch, tmp_path
-):
-    """AC3: The hook injects nothing when the server returns empty text or content."""
+def test_hydrate_says_so_when_nothing_matches(http_mcp_server, monkeypatch, tmp_path):
+    """A search that matches nothing tells the session, naming what was searched."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
     http_mcp_server.set_response(
@@ -1384,8 +1376,13 @@ def test_hydrate_injects_nothing_when_server_returns_empty_content(
         hooks_dir=PKB_HOOKS,
         agent_type="ida:ida",
     )
+    expected = (
+        "<academicOps PKB search results>\n"
+        'No match in the PKB for: "search nothing"\n'
+        "</academicOps PKB search results>"
+    )
     res = handlers.hydrate(ctx)
-    assert res is None
+    assert res is not None and res.inject_text == expected
 
     # Also test empty text item
     http_mcp_server.set_response(
@@ -1393,7 +1390,64 @@ def test_hydrate_injects_nothing_when_server_returns_empty_content(
         body={"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "   "}]}},
     )
     res2 = handlers.hydrate(ctx)
-    assert res2 is None
+    assert res2 is not None and res2.inject_text == expected
+
+
+def _hydrate_ctx(prompt: str) -> HookContext:
+    return HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id="s-topics",
+        raw={"prompt": prompt},
+        hooks_dir=PKB_HOOKS,
+        cwd="/workspace",
+        agent_type="ida:ida",
+    )
+
+
+def test_hydrate_searches_each_topic_of_a_message():
+    """A message covering several things is searched part by part, and each outcome is reported."""
+    prompt = (
+        "Three things for today,\nwrapped over two lines:\n\n"
+        "* fix the login page\n* book the venue\n  for March\n---\n\n1. cut the release"
+    )
+
+    def fake_search(query: str, **_: object) -> str:
+        if "venue" in query:
+            raise TimeoutError("the PKB endpoint did not answer within 10 seconds")
+        return "1. Release task" if "release" in query else ""
+
+    with patch.object(handlers, "_run_pkb_search", side_effect=fake_search) as mock_search:
+        res = handlers.hydrate(_hydrate_ctx(prompt))
+
+    assert {c.args[0] for c in mock_search.call_args_list} == {
+        "Three things for today,\nwrapped over two lines:",
+        "* fix the login page",
+        "* book the venue\n  for March\n---",
+        "1. cut the release",
+    }
+    assert res is not None
+    text = res.inject_text
+    assert "1. Release task" in text
+    assert 'No match in the PKB for: "* fix the login page"' in text
+    assert "aops hooks: handler 'hydrate' failed with TimeoutError(" in text
+    assert 'for: "* book the venue for March ---"' in text
+
+
+def test_hydrate_joins_topics_over_the_search_limit():
+    """A long list stays within the turn's search limit and loses no text."""
+    items = [f"- item number {i}" for i in range(20)]
+    with patch.object(handlers, "_run_pkb_search", return_value="1. hit") as mock_search:
+        handlers.hydrate(_hydrate_ctx("\n".join(items)))
+    queries = [c.args[0] for c in mock_search.call_args_list]
+    assert len(queries) == handlers._MAX_SEARCHES_PER_TURN
+    assert sorted("\n".join(queries).splitlines()) == sorted(items)
+
+
+def test_hydrate_is_silent_without_a_configured_pkb(monkeypatch):
+    """With PKB_MCP_URL unset nothing was searched, so nothing is reported as unmatched."""
+    monkeypatch.delenv("PKB_MCP_URL", raising=False)
+    assert handlers.hydrate(_hydrate_ctx("anything at all")) is None
 
 
 def test_dispatch_error_injects_single_failure_line(staged_hooks: Path):
