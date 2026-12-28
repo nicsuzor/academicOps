@@ -1,0 +1,4 @@
+# Explicit Antigravity (agy 1.6.2) tool envelope for summary-checker.
+# MCP tools attach unfiltered from mcp_config.json; read_file reads skills/rewrite/SKILL.md and lazy MCP schemas.
+tools:
+  - read_file

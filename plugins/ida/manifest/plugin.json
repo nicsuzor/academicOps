@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim words to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning a short Summary and Argument, and face Ida checks both on receipt and accepts (relaying verbatim with her own handle), rejects, or fixes an obvious error and accepts. Ships two skills, /rewrite (the user's accommodations and Ida's writing rules, which also load as an output style in every main Claude Code session) and /nope (redo an untrusted or hard-to-follow answer through a checked worker).",
+      "description": "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim words to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning its full Argument, face Ida checks the Argument on receipt and writes the user-facing Summary herself under /rewrite, and a separate check (telegram-ida on Telegram, posting only the message if it passes; summary-checker on the console) confirms the Summary is fair to the Argument and succinct enough before delivery, reporting persistent failures rather than looping. Ships two skills, /rewrite (also loaded as an output style in every main Claude Code session) and /nope.",
       "author": {
         "name": "Nicolas Suzor"
       },
