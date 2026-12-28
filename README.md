@@ -104,13 +104,13 @@ _Unknown_ means that neither the vendor's documentation nor a test of ours settl
 | **Runs on** | Your machine | Anthropic's cloud, or your own runners | Cloud sessions, or your machine through Remote Control | Its own cloud computer | Your machine | Google's cloud |
 | **Works with your computer off** | No | Yes | Yes, for cloud threads | Yes | No | Yes |
 | **How plugins get there** | Release archive or marketplace | [Added to your claude.ai account](https://code.claude.com/docs/en/plugins/install) | [Added to your claude.ai account](https://code.claude.com/docs/en/claude-projects) | [Plugins supported](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet); which parts load is not documented | Release archive | Google Marketplace only |
-| **Skills** | Yes | Yes | Yes | Yes | Yes | Only from an attached repository's `.agents/skills`, or uploaded by hand |
+| **Skills** | Yes | Yes | Yes | Yes | Yes | Only those committed to an attached repository, or uploaded by hand |
 | **Helper agents** | Yes | Yes | Yes | Unknown | Yes | Unknown |
 | **Rules at startup** | Yes | Yes | Yes | Unknown | Yes | Only `AGENTS.md` and `GEMINI.md` files |
 | **Hooks** (knowledge base lookup, tracing, `ida-hooks`) | Yes | Yes | Yes | Depends on how its environment is set up | Yes, with fewer events: none for subagents starting or stopping | Unknown |
 | **Knowledge base (`pkb`) connection** | `claude mcp add` | claude.ai connector | claude.ai connector | claude.ai connector | `agy` MCP settings | Unknown; servers set up on your machine don't carry over |
 | **Settings for hooks** | Your shell, or `/plugin configure` | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
-| **Repository `.claude/settings.json` hooks** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; uses `.agents/hooks.json` | Unknown |
+| **Hooks from the repository's own Claude settings** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; `agy` has its own hooks file | Unknown |
 | **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
 | **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: no model calls, so no tokens or cost | Partly: same as Claude Code cloud | Unknown | Yes | No |
 
