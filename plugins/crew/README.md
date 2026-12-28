@@ -35,7 +35,7 @@ flowchart TD
 
     User -->|"Submit prompt"| UPS
     UPS -->|"Interactive session: up to 6 searches, one per paragraph or list item of the user's own words"| PKB
-    PKB -->|"Inject results, no-match lines and failure notices"| Session
+    PKB -->|"Inject results, no-match lines and failure notices,<br/>then a pointer: start a new job from its workflow"| Session
     Session -.->|"Instructed: read pkb:// instructions"| PKB
     Sub -.->|"Voluntary: task and note CRUD"| PKB
     Session -->|"Tool or subagent event"| THooks
@@ -47,6 +47,27 @@ flowchart TD
 ```
 
 Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed arrows (`-.->`) mark instruction-directed or optional agent calls.
+
+### How a session takes on work
+
+```mermaid
+flowchart TD
+    Msg(["Your message, with what the<br/>knowledge base holds on it"]) --> Kind{"What is it?"}
+    Kind -->|"a question, one directed action,<br/>or urgent work you are supervising"| Direct["Answer or do it directly"]
+    Kind -->|"a job"| Compose["Ask the workflow organiser (bayard) for<br/>steps and acceptance criteria"]
+    Kind -->|"a job that arrives with its steps"| Place
+    Compose --> Place{"Do the steps need a tracked task,<br/>or can't it all be done here?"}
+    Place -->|"yes"| Task["Place the task, write its steps<br/>onto it, dispatch it"]
+    Place -->|"no"| Work["Do the work in this session"]
+    Work --> Met{"Every criterion met?"}
+    Met -->|"not yet"| Work
+    Met -->|"yes, or one can't be met here"| Check["Claim check on the reply"]
+    Task --> Check
+    Direct --> Check
+    Check --> Reply(["Reply: how each criterion was met,<br/>which wasn't and why, or what was dispatched"])
+```
+
+A costly or irreversible run is always a job, however specific or urgent. These steps are instructions, not a gate: they come from the startup text in `CORE.md`, and the lookup hook repeats the first one beside each message. When Ida runs the session, her twin takes these steps.
 
 ## What it provides
 

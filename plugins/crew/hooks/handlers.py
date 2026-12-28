@@ -714,6 +714,13 @@ def _run_pkb_search(
     return _post_mcp_search(mcp_url, query, headers, **kwargs)
 
 
+_JOB_REMINDER = (
+    "If this message gives you a new job, start it from its workflow: get its steps and acceptance "
+    "criteria from the workflow organiser before you look into it. 'Every job starts from its "
+    "workflow' in your startup instructions says how, and what goes straight ahead instead."
+)
+
+
 def hydrate(ctx: HookContext) -> Result | None:
     """Ground real user prompts for interactive sessions in the PKB before acting."""
     if not _is_interactive_session(ctx):
@@ -798,7 +805,7 @@ def hydrate(ctx: HookContext) -> Result | None:
     if unmatched:
         sections.append("\n".join(unmatched))
     output = "\n\n".join(sections)
-    msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
+    msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>\n{_JOB_REMINDER}"
     for query, search in zip(queries, searches, strict=True):
         if exc := search.exception():
             notice = f"aops hooks: handler 'hydrate' failed with {exc!r} for: \"{_preview(query)}\""

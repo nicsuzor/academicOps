@@ -1382,7 +1382,7 @@ def test_hydrate_says_so_when_nothing_matches(http_mcp_server, monkeypatch, tmp_
         "</academicOps PKB search results>"
     )
     res = handlers.hydrate(ctx)
-    assert res is not None and res.inject_text == expected
+    assert res is not None and res.inject_text.startswith(expected)
 
     # Also test empty text item
     http_mcp_server.set_response(
@@ -1390,7 +1390,7 @@ def test_hydrate_says_so_when_nothing_matches(http_mcp_server, monkeypatch, tmp_
         body={"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "   "}]}},
     )
     res2 = handlers.hydrate(ctx)
-    assert res2 is not None and res2.inject_text == expected
+    assert res2 is not None and res2.inject_text.startswith(expected)
 
 
 def test_hydrate_reports_matches_withheld_by_a_busy_pkb(http_mcp_server, monkeypatch, tmp_path):
