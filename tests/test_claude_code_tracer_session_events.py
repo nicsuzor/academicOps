@@ -70,6 +70,7 @@ def tracer_env(tmp_path, monkeypatch):
     for var in (
         "AOPS_SESSION_ID",
         "CLAUDE_PROJECT_DIR",
+        "CLAUDE_CODE_REMOTE",
         "TRACEPARENT",
         "TRACESTATE",
         "CLAUDE_CODE_ENABLE_TELEMETRY",
@@ -992,7 +993,7 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
     assert exporter.named("run_command"), "agy real tool span should export"
 
 
-# --- MADR 0003 Option 3: Correlation, Endpoint Normalization & SubagentStart ---
+# --- Correlation, Endpoint Normalization & SubagentStart ---
 
 
 def test_discover_config_reads_only_the_genai_trace_variables(tracer_env, monkeypatch):
@@ -1040,6 +1041,37 @@ def test_traceparent_inherited_across_sequential_turns_without_span_id_collision
         assert _hex(root.parent.span_id) == native_sid
         assert root.attributes.get("claude_code.traceparent") == tp
         assert root.attributes.get("claude_code.tracestate") == ts
+
+
+@pytest.mark.parametrize("flags", ["00", "01"])
+def test_cloud_sessions_launched_together_keep_separate_traces(
+    tracer_env, exporter, monkeypatch, flags
+):
+    """Cloud sessions given one platform TRACEPARENT get their own traces and keep their model calls."""
+    platform_tid = "11112222333344445555666677778888"
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    for sid, span in (("thread-a", "aaaabbbbccccdddd"), ("thread-b", "bbbbccccddddeeee")):
+        monkeypatch.setenv("TRACEPARENT", f"00-{platform_tid}-{span}-{flags}")
+        assert cct._native_claude_span_tracing_active() is False
+        common = {"session_id": sid, "transcript_path": str(tracer_env)}
+        cct.handle_user_prompt_submit({**common, "prompt": "go"}, CONFIG)
+        cct.handle_stop({**common, "last_assistant_message": "done"}, CONFIG)
+
+    roots = exporter.named("claude-code-turn")
+    assert len(roots) == 2
+    assert all(r.parent is None for r in roots)
+    assert len({r.context.trace_id for r in roots} | {int(platform_tid, 16)}) == 3
+
+
+def test_cloud_session_with_native_spans_joins_its_own_trace(monkeypatch):
+    """In the cloud TRACEPARENT is the session's own once Claude Code exports native spans."""
+    tid = "11112222333344445555666677778888"
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "1")
+    monkeypatch.setenv("CLAUDE_CODE_ENHANCED_TELEMETRY_BETA", "1")
+    monkeypatch.setenv("TRACEPARENT", f"00-{tid}-aaaabbbbccccdddd-01")
+    assert cct._env_trace_context()[0] == tid
 
 
 def test_traceparent_inherited_by_standalone_tool_call_and_debug_hook_span(

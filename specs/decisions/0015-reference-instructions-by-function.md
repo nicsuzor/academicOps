@@ -1,70 +1,42 @@
----
-status: accepted
-date: 2026-12-25
-decision-makers: framework maintainers
----
-
-# Reference Components by Function and Tell Agents What to Do
+# Tell Agents What to Do, and Name Components by Function
 
 ## Context and Problem Statement
 
-Standing instructions across `academicOps` -- agent definitions, skills, workflow seeds, manifests, templates, docs, and agent-instructing specs -- accumulated two recurring defects:
+Instructions had picked up three recurring faults:
 
-1. **Concrete component coupling**: Hardcoding tool, skill, agent, workflow, and server names (`Write`/`Edit`, `pkb_delete`, `pkb_locate`, `gh`, `git`, `/q`, `/reify`, retired workflow filenames, or deployment-specific servers) breaks or misroutes agents whenever a component is renamed, swapped for an equivalent tool ([ADR 0014](0014-equivalent-tools-are-not-workarounds.md)), or absent on another client (`Write`/`Edit` do not exist on `agy`; `pkb_locate` is not granted to Ida under [ADR 0012](0012-remove-ida-pkb-search-tool-grants.md)).
-2. **Speculative prohibitions and role-to-role exclusions**: Adding defensive `"never / do not / run no"` bans `"just in case"` an agent misbehaves, or restating one component's assigned job as exclusions on every other agent, bloats prompts and fights the harness when permissions enforce boundaries more reliably.
+1. **Hard-coded names.** Naming a tool, skill, agent, or server breaks the instruction when that component is renamed, replaced by an equivalent, or missing on another client.
+2. **Just-in-case prohibitions.** Bans on things an agent might do, and one agent's job restated as an exclusion on all the others, bloat prompts and do badly what permissions do well.
+3. **Writing for no identified audience.** Text that explains why roles are kept apart, or asks the reader to vouch for it, gives them nothing to act on. They repeat the worry in their output and add gates to answer it. Notes to self and repeated reminders in replies and pull requests are the same fault.
 
-On 2026-12-25, the owner directed referencing tools, skills, and features by function to uphold a modular design, and sharpened the conformance standard later that day (paraphrased from the owner's conformance rulings): instructions tell agents what to do while permissions handle restrictions; every kept prohibition and every cross-plugin or MCP-server name requires a strong written case (retiring an earlier catch-all `"sole component for a stated reason"` exception); clarifying limits inside positive directions are not prohibitions; naming who does a job never licenses adding exclusions on other roles; and universal axioms under `plugins/crew/rules/` stay untouched unless the owner directs revision.
-
-How should `academicOps` codify and apply this instruction standard across non-axiom files without losing load-bearing obligations, breaking client adapters or Claude auto-mode classifier cues, or pre-empting [ADR 0014](0014-equivalent-tools-are-not-workarounds.md)?
-
-### Goal, Principles, and Classification
-
-- **Goal**: Establish one governing standard for non-axiom instructions in `academicOps` (codified in `plugins/tools/skills/craft/SKILL.md` and `specs/meta/doc-taxonomy.md` and applied across shipped plugins and specs) so instructions state positive actions and reference collaborators and tools by function unless a narrow structural ground or written case justifies a concrete name or prohibition.
-- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Govern process, not substance`, `Say what and why, not how`, `Agents judge; mechanisms deliver`, `Core is small; the rest is replaceable`, `Authority is what was asked`, `Know before changing`, `Nothing certifies itself`, and `Current state only`.
-- **Classification**: **`rule`** (`specs/FRAMEWORK-CHANGE.md` step 2) -- governs authoring and review of all non-axiom instructions (including `plugins/crew/manifest/auto-mode.json`), with zero hooks, zero mechanical prose linters, and zero unauthorized edits to universal axioms under `plugins/crew/rules/`.
+The owner directed the first two on 2026-12-25 and the third on 2026-12-28: "The separation is embedded in the workflows, making agents anxious just adds tokens and tempts them to add extra gates, which i hate." Later that day he rejected a rule about that case alone: "the rule for any output should be that it is written for a known category of audience."
 
 ## Considered Options
 
-- **Option 1: Change nothing** -- Retains hardcoded tool/skill/server names, stale references, role-to-role exclusions, and unreviewed defensive prohibitions across non-axiom instructions.
-- **Option 2: Reference by function with a broad `"sole component for a stated reason"` keep-exception (initial pass, retired)** -- Allowed concrete cross-plugin and server names to survive under routine `"sole component"` rationales and left speculative prohibitions unreviewed against the owner's evening conformance rulings.
-- **Option 3: Tell agents what to do, require written cases for prohibitions and cross-plugin/MCP names, allow concrete names only in own definitions/bindings or subject text, and leave universal axioms to owner-directed revision (chosen)** -- Retires the `"sole component"` loophole, distinguishes clarifying limits inside positive directions from standalone prohibitions, bans deriving exclusions on other roles from role assignments, and preserves [ADR 0014](0014-equivalent-tools-are-not-workarounds.md) and universal axioms intact.
-- **Option 4: Also rewrite universal axioms under `plugins/crew/rules/` without owner direction** -- Excluded by the owner's axiom reservation (`specs/enforcement/axioms-ownership.md`) and risks Claude auto-mode classifier regressions.
-- **Option 5: Enforce naming and prohibition rules with regex linters or blocking hooks** -- Rejected under `judgment-non-delegable`, `no-over-engineering`, and `.agents/rules/enforcement-changes.md`, because distinguishing a clarifying limit from a prohibition or judging a written case is semantic judgment.
+- **Change nothing.**
+- **Allow concrete names wherever a component is "the sole component for a stated reason"**: tried first. Almost every name qualified, so it was withdrawn.
+- **Enforce the standard with linters or hooks**: telling a clarifying limit from a prohibition is a judgment no pattern can make.
+- **For audience, a rule against design worries, or against notes to self**: each names a symptom, so the next variant needs another rule.
+- **One authoring standard, applied by authors and reviewers, with the audience rule stated once in the `human-readability-first` axiom** (chosen).
 
 ## Decision Outcome
 
-Chosen option: **Option 3**.
+The standard governs every instruction except the universal axioms, which only the owner revises.
 
-### Governing Instruction Standard
+1. **Say what the reader does.** Assume an agent does what it is told, and leave denials to permissions.
+   - A standalone prohibition needs a written case: what it prevents, why it is certainly needed (from observed failures, not "an agent could"), and why a permission cannot do it.
+   - A limit that sharpens a direction is part of that direction ("set the model explicitly, never inherit it").
+   - Giving one component a job says who does it. It is no reason to write exclusions into anyone else's instructions.
+2. **Refer to components by function**: "the task tracker", "the workflow organiser". Whatever fills the function may do the job.
+   - Use a concrete name in a component's own definition, manifest, or adapter, or where the component is the subject of the text.
+   - Naming another plugin or an MCP server needs a written case, such as an exact wire contract or a hard binary dependency.
+   - Rewrite a name that no longer exists to its function, or report it as a defect.
+3. **Write for the audience**, as the `human-readability-first` axiom says. An instruction's audience is the agent carrying it out. Cut text that explains or defends how the work is divided, and keep the action with the word that makes it work: "Send the change to a fresh reviewer" stays, "who did not write it, so nobody approves their own work" goes. Keep a reason only when it helps the reader decide a case the text does not cover. The reasons for a design go in the commit message.
+4. **State the job and its safeguards, not one tool.** Where several authorised tools do the same job under the same authority, identity, and safeguards, any of them will do, and a tool named in an instruction is an example unless the text says why it must be that one. The owner, 2026-12-25: "The prohibition on workarounds should block things like writing a custom python script to do what a tool should do, but our instructions should also never require agents to only use one specific tool if two options (or three: GitHub mcp, git cli, gh cli) are available."
 
-1. **Tell agents what to do (directions vs. prohibitions)**:
-   - Start from the assumption that an agent does what it is told; state what the reader does or returns, and leave denials to permissions.
-   - Remove standalone prohibitions unless backed by a three-part written case stating: **(a)** what it prevents, **(b)** why it is certainly needed (grounded in observed failures rather than `"an agent could do X"` speculation), and **(c)** why a permission cannot enforce it.
-   - Clarifying limits embedded inside positive directions (for example, `"Set its model option explicitly -- never inherit or omit it -- defaulting to mid-tier..."`) stay where they sharpen the direction.
-   - Assigning a job to one role or component describes who performs it and never licenses writing exclusions (`"do not run X"`) into other agents' instructions.
-2. **Reference by function**:
-   - Refer to tools, skills, agents, workflows, commands, servers, plugins, and models by function (for example, `"the task tracker"`, `"the trace store"`, `"the workflow organiser"`), so any authorized component filling that function may perform the job.
-   - Concrete component names remain without special justification only where the text is:
-     1. **Own definition, manifest, or binding adapter**: the component's own definition, same-plugin skill binding, client manifest, or adapter binding functions to concrete tools (including `plugins/crew/manifest/auto-mode.json`, which binds classifier rules to observable tool names).
-     2. **Subject of the text**: the component's own specification, decision record, tests, or changelog.
-   - **Cross-plugin and MCP-server references**: rewritten by function unless a written case on the merits justifies keeping the concrete name (such as an exact wire, API, or SQL contract, or a hard runtime binary dependency like `pandoc`/`weasyprint` in `plugins/tools/skills/pdf/SKILL.md`).
-   - **Removed or nonexistent components**: rewritten to the underlying function where one exists, or reported as a defect.
-3. **Preservation and boundaries**: Every functional rewrite preserves the original obligation, authority, and [ADR 0014](0014-equivalent-tools-are-not-workarounds.md) anti-workaround safeguards (`phoenix/SKILL.md`, `auto-mode.json`, `AGENTS.md`, `SURFACE-INIT.md`, `.agents/rules/enforcement-changes.md`). Universal axioms under `plugins/crew/rules/` (26 files total, both before and after the owner-authorized [ADR 0022](0022-remove-fail-fast-axiom-and-simplify-failure-rules.md) revision) remain reserved to the owner.
-
-### Delivery, Leakage, and Placement
-
-- **Audience**: All sessions loading `academicOps` plugins across Claude Code, Cowork, `agy`, and OpenClaw, workflow-store consumers, contributors and reviewers in `academicOps` (`plugins/tools/skills/craft/SKILL.md`, `specs/FRAMEWORK-CHANGE.md`, `specs/meta/doc-taxonomy.md`), pasted `SURFACE-INIT.md` sessions, and GitHub Copilot agents.
-- **Delivery**: Agent definitions and plugin skills built per client via `build/clients/{claude,agy,openclaw}.py` (`read`; runtime `inferred`); `plugins/crew/manifest/auto-mode.json` compiled into `dist/crew-claude/auto-mode.json` (`read`; active after `managed-settings.d/` refresh); workflow seeds in `plugins/crew/skills/library/workflows/wf-*.md` synced to the configured workflow store (`read`/`observed`); `plugins/ida-telegram` instructions/tool schemas served over MCP (`read`); `.agents/CORE.md` and `plugins/crew/CORE.md` injected at `SessionStart` (`read`).
-- **Leakage**: None new -- all edits apply in place on existing audience surfaces, while universal axioms under `plugins/crew/rules/` keep any owner-authored concrete names until the owner revises them.
-- **Placement**: Codifying the authoring standard in `plugins/tools/skills/craft/SKILL.md`, `specs/meta/doc-taxonomy.md`, and `specs/FRAMEWORK-CHANGE.md` while applying it in place across non-axiom files keeps one standard with zero runtime hooks.
+A rewrite keeps the original obligation, authority, and safeguards.
 
 ### Consequences
 
-- Good, because instructions across `academicOps` tell agents what to do, avoid cross-client tool-name breakage, stop role-to-role exclusion sprawl, and force every surviving prohibition or cross-plugin/MCP name to carry an auditable written case.
-- Bad, because concrete names remain inside owner-reserved universal axioms (`plugins/crew/rules/`) until the owner revises them, judging written cases relies on human and agent review rather than automated checks, and edited workflow seeds require keeping the live workflow store in sync.
-- **What would show this decision wrong**: Functional rewrites causing agents to misroute tasks or drop [ADR 0017](0017-two-ida-receipt-checking-chain.md) checking obligations, `dist/crew-claude/auto-mode.json` losing observable cues or hitting false-positive denials, removing an unjustified prohibition opening an actual failure class that permissions cannot block, or workflow seeds drifting from the workflow store.
-
-## History
-
-- **2026-12-25 (initial pass)**: Proposed as an `axiom`-class pass (`988e7ca75`), narrowed to non-axiom `rule` class leaving all 26 universal axioms untouched (`36f91cf04`), and built across 71 files plus 8 workflow-store records under three keep-exceptions including `"sole component for a stated reason"` (`4d2d16587`).
-- **2026-12-25 (conformance amendment)**: Rewritten in place and applied across `feat/v2-conformance` to reflect the owner's evening conformance rulings -- retiring the `"sole component for a stated reason"` exception, requiring three-part written cases for prohibitions and merit cases for cross-plugin/MCP names, protecting clarifying limits inside positive directions, and barring exclusions derived from another component's role assignment.
+- Good, because instructions survive a renamed or swapped component, and each prohibition carries its case.
+- Bad, because the standard rests on reviewers' judgment, and the axioms keep whatever names the owner gave them.
+- Wrong if functional names misroute tasks, or a prohibition removed for want of a case turns out to have been holding back a real failure, or if writing for the audience strips a reason, approval or limit its reader needed.

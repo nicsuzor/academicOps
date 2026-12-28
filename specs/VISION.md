@@ -37,7 +37,7 @@ This repository holds only the shipped plugins and the cross-cutting framework s
 5. **Agents judge; mechanisms deliver.** Agents judge quality; code stores, routes, isolates--never parses prose to decide.
 6. **Say what and why, not how.** Give goals, criteria, sized tasks; leave execution to the harness.
 7. **Authority is what was asked.** Act within the ask; fix owned failures lightest-first; propose unasked features ([do one thing](../plugins/crew/rules/none/do-one-thing.md)).
-8. **Know before changing.** Read authoritative sources and decision records first ([doc taxonomy](meta/doc-taxonomy.md)).
+8. **Know before changing.** Read the authoritative sources first ([doc taxonomy](meta/doc-taxonomy.md)).
 9. **Nothing certifies itself.** Workflow-composed review certifies work where required; behaviour changes are proven where they run.
 10. **Core is small; the rest is replaceable.** Task, memory, review are core; domain skills shrink as outside tools improve.
-11. **Current state only.** Specs and decision records state current truth; a decision record keeps the reasons for what stands, and superseded detail lives in git.
+11. **Current state only.** Each fact is stated once, in the document that owns it, as it stands now. Reasons and history live in git, except the few a decision record keeps.

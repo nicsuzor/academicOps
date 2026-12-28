@@ -56,11 +56,11 @@ repos:
         types_or: [markdown, json, toml]
         pass_filenames: true
 
-  # Block new orphan markdown files (Rule R5.6)
+  # Block new markdown files outside the documentation folders
   - repo: local
     hooks:
       - id: check-no-new-orphan-md
-        name: Check no new orphan markdown (R5.6)
+        name: Check no new orphan markdown
         entry: uv run python scripts/check_no_new_orphan_md.py
         language: system
         pass_filenames: false

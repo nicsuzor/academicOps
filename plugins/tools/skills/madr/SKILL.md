@@ -1,11 +1,15 @@
 ---
 name: madr
-description: Draft Markdown Architectural Decision Records (MADR) capturing context, considered options, decision outcomes, and consequences. Use when recording an architectural decision or documenting a technical choice and its rejected alternatives. Exclude open option exploration before a choice is ready to record, declarative target-state specifications, or task planning.
+description: Draft Markdown Architectural Decision Records (MADR) capturing context, considered options, decision outcomes, and consequences. Use when a choice between real alternatives is likely to be reopened and its reasons need a file of their own. Exclude changes whose reasons fit in a commit message, open option exploration before a choice is ready to record, declarative target-state specifications, or task planning.
 ---
 
 # MADR Architectural Decision Records
 
 Author structured Markdown Architectural Decision Records (MADR) to document technical choices, evaluated options, and downstream consequences.
+
+## When a record is warranted
+
+Write one when a later reader deciding whether to reopen the choice will need the losing options, what was tried, or whose ruling it was. Otherwise put the reasons in the commit message and any lasting rule in the document that covers the subject, and say so. Look first for an existing record on the subject and rewrite that.
 
 ## Structural Anatomy
 
@@ -28,4 +32,5 @@ Every MADR document follows a five-part structure:
 ## Invariants and Scope Boundaries
 
 - **Brevity**: Keep records concise (typically 30-60 lines). Where the repository's own process requires further sections, state each once, as briefly as it can be said.
-- **Changing a decision**: Where records are kept as current state, rewrite the existing record whole and move the earlier position to a dated line under `## History`; otherwise record a new decision.
+- **Changing a decision**: Where records are kept as current state, rewrite the existing record whole, keeping an earlier position only where it would stop someone repeating a failed attempt; otherwise record a new decision.
+- **Format**: This is the [MADR](https://adr.github.io/madr/) format ([source](https://github.com/adr/madr)).

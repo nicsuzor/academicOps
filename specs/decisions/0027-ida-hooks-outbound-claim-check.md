@@ -1,86 +1,23 @@
----
-status: proposed
-date: 2026-12-28
-decision-makers: framework maintainers
-supersedes:
-  - 0010-unified-reply-and-handover-checking.md
----
-
-# Outbound Claim-Check Enforcement via Standalone `ida-hooks` Plugin
+# Check Outbound Claims in a Separate `ida-hooks` Plugin
 
 ## Context and Problem Statement
 
-Interactive claim checking currently splits across two uneven paths ([`specs/enforcement/evidence-contract.md`](../enforcement/evidence-contract.md)):
-
-1. On non-Telegram interactive surfaces (`Claude Code`, `agy`, `Cowork`, chat channels), interactive claim checking is instruction-only (`plugins/ida` ships zero hooks), even though prior evaluations recorded unchecked relays, self-checking blind spots (including citing an unresolved handle as clean), and 53 of 328 missed defects on single checks ([ADR 0017](0017-two-ida-receipt-checking-chain.md)).
-2. On Telegram, `plugins/ida-telegram/src/core/channel-core.ts` hardcodes an in-process `POST ${HEARSAY_URL}/adjudicate` check inside `send_rich_message` only -- leaving `ask_user`, `edit_message`, `send_poll`, and captioned media tools unchecked ([ADR 0010](0010-unified-reply-and-handover-checking.md)), cutting off checks at 25s inside `src/mcp/timeout.ts`'s 30s MCP tool deadline (below the claim checker's 120s two-stage timeout cap), and coupling transport code to claim-checking logic and `HEARSAY_URL` configuration.
-
-Meanwhile, `lib/hooks/dispatch.py` still treats `agy` `Stop` as non-blockable (emitting invalid `injectSteps` instead of `{"decision": "continue", "reason": "..."}`), does not read `agy`'s `continuationActive` or `terminationReason`, and fails to detect `agy` subagent conversations on `Stop` (where `agy` fires `Stop` in every child conversation rather than a separate `SubagentStop`).
-
-On 2026-12-28, the owner lifted the 2026-12-25 `plugins/ida-telegram` freeze (recorded in [ADR 0010](0010-unified-reply-and-handover-checking.md) and [ADR 0017](0017-two-ida-receipt-checking-chain.md)) specifically to move outbound claim-check enforcement (including `send_rich_message`) into one simple, standalone, toggleable `ida-hooks` plugin and remove the duplicated claim-check code from `plugins/ida-telegram`.
-
-How should outbound user-facing claim checking be enforced across interactive surfaces so it can be toggled independently per surface without duplicating checking code in transport plugins or reintroducing stateful slot-machine hooks?
-
-### Goal, Principles, and Classification
-
-- **Goal**: Ship one simple, standalone, toggleable `ida-hooks` plugin enforcing `POST ${HEARSAY_URL}/adjudicate` at the final user-facing exit (`PreToolUse` on known prose-bearing outbound send tools, including `send_rich_message`, and `Stop` on root user-facing prose turns), fix `lib/hooks/dispatch.py` so `agy` `Stop` blocks safely and isolates subagents without breaking tracing, and remove duplicate in-process claim-check code from `plugins/ida-telegram`.
-- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Nothing certifies itself`, and `Current state only`.
-- **Classification**: **`rule`** (`specs/FRAMEWORK-CHANGE.md` step 2) -- introduces a toggleable outbound enforcement hook plugin, removes the Telegram-only in-process `send_rich_message` check (superseding [ADR 0010](0010-unified-reply-and-handover-checking.md) and reconciling [ADR 0017](0017-two-ida-receipt-checking-chain.md)'s no-hooks note where `ida-hooks` is enabled), and enables native `agy` `Stop` continuation in `lib/hooks/dispatch.py`. Zero universal axioms in `plugins/crew/rules/` are modified.
-- **Enforcement review ([`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md))**:
-  - **Trigger**: Final user-facing outbound boundaries -- `PreToolUse` on known prose-bearing channel send tools (unwrapping `call_mcp_tool` on `agy`) and `Stop` on root sessions emitting user-facing text, plus `SessionStart` configuration visibility when `HEARSAY_URL` is unset.
-  - **Surface**: Standalone `plugins/ida-hooks` (built for `claude`, `agy`, and `openclaw` with `clients.openclaw` explicitly empty so OpenClaw receives zero hooks; Cowork packages `claude` dists), shared `lib/hooks/dispatch.py`, and removal of in-process checking in `plugins/ida-telegram`.
-  - **Scope**: Outbound prose leaving to the user via `POST ${HEARSAY_URL}/adjudicate` (default claim-checker modules only; no clarity/style lens). Zero free-text or mutable agent-name blocking; zero `UserPromptSubmit` slot-locking state; zero blocking of inter-agent tools (`Agent`, `SendMessage`, `invoke_subagent`, `send_message`, `SubagentHandback`) or non-prose tools (`react`, `send_message_draft`, raw HTML widget bodies, `send_chat_action`, `send_dice`, `send_location`, `send_venue`, `send_contact`).
-  - **Lightest-first justification**: Instructions remain the sole baseline in `plugins/ida` (zero hooks). Cited evaluation failures in [ADR 0017](0017-two-ida-receipt-checking-chain.md) (unchecked relays, unresolved handles cited as clean) and `ida-telegram`'s 25s timeout cliff / unchecked sibling tools justify an opt-in, independently toggleable `ida-hooks` plugin that operators can disable in one setting without touching `plugins/ida` or `plugins/ida-telegram`.
+The `ida` plugin's claim checks are instructions, and evaluations found replies that went out unchecked. Telegram had a mechanical check, but it was built into the transport, covered one send tool, and was cut off at 25 seconds when a check can take 120. On 2026-12-28 the owner directed that outbound checking move into one simple plugin that can be switched on or off, and that the duplicate Telegram code go.
 
 ## Considered Options
 
-- **Option 1: Change nothing** -- Leaves non-Telegram surfaces with no runtime catch for skipped or unresolved checks, leaves `ida-telegram` with a 25s timeout cliff on `send_rich_message` and unchecked sibling send tools, and leaves `agy` `Stop` non-blocking.
-- **Option 2: Clarify or cut existing text only** -- Cannot catch skipped or unresolved checks at runtime and cannot fix `ida-telegram`'s 25s timeout or remove its duplicated claim-check code.
-- **Option 3: Keep in-process checking inside `plugins/ida-telegram` and extend it to sibling tools** -- Covers only Telegram (`clients = ["claude"]`), duplicates checking logic per channel transport, and offers no general outbound check for direct CLI or other chat-channel surfaces.
-- **Option 4: Standalone toggleable `ida-hooks` plugin + `dispatch.py` `agy` `Stop`/subagent fix + remove in-process checking from `plugins/ida-telegram` (chosen)** -- Consolidates outbound claim checking into one small, toggleable hooks-only plugin (`SessionStart` warning + `PreToolUse` on known prose send tools including `send_rich_message` + `Stop` on root user-facing prose turns), keeps `plugins/ida` voluntary and hook-free everywhere, and removes the duplicated `checkClaimsBeforeSend` / `HEARSAY_URL` code and mock scaffolding from `plugins/ida-telegram`.
+- **Instructions only**: cannot catch a check that was skipped.
+- **Extend the check inside the Telegram plugin**: covers one channel, and every other channel would need its own copy.
+- **Put the hooks in the `ida` plugin**: nobody could have Ida without them.
+- **Hold each turn in a lock until its check passes**: an earlier hook engine did this and was removed.
+- **A separate hooks-only plugin** (chosen).
 
 ## Decision Outcome
 
-Chosen option: **Option 4**.
-
-1. **Standalone `plugins/ida-hooks` plugin (zero MCP server, zero channels)**:
-   - Registered in `build/marketplace.toml` with no `clients` restriction (so `claude`, `agy`, and `openclaw` all build cleanly without `generate_openclaw_dist()` falling back to `dist/ida-hooks-claude`). In `plugins/ida-hooks/manifest/hooks.json`, `clients.__base__` and `clients.openclaw` are `{}` so `build/clients/openclaw.py` emits no `hooks/hooks.json` for OpenClaw.
-   - Command timeout set to `130`s (above the `120`s inner HTTP timeout to `POST ${HEARSAY_URL}/adjudicate`, matching the claim checker's 120s timeout cap).
-   - **`SessionStart` visibility when `HEARSAY_URL` is unset**: Mirroring `crew`'s `PKB_MCP_URL`-unset notice (`plugins/crew/hooks/handlers.py`), when `ida-hooks` is enabled and `HEARSAY_URL` is unset, `SessionStart` emits a visible advisory warning (`ida-hooks: HEARSAY_URL is unset; outbound claim checks are inactive`) so misconfiguration is never silent, while `PreToolUse` and `Stop` skip cleanly without deadlocking unconfigured surfaces.
-   - **`PreToolUse`**: Unwraps `call_mcp_tool` on `agy`; matches known prose-bearing user-facing send tools by final `__` segment across `ida-telegram` (`send_rich_message`, `ask_user`, `edit_message`, `send_poll`, `send_photo`, `send_document`, `send_video`, `send_animation`, `send_audio`, `send_media_group`, and `send_widget` caption only), `telegram-group-channel` (`send_group_message`), and external chat/bot MCP servers (`post_message`, `update_message`, `reply`, `request_decision`, `telegram_reply`, `telegram_send_message`, `discord_reply`, `discord_send_message`). Extracts text from known prose fields (retaining `<details>` content while stripping `<tg-thinking>`, `thinking` blocks, and `<tg-button-row>` for Rich Message parity); allows immediately if extracted text is empty (e.g. captionless media or captionless `send_widget`) or if `HEARSAY_URL` is unset. Calls `POST ${HEARSAY_URL}/adjudicate` with `{"claims": prose}` and validates the claims-only response contract (`result` unwrapping if wrapped, `clean === true`, `incomplete === false`, zero module objections, `format_valid !== false`): allows when clean; refuses once per turn on gaps/objections or rejected input; and allows with an advisory notice on checker outage (HTTP error, timeout, unreachable, or `incomplete: true`) so outages never deadlock delivery (consistent with [ADR 0017](0017-two-ida-receipt-checking-chain.md)).
-   - **`PreToolUse` 1-denial cap storage**: Keyed by `(session_id, agent_id, turn_key)`, where `turn_key` uses `prompt_id` when present (Claude Code) and falls back to the `agy` transcript's current turn-start `step_index` when `prompt_id` is empty. Cap state is stored as small per-session JSON files under `TMPDIR/aops-ida-hooks/` with opportunistic pruning of files older than 1 hour.
-   - **`Stop`**: Runs only on root sessions (skips non-empty `agent_id` on Claude Code and `_is_subagent_conversation(ctx)` on `agy`). Skips when `HEARSAY_URL` is unset, when final assistant text is empty/whitespace, when the current turn's last tool call was an async handoff tool (`Agent(run_in_background=true)`, `SendMessage`, `invoke_subagent`, `send_message`) alongside an active background task (`background_tasks` with `status == "running"` on Claude Code, or `fullyIdle == false` on `agy`), or when the current turn already completed a **succeeded** (non-error `tool_result`) gated outbound channel send tool. Calls `POST ${HEARSAY_URL}/adjudicate` with `{"claims": prose}`: allows when clean; blocks once (`stop_hook_active` / `continuationActive` anti-loop) on gaps/objections or rejected input; and allows on checker outage (emitting an advisory notice on Claude where `Stop` supports `systemMessage`, and `{}` on `agy` where `Stop` protojson accepts only `decision`/`reason`).
-2. **Fix `lib/hooks/dispatch.py` and update [`specs/agents/hook-enforcement-surface.md`](../agents/hook-enforcement-surface.md)**:
-   - Keep `is_continuation(event, raw)` strictly for re-entry (`stop_hook_active` on Claude Code and `continuationActive` on `agy`) so `crew`'s `agy_stop` tracing and turn-end cleanup still run on `ERROR`, `USER_CANCELED`, `MAX_INVOCATIONS`, and other terminal `Stop` exits.
-   - Gate `agy` `Stop` blocking on `terminationReason == "NO_TOOL_CALL"` (when `terminationReason` is present and not `"NO_TOOL_CALL"`, suppress `Kind.BLOCK` so error/cancel/budget exits are never forced to continue).
-   - Update `_render_agy(result, event)` so `event == "Stop"` emits `{"decision": "continue", "reason": result.inject_text}` for `Kind.BLOCK` and `{}` otherwise (matching `agy`'s strict `Stop` protojson schema, which rejects `injectSteps`).
-   - Fix `_is_subagent_conversation(ctx)` to inspect the first non-`SYSTEM_SDK` entry in `agy` transcripts across all events (including `Stop`), reusing `agy_arrival()` (`sender != "system"` and `"/" not in sender`) so caller-agent `[Message] ... sender=<id>` conversations without an initial `USER_INPUT` return `True` while `sender=system` wakes do not misclassify root sessions.
-   - Update [`specs/agents/hook-enforcement-surface.md`](../agents/hook-enforcement-surface.md) (lines 8, 18, 23, 30, 31) and `lib/hooks/dispatch.py`'s `Kind.REFUSE` / `_render_agy` docstrings so `refuse` covers both structural impossibility and opt-in `ida-hooks` outbound claim-check refusals backed by the external claim checker (still zero hook-side prose parsing or mutable agent-name blocking), and so `agy` `Stop` reflects native `{"decision": "continue", "reason": ...}` blocking.
-3. **Simplify `plugins/ida-telegram` and sync docs**:
-   - Delete `checkClaimsBeforeSend`, its `sendRichMessage` invocation, the `claim_check` return field, unused `TOOL_TIMEOUT_MS` import, and `hearsayUrl` / `HEARSAY_URL` config handling from `plugins/ida-telegram/src/core/channel-core.ts` and `src/config.ts` (preserving `extractRichMessageText` in `src/telegram/rich-message.ts` for turn/voice/excerpt storage).
-   - Delete `plugins/ida-telegram/test/claim-check.test.ts` (retiring its proactive-omission check under [ADR 0026](0026-tests-cover-only-what-supervision-cannot-see.md)) and `test/helpers/mock-hearsay.ts`, and remove mock-hearsay setup from the remaining 10 Telegram test files (11 test files plus 1 mock helper, 12 files total).
-   - Update `plugins/ida-telegram/src/mcp/tools.ts:789`, `plugins/ida-telegram/agents/telegram-ida.md`, `plugins/ida-telegram/README.md`, `INSTALL.md`, `README.md`, [`specs/README.md`](../README.md), and [`specs/enforcement/evidence-contract.md`](../enforcement/evidence-contract.md).
-
-### Delivery, Leakage, and Placement
-
-- **Audience**: Interactive user-facing sessions where the operator enables `ida-hooks` (`Claude Code`, `agy`, `Cowork`, and hook-capable channel sessions); maintainers and installers of `plugins/ida-telegram`.
-- **Delivery**:
-  - `plugins/ida-hooks/manifest/hooks.json` and `hooks/handlers.py` build via `build/build.py` (which copies `lib/hooks/dispatch.py`) into `dist/ida-hooks-claude`, `dist/ida-hooks-agy`, `dist/ida-hooks-openclaw` (no `hooks/hooks.json`), `dist/cowork/ida-hooks`, and `dist/plugins/ida-hooks` (`read`: `build/build.py`, `build/marketplace.py`, `build/clients/{claude,agy,openclaw}.py`; `observed` after `make build` / `make build-test`).
-  - `plugins/ida-hooks` is enabled independently per surface via client plugin configuration; `plugins/ida` stays hook-free (`read`).
-  - `lib/hooks/dispatch.py` ships into every plugin with `hooks/handlers.py` (`crew` and `ida-hooks`, `read`: `build/build.py:128-134`), so `crew`'s `hydrate()` also receives the improved `_is_subagent_conversation()` detection (`read`: `plugins/crew/hooks/handlers.py:640,649`).
-  - `plugins/ida-telegram` builds without `HEARSAY_URL` / `checkClaimsBeforeSend` (`read`, verified via `bun test`).
-- **Leakage**: Within any session where `ida-hooks` is enabled, `PreToolUse` merges session-wide across subagents (`read`: `specs/agents/hook-enforcement-surface.md`). Scoping `PreToolUse` strictly to known user-facing prose send tools keeps intermediate subagents unaffected while gating any subagent (such as `telegram-ida`) that sends to the user; generic final-segment suffixes (`reply`, `post_message`, `update_message`, `request_decision`) could match a future unrelated MCP tool using the same suffix, which is accepted in exchange for zero hardcoded MCP server prefixes across harnesses. `Stop` is isolated to root sessions via Claude's `Stop`/`SubagentStop` split plus `agent_id` check (`observed` in three headless `claude -p --model sonnet` probes on Claude Code 2.1.352: 0/6 subagents fired `Stop`) and via `_is_subagent_conversation(ctx)` on `agy` (`observed` on live `agy` parent vs subagent transcripts). `dist/ida-hooks-openclaw` ships no `hooks/hooks.json`, so OpenClaw receives zero hooks.
-- **Placement**: Putting outbound hooks in a dedicated `plugins/ida-hooks` plugin keeps `plugins/ida` voluntary everywhere, keeps `plugins/ida-telegram` focused strictly on Telegram transport, and allows toggling enforcement on/off independently per surface without duplicating hooks code.
+[`ida-hooks`](../../plugins/ida-hooks/README.md) sends outbound prose to the claim-checking service before a known user-facing send tool runs, and when a root session stops. It refuses once per turn, then lets the reply through. If the service is down, the reply goes out with a notice.
 
 ### Consequences
 
-- Good, because one small hooks-only plugin enforces outbound claim checks across direct CLI, `agy`, Telegram (all prose tools, not just `send_rich_message`), and other chat channels, and can be toggled off on any surface in one line.
-- Good, because `plugins/ida-telegram` drops ~120 lines of transport-coupled HTTP adjudication code, `HEARSAY_URL` config coupling, and mock-hearsay scaffolding across 12 files (11 test files plus 1 helper).
-- Good, because `agy` `Stop` gains native blocking support with `continuationActive`, `terminationReason`, and reliable subagent isolation in `lib/hooks/dispatch.py` without suppressing `crew` `agy_stop` tracing on terminal exits.
-- Bad, because disabling `ida-hooks` on a Telegram bot leaves `send_rich_message` with no in-process fallback check (it reverts to instruction-only checking, matching every other surface).
-- Bad, because running `POST ${HEARSAY_URL}/adjudicate` inside synchronous outbound hooks adds one 2-stage LLM check's latency (up to 120s) on user-facing replies when `ida-hooks` is enabled; a rare tool-less `agy` acknowledgment turn with non-empty text cannot be structurally distinguished from a short direct reply without prose heuristics; and on Telegram sessions where a root turn delegates sending to a `telegram-ida` subagent, a closing root `Stop` line is only skipped if the turn itself ran a succeeded outbound tool (avoiding coupling `ida-hooks` to a mutable subagent name).
-- **What would show this decision wrong**: Subagents triggering `Stop` on Claude Code or `agy`, async wait turns with running background subagents getting blocked on `Stop`, `crew` `agy_stop` tracing dropping terminal exits, `ida-hooks` deadlocking when `HEARSAY_URL` is unset or unreachable, or `ida-telegram` tests/runtime regressing after removing `checkClaimsBeforeSend`.
-
-## History
-
-- **2026-12-28**: Initial decision introducing standalone `plugins/ida-hooks`, fixing `agy` `Stop` and subagent isolation in `lib/hooks/dispatch.py`, and removing in-process claim-checking from `plugins/ida-telegram` (superseding [ADR 0010](0010-unified-reply-and-handover-checking.md) under the owner's 2026-12-28 direction lifting the 2026-12-25 Telegram-scope freeze).
+- Good, because one plugin covers every channel and can be turned off by itself.
+- Bad, because a check can add up to two minutes to a reply, and a surface without the plugin has instructions only.
+- Send tools are matched by the last part of their name, so an unrelated tool that shares one could be checked too.

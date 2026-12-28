@@ -7,7 +7,7 @@ description: "Crew: lightweight in-session scoping, option comparison, or coordi
 tags: [wf-template, interactive, crew, planning]
 ---
 
-Handles lightweight scoping or coordination in-session without unsupervised task ceremony.
+Handles lightweight scoping or coordination in-session.
 
 1. Ground the problem in primary sources and agreed decisions.
 2. Present real trade-offs with a clear recommendation, or complete the bounded in-session coordination step.

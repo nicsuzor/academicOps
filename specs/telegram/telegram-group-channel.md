@@ -7,6 +7,8 @@ status: ready
 
 A lightweight channel plugin that bridges a shared Telegram group into local agent sessions, injecting messages posted by MCP servers or group participants as channel notifications and allowing sessions to post back to the group.
 
+It is separate from `ida-telegram` because that plugin is one operator's direct-message bot, with a port, a single poller lock, and one slot. Here every concurrent session polls with its own bot token.
+
 ## User stories
 
 ### US-1 Receive shared-group events as channel notifications
@@ -35,14 +37,6 @@ As an agent session, I want a tool to send messages to the configured Telegram g
 
 ## Design
 
-The plugin runs as a stdio MCP server exposing tools and channel notifications. Configuration is read exclusively from environment variables with zero hardcoded defaults:
-
-- `TELEGRAM_BOT_TOKEN` (required): Bot token for the subscribing session.
-- `TELEGRAM_GROUP_IDS` (required): Comma- or space-separated list of allowed group/supergroup chat IDs.
-- `TELEGRAM_ALLOWED_SENDER_IDS` (required): Comma- or space-separated list of allowed sender user/bot IDs, or `*` to accept any sender in an allowed group (subject to `TELEGRAM_ALLOW_BOTS`).
-- `TELEGRAM_ALLOW_BOTS` (required): Explicit boolean (`true` or `false`) controlling whether `from.is_bot` messages are accepted.
-- `STATE_DIR` (required): Directory where the update offset is persisted across restarts.
-- `TELEGRAM_API_BASE_URL` (required): Base URL for the Telegram Bot API.
-- `TELEGRAM_THREAD_ID` (optional): Integer `message_thread_id` to restrict inbound and default outbound messages to a single forum topic.
+The plugin runs as a stdio MCP server exposing tools and channel notifications. Its settings are in [`plugins/telegram-group-channel/README.md`](../../plugins/telegram-group-channel/README.md).
 
 Inbound group `message` updates are validated against the group chat allowlist, sender allowlist, `TELEGRAM_ALLOW_BOTS`, and optional `TELEGRAM_THREAD_ID`. Metadata keys are sanitized to `[a-zA-Z0-9_]` with all values serialized as strings to satisfy the channel notification contract. On any `409 Conflict` from `getUpdates`, the poller halts immediately with a non-zero exit so concurrent pollers on the same bot token cannot silently hijack updates. Outbound `send_group_message` calls validate target `chat_id` against `TELEGRAM_GROUP_IDS` before calling the Bot API `sendMessage` endpoint.

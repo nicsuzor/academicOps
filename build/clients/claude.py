@@ -15,6 +15,9 @@
   the rule is missing or `receiver_check` carries an unsupported value)
 - rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
+- output-styles/*.md    -> output-styles/*.md, with the section named by build-only
+  `append-section: <path>#<heading>` appended to the body (fails closed if the
+  file or heading is missing)
 """
 
 import json
@@ -103,7 +106,37 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
     _adapt_agents(build_dir, prepend_body=receiver_check)
+    _adapt_output_styles(build_dir)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
+
+
+def _adapt_output_styles(build_dir: Path) -> None:
+    """Append each style's `append-section`, so a style and a skill share one source."""
+    for style in sorted((build_dir / "output-styles").glob("*.md")):
+        m = _FRONTMATTER_RE.match(style.read_text(encoding="utf-8"))
+        if not m:
+            raise BuildError(f"{style}: output style has no YAML frontmatter")
+        frontmatter = yaml.safe_load(m.group(1))
+        if not isinstance(frontmatter, dict):
+            raise BuildError(f"{style}: output style frontmatter must be a YAML mapping")
+        body = m.group(2).strip()
+        source = frontmatter.pop("append-section", None)
+        if source:
+            rel_path, _, heading = source.partition("#")
+            body = f"{body}\n\n{_read_section(build_dir / rel_path, heading)}"
+        _write_agent_md(style, frontmatter, body)
+
+
+def _read_section(path: Path, heading: str) -> str:
+    """Return the text under `## <heading>`, up to the next `## ` heading."""
+    if not path.is_file():
+        raise BuildError(f"append-section: {path} does not exist")
+    text = strip_frontmatter(path.read_text(encoding="utf-8"))
+    for section in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
+        title, _, content = section.partition("\n")
+        if title.strip() == heading and content.strip():
+            return content.strip()
+    raise BuildError(f"append-section: {path} has no '## {heading}' section with text")
 
 
 def _adapt_agents(build_dir: Path, *, prepend_body: str | None = None) -> None:

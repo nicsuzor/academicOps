@@ -1,6 +1,6 @@
 """Behaviour tests for standalone ``ida-hooks`` outbound claim checks and ``dispatch.py`` agy Stop/subagent fixes.
 
-Necessity bar (ADR 0026): Each test guards a silent, out-of-band, or irreversible
+Necessity bar (`.agents/rules/tests-verify-behaviour.md`): Each test guards a silent, out-of-band, or irreversible
 failure in deterministic hook code -- an unchecked message reaching an external
 channel, an agy Stop infinite loop / silent protojson fail-open, or a subagent
 conversation firing root Stop.
