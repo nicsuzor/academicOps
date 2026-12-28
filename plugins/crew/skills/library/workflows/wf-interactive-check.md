@@ -7,7 +7,7 @@ description: "Crew: quick in-session check of a PR, warning, diff, or artifact a
 tags: [wf-template, interactive, crew, check]
 ---
 
-Gives a fast, grounded judgment on an artifact or warning in-session without multi-lens review theatre.
+Gives a fast, grounded judgment on an artifact or warning in-session.
 
 1. Inspect the artifact alongside the relevant live state or governing records.
 2. Report what holds up, what does not, and any recommended next step, citing primary sources.

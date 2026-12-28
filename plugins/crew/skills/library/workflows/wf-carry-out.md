@@ -17,4 +17,4 @@ The result, checked against each acceptance criterion, handed to the delivery st
 
 ## When to include
 
-Any delegated work, as the executor's backbone. Appearing in nearly every composition is intended.
+Any delegated work, as the executor's backbone.

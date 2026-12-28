@@ -37,7 +37,7 @@ Identify the chart's core objective (the action or decision it enables) and read
 
 Before editing or validating `.excalidraw` JSON, read [references/excalidraw-reference.md](references/excalidraw-reference.md).
 
-- **Use `pkb-excalidraw` first**: Prefer `pkb-excalidraw` (the sole schema-enforcing Excalidraw validator and headless renderer) over raw JSON edits because mutations refuse to save invalid files. When updating an existing canvas, edit in place (`move-elem`, `set-text`/`fit`, `update`, `delete-elem`) to preserve every `id` for knowledge-base canvas diff/sync (`pkb excalidraw diff`/`sync`); never draw a parallel duplicate system alongside old elements.
+- **Use `pkb-excalidraw` first**: Prefer `pkb-excalidraw` over raw JSON edits because mutations refuse to save invalid files. When updating an existing canvas, edit in place (`move-elem`, `set-text`/`fit`, `update`, `delete-elem`) to preserve every `id` for knowledge-base canvas diff/sync (`pkb excalidraw diff`/`sync`); never draw a parallel duplicate system alongside old elements.
 - **Hierarchies (nest first, arrow last)**: Use large unboxed headlines for top levels, plain panels for groups, columns for sub-groups, and packed small boxes for leaves. Draw labelled connectors only for moves between groups (grid-routed; curved 12% off-centre max 60 px; relax-then-repair free layouts; at most 5 colors bound to node kind).
 - **Output persistence & knowledge-base note derivation**: When creating a knowledge-base note from a canvas, link it to the canvas's relative path or containing node following the knowledge base's capture conventions.
 
