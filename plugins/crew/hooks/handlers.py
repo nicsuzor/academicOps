@@ -249,11 +249,7 @@ def _resolve_mcp_headers() -> dict[str, str]:
 
 
 def _tracer_state_dir() -> Path:
-    env_dir = (
-        os.environ.get("AOPS_TRACER_STATE_DIR")
-        or os.environ.get("TRACER_STATE_DIR")
-        or os.environ.get("AOPS_TRACER_DIR")
-    )
+    env_dir = os.environ.get("AOPS_TRACER_STATE_DIR")
     if env_dir:
         return Path(env_dir)
     if claude_code_tracer is not None and hasattr(claude_code_tracer, "_tracer_state_dir"):
@@ -738,11 +734,7 @@ def _format_session_metadata(ctx: HookContext) -> str:
     if plugin_ver:
         parts.append(f"plugins: {_scrub(plugin_ver)}")
 
-    otel_endpoint = (
-        os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        or os.environ.get("BETA_TRACING_ENDPOINT")
-        or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-    )
+    otel_endpoint = os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
     if otel_endpoint:
         service_name = os.environ.get("OTEL_SERVICE_NAME", "").strip()
         if service_name:
@@ -1015,21 +1007,17 @@ def session_start(ctx: HookContext) -> Result | None:
 
     if not os.environ.get("PKB_MCP_URL"):
         pkb_warn = (
-            "PKB prompt grounding is off: the crew plugin's pkb_mcp_url option (or PKB_MCP_URL) is unset. "
+            "PKB prompt grounding is off: PKB_MCP_URL is unset. "
             "This affects only the hook. Use the PKB connector's tools as usual."
         )
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
 
-    is_telemetry_ok = True
-    if claude_code_tracer is not None:
-        is_telemetry_ok = claude_code_tracer.is_telemetry_configured()
-    else:
-        is_telemetry_ok = bool(
-            os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-            or os.environ.get("BETA_TRACING_ENDPOINT")
-            or os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        )
+    missing_trace_vars = [
+        var
+        for var in ("GENAI_ENGINE_TRACE_ENDPOINT", "GENAI_ENGINE_TRACE_PROTOCOL")
+        if not os.environ.get(var, "").strip()
+    ]
 
     mode = "warn"
     if claude_code_tracer is not None:
@@ -1037,14 +1025,15 @@ def session_start(ctx: HookContext) -> Result | None:
     elif os.environ.get("AOPS_TELEMETRY_FAILURE_MODE") == "block":
         mode = "block"
 
-    if not is_telemetry_ok:
+    if missing_trace_vars:
+        unset = " and ".join(missing_trace_vars)
         unconfigured_err = (
-            "WARNING: OpenTelemetry tracing unconfigured (endpoint or credentials unset). "
+            f"WARNING: OpenTelemetry tracing unconfigured ({unset} unset). "
             "Telemetry will NOT be exported."
         )
         print(unconfigured_err, file=sys.stderr)
         unconfigured_ctx = (
-            "OpenTelemetry tracing is off: the crew plugin's otel_endpoint option (or OTEL_EXPORTER_OTLP_ENDPOINT) is unset. "
+            f"OpenTelemetry tracing is off: {unset} unset. "
             "This affects only session telemetry, not any tool or connector."
         )
         parts.append(unconfigured_ctx)

@@ -74,18 +74,18 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 ## How it is configured
 
-No endpoints, credentials, or operational paths have defaults in the shipped plugin. On Claude Code, set the endpoint and credential values once as the plugin's options (`pkb_mcp_url`, `cf_access_client_id`, `cf_access_client_secret`, `otel_endpoint`, in `/config`); the dispatcher maps them onto the variables below. A variable the host already sets wins.
+No endpoints, credentials, or operational paths have defaults in the shipped plugin. Each setting is read from one environment variable, with no alternative name.
 
 | Variable | Purpose |
 | - | - |
 | `PKB_MCP_URL` | `UserPromptSubmit` PKB grounding; unset turns grounding off (the session's PKB connector is unaffected). |
 | `PKB_MCP_TOOL_PREFIX` | Optional MCP tool-name prefix for PKB search calls (defaults to `pkb_`; empty value applies only on non-HTTPS direct routes). |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service-token headers for PKB and OTLP HTTP endpoints. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `BETA_TRACING_ENDPOINT`, `GENAI_ENGINE_TRACE_ENDPOINT` | OpenTelemetry / OTLP trace collector endpoint. |
-| `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`, `GENAI_ENGINE_TRACE_PROTOCOL` | OTLP transport protocol (`http/protobuf` or `grpc`). |
+| `GENAI_ENGINE_TRACE_ENDPOINT` | Full OTLP traces URL for the hooks, used exactly as given. Required for tracing. |
+| `GENAI_ENGINE_TRACE_PROTOCOL` | OTLP transport for the hooks (`http/protobuf` or `grpc`). Required for tracing. |
 | `OTEL_SERVICE_NAME`, `PHOENIX_PROJECT_NAME` | Service and Phoenix project identifiers stamped onto exported spans. |
 | `AOPS_TELEMETRY_FAILURE_MODE` | Controls unconfigured/failed telemetry handling (`block` refuses; otherwise warns). |
-| `AOPS_TRACER_STATE_DIR`, `TRACER_STATE_DIR`, `AOPS_TRACER_DIR` | Override directory for per-session tracer state JSON files. |
+| `AOPS_TRACER_STATE_DIR` | Override directory for per-session tracer state JSON files. |
 | `AOPS_HOOK_LOG_PATH` | Optional JSONL path logging dispatched hook invocations. |
 | `AOPS_SESSION_POINTER_DIR` | Override directory for per-session pointer delivery markers. |
 | `AOPS_SESSION_ID`, `AOPS_AGENT_NAME`, `AOPS_SURFACE`, `AOPS_TASK_ID`, `AOPS_SESSIONS` | Session, agent role, surface, task, and session-config directory overrides. |

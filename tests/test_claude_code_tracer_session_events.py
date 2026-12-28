@@ -754,7 +754,8 @@ def test_turn_after_a_failed_turn_is_numbered_next(tracer_env, exporter):
 def test_handlers_route_event_to_tracer(
     tracer_env, exporter, monkeypatch, event, payload, span_name
 ):
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "http://collector.invalid:4318/v1/traces")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     _hook(cct.handle_user_prompt_submit, tracer_env, prompt="go")
     raw = {"session_id": SESSION, "transcript_path": str(tracer_env), **payload}
     ctx = dispatch.HookContext(client="claude", event=event, session_id=SESSION, raw=raw)
@@ -765,7 +766,8 @@ def test_handlers_route_event_to_tracer(
 
 
 def test_handlers_route_session_end_to_tracer(tracer_env, exporter, monkeypatch):
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "http://collector.invalid:4318/v1/traces")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     _hook(cct.handle_user_prompt_submit, tracer_env, prompt="go")
     raw = {"session_id": SESSION, "transcript_path": str(tracer_env)}
     ctx = dispatch.HookContext(client="claude", event="SessionEnd", session_id=SESSION, raw=raw)
@@ -807,7 +809,8 @@ def test_dispatch_skips_unmapped_agy_event_without_wildcard_handler(tmp_path):
 def test_claude_code_background_subagent_run_span(tracer_env, exporter, monkeypatch):
     """A background Claude Code subagent's run shows as one span from launch to
     SubagentStop, under the parent's Agent span."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "http://collector.invalid:4318/v1/traces")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     sub_agent_id = "subagent-bg-456"
 
     # 1. Turn starts
@@ -864,7 +867,8 @@ def test_claude_code_background_subagent_run_span(tracer_env, exporter, monkeypa
 
 def test_claude_code_handback_turn_names_subagent(tracer_env, exporter, monkeypatch):
     """The hand-back turn carries an attribute naming the subagent."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "http://collector.invalid:4318/v1/traces")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     sub_agent_id = "subagent-bg-789"
 
     # Subagent returns to parent in a new turn
@@ -880,7 +884,8 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
     tracer_env, exporter, monkeypatch, tmp_path
 ):
     """ida handlers emit real session, turn, LLM, and tool spans across claude and agy events."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4318")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "http://collector.invalid:4318/v1/traces")
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_SESSION_POINTER_DIR", str(tmp_path / "ptr"))
 
@@ -990,39 +995,23 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
 # --- MADR 0003 Option 3: Correlation, Endpoint Normalization & SubagentStart ---
 
 
-def test_discover_config_normalizes_generic_otlp_http_endpoint(tracer_env, monkeypatch):
-    """Generic OTEL_EXPORTER_OTLP_ENDPOINT appends /v1/traces once under HTTP protocol."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
+def test_discover_config_reads_only_the_genai_trace_variables(tracer_env, monkeypatch):
+    """OTEL_* names never configure hook tracing, whole or as a stand-in for a missing half."""
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://generic.example.com")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "https://signal.example.com/v1/traces")
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
-
-    cfg = cct.discover_config()
-    assert cfg is not None
-    assert cfg["endpoint"] == "https://otel-collector.example.com/v1/traces"
-
-    monkeypatch.setenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com/v1/traces"
-    )
-    cfg_existing = cct.discover_config()
-    assert cfg_existing is not None
-    assert cfg_existing["endpoint"] == "https://otel-collector.example.com/v1/traces"
-
-
-def test_discover_config_respects_signal_and_genai_endpoint_precedence(tracer_env, monkeypatch):
-    """OTEL_EXPORTER_OTLP_TRACES_ENDPOINT overrides generic endpoint; GENAI_ENGINE_TRACE_ENDPOINT wins."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
-    monkeypatch.setenv(
-        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "https://signal.example.com/custom-traces"
-    )
-
-    cfg_signal = cct.discover_config()
-    assert cfg_signal is not None
-    assert cfg_signal["endpoint"] == "https://signal.example.com/custom-traces"
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "http/protobuf")
+    monkeypatch.delenv("GENAI_ENGINE_TRACE_PROTOCOL", raising=False)
+    assert cct.discover_config() is None
 
     monkeypatch.setenv("GENAI_ENGINE_TRACE_ENDPOINT", "https://direct.example.com/trace")
-    cfg_genai = cct.discover_config()
-    assert cfg_genai is not None
-    assert cfg_genai["endpoint"] == "https://direct.example.com/trace"
+    assert cct.missing_telemetry_vars() == ["GENAI_ENGINE_TRACE_PROTOCOL"]
+    assert cct.discover_config() is None
+
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "grpc")
+    cfg = cct.discover_config()
+    assert cfg is not None
+    assert (cfg["endpoint"], cfg["protocol"]) == ("https://direct.example.com/trace", "grpc")
 
 
 def test_traceparent_inherited_across_sequential_turns_without_span_id_collision(
@@ -1115,8 +1104,10 @@ def test_handlers_hydrate_propagates_native_traceparent_and_prompt_id_baggage(
     native_tid = "abcdef0123456789abcdef0123456789"
     native_sid = "fedcba9876543210"
     monkeypatch.setenv("TRACEPARENT", f"00-{native_tid}-{native_sid}-01")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.setenv(
+        "GENAI_ENGINE_TRACE_ENDPOINT", "https://otel-collector.example.com/v1/traces"
+    )
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     monkeypatch.setenv("PKB_MCP_URL", "http://pkb.invalid/mcp")
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
 
@@ -1214,8 +1205,10 @@ def test_prompt_id_fallback_updated_by_later_hook_and_stamped_across_spans(
     tracer_env, exporter, monkeypatch, tmp_path
 ):
     """A pre-input fallback prompt_id is superseded when a later Claude hook carries prompt_id."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.setenv(
+        "GENAI_ENGINE_TRACE_ENDPOINT", "https://otel-collector.example.com/v1/traces"
+    )
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
     sid = f"{SESSION}-prompt-sync"
@@ -1458,8 +1451,10 @@ def test_subagent_start_to_subagent_stop_zero_tools_emits_correlated_agent_span(
     tracer_env, exporter, monkeypatch, tmp_path
 ):
     """SubagentStart -> SubagentStop with zero intermediate tool calls still emits a correlated AGENT span."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+    monkeypatch.setenv(
+        "GENAI_ENGINE_TRACE_ENDPOINT", "https://otel-collector.example.com/v1/traces"
+    )
+    monkeypatch.setenv("GENAI_ENGINE_TRACE_PROTOCOL", "http/protobuf")
     monkeypatch.delenv("PKB_MCP_URL", raising=False)
     monkeypatch.setenv("AOPS_TRACER_STATE_DIR", str(tmp_path / "tracer"))
 
@@ -1522,35 +1517,6 @@ def test_subagent_start_to_subagent_stop_zero_tools_emits_correlated_agent_span(
     assert agent_span.attributes.get("agent.name") == "worker"
     assert agent_span.attributes.get("prompt.id") == "prompt-sub-01"
     assert agent_span.attributes.get("output.value") == "Finished with zero tool calls."
-
-
-def test_discover_config_defaults_http_protobuf_for_non_4317_and_retains_grpc_for_4317(
-    tracer_env, monkeypatch
-):
-    """Unset *_PROTOCOL defaults to http/protobuf for non-:4317 HTTP/HTTPS endpoints and keeps gRPC for :4317."""
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://otel-collector.example.com")
-    cfg_https = cct.discover_config()
-    assert cfg_https is not None
-    assert cfg_https.get("protocol") == "http/protobuf"
-    assert cfg_https["endpoint"] == "https://otel-collector.example.com/v1/traces"
-
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector.example.com:4318")
-    cfg_4318 = cct.discover_config()
-    assert cfg_4318 is not None
-    assert cfg_4318.get("protocol") == "http/protobuf"
-    assert cfg_4318["endpoint"] == "http://otel-collector.example.com:4318/v1/traces"
-
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
-    cfg_4317_http = cct.discover_config()
-    assert cfg_4317_http is not None
-    assert cfg_4317_http.get("protocol", "") == ""
-    assert cfg_4317_http["endpoint"] == "http://localhost:4317"
-
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
-    cfg_4317_bare = cct.discover_config()
-    assert cfg_4317_bare is not None
-    assert cfg_4317_bare.get("protocol", "") == ""
-    assert cfg_4317_bare["endpoint"] == "localhost:4317"
 
 
 def test_start_turn_ignores_stale_pending_turn_trace_when_traceparent_arrives(
