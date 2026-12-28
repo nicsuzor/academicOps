@@ -117,7 +117,7 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 | **Settings for hooks** | Plugin settings (`/plugin configure`), or your shell | [Cloud environment](https://code.claude.com/docs/en/cloud-environments) variables | The project's cloud environment variables | Unknown | Your shell | Environment settings |
 | **Hooks from the repository's own Claude settings** | Yes | Only in a session with one repository | [No](https://code.claude.com/docs/en/claude-projects), in cloud threads | Unknown | No; `agy` has its own hooks file | Unknown |
 | **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
-| **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: turns and tools arrive; model calls, tokens and cost have been seen from headless cloud runs, not yet from a web or mobile session | Partly: turns, tools and token counts arrive, with some extra zero-token model calls | Unknown | Yes | No |
+| **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: turns and tools arrive; model calls, tokens and cost have been seen from headless cloud runs, not yet from a web or mobile session | Threads: yes. Coordinator: turns and tools only, because its hooks can't reach a transcript to read model calls and tokens from | Unknown | Yes | No |
 
 ### Hooks, rules and instructions
 
