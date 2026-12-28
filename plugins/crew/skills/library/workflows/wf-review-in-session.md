@@ -15,7 +15,7 @@ Runs the review procedure inside the current session through a fresh subagent.
 
 ## If the review cannot run
 
-When no subagent can be started, or it cannot open the real artifact, persist any completed work to the task's durable destination, then release the task as `failed`, saying which of the two happened and that the task needs splitting into an implementation task and an isolated-review task before re-dispatch.
+When no subagent can be started, or it cannot be given the brief alone, or it cannot open the real artifact, persist any completed work to the task's durable destination, then release the task as `failed`, saying which of these happened and that the task needs splitting into an implementation task and an isolated-review task before re-dispatch.
 
 ## Output contract
 

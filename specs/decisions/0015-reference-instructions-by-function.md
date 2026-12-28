@@ -52,7 +52,7 @@ Chosen options: **Option 3** and, for audience, **Option 8**.
 | Vouching for reviewers in a posted review | Whoever weighs the verdict | They need the verdict and its reasons; how the work is divided is already settled by the workflow. |
 | Note or reminder to self in an output | The person or agent it is sent to | It is for the author. |
 | Repeated caveat in a reply | The user | They already have it, and could not act on it until a new release. |
-| Hold on merging in a pull request body | Whoever merges | They already have the merge rule, so the note gives them nothing. |
+| Hold on merging in a pull request body | Whoever merges | It named no source for the hold and put no question about the design to them. A hold the owner has set is something they need, and stays. |
 
 ### Governing Instruction Standard
 
