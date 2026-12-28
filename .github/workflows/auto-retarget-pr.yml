@@ -74,7 +74,7 @@ jobs:
           else
             gh pr edit "$PR" --repo "$REPO" --base "$TARGET_BASE"
             gh pr comment "$PR" --repo "$REPO" --body \
-              "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)."
+              "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; now retarget it to the open \`release/vX.Y.Z\` branch (or the explicit dispatched integration base)."
           fi
 
   sweep:
@@ -112,7 +112,7 @@ jobs:
               echo "Diverting PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}..."
               if ! gh pr edit "$pr" --repo "$REPO" --base "$TARGET_BASE" < /dev/null || \
                  ! gh pr comment "$pr" --repo "$REPO" --body \
-                   "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; pull requests target \`${TARGET_BASE}\` (or the explicit dispatched integration base)." < /dev/null; then
+                   "Diverted this PR from \`main\` to \`${TARGET_BASE}\`. \`main\` is the published distribution branch written only by the release pipeline; now retarget it to the open \`release/vX.Y.Z\` branch (or the explicit dispatched integration base)." < /dev/null; then
                 echo "::error::Failed to divert PR #${pr} (${head_ref} -> main) to ${TARGET_BASE}." >&2
                 failed=1
               fi

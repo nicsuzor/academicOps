@@ -15,13 +15,14 @@ Canonical description of branch roles, PR protection, automated release publishi
 
 ## How work reaches `dev`
 
-The maintainer approves one pull request per release, not each change.
+The maintainer approves releases, not each change.
 
-1. **Open**: when no release branch is open, cut `release/vX.Y.Z` from `dev`, named for the next version.
-2. **Collect**: open every change, small fixes included, as a pull request against the open release branch, or against the dispatched base branch when one is set. Agents merge it once `Lint`, `Type Check` and `Pytest` pass, the review in [`FRAMEWORK-CHANGE.md`](FRAMEWORK-CHANGE.md) has passed, and every comment is answered.
+1. **Open**: when `git ls-remote --heads origin 'release/*'` shows no branch for the next version, cut `release/vX.Y.Z` from `dev`, named for the next version.
+2. **Collect**: open every change, small fixes included, as a pull request against the open release branch, or against the dispatched base branch when one is set. Agents merge it once `Lint`, `Type Check` and `Pytest` pass, the review in [`FRAMEWORK-CHANGE.md`](FRAMEWORK-CHANGE.md) has passed, and every comment is answered. Nothing merges into `dev` without the maintainer's approval.
 3. **Beta**: run `.github/workflows/publish-release.yml` on the release branch with `tag` set to `vX.Y.Z-beta.N`. It creates the tag, publishes the pre-release, and updates `main`, so installed clients run the beta. Fix what the betas show on the release branch, and publish another.
-4. **Release**: once the betas have run in real use for a while with no open fault, open one pull request from the release branch to `dev`. The maintainer approves it, and it is squash merged. Give it a conventional-commit title, and list the user-visible changes in its body between `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE`, one conventional-commit line each, so that `release-please` puts each in the changelog.
-5. **Close**: delete the release branch after the merge, and move any pull request still open against it to the next one. Never reuse it: after a squash merge its history no longer matches `dev`.
+4. **Release**: once the betas have run in real use for a while with no open fault, open one pull request from the release branch to `dev`. The maintainer approves it, and it is squash merged. Give it a conventional-commit title, and list the user-visible changes in its body between `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE`, one conventional-commit message each with a blank line between them, so that `release-please` puts each in the changelog.
+5. **Tag**: the merge makes `release-please` open or update its version pull request against `dev`. The maintainer approves that too, and merging it tags and publishes the stable version.
+6. **Close**: delete the release branch after the merge, and move any pull request still open against it to the next one. Never reuse it: after a squash merge its history no longer matches `dev`.
 
 ## Why built files have their own branch
 
@@ -50,6 +51,6 @@ Antigravity cannot install from a release download, so the built files need a br
 
 ## Diverting stray `main` PRs
 
-- `.github/workflows/auto-retarget-pr.yml` (see [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md)) retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`.
+- `.github/workflows/auto-retarget-pr.yml` (see [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md)) retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (from there, retarget them to the open release branch; closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`.
 - Diverted PRs run `dev` CI on the next `synchronize` push or manual dispatch (because `pr-pipeline.yml` omits `edited`).
 - `.github/rulesets/main-requires-review.yml` must not be applied blindly: verify its bypass actor app ID matches the workflow token running `scripts/publish-dist-to-main.sh` (mismatched app IDs block automated release publishing).
