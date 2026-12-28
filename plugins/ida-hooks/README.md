@@ -8,7 +8,7 @@ Standalone, independently toggleable outbound claim-check hooks for interactive 
 flowchart TD
     Start["Session starts"] -->|"HEARSAY_URL unset, or set to<br/>two different values"| Off["Warning shown: claim checks are off,<br/>messages go out unchecked"]
     Send["Agent sends the user a message<br/>through a listed send tool"] --> Pre["PreToolUse hook:<br/>claim checker reads it before it is sent"]
-    Reply["Main agent ends its turn with a written reply<br/>(not waiting on background work, and no<br/>listed send tool delivered a message this turn)"] --> Stop["Stop hook:<br/>claim checker reads the reply"]
+    Reply["Main agent ends its turn with a written reply<br/>(no listed send tool delivered a message this<br/>turn, and it hasn't just handed work to<br/>another agent that is still running)"] --> Stop["Stop hook:<br/>claim checker reads the reply"]
     Pre -->|"clean, or checker unavailable<br/>(with an unchecked notice)"| User(["User gets the message"])
     Pre -->|"gaps or objections"| Refuse["Message not sent;<br/>agent gets the objections"]
     Refuse -->|"later sends this turn are not checked"| User
@@ -17,12 +17,12 @@ flowchart TD
     Continue -->|"next reply this turn is not checked"| End
 ```
 
-Other send tools, such as `AskUserQuestion`, are not checked. Neither are replies from subagents.
+Other send tools, such as `AskUserQuestion`, are not checked. Neither are replies from subagents. If a refused message is never sent, the closing reply is still checked.
 
 ## What it does
 
 - **`SessionStart`**: Emits a visible advisory warning when `HEARSAY_URL` is unset so misconfiguration is never silent.
-- **`PreToolUse`**: Calls `POST ${HEARSAY_URL}/adjudicate` before known user-facing prose send tools (including Telegram `send_rich_message`, `ask_user`, `edit_message`, `send_poll`, captioned media, `send_widget` captions, `send_group_message`, and external chat channel send tools), unwrapping `call_mcp_tool` on `agy`. Refuses at most once per turn on gaps or objections; allows delivery with an advisory notice on checker outage or when `HEARSAY_URL` is unset.
+- **`PreToolUse`**: Calls `POST ${HEARSAY_URL}/adjudicate` before known user-facing prose send tools (including Telegram `send_rich_message`, `ask_user`, `edit_message`, `send_poll`, captioned media, `send_widget` captions, `send_group_message`, and external chat channel send tools), unwrapping `call_mcp_tool` on `agy`. Refuses at most once per turn on gaps or objections; allows delivery with an advisory notice on checker outage. Checks nothing when `HEARSAY_URL` is unset.
 - **`Stop`**: Calls `POST ${HEARSAY_URL}/adjudicate` on root user-facing prose turns (`Claude Code` and `agy`), skipping subagents, active async handoff wait turns, and turns with a succeeded gated outbound channel send tool. Blocks at most once per turn (`stop_hook_active` / `continuationActive`).
 
 ## Configuration
