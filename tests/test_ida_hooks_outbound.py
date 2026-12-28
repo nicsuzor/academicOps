@@ -47,7 +47,9 @@ class _MockHearsay:
             def do_POST(self) -> None:  # noqa: N802
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length).decode("utf-8") if length else "{}"
-                parent.calls.append({"path": self.path, "body": json.loads(body)})
+                parent.calls.append(
+                    {"path": self.path, "headers": self.headers, "body": json.loads(body)}
+                )
                 status, payload = (
                     parent.responses.pop(0)
                     if parent.responses
@@ -542,3 +544,49 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
         assert res_unconfirmed is not None and res_unconfirmed.kind is dispatch.Kind.BLOCK
     finally:
         stub.close()
+
+
+def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A cut-off refusal is silent: the agent resends the figure and the one-refusal cap lets it out."""
+    dispatch, handlers = _load_modules()
+    monkeypatch.setattr(handlers, "_cap_state_dir", lambda: tmp_path / "caps")
+    restated = "[Plate spacing]: The plates sit on the extrusion.\n" * 80
+    gap = "[Unsupported: wheel width]: No source is given for the wheel being 36 mm wide."
+    server = _MockHearsay(
+        [
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "ref_id": "hearsay-0000aaaa",
+                    "argdown": f"{restated}\n// restate gaps\n{gap}",
+                },
+            )
+        ]
+    )
+    monkeypatch.setenv("HEARSAY_URL", server.url)
+    try:
+        ctx = dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            tool="mcp__hearthbot__request_decision",
+            tool_input={
+                "question": "Order the clevis plates?",
+                "options": [{"label": "Order", "consequence": "The wheel is 36 mm wide."}],
+                "reason": "The gap is 40 mm.",
+            },
+            session_id="s1",
+            prompt_id="p1",
+        )
+        result = handlers.pre_tool_use_handler(ctx)
+    finally:
+        server.close()
+
+    assert result is not None and result.kind is dispatch.Kind.REFUSE
+    assert gap in result.inject_text
+    sent = server.calls[0]
+    assert "36 mm wide" in sent["body"]["claims"] and "gap is 40 mm" in sent["body"]["claims"]
+    assert not sent["headers"]["User-Agent"].startswith("Python-urllib")
