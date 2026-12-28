@@ -2,7 +2,10 @@
 
 ## Context and Problem Statement
 
-`nicsuzor/academicOps` has two branch roles. `dev` is the source branch and where `release-please.yml` runs. `main` is the GitHub default branch and holds built plugin directories, written only by the release pipeline (`scripts/publish-dist-to-main.sh`). Bare `gh pr create` and the web UI target the default branch, so stray PRs land on `main`. Which branch is the source?
+`nicsuzor/academicOps` has two branch roles. `dev` is the source branch and where `release-please.yml` runs. `main` is the GitHub default branch and holds built plugin directories, written only by the release pipeline (`scripts/publish-dist-to-main.sh`). Bare `gh pr create` and the web UI target the default branch, so stray PRs land on `main`. Which branch is the source, and how do changes reach it without the maintainer approving each one?
+
+- **Goal**: the maintainer approves tried releases, not each change, and built files cause no merge conflicts.
+- **Principles served ([VISION.md](../VISION.md))**: `Simple wins`, `Nothing certifies itself` (each change still gets its independent review).
 
 ## Decision
 
@@ -19,11 +22,18 @@
 ## Consequences
 
 - Good: the maintainer approves releases, not changes.
-- Bad: a beta reaches everyone who installs from `main`, and an urgent stable fix has to wait for or displace the open beta.
-- Delivery: `.agents/CORE.md` reaches every agent working in this repository, and `CONTRIBUTING.md` and `.github/copilot-instructions.md` reach other contributors. No session outside this repository loads them.
-- It has failed if small pull requests still wait on the maintainer, or the release merge meets conflicts.
 - Good: source and built output stay separate; installs come from `main` and the GitHub Release archives.
+- Bad: a beta reaches everyone who installs from `main` before the maintainer approves the release, and an urgent stable fix has to wait for or displace the open beta.
+- Bad: no ruleset protects `release/**`, so checks and review before a merge there rest on instructions.
 - Bad: `auto-retarget-pr.yml` must keep running on `main`, and `main` still carries old `plugins/ida/*` source files until they are removed.
+- What would show it wrong: small pull requests still wait on the maintainer, or the release merge meets conflicts.
+
+## Delivery
+
+- **Audience**: anyone changing this repository.
+- **Paths**: `.agents/CORE.md`, loaded at session start (read); `CONTRIBUTING.md` and `specs/build-and-install.md`, opened on demand (read); `.github/copilot-instructions.md`, loaded by Copilot (inferred).
+- **Leakage**: None. Nothing under `plugins/` changes.
+- **Placement**: this repository's own files. A plugin rule would reach every repository, and other repositories have their own merge rules.
 
 ## History
 

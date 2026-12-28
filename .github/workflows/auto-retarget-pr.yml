@@ -1,8 +1,9 @@
 name: Divert stray PRs from main to dev
 
 # `main` is the published distribution branch -- only the release pipeline writes
-# to it, and non-release PRs must never target it. PRs should target `dev`
-# (or the explicit dispatched integration base).
+# to it, and non-release PRs must never target it. PRs target the open
+# `release/vX.Y.Z` branch (or the explicit dispatched integration base); `dev` is
+# only where this workflow parks a stray one.
 #
 # Hybrid trigger (replacing `pull_request_target`, which fails with
 # `startup_failure` under GitHub's Dec 2, 2026 public-repo Actions policy):
