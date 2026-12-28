@@ -992,7 +992,7 @@ def test_ida_handlers_route_claude_and_agy_lifecycle_to_tracer(
     assert exporter.named("run_command"), "agy real tool span should export"
 
 
-# --- MADR 0003 Option 3: Correlation, Endpoint Normalization & SubagentStart ---
+# --- Correlation, Endpoint Normalization & SubagentStart ---
 
 
 def test_discover_config_reads_only_the_genai_trace_variables(tracer_env, monkeypatch):

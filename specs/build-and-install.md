@@ -9,7 +9,7 @@ Canonical description of branch roles, PR protection, automated release publishi
 
 ## Branch roles
 
-- **`main` (distribution-only default branch)**: holds built plugin outputs at repo root (`<plugin>-claude/`, `<plugin>-agy/`, and the marketplace manifest inside `.claude-plugin`) for client auto-updates. Kept as GitHub's default branch so client installers resolve built artifacts directly; never treat `origin/main` as plugin source or open normal feature PRs against it.
+- **`main` (distribution-only default branch)**: holds built plugin outputs at repo root (`<plugin>-claude/`, `<plugin>-agy/`, and the marketplace manifest inside `.claude-plugin`) for client auto-updates. Kept as GitHub's default branch so client installers resolve built artifacts directly; never treat `origin/main` as plugin source or open normal feature PRs against it. A single `main` trunk was tried and reverted by the maintainer on 2026-12-16.
 - **`dev` (source branch and stable release line)**: all plugin source work targets `dev` (or an explicitly dispatched task base branch). `.github/workflows/release-please.yml` runs on pushes to `dev` (or by manual dispatch).
 - **Pre-release lines (`rc/v2` and `v[0-9]*` / `release/**`)**: pre-release plugins are built via manual `.github/workflows/publish-release.yml` dispatches. Follow the active task or maintainer directive on whether changes to a pre-release line use pull requests or direct pushes.
 
@@ -27,6 +27,6 @@ Canonical description of branch roles, PR protection, automated release publishi
 
 ## Diverting stray `main` PRs
 
-- `.github/workflows/auto-retarget-pr.yml` (see [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md)) retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`.
+- `.github/workflows/auto-retarget-pr.yml` retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`.
 - Diverted PRs run `dev` CI on the next `synchronize` push or manual dispatch (because `pr-pipeline.yml` omits `edited`).
 - `.github/rulesets/main-requires-review.yml` must not be applied blindly: verify its bypass actor app ID matches the workflow token running `scripts/publish-dist-to-main.sh` (mismatched app IDs block automated release publishing).

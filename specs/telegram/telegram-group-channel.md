@@ -7,6 +7,8 @@ status: ready
 
 A lightweight channel plugin that bridges a shared Telegram group into local agent sessions, injecting messages posted by MCP servers or group participants as channel notifications and allowing sessions to post back to the group.
 
+It is separate from `ida-telegram` because that plugin is one operator's direct-message bot, with a port, a single poller lock, and one slot. Here every concurrent session polls with its own bot token.
+
 ## User stories
 
 ### US-1 Receive shared-group events as channel notifications

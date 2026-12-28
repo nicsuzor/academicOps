@@ -11,6 +11,7 @@ Unattended sessions are not routinely traced. Their tasks provide the oversight,
 
 ## Native Claude Code OTel, `otelHeadersHelper`, and hook tracing
 
+- **Why both native and hook tracing:** native export carries model calls, tokens, and cost; hook spans carry `agy`, claim-check verdicts, and prompt hydration, which native export does not.
 - **Collector-routed native profile:**
   - **Opt-in, exporters, and endpoint normalization:** On Claude Code surfaces (local managed settings, container env, and CI via `scripts/ci_otel_hooks.py`), native OpenTelemetry export is enabled with `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`, `OTEL_TRACES_EXPORTER=otlp`, `OTEL_LOGS_EXPORTER=otlp`, `OTEL_METRICS_EXPORTER=otlp`, and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` targeting the base collector URL in `OTEL_EXPORTER_OTLP_ENDPOINT` (trailing `/v1/traces`, `/v1/logs`, `/v1/metrics`, and `/` stripped by `normalize_collector_base_endpoint` in `lib/hooks/otel_headers_helper.py`).
   - **Full-text logging, content limits, and trace propagation:** `OTEL_LOG_USER_PROMPTS=1`, `OTEL_LOG_ASSISTANT_RESPONSES=1`, `OTEL_LOG_TOOL_DETAILS=1`, `OTEL_LOG_TOOL_CONTENT=1`, `OTEL_LOG_RAW_API_BODIES=1`, `OTEL_LOG_MANAGED_SETTINGS=1`, `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH=524288`, `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT=524288`, and `CLAUDE_CODE_PROPAGATE_TRACEPARENT=1`.
