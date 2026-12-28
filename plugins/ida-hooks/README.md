@@ -6,16 +6,15 @@ Standalone, independently toggleable outbound claim-check hooks for interactive 
 
 ```mermaid
 flowchart TD
-    Start["Session starts"] -->|"HEARSAY_URL unset"| Off["Warning shown: claim checks are off"]
-    Send["Agent sends the user a message through a send tool"] --> Pre["PreToolUse hook"]
-    Reply["Agent ends its turn with a reply to the user"] --> Stop["Stop hook<br/>(skipped if a send tool already delivered this turn)"]
-    Pre --> Check["Claim checker<br/>(POST /adjudicate)"]
-    Stop --> Check
-    Check -->|"clean"| User(["User gets the message"])
-    Check -->|"checker unavailable"| Warn["Notice that the message is unchecked<br/>(no notice for turn-end replies on agy)"]
-    Warn --> User
-    Check -->|"gaps or objections"| Back["Message held; agent gets the objections"]
-    Back -->|"next version goes through unchecked: each hook holds one message a turn"| User
+    Start["Session starts"] -->|"HEARSAY_URL unset"| Off["Warning shown: claim checks are off,<br/>messages go out unchecked"]
+    Send["Agent sends the user a message<br/>through a send tool"] --> Pre["PreToolUse hook:<br/>claim checker reads it before it is sent"]
+    Reply["Agent ends its turn with a written reply<br/>(no send tool delivered one this turn)"] --> Stop["Stop hook:<br/>claim checker reads the reply"]
+    Pre -->|"clean, or checker unavailable<br/>(with an unchecked notice)"| User(["User gets the message"])
+    Pre -->|"gaps or objections"| Refuse["Message not sent;<br/>agent gets the objections"]
+    Refuse -->|"next send this turn is not checked"| User
+    Stop -->|"clean, or checker unavailable<br/>(with an unchecked notice, except on agy)"| End(["Turn ends"])
+    Stop -->|"gaps or objections"| Continue["Agent must keep going,<br/>with the objections"]
+    Continue -->|"next reply this turn is not checked"| End
 ```
 
 ## What it does
