@@ -974,3 +974,52 @@ def test_project_turns_search_only_the_users_words(prompt, searched, monkeypatch
     handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw={"prompt": prompt}))
 
     assert queries == ([searched] if searched else [])
+
+
+def _user_row(content, prompt_id: str, **fields) -> dict:
+    return {"type": "user", "promptId": prompt_id, "message": {"content": content}, **fields}
+
+
+@pytest.mark.parametrize(
+    ("queued", "searched"),
+    [
+        (
+            [[{"type": "text", "text": _RELAY}], _WAKE],
+            ["find the export bug", "why isn't <b> indexed?"],
+        ),
+        (["<system-note>Thread state: open.</system-note>"], []),
+        (["[NOT USER INPUT]\n" + _STATUS_WAKE], []),
+        ([], []),
+    ],
+)
+def test_queued_messages_are_searched_when_a_notice_arrives_last(
+    queued, searched, tmp_path, monkeypatch
+):
+    """The hook is called for the last queued message only, so the user's own go unsearched."""
+    queries: list[str] = []
+
+    def _search(_url, query, _headers, **_kwargs):
+        queries.append(query)
+        return "hit"
+
+    monkeypatch.setenv("PKB_MCP_URL", "https://pkb.example.com/mcp")
+    for var in ("POLECAT_ROLE", "AOPS_POLECAT_CONTAINER", "AOPS_TASK_ID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_post_mcp_search", _search)
+    rows = [
+        _user_row(_WAKE.replace("indexed", "answered already"), "p0", queueTranscriptOnly=True),
+        _user_row(_STATUS_WAKE, "p1"),
+        {"type": "assistant", "message": {"content": []}},
+        *(
+            _user_row(c, f"q{i}", queueTranscriptOnly=True, isMeta=c != _WAKE)
+            for i, c in enumerate(queued)
+        ),
+        {"type": "attachment"},
+    ]
+    transcript = tmp_path / "session.jsonl"
+    transcript.write_text("\n".join(map(json.dumps, rows)) + "\n", encoding="utf-8")
+
+    raw = {"prompt": _STATUS_WAKE, "prompt_id": "p2", "transcript_path": str(transcript)}
+    handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw=raw))
+
+    assert sorted(queries) == searched

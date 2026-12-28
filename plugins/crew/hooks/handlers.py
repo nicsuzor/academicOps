@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -210,6 +211,37 @@ def _project_user_text(text: str) -> str:
     turn = _PROJECT_SESSION_CONTEXT_RE.sub("", text)
     messages = (m.group(1) or m.group(2) or "" for m in _PROJECT_USER_MESSAGE_RE.finditer(turn))
     return "\n".join(html.unescape(m).strip() for m in messages).strip()
+
+
+def _earlier_batch_prompts(raw: dict[str, Any]) -> list[str]:
+    """Return the messages delivered with this prompt that got no hook call of their own.
+
+    Messages queued together open one turn, and Claude Code runs UserPromptSubmit
+    for the last only. It has already written the others to the transcript, marked
+    ``queueTranscriptOnly``.
+    """
+    transcript = Path(str(raw.get("transcript_path") or ""))
+    if not transcript.is_file():
+        return []
+    prompts: list[str] = []
+    for line in reversed(transcript.read_text(encoding="utf-8", errors="replace").splitlines()):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if entry.get("type") == "assistant":
+            break
+        if entry.get("type") != "user":
+            continue
+        if entry.get("queueTranscriptOnly"):
+            content = (entry.get("message") or {}).get("content") or ""
+            if isinstance(content, list):
+                content = "\n".join(b.get("text") or "" for b in content if isinstance(b, dict))
+            # An isMeta entry is not the user's own, but can quote their messages
+            prompts.append(_project_user_text(content) if entry.get("isMeta") else content)
+        elif entry.get("promptId") != raw.get("prompt_id"):
+            break
+    return prompts[::-1]
 
 
 def extract_prompt_query(prompt: str) -> str:
@@ -656,6 +688,7 @@ def hydrate(ctx: HookContext) -> Result | None:
     if agent_id:
         return None
 
+    earlier: list[str] = []
     if ctx.client == "agy":
         inv_num = raw.get("invocationNum")
         if inv_num is not None and inv_num != 0:
@@ -680,9 +713,10 @@ def hydrate(ctx: HookContext) -> Result | None:
         prompt_str = prompt_text(ctx)
         if author == "system" and not _CHANNEL_PREFIX_RE.match(_ANSI_ESCAPE_RE.sub("", prompt_str)):
             return None
+        earlier = _earlier_batch_prompts(raw)
 
-    query = extract_prompt_query(prompt_str)
-    if not query:
+    queries = list(dict.fromkeys(filter(None, map(extract_prompt_query, [*earlier, prompt_str]))))
+    if not queries:
         return None
 
     session_id = (
@@ -702,8 +736,12 @@ def hydrate(ctx: HookContext) -> Result | None:
     if prompt_id:
         search_kwargs["prompt_id"] = prompt_id
 
-    output = _run_pkb_search(query, **search_kwargs)
-    if output and output.strip():
+    # One search per message, side by side: joined, a long message can leave the
+    # search with no match for a short one.
+    with ThreadPoolExecutor(max_workers=len(queries)) as pool:
+        found = pool.map(lambda query: _run_pkb_search(query, **search_kwargs), queries)
+        output = _cap_output("\n\n".join(filter(None, found)))
+    if output.strip():
         msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
         return warn(msg)
 

@@ -311,12 +311,11 @@ def test_transcript_without_content_or_timestamp_fields_succeeds(tracer_env, exp
             },
         },
     }
-    tracer_env.write_text(json.dumps(raw_entry) + "\n", encoding="utf-8")
-
     cct.handle_user_prompt_submit(
         {"session_id": SESSION, "prompt": "Quick check", "transcript_path": str(tracer_env)},
         CONFIG,
     )
+    _write_transcript(tracer_env, [{"type": "user"}, raw_entry])
     cct.handle_stop(
         {
             "session_id": SESSION,
@@ -1018,3 +1017,44 @@ def test_subagent_events_do_not_rename_the_session_they_run_in(exporter, tracer_
 
     turn = exporter.named("claude-code-turn")[-1]
     assert "agent.name" not in turn.attributes
+
+
+_WAKE = '<wake><message trigger="true" from="human" trust="principal">hi</message></wake>'
+_NOTICE = '<wake reason="thread-computer-status"></wake>'
+_USAGE = {"input_tokens": 10, "output_tokens": 5}
+
+
+@pytest.mark.parametrize("transcript_found_late", [False, True])
+@pytest.mark.parametrize(
+    "before",
+    [
+        # Queued messages open the session: only the last, a notice, reaches the hook
+        [{**_user_entry("<relay/>"), "isMeta": True}, _user_entry(_WAKE)],
+        # A notice alone opens a later turn
+        [_user_entry("Earlier"), _assistant_entry("msg_0", "claude-old", _USAGE)],
+    ],
+)
+def test_turn_opened_by_an_automatic_notice_counts_its_own_calls(
+    tracer_env, exporter, before, transcript_found_late
+):
+    """Counting prompts to find the turn finds none, and its calls are recorded with 0 tokens."""
+    _write_transcript(tracer_env, before)
+    path = "" if transcript_found_late else str(tracer_env)
+    cct.handle_user_prompt_submit(
+        {"session_id": SESSION, "prompt": _NOTICE, "prompt_id": "p1", "transcript_path": path},
+        CONFIG,
+    )
+    _write_transcript(
+        tracer_env,
+        [
+            *before,
+            {**_user_entry(_NOTICE), "isMeta": True, "promptId": "p1"},
+            _assistant_entry("msg_1", "claude-opus", {"input_tokens": 100, "output_tokens": 7}),
+        ],
+    )
+    stop = {"session_id": SESSION, "prompt_id": "p1", "last_assistant_message": "Done."}
+    cct.handle_stop({**stop, "transcript_path": str(tracer_env)}, CONFIG)
+
+    (span,) = exporter.kind("LLM")
+    assert span.attributes["llm.model_name"] == "claude-opus"
+    assert span.attributes["llm.token_count.total"] == 107
