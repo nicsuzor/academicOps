@@ -93,11 +93,8 @@ Every setting, including `HEARSAY_URL` and the tracing options, is listed in [`I
 
 ## Supported surfaces
 
-For Claude, academicOps supports exactly four surfaces: **Claude Code** on your own machine (terminal, IDE extensions, and the desktop app's Code tab), **Claude Code cloud**, **Projects**, and **Duet**. It also supports **Antigravity (`agy`)** on your own machine.
-
-Antigravity has its own cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), which runs sessions on Google's machines. It is a different thing from [Remote Control](https://antigravity.google/docs/remote-control), which only lets a phone or browser steer an `agy` session that is still running on your machine. Remote Agents is in the matrix for comparison but is **not supported**: it takes plugins only from Google's Marketplace, so the academicOps plugins can't be installed there.
-
-_Unknown_ means that neither the vendor's documentation nor a test of ours settles it.
+- **Claude**: Claude Code (terminal, IDE extensions, desktop Code tab), Claude Code cloud, Projects, and Duet.
+- **Antigravity**: `agy` on your own machine. Its cloud service, [Remote Agents](https://antigravity.google/docs/remote-agents), is not supported, because it can't install these plugins.
 
 |  | Claude Code | Claude Code cloud | Projects | Duet | `agy` | `agy` Remote Agents (not supported) |
 | :- | :- | :- | :- | :- | :- | :- |
@@ -114,7 +111,7 @@ _Unknown_ means that neither the vendor's documentation nor a test of ours settl
 | **Telegram plugins** | Yes | Untested | Untested | Untested | No | No |
 | **Live tracing** | Partly: some sessions lack turn records, which carry the final reply | Partly: no model calls, so no tokens or cost | Partly: same as Claude Code cloud | Unknown | Yes | No |
 
-The tracing row is what the live trace store held for 27 December 2026 (UTC). The rest comes from vendor documentation, this repository's specs, and a live Projects thread, checked on 28 December 2026. What each hook event can do on each client is in [`specs/agents/hook-enforcement-surface.md`](specs/agents/hook-enforcement-surface.md).
+What each hook event can do on each client is in [`specs/agents/hook-enforcement-surface.md`](specs/agents/hook-enforcement-surface.md).
 
 ## Where work runs
 
@@ -127,7 +124,7 @@ Dispatch boundaries, task placement (PKB vs GitHub Issues), and reconciliation a
 
 ## Tracing coverage
 
-The [supported surfaces](#supported-surfaces) should all send OpenTelemetry traces, and the matrix says which do. This table covers everything else that could send them. _Works now_ is what the live trace store held for 27 December 2026 (UTC); _should it_ follows [`specs/observability/observability.md`](specs/observability/observability.md).
+The [supported surfaces](#supported-surfaces) should all send OpenTelemetry traces, and the matrix says which do. This table covers everything else that could send them. Tracing requirements are in [`specs/observability/observability.md`](specs/observability/observability.md).
 
 We don't routinely trace unattended sessions. Their tasks provide the oversight: we check at the boundaries, on what goes in (acceptance criteria) and what comes out (the hand-over, the pull request and the exit record), rather than watching each step. Bare polecat workers therefore run no plugins. Their transcripts are saved, so a run can still be looked into afterwards.
 
@@ -136,7 +133,7 @@ We don't routinely trace unattended sessions. Their tasks provide the oversight:
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |
 | Framework MCP servers | Partly | Yes | Yes | Calls arrive, but some servers' spans carry no `session.id`, so they can't be matched to the session that called them. |
-| GitHub Actions (`claude.yml`) | Worked when last run (7 October 2026) | Yes | Yes | A real job's session reached the trace store then. No agent job has succeeded since, so later tracing changes are untested there. |
+| GitHub Actions (`claude.yml`) | Untested since recent changes | Yes | Yes | A real job's traces arrived before those changes. |
 | Telegram channel | Not seen | Yes, through the Claude Code session that carries it | Yes | No Telegram-labelled spans found; untested. |
 | OpenClaw | Not seen | Yes, through its own [`diagnostics-otel`](https://docs.openclaw.ai/gateway/opentelemetry) plugin | Yes, if used | Untested. Whether it runs the `crew` hooks is unconfirmed. |
 
