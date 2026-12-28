@@ -83,6 +83,9 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
     _adapt_agents(build_dir, ctx, prepend_body=receiver_check)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
+    # Only Claude Code reads output styles.
+    if (build_dir / "output-styles").is_dir():
+        shutil.rmtree(build_dir / "output-styles")
 
 
 def _to_agy_hooks(hooks_config: dict, ctx: BuildContext) -> dict:
