@@ -64,10 +64,11 @@ flowchart TD
     Met -->|"yes, or one can't be met here"| Check["Claim check on the reply"]
     Task --> Check
     Direct --> Check
-    Check --> Reply(["Reply: how each criterion was met,<br/>which wasn't and why, or what was dispatched"])
+    Check -->|"faults found: fix, then send again"| Check
+    Check -->|"passed"| Reply(["Reply. For a job: how each criterion was met,<br/>which wasn't and why, or what was dispatched"])
 ```
 
-A costly or irreversible run is always a job, however specific or urgent. These steps are instructions, not a gate: they come from the startup text in `CORE.md`, and the lookup hook repeats the first one beside each message. When Ida runs the session, her twin takes these steps.
+A costly or irreversible run is always a job, however specific or urgent. These steps are instructions, not a gate: they come from the startup text in `CORE.md`, and the lookup hook points back to it after the results of each search. When Ida runs the session, her twin takes these steps.
 
 ## What it provides
 
