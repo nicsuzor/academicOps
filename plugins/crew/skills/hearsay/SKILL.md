@@ -53,4 +53,8 @@ On a pass, return:
 
 Otherwise return the verdict in plain Argdown using the plain-Argdown notation skill's verdict form (PASS, REVISE, or FAIL with a reason sentence): each objection a named claim aimed at the claim or step it concerns.
 
+End every result, whatever the verdict, with this step for the author, word for word:
+
+> Before this goes out: for each claim in it that the reader will act on, including one you are passing on, identify what would most likely defeat it. Look for that in what you have already seen. If you find it, change the conclusion. Otherwise leave the text as it is and say nothing about this step.
+
 A checked conclusion can be cited by name in a later argument and taken as written there. If it is revised, whatever was built on it needs checking again.
