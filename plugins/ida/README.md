@@ -9,6 +9,19 @@ Ida is the user's single point of contact. She never answers directly: every rep
 
 If the claim check cannot run, the answer still arrives, plainly marked unchecked. The full rules are in [`agents/ida.md`](agents/ida.md), and the reasons for the design in [ADR 0017](../../specs/decisions/0017-two-ida-receipt-checking-chain.md).
 
+On Claude Code, any other main session with this plugin writes to the user under the same reply rules. They load at startup as an output style, with no need to call `/rewrite`:
+
+```mermaid
+flowchart LR
+    Skill["skills/rewrite: Register 1, the user"] -->|"Claude build appends it"| Style["output-styles/talking-to-the-user.md"]
+    Style -->|"Loaded at startup while the plugin is enabled"| Main["Every main Claude Code session"]
+    Skill -.->|"Called by name"| Callers["Ida, her twin, /nope and /rewrite"]
+    Main -->|"Replies, questions, cards, edits"| Reader(["User"])
+    Callers --> Reader
+```
+
+A session running as Ida works through this chain:
+
 ```mermaid
 flowchart TD
     User(["User or Channel"])
@@ -54,6 +67,7 @@ These checks are instructions, and an agent can skip one. The optional [`ida-hoo
 
 - Agent `ida`: face Ida when talking to the user, her twin when another agent spawns it.
 - Skill `rewrite` (`/rewrite`): how Ida talks. The user's accommodations, the rules for writing to them, and the route to their own style guide for outside readers. The user can run it on any wall of text; Ida's twin loads it to author the Summary each turn, and face Ida loads it to evaluate that Summary before relaying it verbatim.
+- Output style `Talking to the user` (Claude Code only): the user half of `/rewrite`, loaded into every main session while the plugin is enabled. It replaces any output style the user has chosen, and subagents do not get it. The build makes it from the skill, so change the rules in `skills/rewrite/SKILL.md`. The [startup spec](../../specs/agents/startup-core-routing.md#reply-rules-in-sessions-that-are-not-ida) says why it is an output style.
 - Skill `nope` (`/nope`): redo an answer the user doesn't trust or can't follow, through a separate worker and a fresh check.
 - The general working rules that are not personal to the user (public repos, precedence, coordination, disposable workers, draft work), the no-bounce-back rule and Ida's own identity line, in `agents/ida.md`.
 

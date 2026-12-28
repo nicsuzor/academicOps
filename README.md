@@ -65,7 +65,7 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`) and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
+| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to. She never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's Summary and Argument on receipt with the claim-checking service, and relays the Summary verbatim or sends it back. Also your accommodations (`/rewrite`), which every main Claude Code session with the plugin follows when it writes to you, Ida or not, and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
 | [`ida-hooks`](plugins/ida-hooks/README.md) | Optional, independently toggleable outbound claim-check hooks (`SessionStart`, `PreToolUse` on known prose send tools, and root `Stop`) calling `POST ${HEARSAY_URL}/adjudicate`. |
 | [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`), headless worker profiles (`worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools/README.md) | On-demand skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
@@ -109,7 +109,7 @@ We don't routinely trace unattended sessions. Their tasks provide the oversight:
 | Surface | Works now? | Can it? | Should it? | Gap |
 | :- | :- | :- | :- | :- |
 | Claude Code on your own machine (terminal and desktop Code tab) | Partly | Yes | Yes | Model calls, tools, tokens and cost arrive. Turn records, which carry the final reply, arrived for only some sessions. |
-| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive, but no model calls, so no tokens or cost. |
+| Claude Code in the cloud (web, mobile, project threads) | Partly | Yes | Yes | Turns and tools arrive. Model calls, tokens and cost have been seen from headless cloud runs (28 December), not yet from a web, mobile or project session. |
 | Antigravity (`agy`), interactive | Yes | Yes | Yes | None found. |
 | Polecat crew containers | Yes | Yes | Yes | None found. They load plugins, so their unattended runs are traced too. |
 | Polecat bare workers | No, exit record only | Yes | No | None, by design: they run no plugins, and we check their tasks at the boundaries. `agy` and Claude transcripts are saved to the sessions folder every 30 seconds and at exit. |

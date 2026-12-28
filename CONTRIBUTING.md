@@ -35,7 +35,7 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set. Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set.
 
 Answer every review comment before merge. Required checks, branches, and how releases are cut are in [`specs/build-and-install.md`](specs/build-and-install.md). `CHANGELOG.md` is generated, never
 hand-edited.

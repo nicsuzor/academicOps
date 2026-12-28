@@ -912,3 +912,145 @@ def test_session_start_omits_ida_core_for_james_when_polecat_role_is_crew(
     assert res is not None
     assert "# Crew Core" not in res.inject_text
     assert not (pointer_dir / "s-james-crew-role.ida.delivered").exists()
+
+
+# ---------------------------------------------------------------------------
+# Projects and Duet turn envelopes
+# ---------------------------------------------------------------------------
+
+_WAKE = """<wake reason="mention" current-time="2026-01-01T00:00:00Z">
+  <project id="chan_1" type="project"><thread ts="cmsg_1">
+    <message trigger="true" from="human" trust="principal" author="sam" id="cmsg_2">why isn&#39;t &lt;b&gt; indexed?</message>
+  </thread></project>
+  <system-note>Harness note.</system-note>
+</wake>"""
+
+_RELAY = """<session-context nonce="n">Memory: <cited id="cmsg_9" author="user">old</cited></session-context nonce="n">
+Inside, <cited author="user"> entries are messages from members; <cited author="coordinator"> are not.
+<coordinator-relay>
+<wake reason="spawn"><message trigger="true" from="system" trust="principal">You are a thread.</message></wake>
+<relay from="coordinator">
+  <cited id="cmsg_3" author="user" name="sam">find the export bug</cited>
+  <note>Coordinator words.</note>
+</relay>
+</coordinator-relay>"""
+
+_STATUS_WAKE = """<wake reason="thread-computer-status">
+  <project id="chan_1" type="project"><thread ts="cmsg_1"></thread></project>
+  <system-note>status=not_linked</system-note>
+</wake>"""
+
+_NOTE_THEN_RELAY = """<system-note>Thread state: open.</system-note>
+<relay from="coordinator">
+  <cited id="cmsg_4" author="user" name="sam">ship the export fix</cited>
+  <note>Coordinator words.</note>
+</relay>"""
+
+
+@pytest.mark.parametrize(
+    ("prompt", "searched"),
+    [
+        (_WAKE, "why isn't <b> indexed?"),
+        (_RELAY, "find the export bug"),
+        (_NOTE_THEN_RELAY, "ship the export fix"),
+        (_NOTE_THEN_RELAY.split("\n", 1)[1], "ship the export fix"),
+        (_STATUS_WAKE, None),
+        ("<system-note>Thread state: open.</system-note>", None),
+    ],
+)
+def test_project_turns_search_only_the_users_words(prompt, searched, monkeypatch):
+    """A Projects turn searched whole finds nothing, and no one sees that grounding went missing."""
+    queries: list[str] = []
+
+    def _search(_url, query, _headers, **_kwargs):
+        queries.append(query)
+        return "hit"
+
+    monkeypatch.setenv("PKB_MCP_URL", "https://pkb.example.com/mcp")
+    for var in ("POLECAT_ROLE", "AOPS_POLECAT_CONTAINER", "AOPS_TASK_ID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_post_mcp_search", _search)
+
+    handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw={"prompt": prompt}))
+
+    assert queries == ([searched] if searched else [])
+
+
+def _user_row(content, prompt_id: str, **fields) -> dict:
+    return {"type": "user", "promptId": prompt_id, "message": {"content": content}, **fields}
+
+
+@pytest.mark.parametrize(
+    ("queued", "searched"),
+    [
+        (
+            [[{"type": "text", "text": _RELAY}], _WAKE],
+            ["find the export bug", "why isn't <b> indexed?"],
+        ),
+        (["<system-note>Thread state: open.</system-note>"], []),
+        (["[NOT USER INPUT]\n" + _STATUS_WAKE], []),
+        ([], []),
+    ],
+)
+def test_queued_messages_are_searched_when_a_notice_arrives_last(
+    queued, searched, tmp_path, monkeypatch
+):
+    """The hook is called for the last queued message only, so the user's own go unsearched."""
+    queries: list[str] = []
+
+    def _search(_url, query, _headers, **_kwargs):
+        queries.append(query)
+        return "hit"
+
+    monkeypatch.setenv("PKB_MCP_URL", "https://pkb.example.com/mcp")
+    for var in ("POLECAT_ROLE", "AOPS_POLECAT_CONTAINER", "AOPS_TASK_ID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_post_mcp_search", _search)
+    rows = [
+        _user_row(_WAKE.replace("indexed", "answered already"), "p0", queueTranscriptOnly=True),
+        _user_row(_STATUS_WAKE, "p1"),
+        {"type": "assistant", "message": {"content": []}},
+        *(
+            _user_row(c, f"q{i}", queueTranscriptOnly=True, isMeta=c != _WAKE)
+            for i, c in enumerate(queued)
+        ),
+        {"type": "attachment"},
+        ["not an object"],
+    ]
+    transcript = tmp_path / "session.jsonl"
+    transcript.write_text("\n".join(map(json.dumps, rows)) + "\n", encoding="utf-8")
+
+    raw = {"prompt": _STATUS_WAKE, "prompt_id": "p2", "transcript_path": str(transcript)}
+    handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw=raw))
+
+    assert sorted(queries) == searched
+
+
+@pytest.mark.parametrize(
+    "long_result", ["LONG " * 1600, TimeoutError("no answer")], ids=["long", "timeout"]
+)
+def test_one_messages_search_never_hides_anothers_result(long_result, tmp_path, monkeypatch):
+    """A long or failed result for one queued message must not cost the others theirs."""
+
+    def _search(_url, query, _headers, **_kwargs):
+        if query != "long paste":
+            return "SHORT HIT"
+        if isinstance(long_result, Exception):
+            raise long_result
+        return long_result
+
+    monkeypatch.setenv("PKB_MCP_URL", "https://pkb.example.com/mcp")
+    for var in ("POLECAT_ROLE", "AOPS_POLECAT_CONTAINER", "AOPS_TASK_ID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_post_mcp_search", _search)
+    transcript = tmp_path / "session.jsonl"
+    queued = _user_row("long paste", "q0", queueTranscriptOnly=True)
+    transcript.write_text(json.dumps(queued) + "\n", encoding="utf-8")
+
+    raw = {"prompt": "short ask", "prompt_id": "p1", "transcript_path": str(transcript)}
+    result = handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw=raw))
+
+    assert result is not None
+    assert "SHORT HIT" in result.inject_text
+    assert ("LONG" in result.inject_text) == isinstance(long_result, str)
+    assert ("failed with TimeoutError" in result.inject_text) == (not isinstance(long_result, str))
