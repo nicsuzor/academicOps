@@ -42,7 +42,7 @@ Chosen option: **Option 5**.
 
 The table's columns are fixed (fact, value, source, how checked, result). Which facts matter, and what counts as costly, stay with the agent's judgment.
 
-**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it, with the files it works from. It says that the hold is the user's own, because the claim check reads a reply on its face: in one replay it objected that waiting on the user breached `exercise-authority`, and the agent released the files it had held. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
+**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it, with the files it works from. It says that the user directed the check and cites the workflow, because the claim check reads a reply on its face and otherwise objects that waiting on the user breaches `exercise-authority`. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
 
 ### Delivery, Leakage, and Placement
 

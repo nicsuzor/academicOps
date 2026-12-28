@@ -18,7 +18,7 @@ Runs before a costly or irreversible run starts, and before the files it works f
 
    A source that was opened and does not give the value is `not confirmed`, whatever cites it.
 
-4. **Resolve every row that is not confirmed.** Correct the value, find its origin, have it measured, or change the run so it no longer depends on it. Name to the user any fact that is left, with what rests on it and what would settle it, and hold the run and its files until they decide. This is a standing hold the user has set, a user-directed hold under the delegated-authority rule: say so in the message that reports it, and answer any objection to the wait by naming it. With no user to speak to, record it as a reserved decision on the task and carry on with work that does not depend on it.
+4. **Resolve every row that is not confirmed.** Correct the value, find its origin, have it measured, or change the run so it no longer depends on it. Name to the user any fact that is left, with what rests on it and what would settle it, and hold the run and its files until they decide. The user directed this check before such runs, so the wait is a user-directed hold under the delegated-authority rule. In the message that reports it, say so and cite this workflow. If a check objects that waiting on the user exceeds your authority, answer with that; act on any other objection. With no user to speak to, record it as a reserved decision on the task and carry on with work that does not depend on it.
 5. **Start the run, or make and hand over its files,** once every row is confirmed or decided by the user. Check again any row whose value, source or inputs changed after it was checked.
 
 ## Output contract
