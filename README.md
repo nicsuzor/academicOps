@@ -48,9 +48,7 @@ With the `ida` plugin, every reply passes two Idas, and each checks what she rec
 
 If the claim check can't run, you still get the answer, plainly marked unchecked. Without the `ida` plugin, the agent you are talking to checks its own reply before sending it. All of this is by instruction. The [`ida` README](plugins/ida/README.md) has more.
 
-The optional `ida-hooks` plugin (Claude Code, `agy`, Cowork) adds a mechanical check: it posts each outbound reply or message to the claim checker before it goes out, and stops it once if there are gaps or objections.
-
-The optional `ida-hooks` plugin reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
+The optional `ida-hooks` plugin (Claude Code, `agy`, Cowork) adds a mechanical check: it posts replies, and messages from known send tools, to the claim checker before they go out, and stops one once if there are gaps or objections. It reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
 
 Agents hand back a conclusion and its justification and send a weak report back to its author rather than re-checking its facts. The check procedure is in [`hearsay`](plugins/crew/skills/hearsay/SKILL.md), the Argdown form is in [`argdown-toulmin`](plugins/crew/skills/argdown-toulmin/SKILL.md), and the full contract is in [`specs/enforcement/evidence-contract.md`](specs/enforcement/evidence-contract.md).
 
