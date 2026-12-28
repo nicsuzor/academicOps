@@ -15,7 +15,7 @@ Verify `<org>/<name>` does not already exist on GitHub using an available GitHub
 
 Create minimal files matching approved selections:
 
-- **`.agents/CORE.md`** and **`.agents/INDEX.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and an index listing `README.md`, `.agents/CORE.md`, `docs/METHODOLOGY.md`, and created guides (referenced via `@.agents/INDEX.md`).
+- **`.agents/CORE.md`**: Project title, one-line purpose, directory layout, project commands (environment sync, test runner, and pre-commit checks), and links to `README.md`, `docs/METHODOLOGY.md`, and created guides.
 - **`AGENTS.md`**: Universal operational instructions, research data immutability notice, and data freshness contract (authoritative source, cache path, refresh script, staleness threshold).
 - **Client settings** (when required by the selected agent client): Minimal schema-backed client configuration, adding a default project agent only when needed.
 - **`README.md`**, **`CHANGELOG.md`**, **`docs/METHODOLOGY.md`**, **`docs/ETHICS.md`**: Project overview and setup, initial `[Unreleased]` entry, research questions and reproducibility parameters, and ethics/retention/AI disclosures.

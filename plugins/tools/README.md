@@ -50,7 +50,7 @@ Solid arrows (`-->`) mark mechanical harness indexing and turn handoff; dashed a
 | Skill | `dbt` | Version-controlled SQL transformations in staging, intermediate, and mart layers. |
 | Skill | `deep-research` | Deep-research prompt authoring and structured capture with figure extraction. |
 | Skill | `diagram` | Mermaid flowcharts/architecture diagrams and Excalidraw canvases with visual QA. |
-| Skill | `madr` | Markdown Architectural Decision Records capturing context, options, and consequences. |
+| Skill | `madr` | Decision records, for the few choices whose reasons someone will need again. |
 | Skill | `new-project` | End-to-end research project repository scaffolding with CI/CD and hygiene defaults. |
 | Skill | `pdf` | Typeset academic and letter PDF rendering via Pandoc and WeasyPrint. |
 | Skill | `peer-review` | Scheme-agnostic peer review for grant applications and academic manuscripts. |

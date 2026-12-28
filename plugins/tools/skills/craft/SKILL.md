@@ -22,7 +22,7 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
    - State only the contract with another component, leaving its role, rules, internals, and differences to its own definition.
    - State the reader's own rules directly, never by contrast with other roles, because a reader that can cast itself as the other role will exempt itself.
-   - Keep design worries out. The workflow and the tool grants already settle who does what, so write the action and cut any text that explains, defends, or asks the reader to vouch for how the work is divided. A reader told why we worried repeats the worry in its output and adds gates to answer it. Keep a reason only when it helps the reader decide a case the text does not cover; the reasons for a design go in its decision record.
+   - Keep design worries out. The workflow and the tool grants already settle who does what, so write the action and cut any text that explains, defends, or asks the reader to vouch for how the work is divided. A reader told why we worried repeats the worry in its output and adds gates to answer it. Keep a reason only when it helps the reader decide a case the text does not cover; the reasons for a design go in the commit message.
 
      WRONG: "Have the change checked by a separate agent that did not write it, so nobody approves their own work, and confirm the reviewer was independent."
 

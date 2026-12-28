@@ -10,26 +10,26 @@ A small, safe fix takes the short path: it changes no rule, axiom, or design dec
 
 - **PASS**: go on to the next step.
 - **REVISE**: fix what the review found and have it reviewed again.
-- **FAIL**: stop. Build and merge nothing more; release the task `partial` with the verdict. The change restarts only from a record that answers each reason the FAIL gave, reviewed again by the reviewer who gave it, or by one given the FAIL and its reasons, who rules on each answer. If it cannot be answered, the change is withdrawn and the FAIL is the outcome.
+- **FAIL**: stop. Build and merge nothing more; release the task `partial` with the verdict. The change restarts only from a proposal that answers each reason the FAIL gave, reviewed again by the reviewer who gave it, or by one given the FAIL and its reasons, who rules on each answer. If it cannot be answered, the change is withdrawn and the FAIL is the outcome.
 
 A REVISE or FAIL stands until a reviewer briefed with it passes the revision. Every verdict stays on the pull request.
 
 ## Before Building
 
-1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/crew/rules/`), and the subject's decision record. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
+1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/crew/rules/`), and the spec, instruction, or decision record that already covers the subject. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
 2. **Classify** the change by the heaviest class that applies:
    - **instruction or feature**: changes what an agent is told or what a component does, and no rule;
    - **rule**: adds, removes, or changes a rule, or a mechanism that holds agents to one. A workflow step that holds agents to a rule, such as a review, is a mechanism;
    - **axiom**: adds, removes, or rewords an axiom.
-3. **Decide in the record.** Write the subject's decision record as an architectural decision record (context, considered options, decision outcome, and consequences) serving as a strategic document: the problem as a class, the goal and principles it serves, the options (always including "change nothing" and "clarify or cut existing text"), the choice and what it costs, and what would show it wrong. A fix that restores what the record already says names the record and leaves it unchanged. Keep the record as the standing decision ([ADR 0025](decisions/0025-decision-records-state-the-standing-decision.md)): a change to a decision rewrites its record whole and leaves one dated line per superseded position under `## History`; each element steps 3-7 ask for appears once, as briefly as it can be said; review verdicts, build status, and checklists stay on the pull request (or on the task, for a change committed directly). Open the pull request with the record as its first commit.
-4. **Rule or axiom:** apply `.agents/rules/enforcement-changes.md` inside the record: lightest kind first, and a cited pattern of failures for anything heavier than instructions.
-5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where a deployment maintains one and the change touches its coordinator, thread, and owner rules, then put in the record:
+3. **Propose.** Open the pull request with a short description: the problem as a class, the goal it serves, the options worth weighing (including changing nothing and cutting existing text), and the choice and its cost. A fix that restores what a spec or instruction already says names that text instead. The reasons go in the commit message. Update the document that already covers the subject; add a new one, a decision record included, only where the [documentation guide](meta/doc-taxonomy.md#before-adding-a-document) calls for it.
+4. **Rule or axiom:** apply `.agents/rules/enforcement-changes.md`: lightest kind first, and a cited pattern of failures for anything heavier than instructions.
+5. **Delivery and leakage.** For every change to agent-facing text or a mechanism, read the deployment's own enforcement map where a deployment maintains one and the change touches its coordinator, thread, and owner rules, then state on the pull request, each as briefly as it can be said:
    - **audience**: the sessions the rule is for;
    - **delivery**: every path by which the changed text reaches a session (files loaded at start and their imports, plugins as each client installs or syncs them, pasted project settings, hooks, workflow templates, briefs), each marked observed, read, or inferred;
    - **leakage**: each session outside the audience that it reaches, and by what path, or "None";
    - **placement**: the place that reaches the whole audience with the least leakage, and why the other places lose.
      A rule whose audience its placement does not reach is not delivered: find a place that does, or report that none exists.
-6. **Alignment and axiom review.** Have a fresh reviewer judge the record: it stays within the ask; it serves the named goal and principles; it is general to the class, not shaped around one incident; it is the simplest option; it breaches or restates no axiom or rule; the classification is right; the delivery and leakage check is complete and the placement follows from it. Apply this rule to each question a record leaves open and each interpretation an agent adds: settle it first from the axioms and the user's rulings, and name the one that answers it; bring the user what none of them answers, naming what reserves it (their words, or the `exercise-authority` exception); a list entry, draft, or agent review is a pointer to check, not authority. Size its depth to the change's risk. Post the verdict and reasons on the pull request. Build nothing before it passes.
+6. **Alignment and axiom review.** Have a fresh reviewer judge the proposal: it stays within the ask; it serves the named goal and principles; it is general to the class, not shaped around one incident; it is the simplest option; it breaches or restates no axiom or rule; the classification is right; the delivery and leakage check is complete and the placement follows from it. Apply this rule to each question the proposal leaves open and each interpretation an agent adds: settle it first from the axioms and the user's rulings, and name the one that answers it; bring the user what none of them answers, naming what reserves it (their words, or the `exercise-authority` exception); a list entry, draft, or agent review is a pointer to check, not authority. Size its depth to the change's risk. Post the verdict and reasons on the pull request. Build nothing before it passes.
 
 ## Axiom Changes
 
@@ -37,16 +37,16 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. Ev
    - shows a pattern of failures across projects that no clarified axiom, project rule, or workflow would fix;
    - is worded as general rules true for every agent in every project, leaving the axioms no longer than they need to be;
    - passes two fresh reviewers run separately, one briefed to argue for leaving the axioms unchanged;
-   - Universal axiom files under `plugins/crew/rules/` are revised only by the user or on explicit user direction; agents never edit axiom files on their own (per [ADR 0014](decisions/0014-equivalent-tools-are-not-workarounds.md) and [ADR 0015](decisions/0015-reference-instructions-by-function.md)). Where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Where an axiom change appears needed without user direction, record the decision record, proposed wording, and both verdicts as a reserved action (`exercise-authority`, Exception 4) for the user.
+   - Universal axiom files under `plugins/crew/rules/` are revised only by the user or on explicit user direction; agents never edit axiom files on their own. Where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Where an axiom change appears needed without user direction, record the proposed wording, its reasons, and both verdicts as a reserved action (`exercise-authority`, Exception 4) for the user.
 
 ## Building
 
-8. Build the smallest change the record chose. Write every line of agent-facing text to the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and the authoring standard for agent-facing instructions.
+8. Build the smallest change the proposal chose, and cut any text it replaces or repeats. Write every line of agent-facing text to the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and the authoring standard for agent-facing instructions.
 9. **Enforcement map.** Where a deployment maintains an enforcement map and step 5 found that a rule's delivery, leakage, or mechanisms on that map change, update that map in the same pull request.
 
 ## After Building
 
-10. **Full review.** Have a fresh reviewer judge the final diff against the record that passed, the ask, the goals and principles, the axioms, the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and authoring standard for agent-facing text, and the delivery and leakage check, and confirm each step above is done. Size its depth to the change's risk. Post the verdict and its reasons on the pull request as a review.
+10. **Full review.** Have a fresh reviewer judge the final diff against the proposal that passed, the ask, the goals and principles, the axioms, the instruction standard ([ADR 0015](decisions/0015-reference-instructions-by-function.md)) and authoring standard for agent-facing text, and the delivery and leakage check, and confirm that each step above is done and that every new document meets the [documentation guide](meta/doc-taxonomy.md#before-adding-a-document). Size its depth to the change's risk. Post the verdict and its reasons on the pull request as a review.
 11. **Merge.** Nothing merges, into any branch, the release branch included, before the full review passes. A merge the repository's rulings allow without the user still waits for it.
 
 ## When a Rule Looks Wrong
