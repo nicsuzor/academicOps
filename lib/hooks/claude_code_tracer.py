@@ -1200,23 +1200,28 @@ def _resolve_model_calls_at_start(
     """Count the model calls that precede the current turn's prompt in the transcript.
 
     Used when the transcript was unavailable at UserPromptSubmit. The prompt is
-    the first entry carrying the hook's ``prompt_id``, or else the latest human
-    message with the hook's prompt text. Returns None when neither is there yet
-    (e.g. the transcript holds only earlier turns), so usage joins are deferred.
+    the latest entry with the hook's prompt text that is a human message or
+    carries the hook's ``prompt_id``. The id alone is not enough: a forked
+    session's copied history carries the new turn's id throughout. Returns None
+    when the prompt is not there yet, so usage joins are deferred.
     """
     entries = _read_transcript_entries(transcript_path)
     human = [idx for idx, entry in enumerate(entries) if _is_human_message(entry)]
 
-    if prompt_id:
-        for idx, entry in enumerate(entries):
-            if entry.get("type") == "user" and entry.get("promptId") == prompt_id:
-                return len(_extract_model_usages(entries[:idx]))
-
     target_prompt = (prompt or prompt_preview).strip()
     if target_prompt:
-        for idx in reversed(human):
-            text = _extract_human_message_text(entries[idx]).strip()
-            if text == target_prompt:
+        for idx in range(len(entries) - 1, -1, -1):
+            entry = entries[idx]
+            has_id = (
+                bool(prompt_id)
+                and entry.get("type") == "user"
+                and entry.get("promptId") == prompt_id
+            )
+            if not has_id and not _is_human_message(entry):
+                continue
+            text = _extract_human_message_text(entry).strip()
+            # Claude Code can write a label line above a message no human sent
+            if text == target_prompt or (has_id and text.endswith(f"\n{target_prompt}")):
                 return len(_extract_model_usages(entries[:idx]))
             if prompt_preview.endswith("...[truncated]"):
                 prefix = prompt_preview[:-14].strip()

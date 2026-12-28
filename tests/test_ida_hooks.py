@@ -1015,6 +1015,7 @@ def test_queued_messages_are_searched_when_a_notice_arrives_last(
             for i, c in enumerate(queued)
         ),
         {"type": "attachment"},
+        ["not an object"],
     ]
     transcript = tmp_path / "session.jsonl"
     transcript.write_text("\n".join(map(json.dumps, rows)) + "\n", encoding="utf-8")
@@ -1023,3 +1024,33 @@ def test_queued_messages_are_searched_when_a_notice_arrives_last(
     handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw=raw))
 
     assert sorted(queries) == searched
+
+
+@pytest.mark.parametrize(
+    "long_result", ["LONG " * 1600, TimeoutError("no answer")], ids=["long", "timeout"]
+)
+def test_one_messages_search_never_hides_anothers_result(long_result, tmp_path, monkeypatch):
+    """A long or failed result for one queued message must not cost the others theirs."""
+
+    def _search(_url, query, _headers, **_kwargs):
+        if query != "long paste":
+            return "SHORT HIT"
+        if isinstance(long_result, Exception):
+            raise long_result
+        return long_result
+
+    monkeypatch.setenv("PKB_MCP_URL", "https://pkb.example.com/mcp")
+    for var in ("POLECAT_ROLE", "AOPS_POLECAT_CONTAINER", "AOPS_TASK_ID"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(handlers, "_post_mcp_search", _search)
+    transcript = tmp_path / "session.jsonl"
+    queued = _user_row("long paste", "q0", queueTranscriptOnly=True)
+    transcript.write_text(json.dumps(queued) + "\n", encoding="utf-8")
+
+    raw = {"prompt": "short ask", "prompt_id": "p1", "transcript_path": str(transcript)}
+    result = handlers.hydrate(HookContext(client="claude", event="UserPromptSubmit", raw=raw))
+
+    assert result is not None
+    assert "SHORT HIT" in result.inject_text
+    assert ("LONG" in result.inject_text) == isinstance(long_result, str)
+    assert ("failed with TimeoutError" in result.inject_text) == (not isinstance(long_result, str))

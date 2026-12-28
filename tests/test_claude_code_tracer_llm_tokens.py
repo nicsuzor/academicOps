@@ -1058,3 +1058,25 @@ def test_turn_opened_by_an_automatic_notice_counts_its_own_calls(
     (span,) = exporter.kind("LLM")
     assert span.attributes["llm.model_name"] == "claude-opus"
     assert span.attributes["llm.token_count.total"] == 107
+
+
+def test_first_turn_of_a_forked_session_counts_its_own_call(tracer_env, exporter):
+    """A fork copies old prompts under the new turn's id, so the id alone finds the oldest."""
+    prompt = {"session_id": SESSION, "prompt": "Third", "prompt_id": "p3"}
+    cct.handle_user_prompt_submit({**prompt, "transcript_path": ""}, CONFIG)
+    _write_transcript(
+        tracer_env,
+        [
+            {**_user_entry("First"), "promptId": "p3"},
+            _assistant_entry("msg_1", "claude-old", _USAGE),
+            {**_user_entry("Third"), "promptId": "p3"},
+            _assistant_entry("msg_3", "claude-opus", {"input_tokens": 100, "output_tokens": 7}),
+            {**_user_entry("Skill text"), "promptId": "p3", "isMeta": True},
+        ],
+    )
+    stop = {"session_id": SESSION, "prompt_id": "p3", "last_assistant_message": "Done."}
+    cct.handle_stop({**stop, "transcript_path": str(tracer_env)}, CONFIG)
+
+    (span,) = exporter.kind("LLM")
+    assert span.attributes["llm.message.id"] == "msg_3"
+    assert span.attributes["llm.token_count.total"] == 107

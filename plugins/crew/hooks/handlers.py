@@ -194,11 +194,11 @@ _is_ida = is_ida
 _is_agent = is_agent
 
 
-def _cap_output(out: str) -> str:
+def _cap_output(out: str, limit: int = _MAX_INJECT_CHARS) -> str:
     """Bound injected payload size, independent of what the backend returns."""
-    if len(out) <= _MAX_INJECT_CHARS:
+    if len(out) <= limit:
         return out
-    cutoff = _MAX_INJECT_CHARS - len(_TRUNCATION_MARKER)
+    cutoff = limit - len(_TRUNCATION_MARKER)
     return out[:cutoff].rstrip() + _TRUNCATION_MARKER
 
 
@@ -229,6 +229,8 @@ def _earlier_batch_prompts(raw: dict[str, Any]) -> list[str]:
             entry = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if not isinstance(entry, dict):
+            continue
         if entry.get("type") == "assistant":
             break
         if entry.get("type") != "user":
@@ -237,7 +239,8 @@ def _earlier_batch_prompts(raw: dict[str, Any]) -> list[str]:
             content = (entry.get("message") or {}).get("content") or ""
             if isinstance(content, list):
                 content = "\n".join(b.get("text") or "" for b in content if isinstance(b, dict))
-            # An isMeta entry is not the user's own, but can quote their messages
+            # An isMeta entry is not the user's own: search only the user messages it
+            # quotes in a Projects or Duet envelope. Entries carry no author to check.
             prompts.append(_project_user_text(content) if entry.get("isMeta") else content)
         elif entry.get("promptId") != raw.get("prompt_id"):
             break
@@ -739,13 +742,22 @@ def hydrate(ctx: HookContext) -> Result | None:
     # One search per message, side by side: joined, a long message can leave the
     # search with no match for a short one.
     with ThreadPoolExecutor(max_workers=len(queries)) as pool:
-        found = pool.map(lambda query: _run_pkb_search(query, **search_kwargs), queries)
-        output = _cap_output("\n\n".join(filter(None, found)))
-    if output.strip():
-        msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
-        return warn(msg)
+        searches = [pool.submit(_run_pkb_search, query, **search_kwargs) for query in queries]
+    failures = [exc for search in searches if (exc := search.exception())]
+    found = [out for s in searches if not s.exception() and (out := s.result()) and out.strip()]
+    if not found:
+        if failures:
+            raise failures[0]
+        return None
 
-    return None
+    share = _MAX_INJECT_CHARS // len(found) - len("\n\n") * (len(found) > 1)
+    output = "\n\n".join(_cap_output(out, share) for out in found)
+    msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
+    for exc in failures:
+        notice = f"aops hooks: handler 'hydrate' failed with {exc!r}"
+        print(notice, file=sys.stderr)
+        msg += f"\n{notice}"
+    return warn(msg)
 
 
 def _scrub(value: object) -> str:
