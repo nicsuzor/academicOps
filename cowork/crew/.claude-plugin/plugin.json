@@ -43,5 +43,5 @@
       "description": "OTLP transport for session traces: http/protobuf or grpc."
     }
   },
-  "version": "2.2.0-beta.8"
+  "version": "2.2.0-beta.9"
 }
