@@ -8,6 +8,7 @@
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,8 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     _adapt_agents(build_dir)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
+    # Only Claude Code reads output styles.
+    shutil.rmtree(build_dir / "output-styles", ignore_errors=True)
 
 
 def _adapt_agents(build_dir: Path) -> None:
