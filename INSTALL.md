@@ -42,7 +42,7 @@ each plugin's own `plugins/<dir>/README.md` documents its complete surface.
 Hooks and MCP servers are separate processes: they read only the environment
 the client is launched from (the shell, launchd, the container, or the cloud
 environment's settings), never the agent's own shell. Set each variable there.
-On Claude Code, a plugin's settings can set these variables for that plugin's
+On local Claude Code, a plugin's settings can set these variables for that plugin's
 hooks instead: `PKB_MCP_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`,
 `GENAI_ENGINE_TRACE_ENDPOINT` and `GENAI_ENGINE_TRACE_PROTOCOL` in `crew`, and
 `HEARSAY_URL` in `ida-hooks`. Set each in one place only. If the two hold
