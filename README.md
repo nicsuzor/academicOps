@@ -48,12 +48,7 @@ With the `ida` plugin, every reply passes two Idas, and each checks what she rec
 
 If the claim check can't run, you still get the answer, plainly marked unchecked. Without the `ida` plugin, the agent you are talking to checks its own reply before sending it. All of this is by instruction. The [`ida` README](plugins/ida/README.md) has more.
 
-| Checkpoint | Where it runs | What happens |
-| :- | :- | :- |
-| Face Ida hands the ask to her twin | The `ida` plugin | The twin checks it against your exact words before any work starts, and sends back a mismatch. |
-| A helper agent reports back | The `ida` plugin | The twin checks each report before relying on it, and returns a weak one to its author. |
-| The twin returns her Summary and Argument | The `ida` plugin | Face Ida checks both, then relays the Summary, fixes an obvious slip, or sends it back. |
-| A user-facing reply or channel send tool is about to go out | The optional `ida-hooks` plugin (`Claude Code`, `agy`, `Cowork`) | When enabled with `HEARSAY_URL` set, `PreToolUse` (on known prose send tools, including `send_rich_message`) and root `Stop` post the outbound prose to `/adjudicate` first and block/refuse once on gaps or objections. |
+The optional `ida-hooks` plugin (Claude Code, `agy`, Cowork) adds a mechanical check: it posts each outbound reply or message to the claim checker before it goes out, and stops it once if there are gaps or objections.
 
 The optional `ida-hooks` plugin reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
 

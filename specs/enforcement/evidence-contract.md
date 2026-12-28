@@ -18,6 +18,7 @@ A claim check looks at the face of what was sent: whether the conclusion follows
 - **Defective reports go back to their author:** defined in [`plugins/crew/CORE.md`](../../plugins/crew/CORE.md), with the rules for handbacks.
 - **Briefs are checked on receipt:** defined in [`do-one-thing`](../../plugins/crew/rules/none/do-one-thing.md), so it holds on every surface that loads the axioms. The workflow composer sets caller-added process detail aside instead ([ADR 0016](../decisions/0016-composition-uses-the-brief-only-to-select-workflows.md)).
 - **Evidence is durable:** evaluation artifacts and findings persist in the repository or the configured knowledge base, never only in a temporary directory or an unpushed worktree.
+- **Costly runs get their facts checked at the source:** the claim check reads an argument on its face, so it cannot catch a figure whose named source does not say it (no objection in three of three live checks). The owner directed on 2026-12-28: "as part of the checks before expensive runs (including generating outputs for manufacturing etc as well as big batch llm runs or whatever), we do a proper check of all important facts with an audit table in the project." The [pre-flight workflow](../../plugins/crew/skills/library/workflows/wf-preflight.md) carries it.
 - **Causes rest on runtime evidence:** an agent's account of why it acted is never a root cause. Diagnoses rest on traces, diffs, and reproduced runs.
 
 ## Claim checks by surface
