@@ -32,7 +32,7 @@ For reaching sessions that are not Ida:
 - **Change nothing**: The rules arrive only when an agent decides to call the skill.
 - **Tell sessions to call the skill before each reply**: Depends on the agent remembering, on every reply.
 - **Install the rules as files under `~/.claude/rules/`**, as the axioms are ([ADR 0008](0008-reserved-decisions-reach-the-user-once.md)): A separate installer puts them there, so they do not come with the plugin, and they reach every subagent.
-- **Run hosted sessions as Ida**: A hosted project thread whose managed settings named Ida as the agent did not start as her (observed 2026-12-28), and Ida's tool list has no shell or file tools, so a thread running as her could not do the work.
+- **Run hosted sessions as Ida**: Decided separately, on the owner's direction ([ADR 0012](0012-remove-ida-pkb-search-tool-grants.md)). It doesn't replace the style: a main session that isn't Ida still needs the rules.
 - **A `SessionStart` hook in `ida`**: Ends the plugin's hook-free design ([ADR 0027](0027-ida-hooks-outbound-claim-check.md)). Claude Code cuts hook text over 10,000 characters to a preview, and the rules are about 8,000, so a modest addition would silently drop most of them.
 - **A Claude Code output style shipped by `ida` and applied while the plugin is enabled (chosen)**: The client's own mechanism for how a session writes. It sits in the system prompt, reaches the main conversation and its forks, and leaves other subagents alone.
 

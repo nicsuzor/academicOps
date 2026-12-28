@@ -1,67 +1,68 @@
 ---
 status: accepted
-date: 2026-12-24
+date: 2026-12-28
 decision-makers: framework maintainers
 ---
 
-# Restrict Ida's Tool Allowlist to Named-Record Reads, Authorized Subagents, and Non-Polling Tools
+# Give Ida the Tools a Working Session Needs, Without Search, Built-in Subagents, or Polling Timers
 
 ## Context and Problem Statement
 
-`plugins/ida/agents/ida.md` restricts Ida and her twin to reading already-named knowledge-base records (routing all search, discovery, and task placement to `crew:pauli`), forbids polling or wakeup timers while waiting on subagents, and limits delegation to authorized plugin agents. Inherited frontmatter `tools:` grants repeatedly defeated those prose instructions in live Claude Code verification:
+`plugins/ida/agents/ida.md` lists the tools Ida and her twin may use. Claude Code gives a session running as an agent only the tools on that agent's list that the session also has, so the list decides what the whole session can do. Two needs pull on it:
 
-- **Direct search and discovery pivots**: Fast-tier Claude twins called `mcp__pkb__pkb_search` (`5/6` runs) and `mcp__pkb__pkb_locate` (`2/6`) directly in `v2.0.1-rc.16` and `rc.17` despite earlier prose fixes (`4ca8f8519`, `943096fcc`, [ADR 0011](0011-receivers-send-back-unfaithful-briefs.md)); after `pkb_search` and `pkb_locate` were removed, `5/5` fast-tier twins pivoted in `rc.19` to `pkb_list_documents` (`20` calls) and `pkb_resolve` (`3/5`).
-- **Built-in subagent bypass**: With all six search/discovery tools removed (`0/7` direct bypasses in `rc.20`), mid-tier Face Ida bypassed the stripped allowlist in `rc.23` (`p4-r3`) by calling unrestricted `Agent` with Claude Code's built-in `Explore` subagent, which inherited full session MCP tools and ran widened `pkb_search` and `pkb_locate` calls undisclosed.
-- **Polling wakeup overwrites**: Retaining `ScheduleWakeup` alongside `CronCreate`/`CronList`/`CronDelete` let mid-tier Claude Face Ida schedule polling wakeups while waiting in `rc.29`, firing post-completion and overwriting a finished reply.
+- **Delegation**: In live Claude Code runs, tools left on the list defeated instructions to delegate. Twins called `pkb_search` (5 of 6 runs) and `pkb_locate` (2 of 6) themselves, then `pkb_list_documents` and `pkb_resolve` once those were gone. A main Ida used the unrestricted `Agent` tool to launch the built-in `Explore` subagent, which searched for her. `ScheduleWakeup` let her poll while waiting, and a late wakeup overwrote a finished reply.
+- **Doing the work at all**: On 2026-12-28 the owner chose that hosted project sessions run as Ida, and that "Ida's tool list gains the shell and project reply tools." With the narrow list, a hosted project thread that came up as Ida had no shell and could not post a reply, so it fell silent. Hosted project threads also cap subagent depth at one (observed on Claude Code 2.1.358), so Ida's twin has no `Agent` tool there and nobody to hand the work to.
 
-How should `plugins/ida/agents/ida.md` align its frontmatter `tools:` allowlist with Ida's delegation and non-polling rules without breaking named-record reads, user-requested cron schedules, or crew subagent workflows?
+Which tools should the list name, so that a hosted project session can do its work as Ida and the three bypasses stay closed?
 
 ### Goal, Principles, and Classification
 
-- **Goal**: Narrow `plugins/ida/agents/ida.md` frontmatter `tools:` so search, discovery, listing, prompt-retrieval, built-in subagent spawning, and dynamic polling wakeups are mechanically unavailable on Claude Code and OpenClaw, while preserving named-record reads, diagnostics, claim-checking and style-guide tools, cron scheduling, and the complete 6-agent plugin delegation allowlist.
-- **Principles served (`specs/VISION.md`)**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, `Know before changing`, and `Current state only`.
-- **Classification**: **`rule`** (`specs/FRAMEWORK-CHANGE.md` step 2) -- narrows `plugins/ida/agents/ida.md`'s frontmatter `tools:` allowlist to enforce existing delegation and wait boundaries via permissions (matching the owner's 2026-12-25 principle that permissions enforce restrictions better than prose), with zero hooks and zero universal axiom edits under `plugins/crew/rules/`.
+- **Goal**: A session running as Ida has the shell, file, project, and knowledge-base write tools its work needs. Search and listing, built-in subagents, and `ScheduleWakeup` stay unavailable to her on Claude Code.
+- **Principles served ([`specs/VISION.md`](../VISION.md))**: `Simple wins`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, and `Know before changing`.
+- **Classification**: **`rule`** ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 2), because the list is a mechanism that holds Ida to her delegation rules, and this loosens it on the owner's direction. No hook and no axiom change.
 
 ## Considered Options
 
-- **Option 1: Change nothing** -- Leaves search/discovery MCP grants, bare `Agent`, and `ScheduleWakeup` exposed in Ida's tool schema, sustaining all three observed bypass classes.
-- **Option 2: Clarify or strengthen `plugins/ida/agents/ida.md` prose only** -- Repeatedly failed across `rc.8`, `rc.16`, `rc.17`, `rc.19`, `rc.23`, and `rc.29` while leaving unused bypass tools in the active tool schema.
-- **Option 3: Narrow `plugins/ida/agents/ida.md` `tools:` to named-record reads, diagnostics/hearsay tools, cron tools without `ScheduleWakeup`, and the 6-agent plugin `Agent(...)` allowlist (chosen)** -- Closes all three bypass vectors by frontmatter subtraction with zero build-code, hook, axiom, or `agy` regressions.
-- **Option 4: Also remove `pkb_get_*`, denylist `disallowedTools: Agent(Explore)`, add agent-name `PreToolUse` hooks, or split Face and Twin agent files (or drop `crew:worker` to 5 agents)** -- Removing `pkb_get_*` breaks named-record and style-guide reads; `disallowedTools` misses other built-ins and strips `agy` delegation in `build/tools.py`; agent-name hooks violate `.agents/rules/enforcement-changes.md`; and live Claude Code `2.1.352` testing refuted splitting Face and Twin because main-thread `--agent ida:ida`'s `Agent(...)` propagates session-wide to all descendants (while subagent `Agent(...)` lists are ignored), so omitting `crew:worker` blocks `crew:james -> crew:worker` without mechanically separating Twin from `crew:james`.
+- **Change nothing**: A hosted project session running as Ida cannot use a shell or reply.
+- **Clarify the instructions only**: No wording can supply a tool the list withholds. For the delegation half, wording alone failed in every release that tried it.
+- **Remove the list, so Ida inherits every tool**: The shortest file, and it would cover any tool a client adds later. It also returns `pkb_search`, unrestricted `Agent`, and `ScheduleWakeup`, the three causes above, on every surface.
+- **A second agent definition for hosted sessions**: Keeps the narrow list elsewhere, at the cost of two copies of Ida's instructions, and the owner asked for Ida's own list to gain the tools.
+- **Add the tools to the one list (chosen)**: Name built-in and knowledge-base tools one by one, and admit each hosted project server whole with a `mcp__<server>__*` entry, which Claude Code documents for this field. The project servers exist only in hosted project sessions, so those entries do nothing elsewhere, and new tools on them need no edit here.
+- **Admit the whole knowledge-base server with `mcp__pkb__*`**: One line instead of ten, but it returns search and listing.
 
 ## Decision Outcome
 
-Chosen option: **Option 3**.
+Chosen option: **add the tools to the one list**. `plugins/ida/agents/ida.md` names:
 
-### Allowlist Contract (`plugins/ida/agents/ida.md`)
+1. **Shell and files**: `Bash`, `Read`, `Write`, `Edit`, `NotebookEdit`, `Grep`, and `Glob`.
+2. **Hosted project servers**: `mcp__hearthbot__*` (replies, cards, checklists, and messages between threads), `mcp__claude-code-remote__*` (sessions and scheduling), and `mcp__memory__*` (project memory).
+3. **Knowledge base**:
+   - reading a named record: `pkb_get_document`, `pkb_get_task`, `pkb_get_task_status`;
+   - writing: `pkb_append`, `pkb_claim_task`, `pkb_create`, `pkb_create_task`, `pkb_decompose_task`, `pkb_edit_body`, `pkb_release_task`, `pkb_update_body`, `pkb_update_task`, `pkb_upsert_section`;
+   - diagnostics and checking: `pkb_status`, `hearsay_verify_claims`, `hearsay_prose_style_guide`.
+4. **Coordination**: `AskUserQuestion`, `Skill`, `TodoWrite`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `ToolSearch`, `SendMessage`, and `CronCreate`/`CronList`/`CronDelete` for schedules the user asks for.
+5. **Subagents**: `Agent(ida:ida, crew:pauli, crew:james, crew:bayard, crew:worker, ida-telegram:telegram-ida)`, every plugin agent on Claude Code. `crew:worker` stays because the main session's list governs its descendants too, and `crew:james` launches it.
 
-`plugins/ida/agents/ida.md` declares 19 frontmatter `tools:` entries:
+Knowledge-base search, location, listing, resolving, hydration, and deletion, unrestricted `Agent`, and `ScheduleWakeup` are not on the list.
 
-1. **Removed knowledge-base discovery and polling grants**: `mcp__pkb__pkb_search`, `mcp__pkb__pkb_locate`, `mcp__pkb__pkb_list_documents`, `mcp__pkb__pkb_list_tasks`, `mcp__pkb__pkb_resolve`, `mcp__pkb__pkb_hydrate`, and `ScheduleWakeup` are absent.
-2. **Retained `mcp__pkb__*` grants (6 entries)**:
-   - Named-record reads (`pkb_get_document`, `pkb_get_task`, `pkb_get_task_status`), used only after downward congruence clears to orient on an already-named non-workflow record (`plugins/ida/agents/ida.md` `Tool surface`) and to read named style-guide records (`plugins/ida/skills/rewrite/SKILL.md`).
-   - Non-searching diagnostics (`pkb_status`), claim checking (`hearsay_verify_claims`), and fallback prose registers (`hearsay_prose_style_guide`).
-3. **Retained native grants and 6-agent `Agent(...)` allowlist (13 entries)**:
-   - `AskUserQuestion`, `Skill`, `TodoWrite`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `ToolSearch`, `SendMessage`, and `CronCreate`/`CronList`/`CronDelete` (for user-requested recurring schedules).
-   - `Agent(ida:ida, crew:pauli, crew:james, crew:bayard, crew:worker, ida-telegram:telegram-ida)` -- every Claude Code plugin agent across `plugins/`, blocking built-in `Explore`, `Plan`, and `general-purpose` (including omitted-`subagent_type` calls) on both Face Ida and nested Twin `ida:ida`. Keeping `crew:worker` lets `crew:james` invoke it inside Ida sessions; `crew:worker` (`plugins/crew/agents/worker.claude.md`) is strictly non-shell ([ADR 0018](0018-allow-sandboxed-shell-commands-in-crew-worker.md)) and grants zero MCP tools (`headless-bare.agy.md` sets `inheritMcp: false` and `inheritCustomizations: false`).
+**Who does the work** is unchanged where the crew can be reached: main Ida hands it to her twin and the twin delegates ([ADR 0017](0017-two-ida-receipt-checking-chain.md)). Where the twin cannot launch subagents, she does the crew's part herself. The `Tool surface` line in `ida.md` says so, because the old line, that they have "no shell or web access", is no longer true, and because without it a hosted project thread has an instruction to delegate and no way to follow it.
 
 ### Delivery, Leakage, and Placement
 
-- **Audience**: Face Ida and nested Twin `ida:ida` on Claude Code, Cowork, and OpenClaw.
-- **Delivery**: `plugins/ida/agents/ida.md` -> `build/tools.py` and `build/clients/{claude,openclaw}.py` into `dist/ida-claude`, `dist/cowork/ida`, `dist/ida-openclaw`, and `dist/openclaw/ida` (`read`; `observed` in `claude plugin validate` and live `v2.0.1-rc.20`/`rc.24` Claude Code `2.1.352` runs; OpenClaw runtime enforcement `inferred`). On `agy`, `plugins/ida/agents/ida.agy.yaml` replaces `tools:` before `process_agent_tools_agy` runs and MCP tools attach unfiltered, so `agy` has zero mechanical change and stays governed by `ida.md` instructions (`observed` `0/7` bypasses in `rc.20` and `0/3` in `rc.23`). `UserPromptSubmit` hydration in `plugins/crew/hooks/handlers.py` calls over HTTP outside agent `tools:` and is unaffected.
-- **Leakage**: Outside `--agent ida:ida` sessions, none (standalone `crew` and default sessions keep unrestricted `Agent`, while `ida:ida` spawned as a subagent from an unrestricted main session ignores its own `Agent(...)` list on Claude Code `2.1.352`). Inside `--agent ida:ida` sessions, Claude Code `2.1.352` propagates main-thread `Agent(...)` session-wide to all descendant subagents (`observed` via identical tool-schema hashes across Face, Twin, `crew:james`, and `crew:bayard`):
-  - Descendant `crew:*` subagents cannot spawn built-in `Explore`, `Plan`, or `general-purpose`, and no allowlisted plugin agent is mechanically read-only, so in-session reviewers (such as `crew:james`) act read-only by brief and pass explicit `subagent_type` ([ADR 0009](0009-reverse-reify-and-reviewed-task-plans.md); when `crew:pauli` lacks a spawning tool at subagent depth, `#3973`, it returns plans to its caller per `q/SKILL.md` and [ADR 0017](0017-two-ida-receipt-checking-chain.md)).
-  - All 6 allowlisted targets remain mechanically reachable by descendant `crew:*` subagents, so peer-crew routing through Twin stays instruction-governed ([ADR 0017](0017-two-ida-receipt-checking-chain.md)).
-- **Placement**: `plugins/ida/agents/ida.md` frontmatter `tools:` is the single canonical allowlist for Claude Code and OpenClaw Ida sessions; no narrower per-subagent `tools:` mechanism exists on Claude Code `2.1.352`.
+- **Audience**: Hosted project sessions running as Ida, main and twin.
+- **Delivery**: `plugins/ida/agents/ida.md`, through the build, into the Claude Code, Cowork, and OpenClaw packages (read). On Claude Code 2.1.358, headless sessions running as Ida from the built plugin listed the new built-in tools and every tool of stand-in servers carrying the project servers' names, with search absent (observed). A real hosted project session: inferred until one is seen.
+- **Leakage**: Ida on a terminal, in Cowork, in a container, and on OpenClaw also gains the shell, file, and knowledge-base write tools, because the list is one list. There, instructions alone keep her delegating, and each session's own permission rules still apply. Antigravity is unchanged: `ida.agy.yaml` sets its built-in tools, with no shell and no file writes, and its MCP tools were never filtered.
+- **Placement**: The agent's own list is the only place that decides what a session running as her may use. A permission rule cannot add a tool the list leaves out.
 
 ### Consequences
 
-- Good, because knowledge-base search/discovery pivots, built-in `Explore`/`Plan`/`general-purpose` bypasses, and `ScheduleWakeup` wait-polling overwrites are blocked mechanically on Claude Code with zero hooks, build hacks, or axiom edits.
-- Bad, because `agy` MCP attachment remains unfiltered (instruction-governed), callers passing only an unresolved title must route through `crew:pauli`, session-wide `Agent(...)` inheritance removes built-in `Explore`/`Plan` from descendant `crew:*` subagents inside `--agent ida:ida` without mechanically separating peer-crew calls, and adding a future plugin agent target requires updating `ida.md`.
-- **What would show this decision wrong**: Legitimate named-record reads or `CronCreate` schedules failing, twins guessing aliases in `pkb_get_document` or `agy` twins searching directly, built-in `Explore`/`Plan`/`general-purpose` remaining spawnable inside `--agent ida:ida`, or allowed in-session review workflows failing under the 6-agent allowlist.
+- Good, because one list serves every surface, a hosted project session can work and reply as Ida, and the three observed bypasses stay closed by the list.
+- Bad, because a main Ida or twin with a shell can skip the crew, and only the instructions and the owner's reading of traces will catch it. In a hosted project thread the twin cannot reach the workflow organiser or search the knowledge base; she has only what prompt hydration supplied and what her instructions name. Web tools and other connectors also stay off the list. A new plugin agent or knowledge-base write tool still needs an edit here.
+- **What would show this decision wrong**: Ida or her twin doing work in the shell where she could have delegated it; a hosted project session still missing a tool its work needs; search or built-in subagents reachable again inside a session running as Ida; or hosted threads regularly stalling because the twin cannot reach the crew.
 
 ## History
 
-- **2026-12-24**: Removed `mcp__pkb__pkb_search` and `mcp__pkb__pkb_locate` (`6fb994386`), then removed `mcp__pkb__pkb_list_documents`, `mcp__pkb__pkb_list_tasks`, `mcp__pkb__pkb_resolve`, and `mcp__pkb__pkb_hydrate` (`b560f3ee1`) after fast-tier Claude twins pivoted to listing and resolution in `rc.19` (`0/7` bypasses in `rc.20`).
-- **2026-12-25**: Restored `mcp__pkb__hearsay_prose_style_guide` for `rewrite/SKILL.md`, narrowed bare `Agent` to the 6-agent allowlist (`Agent(ida:ida, crew:pauli, crew:james, crew:bayard, crew:worker, ida-telegram:telegram-ida)`) after `rc.23` `p4-r3`'s `Explore` bypass and `2.1.352` session-wide inheritance probe, and verified blocking/routing/review behavior live on `rc.24`.
-- **2026-12-26**: Removed unused `ScheduleWakeup` from `plugins/ida/agents/ida.md` (`20 -> 19` entries, keeping `CronCreate`/`CronList`/`CronDelete`) after `rc.29` post-completion wakeup overwrites.
+- **2026-12-24**: Removed the search, location, listing, resolving, and hydration tools (`6fb994386`, `b560f3ee1`) after twins used them instead of delegating.
+- **2026-12-25**: Restored `hearsay_prose_style_guide`, and narrowed unrestricted `Agent` to the six plugin agents after a main Ida used `Explore` to search.
+- **2026-12-26**: Removed `ScheduleWakeup` after polling wakeups overwrote finished replies.
+- **2026-12-28**: The list no longer withholds the shell, file, and knowledge-base write tools. Added them and the hosted project servers, on the owner's direction that hosted project sessions run as Ida with those tools.
