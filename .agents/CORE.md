@@ -6,5 +6,6 @@ This repository holds the `academicOps` (`aops`) framework.
 - **Framework changes**: Route any change to a rule, instruction, or mechanism through [`.agents/rules/enforcement-changes.md`](rules/enforcement-changes.md), and fix owned framework faults at their cause.
 - **Branches**: `dev` is the source branch and `main` is distribution only. Branch from and open pull requests against the dispatched or task base branch when one is set (such as `$POLECAT_BASE`), otherwise `dev`.
 - **Shared code**: Put code shared across plugins in `lib/` (injected at build time; duplicates fail the build). A plugin never reads another plugin's files.
-- **No hardcoded defaults**: Read endpoints, URLs, hosts, paths, tokens, and credentials from the environment or client `userConfig`; never hardcode them in shipped files.
+- **No fallbacks**: We expect one single configuration. Include no default values for settings, and never fall back to another configuration variable. Read each setting from one named variable; when it is missing, name it and stop what needs it. Never propose a default or a second variable as a fix ([`.agents/rules/no-fallbacks.md`](rules/no-fallbacks.md)).
+- **Nothing hardcoded**: Read endpoints, URLs, hosts, paths, tokens, and credentials from environment variables; never hardcode them in shipped files.
 - **Installed plugins are read-only**: Edit only this source repository, never any client's installed plugin directory (for example, `~/.gemini/config/plugins/` or `~/.claude/plugins/`).
