@@ -35,7 +35,7 @@ JSON, and TOML files; and `uv run ruff format` / `uv run ruff check --fix` for P
 
 ## Pull requests
 
-Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set. Structure the body as a reviewer-decision aid -- the sections are pre-filled from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Open against `dev`, the source branch (`main` is distribution only, written by the release pipeline), or against the dispatched base branch when one is set.
 
 - Required PR checks run via [`.github/workflows/pr-pipeline.yml`](.github/workflows/pr-pipeline.yml) (`Lint`, `Type Check`, `Pytest`) on `dev`, `main`, `v[0-9]*`, and `release/**`.
 - The `dev` ruleset requires one approving code-owner review (with stale reviews dismissed on push and extra approval for unattributed changes) plus passing `Lint` and `Pytest`. Answer every review comment before merge.
