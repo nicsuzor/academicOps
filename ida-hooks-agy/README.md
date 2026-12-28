@@ -10,4 +10,4 @@ Standalone, independently toggleable outbound claim-check hooks for interactive 
 
 ## Configuration
 
-Set `HEARSAY_URL` to the claim-checking service base URL (for example, `http://127.0.0.1:8787`). Enable or disable `ida-hooks` per surface independently of `ida` (instructions) and `ida-telegram` (Telegram channel transport).
+Set `HEARSAY_URL` to the claim-checking service base URL (for example, `http://127.0.0.1:8787`), in one place: on local Claude Code the plugin setting `hearsay_url`, or the environment where a client has no plugin settings (such as Claude Code cloud and `agy`). If both hold different values, neither is used and `SessionStart` says so. Enable or disable `ida-hooks` per surface independently of `ida` (instructions) and `ida-telegram` (Telegram channel transport).
