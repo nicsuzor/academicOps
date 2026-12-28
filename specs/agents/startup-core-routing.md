@@ -7,6 +7,8 @@ status: ready
 
 Defines how ambient core instructions reach framework agents at session start across workspace checkouts and out-of-repo client sessions without duplicating rules into agent persona files.
 
+Which rules and instructions each surface loads, at project, plugin and personal level, is in the [README table](../../README.md#hooks-rules-and-instructions).
+
 ## Workspace Startup Contract
 
 - **Single workspace entry point**: Root startup files (`AGENTS.md`, or `CLAUDE.md` where Claude Code expands `@<path>` imports up to 4 hops) link to workspace `.agents/CORE.md`. Antigravity and OpenClaw ingest `AGENTS.md` / `CLAUDE.md` natively at startup.
