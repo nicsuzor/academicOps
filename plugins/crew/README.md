@@ -34,7 +34,7 @@ flowchart TD
     end
 
     User -->|"Submit prompt"| UPS
-    UPS -->|"Interactive session: one search per paragraph or list item of the user's own words"| PKB
+    UPS -->|"Interactive session: up to 6 searches, one per paragraph or list item of the user's own words"| PKB
     PKB -->|"Inject results, no-match lines and failure notices"| Session
     Session -.->|"Instructed: read pkb:// instructions"| PKB
     Sub -.->|"Voluntary: task and note CRUD"| PKB

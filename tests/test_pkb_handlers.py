@@ -1393,6 +1393,25 @@ def test_hydrate_says_so_when_nothing_matches(http_mcp_server, monkeypatch, tmp_
     assert res2 is not None and res2.inject_text == expected
 
 
+def test_hydrate_reports_matches_withheld_by_a_busy_pkb(http_mcp_server, monkeypatch, tmp_path):
+    """A PKB too busy to rank returns empty text; that is a failure, not an empty result."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
+    http_mcp_server.set_response(
+        200,
+        body={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "content": [{"type": "text", "text": ""}],
+                "structuredContent": {"count": 0, "ranking": "none", "reranker_degraded": True},
+            },
+        },
+    )
+    with pytest.raises(RuntimeError, match="too busy to rank"):
+        handlers.hydrate(_hydrate_ctx("anything"))
+
+
 def _hydrate_ctx(prompt: str) -> HookContext:
     return HookContext(
         client="claude",
@@ -1442,6 +1461,29 @@ def test_hydrate_joins_topics_over_the_search_limit():
     queries = [c.args[0] for c in mock_search.call_args_list]
     assert len(queries) == handlers._MAX_SEARCHES_PER_TURN
     assert sorted("\n".join(queries).splitlines()) == sorted(items)
+
+
+def test_split_topics_shares_the_limit_between_queued_messages():
+    """A long message queued behind short ones is still split, in the searches they leave free."""
+    long = "Fix the login page.\r\n\r\nBook the venue\nfor March.\nCut the release"
+    assert handlers._split_topics(["ok", "yes", "go on", long]) == [
+        "ok",
+        "yes",
+        "go on",
+        "Fix the login page.",
+        "Book the venue\nfor March.",
+        "Cut the release",
+    ]
+    assert handlers._split_topics([f"message {i}" for i in range(8)]) == [
+        f"message {i}" for i in range(8)
+    ]
+
+
+@pytest.mark.parametrize("body", ["<html>Sign in</html>", "", '{"result": {}}', ": ping\n\n"])
+def test_unreadable_reply_is_a_failure_not_an_empty_result(body):
+    """A 200 reply that is not a search result must not be reported as 'no match'."""
+    with pytest.raises(RuntimeError, match="held no search result"):
+        handlers._parse_mcp_response(body)
 
 
 def test_hydrate_is_silent_without_a_configured_pkb(monkeypatch):

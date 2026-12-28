@@ -77,10 +77,9 @@ _GIT_BOT_CREDENTIAL_ENTRIES: tuple[tuple[str, str], ...] = (
 )
 
 
-# Measured 2026-12-28 through the MCP portal: one search took 1.7-5.1s, and the
-# slowest of 12 side by side 5.8s, so a 5s limit dropped working searches. This
-# hook runs before every prompt, so the limit is also the longest a stalled PKB
-# can hold up a turn.
+# Measured 2026-12-28 through the MCP portal: one search took 1.7-5.1s, so a 5s
+# limit dropped working searches. This hook runs before every prompt, so a
+# stalled PKB holds up a turn for this long per round of searches.
 _SEARCH_TIMEOUT_SECONDS = 10
 
 # Measured 2026-09-12: payload size for 5 results was 3.5-6.4KB (p95). This
@@ -93,6 +92,9 @@ _MAX_INJECT_CHARS = 8000
 _TRUNCATION_MARKER = "\n[...truncated, output exceeded injection budget...]"
 _MAX_QUERY_CHARS = 8192
 _MAX_SEARCHES_PER_TURN = 6
+# The PKB ranks one search at a time and withholds the matches of any that waits
+# too long. Same day: 6 or 12 at once lost some, 4 at once lost none.
+_MAX_SEARCHES_AT_ONCE = 3
 _DEFAULT_SEARCH_LIMIT = 5
 _DEFAULT_SEARCH_DETAIL = "snippet"
 
@@ -144,7 +146,8 @@ _PROJECT_USER_MESSAGE_RE = re.compile(
 )
 
 _AUTOMATED_AUTHORS = frozenset({"loop_wakeup", "schedule_wakeup", "poll_event"})
-_TOPIC_BREAK_RE = re.compile(r"\n[ \t]*(?:\n|(?=(?:[-*•+]|\d+[.)])[ \t]))")
+# A blank line, a list item, or a line break that ends a sentence (not a hard wrap).
+_TOPIC_BREAK_RE = re.compile(r"\n[ \t]*(?:\n|(?=(?:[-*•+]|\d+[.)])[ \t]))|(?<=[.?!])[ \t]*\n")
 _CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
 _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
     r"^\s*<CONTEXT_SUMMARY\b[^>]*>.*?</CONTEXT_SUMMARY>\s*",
@@ -308,19 +311,24 @@ def _preview(query: str) -> str:
     return line if len(line) <= 80 else line[:80].rstrip() + "..."
 
 
-def _split_topics(text: str, limit: int) -> list[str]:
-    """Split a message where its author did, at blank lines and list items, into at most *limit* parts.
+def _split_topics(messages: list[str]) -> list[str]:
+    """Split each message where its author did, into the parts to search this turn.
 
     The PKB scores a query as a whole, so a message covering several things
-    matches records about none of them. Over *limit*, the shortest neighbours are
-    joined.
+    matches records about none of them. Over the turn's limit, the shortest
+    neighbours within a message are joined.
     """
-    parts = [p.strip() for p in _TOPIC_BREAK_RE.split(text)]
-    parts = [p for p in parts if re.search(r"\w", p)]
-    while len(parts) > limit:
-        i = min(range(len(parts) - 1), key=lambda n: len(parts[n]) + len(parts[n + 1]))
+    split = [
+        [p.strip() for p in _TOPIC_BREAK_RE.split(m.replace("\r\n", "\n")) if re.search(r"\w", p)]
+        for m in messages
+    ]
+    while sum(map(len, split)) > _MAX_SEARCHES_PER_TURN:
+        pairs = [(parts, i) for parts in split for i in range(len(parts) - 1)]
+        if not pairs:
+            break
+        parts, i = min(pairs, key=lambda pair: sum(map(len, pair[0][pair[1] : pair[1] + 2])))
         parts[i : i + 2] = ["\n".join(parts[i : i + 2])]
-    return parts
+    return list(dict.fromkeys(part for parts in split for part in parts))
 
 
 def _resolve_mcp_headers() -> dict[str, str]:
@@ -406,7 +414,8 @@ def _resolve_tracer_traceparent(session_id: str | None = None) -> str:
     return f"00-{trace_id}-{span_id}-01"
 
 
-def _parse_mcp_response(raw_body: str) -> str | None:
+def _parse_mcp_response(raw_body: str) -> str:
+    """Return a search reply's text, empty when nothing matched; raise when it holds no result."""
     try:
         data = json.loads(raw_body)
     except json.JSONDecodeError:
@@ -424,14 +433,14 @@ def _parse_mcp_response(raw_body: str) -> str | None:
                             break
                 except json.JSONDecodeError:
                     continue
-        if data is None:
-            return None
 
     if isinstance(data, dict) and "error" in data:
         raise RuntimeError(f"PKB MCP error: {data['error']}")
 
-    result = data.get("result", {})
-    content = result.get("content", [])
+    result = data.get("result") if isinstance(data, dict) else None
+    if not isinstance(result, dict) or "content" not in result:
+        raise RuntimeError("the PKB endpoint's reply held no search result")
+    content = result["content"]
     texts = []
     for item in content:
         if isinstance(item, dict):
@@ -441,8 +450,12 @@ def _parse_mcp_response(raw_body: str) -> str | None:
         else:
             texts.append(str(item))
 
+    structured = result.get("structuredContent") or {}
+    if structured.get("reranker_degraded") and not structured.get("count"):
+        raise RuntimeError("the PKB was too busy to rank this search and withheld its matches")
+
     out = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", "\n".join(texts)).strip()
-    return _cap_output(out) if out else None
+    return _cap_output(out)
 
 
 def _resolve_surface(ctx: HookContext | None = None) -> str:
@@ -509,7 +522,7 @@ def _post_mcp_search(
     surface: str | None = None,
     limit: int = _DEFAULT_SEARCH_LIMIT,
     detail: str = _DEFAULT_SEARCH_DETAIL,
-) -> str | None:
+) -> str:
     """Search the PKB over a single stateless MCP 2026-07-28 streamable-HTTP POST to PKB_MCP_URL."""
     resolved_surface = surface or _resolve_surface()
     if session_id is not None:
@@ -696,7 +709,7 @@ def _run_pkb_search(
     if detail is not None:
         kwargs["detail"] = detail
 
-    return _post_mcp_search(mcp_url, query, headers, **kwargs) or ""
+    return _post_mcp_search(mcp_url, query, headers, **kwargs)
 
 
 def hydrate(ctx: HookContext) -> Result | None:
@@ -737,10 +750,7 @@ def hydrate(ctx: HookContext) -> Result | None:
         earlier = _earlier_batch_prompts(raw)
 
     messages = list(dict.fromkeys(filter(None, map(extract_prompt_query, [*earlier, prompt_str]))))
-    if not messages:
-        return None
-    limit = max(1, _MAX_SEARCHES_PER_TURN // len(messages))
-    queries = list(dict.fromkeys(part for m in messages for part in _split_topics(m, limit)))
+    queries = _split_topics(messages)
     if not queries:
         return None
 
@@ -761,7 +771,7 @@ def hydrate(ctx: HookContext) -> Result | None:
     if prompt_id:
         search_kwargs["prompt_id"] = prompt_id
 
-    with ThreadPoolExecutor(max_workers=len(queries)) as pool:
+    with ThreadPoolExecutor(max_workers=_MAX_SEARCHES_AT_ONCE) as pool:
         searches = [pool.submit(_run_pkb_search, query, **search_kwargs) for query in queries]
     failures = [exc for search in searches if (exc := search.exception())]
     if len(failures) == len(searches):
