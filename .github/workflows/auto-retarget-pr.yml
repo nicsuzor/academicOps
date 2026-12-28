@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$HEAD_REPO" != "$REPO" ]; then
-            echo "::error::PR #${PR} from fork '${HEAD_REPO}' targets main (published distribution branch) and cannot be auto-diverted in a fork pull_request run. Reopen or retarget against ${TARGET_BASE}." >&2
+            echo "::error::PR #${PR} from fork '${HEAD_REPO}' targets main (published distribution branch) and cannot be auto-diverted in a fork pull_request run. Reopen or retarget against the open release/vX.Y.Z branch." >&2
             exit 1
           fi
 

@@ -51,6 +51,6 @@ Antigravity cannot install from a release download, so the built files need a br
 
 ## Diverting stray `main` PRs
 
-- `.github/workflows/auto-retarget-pr.yml` (see [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md)) retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (from there, retarget them to the open release branch; closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`.
+- `.github/workflows/auto-retarget-pr.yml` (see [decisions/0004-divert-main-prs-and-honour-dispatched-base.md](decisions/0004-divert-main-prs-and-honour-dispatched-base.md)) retargets same-repository, non-`release-please*` PRs opened against `main` to `dev` (closing `dev -> main` PRs because GitHub forbids `base == head`, and failing closed on fork PRs before secret access), complemented by scheduled metadata sweeps on `main`. Retarget a diverted PR from `dev` to the open release branch.
 - Diverted PRs run `dev` CI on the next `synchronize` push or manual dispatch (because `pr-pipeline.yml` omits `edited`).
 - `.github/rulesets/main-requires-review.yml` must not be applied blindly: verify its bypass actor app ID matches the workflow token running `scripts/publish-dist-to-main.sh` (mismatched app IDs block automated release publishing).
