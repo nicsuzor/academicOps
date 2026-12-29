@@ -1,11 +1,11 @@
 ---
 name: library
-description: Owned by bayard (the sole workflow-organiser agent, keeping workflow definitions under one owner). Manage, inspect, author, edit, and retire modular workflow definitions in the configured workflow store. Exclude composing workflows onto tasks (use the workflow-composition skill) or tracking running jobs.
+description: Manage, inspect, author, edit, and retire modular workflow definitions in the configured workflow store. Exclude composing workflows onto tasks (use `/reify`) or tracking running jobs.
 ---
 
 # /library -- Modular Workflow Management
 
-`bayard` (the sole workflow-organiser agent) owns `/library`, managing modular workflows (`type: workflow`) in the single configured workflow store. Store all workflow definitions in that store rather than in project-local directories; project build or contribution instructions belong in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`).
+Manage modular workflows (`type: workflow`) in the single configured workflow store. Store all workflow definitions in that store rather than in project-local directories; project build or contribution instructions belong in project documentation (such as `BUILD.md` or `CONTRIBUTING.md`).
 
 ## Single Source & Namespaces
 

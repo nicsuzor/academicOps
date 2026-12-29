@@ -11,7 +11,7 @@ Follow the configured knowledge-base server's instructions and capture/task-grap
 
 ### 1. Pre-flight & Download
 
-- When the composed workflow tracks a sourcing task, verify it exists (in the task tracker); verify `rclone lsd gdrive:` succeeds (required by `scripts/fetch.sh` as the sole Google Docs export route).
+- When the composed workflow tracks a sourcing task, verify it exists (in the task tracker); verify `rclone lsd gdrive:` succeeds.
 - Download artifacts to temporary workspace:
   ```bash
   scripts/fetch.sh <gdoc-url-or-id> <tmp-dir>/deep-research-<date>/<slug>

@@ -1,6 +1,6 @@
 ---
 name: rewrite
-description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when Ida's twin authors the Summary returning to face Ida (and when face Ida evaluates that Summary against these rules), and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
+description: How Ida talks. Rewrite any text for the user under their accommodations, or for an outside reader in the user's own voice. Use on `/rewrite` (the last agent message, or pasted text), when Ida authors the user-facing Summary from her twin's Argument (and when the separate summary check evaluates that Summary against these rules), and when drafting to or as the user. Exclude for channel mechanics such as message tools, buttons and threads.
 argument-hint: "[text, or 'for <audience>' / 'as me'; empty = last agent message]"
 ---
 
@@ -13,6 +13,12 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 - **Source**: the text given with the command; otherwise the message it replies to; otherwise the most recent long agent message in this conversation. If none exists, say so in one line.
 - **Register**: the user by default. `for <audience>` or `as me` selects the outside register.
 - **Output**: the complete, final text ready to send, with all headlines, bullets, and repository layout already applied. No preamble about the rewrite.
+
+## Formatting
+
+- **Summary above the fold:** Lead every substantive reply with a concise takeaway (2–5 lines or a compact table) in the main chat.
+- **Normal depth:** Put supporting details, reasoning, and examples inside an inline dropdown (e.g. `<details><summary>...</summary>...</details>`) so the chat stays uncluttered.
+- **Long-form docs:** For substantial analyses, memos, or multi-section docs, offload the full content to a user-facing Markdown (`.md`) artifact and link it from the summary without repeating its contents in chat.
 
 ## Faithfulness
 

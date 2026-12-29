@@ -696,7 +696,15 @@ def _parse_traceparent(raw: str | None) -> tuple[str, str, str] | None:
 
 
 def _env_trace_context() -> tuple[str | None, str | None, str | None, str | None]:
-    """Return (trace_id, parent_span_id, traceparent, tracestate) from env when valid."""
+    """Return (trace_id, parent_span_id, traceparent, tracestate) from env when valid.
+
+    In the cloud TRACEPARENT belongs to the platform request that launched the
+    session, sampled or not, and one request can launch several sessions. The
+    trace store files each trace under one session, so joining it would merge
+    them. It is this session's own only where Claude Code exports native spans.
+    """
+    if _is_env_truthy("CLAUDE_CODE_REMOTE") and not _native_spans_configured():
+        return None, None, None, None
     parsed = _parse_traceparent(os.environ.get("TRACEPARENT"))
     if parsed is None:
         return None, None, None, None
@@ -724,8 +732,14 @@ def _native_claude_span_tracing_active() -> bool:
         return False
     if (os.environ.get("OTEL_TRACES_EXPORTER") or "").strip().lower() == "none":
         return False
-    if _parse_traceparent(os.environ.get("TRACEPARENT")) is not None:
+    traceparent = _env_trace_context()[2]
+    if traceparent and int(traceparent.rsplit("-", 1)[1], 16) & 1:
         return True
+    return _native_spans_configured()
+
+
+def _native_spans_configured() -> bool:
+    """True when Claude Code's own span export is switched on in the environment."""
     if not _is_env_truthy("CLAUDE_CODE_ENABLE_TELEMETRY"):
         return False
     if _is_env_truthy("CLAUDE_CODE_ENHANCED_TELEMETRY_BETA") or _is_env_truthy(
@@ -1113,6 +1127,28 @@ _LOCAL_COMMAND_PREFIXES = (
 )
 
 
+def _read_transcript_entries(transcript_path: str | None) -> list[dict]:
+    """Parse the transcript's JSON lines, skipping blank, partial and non-object ones."""
+    if not transcript_path:
+        return []
+    try:
+        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as e:
+        log.debug("Failed reading transcript %s: %s", transcript_path, e)
+        return []
+    entries: list[dict] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+    return entries
+
+
 def _is_human_message(entry: dict) -> bool:
     """True for a transcript entry that is a prompt opening a turn.
 
@@ -1149,19 +1185,7 @@ def _is_human_message(entry: dict) -> bool:
 
 def _count_human_messages(transcript_path: str) -> int:
     """Count human (non-tool-result) user messages to detect turn boundaries."""
-    try:
-        count = 0
-        for line in Path(transcript_path).read_text().splitlines():
-            if not line.strip():
-                continue
-            try:
-                if _is_human_message(json.loads(line)):
-                    count += 1
-            except json.JSONDecodeError:
-                pass
-        return count
-    except Exception:
-        return 0
+    return sum(_is_human_message(entry) for entry in _read_transcript_entries(transcript_path))
 
 
 def _extract_human_message_text(entry: dict) -> str:
@@ -1178,65 +1202,49 @@ def _extract_human_message_text(entry: dict) -> str:
     return ""
 
 
-def _resolve_verified_human_count_at_start(
+def _resolve_model_calls_at_start(
     transcript_path: str,
+    prompt_id: str,
     prompt: str,
     prompt_preview: str = "",
     turn_number: int = 1,
 ) -> int | None:
-    """Find the verified human_count_at_start for the current turn in the transcript.
+    """Count the model calls that precede the current turn's prompt in the transcript.
 
-    When transcript discovery is delayed, the transcript was unavailable at
-    UserPromptSubmit. This function locates the current turn's user prompt entry
-    in the now-available transcript and returns the count of human messages
-    preceding it.
-
-    If the current turn's prompt cannot be identified in the transcript (e.g.
-    the transcript hasn't been written to disk yet, or only contains earlier
-    turns), returns None so usage joins are deferred.
+    Used when the transcript was unavailable at UserPromptSubmit. The prompt is
+    the latest entry with the hook's prompt text that is a human message or
+    carries the hook's ``prompt_id``. The id alone is not enough: a forked
+    session's copied history carries the new turn's id throughout. Returns None
+    when the prompt is not there yet, so usage joins are deferred.
     """
-    if not transcript_path or not os.path.exists(transcript_path):
-        return None
+    entries = _read_transcript_entries(transcript_path)
+    human = [idx for idx, entry in enumerate(entries) if _is_human_message(entry)]
 
-    try:
-        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-        human_entries: list[dict[str, Any]] = []
-        for line in lines:
-            if not line.strip():
+    target_prompt = (prompt or prompt_preview).strip()
+    if target_prompt:
+        for idx in range(len(entries) - 1, -1, -1):
+            entry = entries[idx]
+            has_id = (
+                bool(prompt_id)
+                and entry.get("type") == "user"
+                and entry.get("promptId") == prompt_id
+            )
+            if not has_id and not _is_human_message(entry):
                 continue
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if _is_human_message(entry):
-                human_entries.append(entry)
+            text = _extract_human_message_text(entry).strip()
+            # Claude Code can write a label line above a message no human sent
+            if text == target_prompt or (has_id and text.endswith(f"\n{target_prompt}")):
+                return len(_extract_model_usages(entries[:idx]))
+            if prompt_preview.endswith("...[truncated]"):
+                prefix = prompt_preview[:-14].strip()
+                if prefix and text.startswith(prefix):
+                    return len(_extract_model_usages(entries[:idx]))
 
-        if not human_entries:
-            return None
+    # The first turn of a session with one human message has no prior turns
+    if turn_number <= 1 and len(human) == 1:
+        return 0
 
-        target_prompt = (prompt or prompt_preview).strip()
-
-        # If we have a prompt to match, search backwards (the active turn's prompt
-        # is the most recent matching user message in the transcript)
-        if target_prompt:
-            for idx in range(len(human_entries) - 1, -1, -1):
-                text = _extract_human_message_text(human_entries[idx]).strip()
-                if text == target_prompt:
-                    return idx
-                if prompt_preview.endswith("...[truncated]"):
-                    prefix = prompt_preview[:-14].strip()
-                    if prefix and text.startswith(prefix):
-                        return idx
-
-        # If this is the very first turn of the session and only 1 human message exists in the transcript,
-        # there are no prior turns
-        if turn_number <= 1 and len(human_entries) == 1:
-            return 0
-
-        return None
-    except Exception as e:
-        log.debug("Failed resolving verified boundary from %s: %s", transcript_path, e)
-        return None
+    return None
 
 
 def _next_turn_number(state: dict, prior_human_count: int) -> int:
@@ -1568,13 +1576,11 @@ def _redact_secrets(value: Any) -> str:
 
     # Match by name shape, not a list of known names, so a credential the
     # container injects later is masked without a redactor change (#3586).
-    secrets = [os.environ.get("CF_ACCESS_CLIENT_ID")]
-    for k, v in os.environ.items():
-        if k.endswith(("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET")) and v:
-            secrets.append(v)
+    secret_names = ("_TOKEN", "_TOKEN_ID", "_API_KEY", "_SECRET", "CF_ACCESS_CLIENT_ID")
+    secrets = [v for k, v in os.environ.items() if k.endswith(secret_names)]
 
     for secret in secrets:
-        if secret and len(secret) > 4:
+        if len(secret) > 4:
             s = s.replace(secret, "<REDACTED_SECRET>")
     return s
 
@@ -2292,6 +2298,22 @@ def _subagent_record(
     return record
 
 
+def _model_calls_before_unprompted_turn(state: dict, transcript_path: str | None) -> int | None:
+    """Count the model calls that precede a turn no UserPromptSubmit opened.
+
+    Those are the calls before the latest human message, and any that the turn
+    before this one already recorded. None when there is no transcript.
+    """
+    if not transcript_path:
+        return None
+    recorded = (state.get("last_trace") or {}).get("model_calls_at_end") or 0
+    entries = _read_transcript_entries(transcript_path)
+    for idx in range(len(entries) - 1, -1, -1):
+        if _is_human_message(entries[idx]):
+            return max(recorded, len(_extract_model_usages(entries[:idx])))
+    return recorded
+
+
 def _llm_span_id(message_id: str) -> str:
     """Span id for the LLM span of one API response, derived from its message.id."""
     import hashlib
@@ -2299,112 +2321,83 @@ def _llm_span_id(message_id: str) -> str:
     return hashlib.sha256(f"llm:{message_id}".encode()).hexdigest()[:16]
 
 
-def _extract_model_usages_from_transcript(
-    transcript_path: str | None,
-    human_count_at_start: int = 0,
-    stop_at_next_prompt: bool = True,
-) -> list[dict[str, Any]]:
-    """Extract model call token usages and model name from the transcript for the turn.
+_USAGE_KEYS = (
+    "input_tokens",
+    "output_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+)
+
+
+def _extract_model_usages(entries: list[dict]) -> list[dict[str, Any]]:
+    """List the model calls the transcript records, in order.
 
     In accordance with the Client Hook Emission Contract, this function reads
     ONLY token counts (input_tokens, output_tokens, cache_read_input_tokens,
-    cache_creation_input_tokens) and model from each assistant entry. It does
-    NOT read message content, role, timestamps, or tool data from the transcript.
+    cache_creation_input_tokens), the model, and the ids that join a call to
+    hook events: message.id and the ids of the tool calls it issued. It does
+    NOT read message text, role, timestamps, or tool data from the transcript.
 
-    Entries sharing the same message.id are grouped into one model call (taking the
-    fullest usage snapshot).
+    Claude Code writes one entry per content block, so entries sharing a
+    message.id are one model call (taking the fullest usage snapshot).
+    ``<synthetic>`` entries are messages Claude Code wrote itself.
     """
+    calls: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if entry.get("type") != "assistant":
+            continue
+        msg = entry.get("message")
+        if not isinstance(msg, dict) or msg.get("model") == "<synthetic>":
+            continue
+        raw_usage = msg.get("usage")
+        raw_usage = raw_usage if isinstance(raw_usage, dict) else {}
+        usage = {key: int(raw_usage.get(key, 0) or 0) for key in _USAGE_KEYS}
+        content = msg.get("content")
+        tool_call_ids = [
+            str(block["id"])
+            for block in (content if isinstance(content, list) else [])
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id")
+        ]
+        message_id = str(msg.get("id") or "") or f"entry_{len(calls)}"
+        call = calls.setdefault(
+            message_id,
+            {"message_id": message_id, "model": "", "usage": usage, "tool_call_ids": []},
+        )
+        call["model"] = str(msg.get("model") or "")
+        if sum(usage.values()) >= sum(call["usage"].values()):
+            call["usage"] = usage
+        call["tool_call_ids"].extend(tool_call_ids)
+    return list(calls.values())
+
+
+# How long Stop waits for Claude Code to write the final reply to the transcript.
+_FINAL_CALL_WAIT_S = 0.5
+_FINAL_CALL_POLL_S = 0.05
+
+
+def _turn_model_calls(
+    current_trace: dict, state: dict, transcript_path: str | None
+) -> list[dict[str, Any]] | None:
+    """List this turn's model calls, or None when the transcript cannot say which they are."""
     if not transcript_path or not os.path.exists(transcript_path):
-        return []
-
-    usages: list[dict[str, Any]] = []
-    try:
-        lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-        human_count = 0
-        in_turn = human_count_at_start == 0
-
-        current_group_id: str | None = None
-        group_model: str = "claude"
-        group_usage: dict[str, Any] = {}
-
-        def _flush_group() -> None:
-            nonlocal current_group_id, group_model, group_usage
-            if current_group_id is None:
-                return
-            usages.append(
-                {
-                    "message_id": current_group_id,
-                    "model": group_model,
-                    "input_tokens": int(group_usage.get("input_tokens", 0) or 0),
-                    "output_tokens": int(group_usage.get("output_tokens", 0) or 0),
-                    "cache_read_input_tokens": int(
-                        group_usage.get("cache_read_input_tokens", 0) or 0
-                    ),
-                    "cache_creation_input_tokens": int(
-                        group_usage.get("cache_creation_input_tokens", 0) or 0
-                    ),
-                }
-            )
-            current_group_id = None
-            group_model = "claude"
-            group_usage = {}
-
-        for line in lines:
-            if not line.strip():
-                continue
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-
-            if _is_human_message(entry):
-                human_count += 1
-                if human_count > human_count_at_start:
-                    if in_turn and stop_at_next_prompt and usages:
-                        break
-                    in_turn = True
-            elif in_turn and entry.get("type") == "assistant":
-                msg = entry.get("message")
-                if not isinstance(msg, dict):
-                    continue
-                msg_id = str(msg.get("id") or "")
-                model = str(msg.get("model") or "claude")
-                usage = msg.get("usage")
-                usage_dict = usage if isinstance(usage, dict) else {}
-
-                if msg_id and msg_id == current_group_id:
-                    cur_tot = sum(
-                        int(group_usage.get(k, 0) or 0)
-                        for k in (
-                            "input_tokens",
-                            "output_tokens",
-                            "cache_read_input_tokens",
-                            "cache_creation_input_tokens",
-                        )
-                    )
-                    new_tot = sum(
-                        int(usage_dict.get(k, 0) or 0)
-                        for k in (
-                            "input_tokens",
-                            "output_tokens",
-                            "cache_read_input_tokens",
-                            "cache_creation_input_tokens",
-                        )
-                    )
-                    if new_tot >= cur_tot:
-                        group_usage = usage_dict
-                    if model:
-                        group_model = model
-                else:
-                    _flush_group()
-                    current_group_id = msg_id if msg_id else f"entry_{len(usages)}"
-                    group_model = model
-                    group_usage = usage_dict
-
-        _flush_group()
-    except Exception as e:
-        log.debug("Failed reading transcript usages from %s: %s", transcript_path, e)
-    return usages
+        return None
+    calls_at_start = current_trace.get("model_calls_at_start")
+    if calls_at_start is None:
+        calls_at_start = _resolve_model_calls_at_start(
+            transcript_path,
+            current_trace.get("prompt_id") or "",
+            current_trace.get("prompt", ""),
+            current_trace.get("prompt_preview", ""),
+            turn_number=current_trace.get("turn_number", 1),
+        )
+        if calls_at_start is None:
+            return None
+        current_trace["model_calls_at_start"] = calls_at_start
+        state["human_messages_consumed"] = max(
+            state.get("human_messages_consumed", 0),
+            _count_human_messages(transcript_path),
+        )
+    return _extract_model_usages(_read_transcript_entries(transcript_path))[calls_at_start:]
 
 
 def _emit_pending_llm_spans(
@@ -2412,120 +2405,126 @@ def _emit_pending_llm_spans(
     transcript_path: str | None,
     config: dict,
     *,
-    subagent_id: str | None = None,
-    retry_delay_s: float = 0.0,
-    force_remaining: bool = False,
+    closing_ns: int | None = None,
+    wait_for_final_call: bool = False,
 ) -> None:
-    """Emit pending hook-derived LLM spans joined with token counts from transcript."""
+    """Emit one LLM span for each model call the transcript records in this turn.
+
+    The transcript alone says how many calls there were. Hook events cannot:
+    the tool calls of one response may run one after another, which looks the
+    same as one response per tool. The hooks supply each span's text and times,
+    joined on the tool call ids.
+
+    The latest call may still be gaining entries, so it is held until a later
+    call appears or the turn closes at *closing_ns*.
+    """
     if (state.get("surface") or "claude") != "agy" and _native_claude_span_tracing_active():
         return
     current_trace = state.get("current_trace")
     if not current_trace:
         return
 
-    model_calls = current_trace.setdefault("model_calls", [])
-    emitted = current_trace.get("emitted_llm_span_count", 0)
-    if emitted >= len(model_calls):
+    calls = _turn_model_calls(current_trace, state, transcript_path)
+    if wait_for_final_call and calls is not None:
+        deadline = time.monotonic() + _FINAL_CALL_WAIT_S
+        # A final reply issues no tool calls
+        while (not calls or calls[-1]["tool_call_ids"]) and time.monotonic() < deadline:
+            time.sleep(_FINAL_CALL_POLL_S)
+            calls = _turn_model_calls(current_trace, state, transcript_path) or []
+
+    closing = closing_ns is not None
+    if closing and not calls:
+        reason = "no model call in transcript"
+        if not transcript_path or not os.path.exists(transcript_path):
+            reason = "no transcript"
+        elif calls is None:
+            reason = "prompt not in transcript"
+        current_trace["model_calls_missing"] = reason
+        log.warning("Turn closed without its model calls: %s", reason)
+    if not calls:
         return
 
-    human_count_at_start = current_trace.get("human_count_at_start")
-    if human_count_at_start is None:
-        if transcript_path and os.path.exists(transcript_path):
-            verified = _resolve_verified_human_count_at_start(
-                transcript_path,
-                current_trace.get("prompt", ""),
-                current_trace.get("prompt_preview", ""),
-                turn_number=current_trace.get("turn_number", 1),
-            )
-            if verified is not None:
-                human_count_at_start = verified
-                current_trace["human_count_at_start"] = verified
-                state["human_messages_consumed"] = max(
-                    state.get("human_messages_consumed", 0),
-                    verified + 1,
-                )
+    span_ids = [
+        _new_span_id()
+        if call["message_id"].startswith("entry_")
+        else _llm_span_id(call["message_id"])
+        for call in calls
+    ]
+    span_by_tool_call = current_trace.setdefault("llm_span_by_tool_call", {})
+    for call, span_id in zip(calls, span_ids, strict=True):
+        for tool_call_id in call["tool_call_ids"]:
+            span_by_tool_call.setdefault(tool_call_id, span_id)
 
-    if human_count_at_start is None:
-        if not force_remaining:
-            # Defer usage joins until a verified boundary is available
-            return
-        usages = []
-    else:
-        usages = _extract_model_usages_from_transcript(transcript_path, human_count_at_start)
-        if retry_delay_s > 0 and len(usages) < len(model_calls):
-            time.sleep(retry_delay_s)
-            usages = _extract_model_usages_from_transcript(transcript_path, human_count_at_start)
-
-    unemitted = model_calls[emitted:]
-    if not unemitted:
+    emitted = current_trace.get("emitted_llm_span_count", 0)
+    ready = len(calls) if closing else len(calls) - 1
+    if emitted >= ready:
         return
 
     (_, _, _, _, _, _, SpanKind, _, _, _) = _otel_imports()
+    tool_io = current_trace.get("tool_io", {})
     spans_to_export: list[dict[str, Any]] = []
-    by_tool_call = current_trace.setdefault("llm_span_by_tool_call", {})
+    # End of the previous call, for a call whose own tools no hook reported
+    previous_end_ns = current_trace.get("last_llm_end_ns", current_trace["turn_start_ns"])
 
-    for idx, call in enumerate(unemitted, start=emitted):
-        usage_info = usages[idx] if idx < len(usages) else None
-        if usage_info is None and not force_remaining:
-            # Hold open until later hook or flush
-            break
-
-        model = usage_info["model"] if usage_info else "claude"
-        msg_id = usage_info.get("message_id", "") if usage_info else ""
-        input_tokens = usage_info.get("input_tokens", 0) if usage_info else 0
-        output_tokens = usage_info.get("output_tokens", 0) if usage_info else 0
-        cache_read = usage_info.get("cache_read_input_tokens", 0) if usage_info else 0
-        cache_write = usage_info.get("cache_creation_input_tokens", 0) if usage_info else 0
-
-        span_id_hex = (
-            _llm_span_id(msg_id) if msg_id and not msg_id.startswith("entry_") else _new_span_id()
+    for idx in range(emitted, ready):
+        call = calls[idx]
+        issued = [tool_io[tc] for tc in call["tool_call_ids"] if tc in tool_io]
+        answered = (
+            [tool_io[tc] for tc in calls[idx - 1]["tool_call_ids"] if tc in tool_io] if idx else []
         )
-        for tc_id in call.get("tool_call_ids", []):
-            if tc_id:
-                by_tool_call[str(tc_id)] = span_id_hex
+        start_ns = max([t["end_ns"] for t in answered if "end_ns" in t], default=previous_end_ns)
+        is_final = closing and idx == len(calls) - 1
+        end_ns = min(
+            [t["start_ns"] for t in issued],
+            default=closing_ns if is_final and closing_ns is not None else start_ns,
+        )
+        end_ns = max(start_ns, end_ns)
+        previous_end_ns = end_ns
 
-        prompt_tokens = input_tokens + cache_read + cache_write
-        total_tokens = prompt_tokens + output_tokens
+        if idx:
+            input_value = "\n".join(t["output"] for t in answered if "output" in t)
+            input_mime = (
+                "application/json" if any(t.get("json") for t in answered) else "text/plain"
+            )
+        else:
+            input_value = current_trace.get("prompt_preview", "")
+            input_mime = "text/plain"
+        if issued:
+            output_value, output_mime = "\n".join(t["input"] for t in issued), "application/json"
+        else:
+            output_value = current_trace.get("last_llm_output", "") if is_final else ""
+            output_mime = "text/plain"
 
+        usage = call["usage"]
+        prompt_tokens = (
+            usage["input_tokens"]
+            + usage["cache_read_input_tokens"]
+            + usage["cache_creation_input_tokens"]
+        )
         attrs: dict[str, Any] = {
             "openinference.span.kind": "LLM",
             "llm.system": "anthropic",
             "llm.provider": "anthropic",
-            "llm.model_name": model,
+            "llm.model_name": call["model"],
             "llm.token_count.prompt": prompt_tokens,
-            "llm.token_count.completion": output_tokens,
-            "llm.token_count.total": total_tokens,
-            "llm.token_count.prompt_details.cache_read": cache_read,
-            "llm.token_count.prompt_details.cache_write": cache_write,
-            "input.value": call.get("input_value", ""),
-            "input.mime_type": call.get("input_mime", "text/plain"),
-            "output.value": call.get("output_value", ""),
-            "output.mime_type": call.get("output_mime", "text/plain"),
+            "llm.token_count.completion": usage["output_tokens"],
+            "llm.token_count.total": prompt_tokens + usage["output_tokens"],
+            "llm.token_count.prompt_details.cache_read": usage["cache_read_input_tokens"],
+            "llm.token_count.prompt_details.cache_write": usage["cache_creation_input_tokens"],
+            "input.value": _truncate(input_value),
+            "input.mime_type": input_mime,
+            "output.value": _truncate(output_value),
+            "output.mime_type": output_mime,
         }
-        if usage_info is None:
-            attrs["llm.token_count.type"] = "estimated"
-        if msg_id and not msg_id.startswith("entry_"):
-            attrs["llm.message.id"] = msg_id
-
-        parent_span_id = current_trace["root_span_id"]
-        trace_id = current_trace["trace_id"]
-        if subagent_id:
-            subagent = state.get("subagents", {}).get(subagent_id)
-            if subagent:
-                trace_id = subagent.get("trace_id", trace_id)
-                parent_span_id = subagent.get("agent_span_id", parent_span_id)
-
-        start_ns = call.get("start_ns", current_trace["turn_start_ns"])
-        end_ns = call.get("end_ns", time.time_ns())
-        if end_ns < start_ns:
-            end_ns = start_ns
+        if not call["message_id"].startswith("entry_"):
+            attrs["llm.message.id"] = call["message_id"]
 
         spans_to_export.append(
             {
-                "trace_id_hex": trace_id,
-                "span_id_hex": span_id_hex,
-                "parent_span_id_hex": parent_span_id,
-                "name": f"claude/{model}",
+                "trace_id_hex": current_trace["trace_id"],
+                "span_id_hex": span_ids[idx],
+                "parent_span_id_hex": current_trace["root_span_id"],
+                "name": f"claude/{call['model']}",
                 "kind": SpanKind.CLIENT,
                 "start_ns": start_ns,
                 "end_ns": end_ns,
@@ -2533,9 +2532,6 @@ def _emit_pending_llm_spans(
                 "force_span_id": True,
             }
         )
-
-    if not spans_to_export:
-        return
 
     phoenix_session_id, agent_id, parent_session_id = _resolve_agent_and_parent_ids(state)
     known_parents = _known_span_parents(current_trace)
@@ -2554,7 +2550,8 @@ def _emit_pending_llm_spans(
         known_parents=known_parents,
     )
 
-    current_trace["emitted_llm_span_count"] = emitted + len(spans_to_export)
+    current_trace["emitted_llm_span_count"] = ready
+    current_trace["last_llm_end_ns"] = previous_end_ns
 
 
 def _complete_turn(
@@ -2641,6 +2638,8 @@ def _complete_turn(
     if final_output:
         root_attrs["output.value"] = final_output
         root_attrs["output.mime_type"] = "text/plain"
+    if current_trace.get("model_calls_missing"):
+        root_attrs["model_calls.missing"] = current_trace["model_calls_missing"]
 
     root_record: dict[str, Any] = {
         "trace_id_hex": trace_id,
@@ -2927,23 +2926,27 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
         state["agent_name"] = client_agent
 
     # Complete the previous turn's trace if one is in progress (unclosed turn fallback).
+    prev_tp = _get_cached_transcript_path(data, state, session_id)
+    _reopen_for_unrecorded_calls(state, data, prev_tp)
     if state.get("current_trace"):
-        prev_tp = _get_cached_transcript_path(data, state, session_id)
-        _emit_pending_llm_spans(state, prev_tp, config, force_remaining=True)
+        _emit_pending_llm_spans(state, prev_tp, config, closing_ns=now_ns)
         _complete_turn(state, config, now_ns)
         _clear_pending_tools_for_owner(state, None)
 
     transcript_path = _get_cached_transcript_path(data, state, session_id)
     if transcript_path and os.path.exists(transcript_path):
-        current_human_count = _count_human_messages(transcript_path)
-        human_count_at_start: int | None = current_human_count
+        entries = _read_transcript_entries(transcript_path)
+        current_human_count = sum(map(_is_human_message, entries))
+        # Counted in model calls, not prompts: a project turn can open with several
+        # messages already in the transcript, or with one no human wrote.
+        model_calls_at_start: int | None = len(_extract_model_usages(entries))
         state["human_messages_consumed"] = max(
             state.get("human_messages_consumed", 0) + 1,
             current_human_count,
         )
     else:
         current_human_count = state.get("human_messages_consumed", 0)
-        human_count_at_start = None
+        model_calls_at_start = None
 
     turn_number = _next_turn_number(state, current_human_count)
 
@@ -2997,15 +3000,8 @@ def _start_turn(data: dict, config: dict, session_id: str) -> None:
         "handback_subagent_id": handback_subagent_id,
         "channel_source": channel_source,
         "context_attrs": context_attrs,
-        "human_count_at_start": human_count_at_start,
-        "model_calls": [],
+        "model_calls_at_start": model_calls_at_start,
         "emitted_llm_span_count": 0,
-        "pending_model_call": {
-            "input_value": _truncate(prompt) if prompt else "",
-            "input_mime": "text/plain",
-            "start_ns": now_ns,
-            "tool_calls": [],
-        },
     }
     if env_tp:
         trace_record["traceparent"] = env_tp
@@ -3269,7 +3265,7 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
     resolved_cwd = resolve_cwd(data, state)
     if resolved_cwd and not state.get("cwd"):
         state["cwd"] = resolved_cwd
-    client_agent = resolve_client_agent_name(data)
+    client_agent = "" if _subagent_id(data) else resolve_client_agent_name(data)
     if client_agent and not state.get("agent_name"):
         state["agent_name"] = client_agent
 
@@ -3277,6 +3273,9 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
     subagent_rec = (
         _subagent_record(state, subagent_id, data.get("agent_type")) if subagent_id else None
     )
+
+    if not subagent_id:
+        _reopen_refused_turn(state, data)
 
     # Fallback: create a trace if UserPromptSubmit has not set one yet,
     # but ONLY for main-thread tool calls. In-process subagents run tools
@@ -3334,15 +3333,8 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
             "prompt_preview": _truncate(prompt_preview) if prompt_preview else "",
             "turn_source": turn_source,
             "context_attrs": _extract_payload_context_attrs(data, state),
-            "human_count_at_start": max(0, current_human_count - 1),
-            "model_calls": [],
+            "model_calls_at_start": _model_calls_before_unprompted_turn(state, transcript_path),
             "emitted_llm_span_count": 0,
-            "pending_model_call": {
-                "input_value": _truncate(prompt_preview) if prompt_preview else "",
-                "input_mime": "text/plain",
-                "start_ns": now_ns,
-                "tool_calls": [],
-            },
         }
         if env_tp:
             trace_record["traceparent"] = env_tp
@@ -3355,32 +3347,15 @@ def _start_tool_call(data: dict, config: dict, session_id: str) -> None:
     if subagent_rec is not None and synced_pid and not subagent_rec.get("prompt_id"):
         subagent_rec["prompt_id"] = synced_pid
     if current_trace and not subagent_id:
-        pmc = current_trace.setdefault(
-            "pending_model_call",
-            {
-                "input_value": current_trace.get("prompt_preview", ""),
-                "input_mime": "text/plain",
-                "start_ns": current_trace.get("turn_start_ns", now_ns),
-                "tool_calls": [],
-            },
-        )
-        tuid = _tool_call_id(data)
-        pmc.setdefault("tool_calls", []).append(
-            {
-                "name": tool_name,
-                "input": tool_input,
-                "id": tuid,
-            }
-        )
-        pmc["end_ns"] = now_ns
         inp_str = (
             json.dumps(tool_input)
             if isinstance(tool_input, (dict, list))
             else str(tool_input or "")
         )
-        pmc["output_value"] = _truncate(inp_str)
-        pmc["output_mime"] = "application/json"
-        pmc["tool_call_ids"] = [tc["id"] for tc in pmc["tool_calls"] if tc.get("id")]
+        current_trace.setdefault("tool_io", {})[_tool_call_id(data)] = {
+            "input": _truncate(inp_str),
+            "start_ns": now_ns,
+        }
 
     tuid = _tool_call_id(data)
     pending_entry: dict[str, Any] = {
@@ -3506,40 +3481,16 @@ def _finish_tool_call(
             data.get("mcp_server") or data.get("mcpServer") or current_tool.get("mcp_server")
         )
 
-        # Move completed pending_model_call to model_calls (main-thread only)
         if current_trace and not subagent_id:
-            if (
-                current_trace.get("pending_model_call")
-                and "end_ns" in current_trace["pending_model_call"]
-            ):
-                pmc = current_trace.pop("pending_model_call")
-                current_trace.setdefault("model_calls", []).append(pmc)
+            is_json = isinstance(tool_response, (dict, list))
+            tool_resp_str = json.dumps(tool_response) if is_json else str(tool_response or "")
+            current_trace.setdefault("tool_io", {}).setdefault(
+                tool_call_id or "", {"input": "", "start_ns": start_ns}
+            ).update(output=_truncate(tool_resp_str), json=is_json, end_ns=end_ns)
 
-            # Stage the next model call receiving this tool's response
-            tool_resp_str = (
-                json.dumps(tool_response)
-                if isinstance(tool_response, (dict, list))
-                else str(tool_response or "")
-            )
-            if "pending_model_call" not in current_trace:
-                current_trace["pending_model_call"] = {
-                    "input_value": _truncate(tool_resp_str),
-                    "input_mime": "application/json"
-                    if isinstance(tool_response, (dict, list))
-                    else "text/plain",
-                    "start_ns": end_ns,
-                    "tool_calls": [],
-                }
-            else:
-                prev_in = current_trace["pending_model_call"].get("input_value", "")
-                current_trace["pending_model_call"]["input_value"] = _truncate(
-                    f"{prev_in}\n{tool_resp_str}"
-                )
-
-        # Emit any pending LLM spans whose token counts have landed in the transcript
-        if current_trace:
+            # Emit the model calls that are complete in the transcript
             transcript_path = _get_cached_transcript_path(data, state, session_id)
-            _emit_pending_llm_spans(state, transcript_path, config, subagent_id=subagent_id)
+            _emit_pending_llm_spans(state, transcript_path, config)
 
         if subagent_id and subagent is not None:
             trace_id = subagent["trace_id"]
@@ -3664,6 +3615,8 @@ def handle_stop(data: dict, config: dict) -> None:
 
     with _session_lock(session_id):
         state = _load_state(session_id)
+        if data.get("stop_hook_active"):
+            _reopen_refused_turn(state, data)
         current_trace = state.get("current_trace")
         if not current_trace:
             log.debug("No active trace for session %s at stop", session_id)
@@ -3680,22 +3633,14 @@ def handle_stop(data: dict, config: dict) -> None:
         if last_message:
             current_trace["last_llm_output"] = _truncate(_format_assistant_message(last_message))
 
-        if current_trace.get("pending_model_call"):
-            pmc = current_trace.pop("pending_model_call")
-            pmc["output_value"] = _truncate(_format_assistant_message(last_message))
-            pmc["output_mime"] = "text/plain"
-            pmc["end_ns"] = end_ns
-            pmc["is_stop"] = True
-            current_trace.setdefault("model_calls", []).append(pmc)
-
         transcript_path = _get_cached_transcript_path(data, state, session_id)
         _emit_pending_llm_spans(
-            state, transcript_path, config, retry_delay_s=0.03, force_remaining=True
+            state, transcript_path, config, closing_ns=end_ns, wait_for_final_call=True
         )
 
         _complete_turn(state, config, end_ns)
 
-        _end_turn(session_id, state)
+        _end_turn(session_id, state, end_ns)
 
     _cleanup_stale_states()
 
@@ -3836,7 +3781,7 @@ def handle_subagent_stop(data: dict, config: dict) -> None:
         )
 
 
-def _end_turn(session_id: str, state: dict) -> None:
+def _end_turn(session_id: str, state: dict, end_ns: int) -> None:
     """Drop the finished turn from *state* and keep the session-level fields.
 
     ``turn_number`` lives on the session state, so the state file must outlive
@@ -3848,6 +3793,14 @@ def _end_turn(session_id: str, state: dict) -> None:
         state["last_trace"] = {
             "trace_id": ct["trace_id"],
             "root_span_id": ct["root_span_id"],
+            "turn_number": ct.get("turn_number"),
+            "prompt_id": ct.get("prompt_id"),
+            "end_ns": end_ns,
+            "model_calls_at_end": (
+                None
+                if ct.get("model_calls_at_start") is None
+                else ct["model_calls_at_start"] + ct.get("emitted_llm_span_count", 0)
+            ),
         }
     _clear_pending_tools_for_owner(state, None)
     state.pop("transcript_path", None)
@@ -3856,6 +3809,55 @@ def _end_turn(session_id: str, state: dict) -> None:
         if key in disk_state and key not in state:
             state[key] = disk_state[key]
     _save_state(session_id, state)
+
+
+def _reopen_refused_turn(state: dict, data: dict) -> None:
+    """Continue the turn that Stop closed, when a Stop hook then refused its reply.
+
+    Claude Code asks the model again under the same prompt id and sends no
+    UserPromptSubmit.
+    """
+    prompt_id = _sync_prompt_id(data, None)
+    if prompt_id and prompt_id == (state.get("last_trace") or {}).get("prompt_id"):
+        _reopen_last_turn(state, data)
+
+
+def _reopen_for_unrecorded_calls(state: dict, data: dict, transcript_path: str | None) -> None:
+    """Continue the last turn if it made model calls after Stop that no hook reported.
+
+    This happens when a refused reply's second try is interrupted: no tool runs
+    and no Stop fires before the next prompt or the end of the session.
+    """
+    recorded = (state.get("last_trace") or {}).get("model_calls_at_end")
+    if recorded is None or _native_claude_span_tracing_active():
+        return
+    if len(_extract_model_usages(_read_transcript_entries(transcript_path))) > recorded:
+        _reopen_last_turn(state, data)
+
+
+def _reopen_last_turn(state: dict, data: dict) -> None:
+    """Open a continuation of the turn that Stop closed.
+
+    The closed turn's root span is already exported, so the continuation is a
+    second turn span beneath it, in the same trace, holding the model calls
+    made since.
+    """
+    last = state.get("last_trace")
+    if state.get("current_trace") or not isinstance(last, dict):
+        return
+    state["current_trace"] = {
+        "trace_id": last["trace_id"],
+        "root_span_id": _distinct_span_id(last["root_span_id"]),
+        "parent_span_id": last["root_span_id"],
+        "turn_start_ns": last["end_ns"],
+        "turn_number": last["turn_number"],
+        "prompt_id": last["prompt_id"],
+        "prompt_preview": "Continued after Stop with no new prompt",
+        "turn_source": "continuation",
+        "context_attrs": _extract_payload_context_attrs(data, state),
+        "model_calls_at_start": last["model_calls_at_end"],
+        "emitted_llm_span_count": 0,
+    }
 
 
 def handle_stop_failure(data: dict, config: dict) -> None:
@@ -3875,6 +3877,7 @@ def handle_stop_failure(data: dict, config: dict) -> None:
 
     with _session_lock(session_id):
         state = _load_state(session_id)
+        _reopen_refused_turn(state, data)
         current_trace = state.get("current_trace")
         if not current_trace:
             log.debug("No active trace for session %s at stop failure", session_id)
@@ -3894,17 +3897,9 @@ def handle_stop_failure(data: dict, config: dict) -> None:
         elif not current_trace.get("last_llm_output"):
             current_trace["last_llm_output"] = f"(Stop failed: {error_type})"
 
-        if current_trace.get("pending_model_call"):
-            pmc = current_trace.pop("pending_model_call")
-            pmc["output_value"] = current_trace["last_llm_output"]
-            pmc["output_mime"] = "text/plain"
-            pmc["end_ns"] = end_ns
-            pmc["is_stop"] = True
-            current_trace.setdefault("model_calls", []).append(pmc)
-
         transcript_path = _get_cached_transcript_path(data, state, session_id)
         _emit_pending_llm_spans(
-            state, transcript_path, config, retry_delay_s=0.03, force_remaining=True
+            state, transcript_path, config, closing_ns=end_ns, wait_for_final_call=True
         )
 
         _complete_turn(
@@ -3917,7 +3912,7 @@ def handle_stop_failure(data: dict, config: dict) -> None:
             },
         )
 
-        _end_turn(session_id, state)
+        _end_turn(session_id, state, end_ns)
 
 
 def _emit_event_span(
@@ -4096,9 +4091,10 @@ def handle_session_end(data: dict, config: dict) -> None:
     end_ns = time.time_ns()
     with _session_lock(session_id):
         state = _load_state(session_id)
+        transcript_path = _get_cached_transcript_path(data, state, session_id)
+        _reopen_for_unrecorded_calls(state, data, transcript_path)
         if state.get("current_trace"):
-            transcript_path = _get_cached_transcript_path(data, state, session_id)
-            _emit_pending_llm_spans(state, transcript_path, config, force_remaining=True)
+            _emit_pending_llm_spans(state, transcript_path, config, closing_ns=end_ns)
             _complete_turn(state, config, end_ns)
         _delete_state(session_id)
 
@@ -4177,7 +4173,8 @@ def emit_debug_hook_span(
         resolved_cwd = resolve_cwd(data, state)
         if resolved_cwd:
             state["cwd"] = resolved_cwd
-        client_agent = resolve_client_agent_name(data)
+        # A subagent's event names the subagent, not the session it runs in.
+        client_agent = "" if _subagent_id(data) else resolve_client_agent_name(data)
         if client_agent:
             state["agent_name"] = client_agent
 

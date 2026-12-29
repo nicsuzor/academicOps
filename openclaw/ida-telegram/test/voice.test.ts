@@ -510,11 +510,11 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
     const { QuestionBroker } = await import("../src/telegram/questions.js");
     const { PermissionRelay } = await import("../src/mcp/permissions.js");
     const { loadConfig } = await import("../src/config.js");
-    const { mkdtempSync, rmSync, writeFileSync, chmodSync } = await import("node:fs");
+    const { mkdtempSync, realpathSync, rmSync, writeFileSync, chmodSync } = await import("node:fs");
     const { join } = await import("node:path");
     const { tmpdir } = await import("node:os");
 
-    const stateDir = mkdtempSync(join(tmpdir(), "ida-tg-voice-cred-"));
+    const stateDir = realpathSync(mkdtempSync(join(tmpdir(), "ida-tg-voice-cred-")));
     const transcribeScript = join(stateDir, "transcribe.sh");
 
     // Write stateDir/.env with credentials
@@ -939,11 +939,11 @@ describe("Voice: Inbound transcription and Outbound synthesis", () => {
     const { QuestionBroker } = await import("../src/telegram/questions.js");
     const { PermissionRelay } = await import("../src/mcp/permissions.js");
     const { loadConfig } = await import("../src/config.js");
-    const { mkdtempSync, rmSync, writeFileSync, chmodSync } = await import("node:fs");
+    const { mkdtempSync, realpathSync, rmSync, writeFileSync, chmodSync } = await import("node:fs");
     const { join } = await import("node:path");
     const { tmpdir } = await import("node:os");
 
-    const stateDir = mkdtempSync(join(tmpdir(), "ida-tg-voice-out-cred-"));
+    const stateDir = realpathSync(mkdtempSync(join(tmpdir(), "ida-tg-voice-out-cred-")));
     const speakScript = join(stateDir, "speak.sh");
 
     // Write stateDir/.env with GEMINI_API_KEY

@@ -1,6 +1,6 @@
 {
   "name": "crew",
-  "description": "Core framework plugin: the crew (james, pauli, bayard, worker, and headless-bare), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing.",
+  "description": "Core framework plugin: universal rules, workflows and orchestration skills, PKB prompt grounding, and OpenTelemetry session tracing.",
   "author": {
     "name": "Nicolas Suzor"
   },
@@ -14,5 +14,5 @@
     "strategy",
     "hearsay"
   ],
-  "version": "2.2.0"
+  "version": "3.0.0-beta.0"
 }

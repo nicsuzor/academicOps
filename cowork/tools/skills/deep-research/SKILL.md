@@ -10,7 +10,7 @@ Structure prompts for deep research and ingest outputs.
 ## Routing
 
 - **Authoring prompts**: Formulate an investigation probe via `procedures/prompt-authoring.md`.
-- **Capturing outputs**: Ingest a Google Doc URL or ID (the sole external document source supported by the bundled capture script) from an external run via `procedures/pkb-capture.md`.
+- **Capturing outputs**: Ingest a Google Doc URL or ID from an external run via `procedures/pkb-capture.md`.
 
 ## Lifecycle Overview
 

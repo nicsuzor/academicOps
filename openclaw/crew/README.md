@@ -1,6 +1,6 @@
 # crew
 
-Core framework plugin providing the agent roster, universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing. Ida herself, and the claim check on every message, live in the [`ida`](../ida) plugin.
+Core framework plugin providing universal rules, workflow templates and orchestration skills, PKB prompt grounding, and OpenTelemetry session tracing. Ida herself, and the claim check on every message, live in the [`ida`](../ida) plugin.
 
 ## How it works
 
@@ -12,32 +12,29 @@ flowchart TD
     OTel[("OTLP / Arize Phoenix")]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
+        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (from ~/.claude/rules/ on Claude Code, + auto-mode.json)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
         SS -->|"Isolate env + bot GH hosts.yml"| Env
-        SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
+        SS -->|"Inject metadata, warnings; CORE.md on Ida/crew/unnamed sessions"| Session
     end
 
     subgraph S2["2. Inbound Prompt"]
         UPS["UserPromptSubmit / PreInvocation"] -->|"Start trace + pass prompt"| Session
     end
 
-    subgraph S3["3. Delegation and Tool Hooks"]
-        Session -.->|"Instructed: delegate (explicit model)"| Sub["Crew (pauli, bayard, james)"]
-        Sub -.->|"Handback or send back (peer hand-offs return to the briefing coordinator)"| Session
-        Sub -.->|"Optional (james): crew:worker (<5m job)"| Bare["Sandboxed headless-bare agy"]
+    subgraph S3["3. Skills, Workflows, and Tool Hooks"]
+        Session -.->|"Native subagents + /reify workflows"| Sub["Harness Subagents"]
         THooks["Pre/PostToolUse, Subagent, Permission Hooks"] -->|"Warn or block on OTel error"| Session
     end
 
-    subgraph S4["4. Check, Stop and Exit"]
+    subgraph S4["4. Stop and Exit"]
         Session -->|"End turn or session"| StopH["Stop, Compact, SessionEnd Hooks"]
     end
 
     User -->|"Submit prompt"| UPS
-    UPS -->|"Top-level Ida: POST search"| PKB
-    PKB -->|"Inject PKB search results"| Session
-    Session -.->|"Instructed: read pkb:// instructions"| PKB
-    Sub -.->|"Voluntary: task and note CRUD"| PKB
+    UPS -->|"Interactive session: up to 6 searches, one per paragraph or list item of the user's own words"| PKB
+    PKB -->|"Inject results, no-match lines and failure notices"| Session
+    Sub -.->|"Task and note CRUD"| PKB
     Session -->|"Tool or subagent event"| THooks
     Sub -->|"Tool or subagent event"| THooks
     THooks -->|"Export spans"| OTel
@@ -52,16 +49,11 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 | Kind | Name | Purpose |
 | - | - | - |
-| Agent | `james` | Lead executor coordinating in-session work and independent reviews (returning peer crew hand-offs to a briefing agent that says it coordinates the other crew agents). |
-| Agent | `pauli` | Knowledge base custodian, task placement across PKB and GitHub Issues, and planning strategic-fit checker. |
-| Agent | `bayard` | Workflow organiser selecting and composing workflow templates. |
-| Agent | `worker` | Claude Code launcher for bounded jobs via headless `agy`, including edits inside one directory. |
-| Agent | `headless-bare` | Antigravity headless worker profile, confined to its working directory and temporary directories. |
 | Skill | `argdown-toulmin` | How to write arguments, handbacks and verdicts in plain Argdown. |
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in plain Argdown. |
 | Skill | `argument-extraction` | Argument extraction in plain Argdown and descriptive structural maps. |
-| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. |
+| Rule | `rules/**/*.md` | Universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. `agy` loads them with the plugin; on Claude Code they load only once copied to `~/.claude/rules/`. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
@@ -74,7 +66,9 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 ## How it is configured
 
-No endpoints, credentials, or operational paths have defaults in the shipped plugin. Each setting is read from one environment variable, with no alternative name.
+No endpoints, credentials, or operational paths have defaults in the shipped plugin. Each setting is read from one variable, with no alternative name.
+
+On local Claude Code, `PKB_MCP_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`, `GENAI_ENGINE_TRACE_ENDPOINT` and `GENAI_ENGINE_TRACE_PROTOCOL` are also plugin settings of the same name in lower case; saving one sets the variable for this plugin's hooks. Set each in one place: the plugin's settings, or the environment where a client has no plugin settings (such as Claude Code cloud, `agy` and CI). If both hold different values, neither is used and `SessionStart` names the variable.
 
 | Variable | Purpose |
 | - | - |

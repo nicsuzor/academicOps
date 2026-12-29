@@ -22,6 +22,11 @@ Author and review agent-facing instructions, personas, and workflow templates fo
 3. **One component, one job, need to know**: Keep each component focused on a single purpose, and tell its reader only what the reader needs to do its own job.
    - State only the contract with another component, leaving its role, rules, internals, and differences to its own definition.
    - State the reader's own rules directly, never by contrast with other roles, because a reader that can cast itself as the other role will exempt itself.
+   - Write for the agent that will carry it out: the action, and a reason only where it helps decide a case the text does not cover. Cut text that explains, defends or asks the reader to vouch for how the work is divided.
+
+     WRONG: "Have the change checked by a separate agent that did not write it, so nobody approves their own work, and confirm the reviewer was independent."
+
+     RIGHT: "Send the change to a fresh reviewer. Post the verdict and its reasons."
 4. **State plain contracts**: An agent definition says plainly what the agent does. A skill or workflow template states its input and output contracts and leaves who fills each slot to the workflow. Specify verbatim preservation whenever downstream checks depend on exact provenance, citations, or authority records.
 5. **Decouple persona from execution (Who vs How)**: Personas define identity, authority, and tone; skills define reusable, agent-agnostic execution recipes.
 6. **Progressive disclosure over monolithic injection**: Expose routing metadata upfront, load procedural bodies just-in-time, and offload dense references to on-demand files.

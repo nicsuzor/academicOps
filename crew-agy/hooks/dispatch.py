@@ -13,8 +13,8 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field, fields
+from collections.abc import Callable, MutableMapping
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
@@ -152,11 +152,11 @@ def is_continuation(event: str, raw: dict[str, Any]) -> bool:
     stop after a hook already ran once for it -- the client re-invokes the same
     hook to let it reconsider, and the re-invocation payload carries
     ``stop_hook_active=true``. Treating that re-entry as a fresh stop is the
-    loop that hit ``router.py`` on 2026-07-13. Callers must check this before
-    ``normalize()``, before logging the fire, and before loading or running any
-    handler -- structurally, in the dispatcher itself rather than in each
-    handler, so every current and future Stop/SubagentStop handler is covered
-    without having to remember it.
+    loop that hit ``router.py`` on 2026-07-13. On such a stop ``main()`` logs no
+    fire and runs no ``HANDLERS`` entry -- structurally, in the dispatcher itself
+    rather than in each handler, so every current and future Stop/SubagentStop
+    handler is covered without having to remember it. It runs only the plugin's
+    ``CONTINUATION_HANDLERS`` and drops their results.
     """
     return event in CONTINUATION_EVENTS and bool(
         raw.get("stop_hook_active") or raw.get("continuationActive")
@@ -213,7 +213,7 @@ def _log_fire(ctx: HookContext) -> None:
         pass
 
 
-def _load_handlers(event: str, hooks_dir: Path) -> list[Handler]:
+def _load_handlers(event: str, hooks_dir: Path, registry_name: str = "HANDLERS") -> list[Handler]:
     handlers_path = hooks_dir / "handlers.py"
     if not handlers_path.exists():
         return []
@@ -223,7 +223,7 @@ def _load_handlers(event: str, hooks_dir: Path) -> list[Handler]:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
-    registry = getattr(module, "HANDLERS", {})
+    registry = getattr(module, registry_name, {})
     handlers = list(registry.get(event, []))
     for h in registry.get("*", []):
         if h not in handlers:
@@ -657,11 +657,58 @@ def _instrument_otel_events(ctx: HookContext) -> None:
         otel_mod.record_subagent_stop(ctx, config=config)
 
 
+_PLUGIN_OPTION_PREFIX = "CLAUDE_PLUGIN_OPTION_"
+
+
+def apply_plugin_options(environ: MutableMapping[str, str]) -> list[str]:
+    """Set each variable the handlers read from the plugin option of the same name.
+
+    Claude Code exports a saved ``userConfig`` option ``<key>`` to that plugin's
+    hooks as ``CLAUDE_PLUGIN_OPTION_<KEY>``; here it becomes ``<KEY>``. Neither
+    source outranks the other: when both are set to different values the variable
+    is removed, and its name is returned for ``SessionStart`` to report. The
+    removed value is kept as ``UNUSED_<KEY>``, which only the trace redactor
+    reads: the agent's own shell still holds it, so a tool could print it.
+    """
+    conflicts: list[str] = []
+    for name in sorted(environ):
+        if not name.startswith(_PLUGIN_OPTION_PREFIX):
+            continue
+        option = environ[name].strip()
+        if not option:
+            continue
+        target = name.removeprefix(_PLUGIN_OPTION_PREFIX)
+        current = environ.get(target, "").strip()
+        if current and current != option:
+            environ[f"UNUSED_{target}"] = environ.pop(target).strip()
+            conflicts.append(target)
+        else:
+            environ[target] = option
+    return conflicts
+
+
+def _name_conflicts(result: Result | None, conflicts: list[str]) -> Result:
+    """Put the conflicts first in ``result``, whatever its disposition."""
+    message = " ".join(
+        f"{target} is set twice with different values: in this plugin's settings "
+        f"({target.lower()}) and as an environment variable. Neither is used until one is removed."
+        for target in conflicts
+    )
+    if result is None:
+        return warn(message, user_text=message)
+    return replace(
+        result,
+        inject_text="\n\n".join(filter(None, (message, result.inject_text))),
+        user_text=" ".join(filter(None, (message, result.user_text))),
+    )
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print("usage: dispatch.py <client> <event>", file=sys.stderr)
         return 1
     client, wire_event = argv[1], argv[2]
+    conflicts = apply_plugin_options(os.environ)
 
     raw: dict[str, Any] = {}
     if not sys.stdin.isatty():
@@ -684,6 +731,15 @@ def main(argv: list[str]) -> int:
 
     # Do not fire if we have already prevented a stop event this turn
     if is_continuation(event, raw):
+        # The model answered again before this stop, which only observers need to
+        # see. Their results are dropped, so none of them can block it.
+        observers = _handlers_for_client(
+            _load_handlers(event, hooks_dir, "CONTINUATION_HANDLERS"), client
+        )
+        if observers:
+            ctx = normalize(client, event, raw, hooks_dir)
+            for observer in observers:
+                _run_handler(observer, ctx)
         return 0
 
     ctx = normalize(client, event, raw, hooks_dir)
@@ -694,6 +750,8 @@ def main(argv: list[str]) -> int:
 
     results = [_run_handler(h, ctx) for h in kept_handlers]
     result = _merge(results)
+    if conflicts and event == "SessionStart":
+        result = _name_conflicts(result, conflicts)
 
     output = render(client, event, result, raw=raw)
     if output:

@@ -3,11 +3,11 @@ id: wf-interactive-answer
 title: Interactive answer
 type: workflow
 alias: [wf-interactive, wf-lookup]
-description: "Crew: run a multi-source or structured in-session investigation from primary sources, without unsupervised ceremony or reviews. Exclude single-step lookups or direct commands (execute directly)."
+description: "Crew: run a multi-source or structured in-session investigation from primary sources. Exclude single-step lookups or direct commands (execute directly)."
 tags: [wf-template, interactive, crew, fast-path]
 ---
 
-Runs a multi-source or structured investigation in-session with minimal ceremony.
+Runs a multi-source or structured investigation in-session.
 
 1. Check the relevant primary sources directly (knowledge base, repository, live state, or the trace store for past agent behaviour).
 2. Synthesize and return the answer directly with citations to what you checked.
