@@ -17,7 +17,8 @@ Hook events:
   stop               -- complete the current trace and clean up session state
 
 Config priority (highest first):
-  1. Env vars: CF_ACCESS_CLIENT_ID + CF_ACCESS_CLIENT_SECRET, GENAI_ENGINE_TASK_ID, GENAI_ENGINE_TRACE_ENDPOINT
+  1. Env vars: CF_ACCESS_CLIENT_ID + CF_ACCESS_CLIENT_SECRET, AOPS_TASK_ID,
+     GENAI_ENGINE_TRACE_ENDPOINT + GENAI_ENGINE_TRACE_PROTOCOL
   2. Silent no-op if nothing configured
 """
 
@@ -32,7 +33,6 @@ import socket
 import sys
 import tempfile
 import time
-import urllib.parse
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -371,35 +371,19 @@ def get_telemetry_failure_mode() -> str:
     return "block" if mode == "block" else "warn"
 
 
+# The hooks' only tracing settings. Claude Code strips OTEL_* from hook processes,
+# so those names can never configure them.
+_TRACE_VARS = ("GENAI_ENGINE_TRACE_ENDPOINT", "GENAI_ENGINE_TRACE_PROTOCOL")
+
+
+def missing_telemetry_vars() -> list[str]:
+    """Names of the hook tracing variables that are unset or blank."""
+    return [var for var in _TRACE_VARS if not os.environ.get(var, "").strip()]
+
+
 def is_telemetry_configured() -> bool:
-    """Return True if an OpenTelemetry trace endpoint is configured."""
-    endpoint = (
-        os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
-        or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
-    ).strip()
-    return bool(endpoint)
-
-
-def _normalize_otlp_traces_endpoint(endpoint: str, protocol: str) -> str:
-    """Append /v1/traces to generic OTEL_EXPORTER_OTLP_ENDPOINT under HTTP protocols."""
-    ep = endpoint.strip()
-    if not ep:
-        return ""
-    if protocol.strip().lower() not in ("http/protobuf", "http/json", "http"):
-        return ep
-    if "://" in ep:
-        parsed = urllib.parse.urlsplit(ep)
-        path = parsed.path.rstrip("/")
-        if not path.endswith("/v1/traces"):
-            path = f"{path}/v1/traces"
-        return urllib.parse.urlunsplit(
-            (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
-        )
-    ep_clean = ep.rstrip("/")
-    if not ep_clean.endswith("/v1/traces"):
-        return f"{ep_clean}/v1/traces"
-    return ep_clean
+    """Return True if hook tracing has both of its settings."""
+    return not missing_telemetry_vars()
 
 
 RESPONSE_HEADER_ALLOWLIST = frozenset(
@@ -475,57 +459,18 @@ def report_unconfigured_tracer_if_needed(session_id: str | None = None, caller: 
     _UNCONFIGURED_WARNING_EMITTED.add(key)
     caller_info = f" during {caller}" if caller else ""
     print(
-        f"WARNING: OpenTelemetry tracing unconfigured{caller_info}: no trace endpoint set in environment",
+        f"WARNING: OpenTelemetry tracing unconfigured{caller_info}: {' and '.join(missing_telemetry_vars())} unset",
         file=sys.stderr,
     )
 
 
-def _default_otlp_protocol(endpoint: str) -> str:
-    """Default HTTP/HTTPS non-:4317 OTLP endpoints to http/protobuf; keep :4317 gRPC-compatible."""
-    ep = endpoint.strip()
-    if "://" not in ep:
-        return ""
-    parsed = urllib.parse.urlsplit(ep)
-    if parsed.scheme.lower() not in ("http", "https"):
-        return ""
-    try:
-        port = parsed.port
-    except ValueError:
-        return ""
-    if port == 4317:
-        return ""
-    return "http/protobuf"
-
-
 def discover_config(data: dict | None = None) -> dict | None:
-    """Returns config dict with keys: auth_headers, task_id, endpoint, protocol (optional), project_name, cwd, agent_name.
+    """Returns config dict with keys: auth_headers, task_id, endpoint, protocol, project_name, cwd, agent_name.
     Returns None if not configured."""
+    if missing_telemetry_vars():
+        return None
+    endpoint, protocol = (os.environ[var].strip() for var in _TRACE_VARS)
     auth_headers = _cf_access_headers()
-    protocol = (
-        os.environ.get("GENAI_ENGINE_TRACE_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL")
-        or os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL", "")
-    ).strip()
-    genai_ep = (os.environ.get("GENAI_ENGINE_TRACE_ENDPOINT") or "").strip()
-    traces_ep = (os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or "").strip()
-    generic_ep = (os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
-
-    raw_endpoint = genai_ep or traces_ep or generic_ep
-    if not raw_endpoint:
-        return None
-
-    if not protocol:
-        protocol = _default_otlp_protocol(raw_endpoint)
-
-    if genai_ep:
-        endpoint = genai_ep
-    elif traces_ep:
-        endpoint = traces_ep
-    else:
-        endpoint = _normalize_otlp_traces_endpoint(generic_ep, protocol)
-
-    if not endpoint:
-        return None
 
     project_name = resolve_project_name(data)
 
@@ -535,12 +480,7 @@ def discover_config(data: dict | None = None) -> dict | None:
             task_id_candidates.append(data["task_id"])
         if "taskId" in data:
             task_id_candidates.append(data["taskId"])
-    task_id_candidates.extend(
-        [
-            os.environ.get("AOPS_TASK_ID"),
-            os.environ.get("GENAI_ENGINE_TASK_ID"),
-        ]
-    )
+    task_id_candidates.append(os.environ.get("AOPS_TASK_ID"))
 
     task_id = ""
     for candidate in task_id_candidates:
@@ -565,9 +505,8 @@ def discover_config(data: dict | None = None) -> dict | None:
         "project_name": project_name,
         "cwd": cwd,
         "agent_name": agent_name,
+        "protocol": protocol,
     }
-    if protocol:
-        cfg["protocol"] = protocol
     return cfg
 
 
@@ -919,11 +858,7 @@ def classify_prompt_origin(
 
 
 def _tracer_state_dir() -> Path:
-    env_dir = (
-        os.environ.get("AOPS_TRACER_STATE_DIR")
-        or os.environ.get("TRACER_STATE_DIR")
-        or os.environ.get("AOPS_TRACER_DIR")
-    )
+    env_dir = os.environ.get("AOPS_TRACER_STATE_DIR")
     if env_dir:
         return Path(env_dir)
     return Path.home() / ".claude" / "tracer"
@@ -1806,7 +1741,7 @@ class ErrorReportingExporter(SpanExporter):
             target = _create_exporter(
                 endpoint=endpoint,
                 headers=config.get("headers"),
-                protocol=config.get("protocol", "http/protobuf"),
+                protocol=config["protocol"],
             )
         self._target = target
         self._session_id = session_id

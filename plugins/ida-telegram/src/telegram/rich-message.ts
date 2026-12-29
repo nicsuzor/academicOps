@@ -194,7 +194,7 @@ function collectRichTextParts(node: unknown, out: string[], includeDetails = fal
  * Extract clean readable text from an inbound or outbound RichMessage.
  * Collapsed `<details>` sections and `details` blocks are skipped by default
  * (for voice synthesis, excerpts, and short turn logs) and included when
- * `options.includeDetails` is true (e.g. for pre-send claim checks).
+ * `options.includeDetails` is true.
  */
 export function extractRichMessageText(
   input:

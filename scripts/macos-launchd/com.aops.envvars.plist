@@ -27,7 +27,6 @@ launchctl kickstart -k gui/$(id -u)/com.aops.envvars  # forces RunAtLoad
       launchctl getenv GH_TOKEN | awk '{ if (length($0)) print "set, len="length($0); else print "UNSET" }'
       launchctl getenv GENAI_ENGINE_TRACE_ENDPOINT   # expect http://<AOPS_SERVICES_HOST>:4316
       launchctl getenv GENAI_ENGINE_TRACE_PROTOCOL
-      launchctl getenv GENAI_ENGINE_TASK_ID
       launchctl getenv PKB_MCP_URL
       for v in CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
         [ -n "$(launchctl getenv $v)" ] && echo "$v set" || echo "$v UNSET"; done
@@ -60,7 +59,7 @@ launchctl kickstart -k gui/$(id -u)/com.aops.envvars  # forces RunAtLoad
                                does all the launchctl setenv from the
                                environment that ~/.env and ~/.env.local
                                established (see launchd-env.sh). It forwards
-                               GENAI_ENGINE_TRACE_ENDPOINT/PROTOCOL/TASK_ID
+                               GENAI_ENGINE_TRACE_ENDPOINT/PROTOCOL
                                only if they are already set by ~/.env -- if
                                `launchctl getenv GENAI_ENGINE_TRACE_PROTOCOL`
                                or `...TASK_ID` come back empty after install,

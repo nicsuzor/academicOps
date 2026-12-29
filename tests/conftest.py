@@ -120,7 +120,6 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
         "CF_ACCESS_CLIENT_SECRET",
         "GENAI_ENGINE_TRACE_ENDPOINT",
         "GENAI_ENGINE_TRACE_PROTOCOL",
-        "GENAI_ENGINE_TASK_ID",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
         "OTEL_EXPORTER_OTLP_HEADERS",
