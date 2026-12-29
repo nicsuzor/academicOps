@@ -14,6 +14,12 @@ Rewrite the source so its reader can use it at a glance, keeping everything it c
 - **Register**: the user by default. `for <audience>` or `as me` selects the outside register.
 - **Output**: the complete, final text ready to send, with all headlines, bullets, and repository layout already applied. No preamble about the rewrite.
 
+## Formatting
+
+- **Summary above the fold:** Lead every substantive reply with a concise takeaway (2–5 lines or a compact table) in the main chat.
+- **Normal depth:** Put supporting details, reasoning, and examples inside an inline dropdown (e.g. `<details><summary>...</summary>...</details>`) so the chat stays uncluttered.
+- **Long-form docs:** For substantial analyses, memos, or multi-section docs, offload the full content to a user-facing Markdown (`.md`) artifact and link it from the summary without repeating its contents in chat.
+
 ## Faithfulness
 
 - Keep every claim, open question, governing record ID, citation, exact actor attribution, and load-bearing qualifier needed so nothing unchecked, uncertain, or narrower reads as checked, flatter, or broader (including checked-source scope, truncation caps with what was searched and how many of the total were seen, unchecked folders or sources, source-stated unrecorded/uncertainty caveats -- never collapsing a recording date into an event date -- and category distinctions); put supporting caveats, query parameters, and non-actionable scope notes in **Argument** or below the fold (or omit on non-fold channels and give in full if asked). Add no fact or source the source lacks, and never substitute who acted or rewrite another agent's action as "I".
