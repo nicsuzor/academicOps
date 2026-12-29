@@ -10,11 +10,8 @@
   `type: command` rewritten to `type: skill`; the commands/ dir itself is
   dropped (agy has no commands/ concept).
 - agents/<name>.md      -> agents/<name>.md (agy's own read format; strips
-  `ida:`/`crew:` prefixes, ensures `# Agent System Instructions`, validates and
-  strips build-only `receiver_check: custom`, and for crew only prepends the
-  closing receiver-check paragraph from rules/none/do-one-thing.md directly
-  after that heading for agents without `inheritCustomizations: false` or
-  `receiver_check: custom`, failing closed if missing or invalid)
+  `ida:`/`crew:` prefixes, ensures `# Agent System Instructions`, and validates
+  and strips build-only `receiver_check: custom`)
 - rules/**/*.md         -> rules/<filename>.md (flattened; agy does not recurse subdirs)
 - skills/**             -> passed through from plugin source, with ida:/crew: prefixes stripped from skills/**/*.md
 """
@@ -27,7 +24,6 @@ from pathlib import Path
 import yaml
 
 from build.agents import (
-    extract_crew_receiver_check,
     has_custom_receiver_check,
     resolve_client_agents,
 )
@@ -80,8 +76,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     _convert_commands_to_skills(build_dir)
     _adapt_skills(build_dir)
-    receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
-    _adapt_agents(build_dir, ctx, prepend_body=receiver_check)
+    _adapt_agents(build_dir, ctx)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
     # Only Claude Code reads output styles.
     if (build_dir / "output-styles").is_dir():

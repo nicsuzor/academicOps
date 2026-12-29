@@ -34,7 +34,7 @@ Chosen option: **Option 3**.
 ### Exact Owner-Approved Changes (`plugins/crew/rules/`)
 
 1. **Removed `plugins/crew/rules/none/fail-fast.md`**: `fail-fast` is removed as a universal axiom.
-2. **[`plugins/crew/rules/environment/standard-you-walk-by.md`](../../plugins/crew/rules/environment/standard-you-walk-by.md)**: gained verbatim at the end of its body (frontmatter `description` left unchanged):
+2. **`standard-you-walk-by.md`** (later retired in v3): gained verbatim at the end of its body:
 
    > If something broke on the way, say so, even when the answer is right.
 
@@ -46,7 +46,7 @@ Chosen option: **Option 3**.
 
    > log it once as a fault task with the verbatim error, mark whatever needs it as blocked, then carry on with the rest.
 
-5. **Added [`plugins/crew/rules/none/check-before-retrying-writes.md`](../../plugins/crew/rules/none/check-before-retrying-writes.md)** (`trigger: always_on`, heading `## Check Before Retrying Writes`, `plugins/crew/CORE.md` untouched): both frontmatter `description` and body read verbatim:
+5. **Added `check-before-retrying-writes.md`** (later retired in v3) (`trigger: always_on`, heading `## Check Before Retrying Writes`, `plugins/crew/CORE.md` untouched): both frontmatter `description` and body read verbatim:
 
    > Before repeating a call that writes, check whether the first one landed.
 

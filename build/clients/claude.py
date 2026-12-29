@@ -9,10 +9,7 @@
   as a settings fragment Claude Code reads as-is from a managed-settings.d
   drop-in: `{"autoMode": {section: ["$defaults", ...rules]}}`; rules/none/*.md
   is excluded from auto-mode.json)
-- agents/*.md             -> for crew only, prepends the closing receiver-check
-  paragraph from rules/none/do-one-thing.md verbatim unless the agent declares
-  build-only `receiver_check: custom` (validated and stripped; fails closed if
-  the rule is missing or `receiver_check` carries an unsupported value)
+- agents/*.md             -> validated and translated per client
 - rules/**/*.md           -> rules/<filename>.md (flattened)
 - skills/**             -> passed through directly from plugin source
 - output-styles/*.md    -> output-styles/*.md, with the section named by build-only
@@ -27,7 +24,6 @@ from pathlib import Path
 import yaml
 
 from build.agents import (
-    extract_crew_receiver_check,
     has_custom_receiver_check,
     resolve_client_agents,
     strip_frontmatter,
@@ -104,8 +100,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     if auto_mode:
         _write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
-    receiver_check = extract_crew_receiver_check(ctx) if ctx.plugin.directory == "crew" else None
-    _adapt_agents(build_dir, prepend_body=receiver_check)
+    _adapt_agents(build_dir)
     _adapt_output_styles(build_dir)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
 

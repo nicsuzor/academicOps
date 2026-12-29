@@ -11,7 +11,7 @@ email = "nic@suzor.net"
 [[plugins]]
 directory = "crew"
 name = "crew"
-description = "Core framework plugin: the crew (james, pauli, bayard, worker, and headless-bare), universal axioms, workflow orchestration and review skills, PKB prompt grounding, and OpenTelemetry session tracing."
+description = "Core framework plugin: universal rules, workflows and orchestration skills, PKB prompt grounding, and OpenTelemetry session tracing."
 category = "productivity"
 
 [[plugins]]
@@ -39,7 +39,7 @@ clients = ["claude"]
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "Ida, the user's single point of contact: she sends an assertion plus the user's verbatim request to a twin, the twin checks it on receipt with verify_claims and checks incoming subagent messages verbatim on receipt before returning its full Argument, face Ida checks the Argument on receipt and writes the user-facing Summary herself under /rewrite, and a separate check (telegram-ida on Telegram, posting only the message if it passes; summary-checker on the console) confirms the Summary is fair to the Argument and succinct enough before delivery, reporting persistent failures rather than looping. Ships two skills, /rewrite (also loaded as an output style in every main Claude Code session) and /nope."
+description = "Ida, the user's single point of contact: Sub-Ida executes with native harness tools and workflows, Face Ida checks Sub-Ida's result with verify_claims and summarises under /rewrite, and Channel Ida (telegram-ida on Telegram, summary-checker on console) checks conciseness and fairness before delivery. Ships /rewrite and /nope."
 category = "productivity"
 
 [[plugins]]

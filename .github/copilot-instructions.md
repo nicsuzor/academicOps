@@ -61,12 +61,10 @@ Use descriptive messages that say what changed and why.
 
 ### Key Principles (from `plugins/crew/rules/`)
 
-- **`do-one-thing`**: Complete the assigned task without unasked features or scope creep (incidental cleanup of mistakes or stale clutter belongs to `standard-you-walk-by`).
-- **`standard-you-walk-by`**: Fix incidental mistakes or stale information you notice (quick cleanup in the background immediately; you may dispatch a worker if complex).
-- **`halt-on-failure`**: No custom workarounds, silent fallbacks, or `--no-verify`/`--force`/skip flags. If a tool fails and no equivalent authorized tool can do the job under the same authority, identity, and safeguards, halt and report (another adequate tool is not a workaround unless a stated reason limits the route; still report and fix or track broken tools to done).
-- **`single-source-of-truth`**: Never create backup files (`.bak`, `_old`). Git is the backup system.
-- **`honest-epistemics`**: Check actual state, never assume.
-- **No single-use scripts.** Add a test only where `.agents/rules/tests-verify-behaviour.md` calls for one.
+- **`exercise-authority`**: Execute delegated work end-to-end without unasked scope expansion or parking work on the user.
+- **`halt-on-failure`**: No custom workarounds, silent fallbacks, or `--no-verify`/`--force`/skip flags. If a tool fails and no equivalent authorized tool can do the job under the same authority, identity, and safeguards, halt and report.
+- **`honest-epistemics`**: Check actual state, never assume; anchor causes in observable artifacts.
+- **No backup files or single-use scripts.** Never create `.bak` / `_old` files (git is the backup system). Add a test only where `.agents/rules/tests-verify-behaviour.md` calls for one.
 
 ### What NOT to Do
 

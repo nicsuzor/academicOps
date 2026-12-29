@@ -1,6 +1,6 @@
 ---
 name: library
-description: For the workflow organiser. Manage, inspect, author, edit, and retire modular workflow definitions in the configured workflow store. Exclude composing workflows onto tasks (use the workflow-composition skill) or tracking running jobs.
+description: Manage, inspect, author, edit, and retire modular workflow definitions in the configured workflow store. Exclude composing workflows onto tasks (use `/reify`) or tracking running jobs.
 ---
 
 # /library -- Modular Workflow Management

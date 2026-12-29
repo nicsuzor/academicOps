@@ -21,42 +21,34 @@ Agents reach two outside services. Both are yours to run, and both addresses com
 ```mermaid
 flowchart TD
     User(["You"])
-    Face["Face Ida (talks to you & writes Summary)"]
-    Twin["Ida's twin (delegates & returns Argument)"]
-    Helpers["Helper agents (hand-offs via the twin)"]
-    SCheck["Summary check (telegram-ida on Telegram / summary-checker on console)"]
+    Face["Face Ida (checks Argument & writes Summary)"]
+    SubIda["Sub-Ida (executes with harness tools & workflows)"]
+    SCheck["Channel Ida (telegram-ida on Telegram / summary-checker on console)"]
     KB[("Knowledge base server")]
     Checker["Claim-checking service"]
     Hooks["Optional ida-hooks (PreToolUse / Stop)"]
 
     User -->|"asks a question"| Face
-    Face -->|"assertion + verbatim request (+ hydrated KB)"| Twin
-    Twin -->|"verify_claims(assertion + request)"| Checker
-    Twin -->|"locks goal, delegates (routes hand-offs via twin)"| Helpers
-    Helpers -->|"report back with sources"| Twin
-    Twin <-->|"MCP: named-record reads"| KB
-    Helpers <-->|"MCP: search and save tasks and notes"| KB
-    Twin -->|"on receipt: verify_claims(verbatim report)"| Checker
-    Twin -->|"full cited Argument"| Face
+    Face -->|"verbatim request (+ hydrated KB)"| SubIda
+    SubIda <-->|"MCP: search, tasks, and notes"| KB
+    SubIda -->|"full cited result (Argument)"| Face
     Face -->|"on receipt: verify_claims(Argument); writes /rewrite Summary"| Checker
-    Face -->|"Summary (message) + Argument + request"| SCheck
-    SCheck -->|"verify_claims(Summary + Argument) + fairness & succinctness"| Checker
+    Face -->|"Summary + ask + checked Argument"| SCheck
+    SCheck -->|"verify_claims(Summary + Argument) + conciseness & fairness"| Checker
     SCheck -->|"defects: revise or report failure (no loop)"| Face
     SCheck -->|"pass: post only message (Telegram) or return PASS (console)"| Hooks
     Hooks -->|"when enabled: HTTP POST /adjudicate"| Checker
     Hooks -->|"passed Summary"| User
 ```
 
-On Claude Code, Antigravity, and OpenClaw with the `ida` plugin, claim checking runs **on receipt** rather than trusting any agent to check itself. Face Ida sends a lean assertion and your verbatim request to her twin. The twin checks the assertion, does the work, and returns its full cited **Argument**. Face Ida runs `verify_claims` on the **Argument**, writes the **Summary** herself under `/rewrite`, and a separate checker (`telegram-ida` on Telegram, `summary-checker` on the console) confirms the **Summary** is fair to the **Argument** and succinct before you see it. A **Summary** that keeps failing is reported to you rather than looped. When the claim-checking tool can't run, the answer is delivered clearly marked unchecked, with the tool's error verbatim.
+Sub-Ida executes the request with the harness's tools and workflows and sends its cited result (`Argument`). Face Ida checks it on receipt with `verify_claims`, writes the user-facing **Summary** herself under `/rewrite`, and passes it to Channel Ida (`telegram-ida` on Telegram, `summary-checker` on the console) to confirm the **Summary** is concise and fair given the ask and Sub-Ida's checked verdict before you see it. Persistent failures are reported to you rather than looped, and when the claim-checking tool can't run, the answer is delivered clearly marked unchecked with the tool's error verbatim. A sender's acknowledgement (such as `telegram-ida` returning a Telegram message ID after posting) is a tool call and its result, not an agent message, so it is not hearsay-checked. Agents assume tools work unless told otherwise.
 
 Single-agent sessions without the `ida` plugin still call `verify_claims` before sending. Nothing in `ida` enforces the checks mechanically: they are instructions.
 
 | Checkpoint | Where it runs | What happens |
 | :- | :- | :- |
-| Face Ida hands an assertion down to her twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | After any prerequisite `verify_claims` MCP-instruction or tool-schema lookup, the twin checks the assertion against your verbatim request with `verify_claims` on its own and by reading before starting subject work (including orienting reads); returns an internal rejection for mismatches or pre-`pauli` ambiguity (and a declarative **Argument** for face Ida to check and summarize if ambiguity remains after `pauli`'s checked reply). |
-| A subagent message returns to Ida's twin | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | The twin waits for every in-session subagent she started or messaged (never dispatched container workers) to reply and calls `verify_claims` on each verbatim report on receipt while checking delegated-ask and delegated-role fidelity before relying on it or handing back; failing or out-of-scope reports return via a synchronous foreground call on blocking harnesses or the agent messaging tool with a silent wait on asynchronous harnesses. |
-| The twin returns its full Argument to face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` verbatim on the **Argument** on receipt (rejecting incomplete or objected handbacks back to the twin), then reloads `/rewrite` fresh and writes the user-facing **Summary** herself. |
-| Separate check of face Ida's Summary against Argument | `ida-telegram` (`telegram-ida`) on Telegram; `ida` (`summary-checker`) on console surfaces | Confirms the **Summary** is fair to the **Argument** (via `verify_claims` on both together when available) and succinct and cold-readable enough under `/rewrite`. On Telegram, `telegram-ida` receives the justification with the message and posts **only the message**, and **only if it passes**; on the console, `summary-checker` must return `PASS` before face Ida delivers the **Summary**. Persistent failures are reported to you rather than looped. |
+| Sub-Ida returns its result (`Argument`) to Face Ida | The `ida` plugin, Claude Code, Antigravity, and OpenClaw | Face Ida calls `verify_claims` verbatim on Sub-Ida's result on receipt (accept, fix an obvious uncontroversial error and re-check, or reject back to Sub-Ida), then loads `/rewrite` fresh and writes the user-facing **Summary** herself. |
+| Channel Ida checks Face Ida's Summary against ask and checked verdict | `ida-telegram` (`telegram-ida`) on Telegram; `ida` (`summary-checker`) on console surfaces | Confirms the **Summary** is concise and fair given the ask and Sub-Ida's checked verdict under `/rewrite`. On Telegram, `telegram-ida` posts **only the message**, and **only if it passes** (its returned send acknowledgement is a tool call result, not hearsay-checked); on the console, `summary-checker` returns `PASS` before Face Ida delivers. Persistent failures are reported to you rather than looped. |
 | A user-facing reply or channel send tool is about to go out | The optional `ida-hooks` plugin (Claude Code and `agy`, disabled by default in crew deployments) | When enabled with `HEARSAY_URL` set, `PreToolUse` (on known prose send tools, including `send_rich_message`) and root `Stop` post the outbound prose to `/adjudicate` first and block/refuse once on gaps or objections. |
 
 The optional `ida-hooks` plugin reads the `HEARSAY_URL` environment variable (`SessionStart` warns visibly when unset). Neither `ida` nor `ida-telegram` reads `HEARSAY_URL`: Ida and her twin reach the service through the hearsay MCP server.
@@ -69,9 +61,9 @@ Each plugin installs on its own.
 
 | Plugin | What it gives you |
 | :- | :- |
-| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to, plus `summary-checker` for console replies. Ida never answers directly: she sends her twin an assertion and your verbatim request, checks the twin's returned Argument on receipt with the claim-checking service, writes the user-facing Summary herself under `/rewrite`, and runs a separate check (`telegram-ida` on Telegram or `summary-checker` on the console) to confirm the Summary is fair and succinct before you see it (reporting persistent failures rather than looping). Also your accommodations (`/rewrite`), which every main Claude Code session with the plugin follows when it writes to you, Ida or not, and `/nope` to redo an untrusted or hard-to-follow answer through a checked worker. |
+| [`ida`](plugins/ida/README.md) | Ida (`ida`), the agent you talk to, plus `summary-checker` for console replies. Sub-Ida executes with the harness's tools and workflows and returns its cited `Argument`; Face Ida checks it on receipt with `verify_claims` and writes the user-facing `Summary` under `/rewrite`; Channel Ida (`telegram-ida` on Telegram, `summary-checker` on the console) confirms the `Summary` is concise and fair given the ask and checked verdict before you see it. Also `/rewrite` (loaded as an output style in main Claude Code sessions) and `/nope`. |
 | [`ida-hooks`](plugins/ida-hooks/README.md) | Optional, independently toggleable outbound claim-check hooks (`SessionStart`, `PreToolUse` on known prose send tools, and root `Stop`) calling `POST ${HEARSAY_URL}/adjudicate` (disabled by default in crew deployments). |
-| [`crew`](plugins/crew/README.md) | Ida's helper agents (`james`, `pauli`, `bayard`), headless worker profiles (`worker`, `headless-bare`), universal axioms (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
+| [`crew`](plugins/crew/README.md) | Universal rules (`plugins/crew/rules/`), workflow orchestration skills and seed workflow templates (loaded into the knowledge base), knowledge base lookups on each prompt, and tracing. |
 | [`tools`](plugins/tools/README.md) | On-demand skills for research tasks: data analysis, argument mapping, diagrams, peer review, PDF typesetting, and more. |
 | [`ida-telegram`](plugins/ida-telegram/README.md) | Talk to Ida from Telegram, with the `telegram-ida` sender and summary-checking agent (receiving the justification with the message and posting only the message if it passes) and a small web dashboard. Claude Code only. |
 | [`telegram-group-channel`](plugins/telegram-group-channel/README.md) | Pushes events from a shared Telegram group into a local Claude Code session. Claude Code only. |
