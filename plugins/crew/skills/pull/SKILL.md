@@ -9,8 +9,8 @@ Claim a knowledge-base task, do the job it specifies, then run session exit and 
 
 ## Claim and Assemble
 
-- Look up and claim the task per the configured knowledge-base server's canonical instructions and task-graph guide (which own its claim/release API); if untracked, place it on the graph first.
-- Treat `## Ask` and `## Goal` as fixed, and `## Acceptance` as fixed except ticking boxes. If `## Instructions` or `## Appendix: Sources` is missing, execute directly when the task is a single lookup, a specific directed action, or `invoke /<skill>`; otherwise delegate composition to the workflow-composition agent on the `fast` tier (keeping composition isolated from execution), or, when the agent that briefed you says it coordinates the other crew agents itself, return the task pointer to it for composition. Follow any composed steps only.
+- Look up and claim the task per the configured knowledge-base server's canonical instructions and task-graph guide; if untracked, place it on the graph first.
+- Treat `## Ask` and `## Goal` as fixed, and `## Acceptance` as fixed except ticking boxes. If `## Instructions` or `## Appendix: Sources` is missing, execute directly when the task is a single lookup, a specific directed action, or `invoke /<skill>`; otherwise delegate composition to the workflow-composition agent on the `fast` tier, or, when the agent that briefed you says it coordinates the other crew agents itself, return the task pointer to it for composition. Follow any composed steps only.
 
 ## Do the Job
 
