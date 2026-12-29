@@ -15,7 +15,7 @@ uv sync --dev
 uv run pytest
 
 # Run specific test file
-uv run pytest tests/test_hooks.py -v
+uv run pytest tests/test_cowork_hooks.py -v
 
 # Lint and format (MUST pass before committing)
 uv run ruff check --fix . && uv run ruff format .  # Python

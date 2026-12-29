@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-# Every client the builder can target. build.CLIENT_ADAPTERS holds one adapter
-# per entry; tests/test_build.py keeps the two in step.
+# Every client the builder can target; build.CLIENT_ADAPTERS holds one adapter per entry.
 CLIENTS: tuple[str, ...] = ("claude", "agy", "openclaw")
 
 
