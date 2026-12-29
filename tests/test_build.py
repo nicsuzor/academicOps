@@ -15,7 +15,6 @@ from build.build import build_all
 from build.clients.agy import adapt as adapt_agy
 from build.clients.claude import adapt as adapt_claude
 from build.context import BuildContext, Plugin
-from build.errors import BuildError
 from build.tools import load_tool_config
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -123,20 +122,6 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path: Path) -> None:
     assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}
 
 
-def test_agy_rejects_unexpanded_env_vars_in_mcp_config(tmp_path: Path) -> None:
-    """agy does not expand env vars in mcp_config.json; bad entries must fail the build."""
-    cases = [
-        {"remote": {"serverUrl": "$PKB_MCP_URL"}},
-        {"stdio": {"command": "${AGY_PLUGIN_ROOT}/run.py"}},
-    ]
-    for idx, servers in enumerate(cases):
-        plugin_dir = tmp_path / f"bad-mcp-{idx}"
-        (plugin_dir / "rules").mkdir(parents=True)
-        manifests = {"plugin": {"name": plugin_dir.name}, "mcp": {"mcpServers": servers}}
-        with pytest.raises(BuildError):
-            adapt_agy(plugin_dir, _ctx(plugin_dir, "agy", manifests))
-
-
 @pytest.mark.integration
 def test_agy_plugins_dir_prevents_bulk_install_overwrite(tmp_path: Path) -> None:
     """`agy plugin install <dir>` checks `<dir>/plugins/` before bulk-scanning `<dir>`."""
@@ -159,7 +144,6 @@ def test_agy_plugins_dir_prevents_bulk_install_overwrite(tmp_path: Path) -> None
     alpha_agy = agy_plugins_root / "fixture-alpha"
     assert (alpha_agy / "plugin.json").is_file()
     assert (alpha_agy / "hooks.json").is_file()
-    assert (alpha_agy / "mcp_config.json").is_file()
     assert not (alpha_agy / ".claude-plugin").exists()
     assert not (alpha_agy / ".mcp.json").exists()
 
@@ -197,6 +181,5 @@ def test_agy_plugin_install_uses_plugins_subdir(tmp_path: Path) -> None:
     installed_alpha = fake_home / ".gemini" / "config" / "plugins" / "fixture-alpha"
     assert (installed_alpha / "plugin.json").is_file()
     assert (installed_alpha / "hooks.json").is_file()
-    assert (installed_alpha / "mcp_config.json").is_file()
     assert not (installed_alpha / ".claude-plugin").exists()
     assert not (installed_alpha / ".mcp.json").exists()

@@ -1,0 +1,29 @@
+{
+  "ida-hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --project . python hooks/dispatch.py agy SessionStart"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --project . python hooks/dispatch.py agy PreToolUse",
+            "timeout": 130
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "uv run --project . python hooks/dispatch.py agy Stop",
+        "timeout": 130
+      }
+    ]
+  }
+}

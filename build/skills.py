@@ -11,6 +11,7 @@ from typing import Any
 
 import yaml
 
+from build.agents import FRONTMATTER_RE
 from build.errors import BuildError
 
 ALLOWED_SKILL_FRONTMATTER_FIELDS: frozenset[str] = frozenset(
@@ -36,7 +37,6 @@ ALLOWED_SKILL_FRONTMATTER_FIELDS: frozenset[str] = frozenset(
     }
 )
 
-_FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---(?:\n|$)", re.DOTALL)
 _VALID_SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 
@@ -52,8 +52,7 @@ def validate_skills(plugin_dir: Path, plugin_name: str = "") -> None:
             continue
 
         rel = skill_md.relative_to(plugin_dir)
-        text = skill_md.read_text(encoding="utf-8")
-        match = _FRONTMATTER_RE.match(text)
+        match = FRONTMATTER_RE.match(skill_md.read_text(encoding="utf-8"))
         if not match:
             raise BuildError(f"{prefix}{rel}: missing or malformed YAML frontmatter")
 
@@ -98,23 +97,16 @@ def validate_skills(plugin_dir: Path, plugin_name: str = "") -> None:
                 f"{prefix}{rel}: description exceeds 1024 chars ({len(description)} chars)"
             )
 
-        if "allowed-tools" in frontmatter and frontmatter["allowed-tools"] is not None:
-            allowed_tools = frontmatter["allowed-tools"]
-            if not (
-                isinstance(allowed_tools, str)
-                or (
-                    isinstance(allowed_tools, list)
-                    and all(isinstance(item, str) for item in allowed_tools)
-                )
-            ):
-                raise BuildError(
-                    f"{prefix}{rel}: 'allowed-tools' must be a string or list of strings, "
-                    f"got {type(allowed_tools).__name__}"
-                )
+        if (allowed_tools := frontmatter.get("allowed-tools")) is not None and not (
+            isinstance(allowed_tools, str)
+            or (isinstance(allowed_tools, list) and all(isinstance(i, str) for i in allowed_tools))
+        ):
+            raise BuildError(
+                f"{prefix}{rel}: 'allowed-tools' must be a string or list of strings, "
+                f"got {type(allowed_tools).__name__}"
+            )
 
-        if "metadata" in frontmatter and frontmatter["metadata"] is not None:
-            metadata = frontmatter["metadata"]
-            if not isinstance(metadata, dict):
-                raise BuildError(
-                    f"{prefix}{rel}: 'metadata' must be a mapping, got {type(metadata).__name__}"
-                )
+        if (metadata := frontmatter.get("metadata")) is not None and not isinstance(metadata, dict):
+            raise BuildError(
+                f"{prefix}{rel}: 'metadata' must be a mapping, got {type(metadata).__name__}"
+            )

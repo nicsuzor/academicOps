@@ -5,9 +5,9 @@ status: ready
 
 # Hook enforcement surface per client
 
-A hook is a **delivery channel, never a verdict**: it injects context, routes events, and enforces structural impossibility or opt-in external claim-checker refusals (`plugins/ida-hooks`, calling `POST ${HEARSAY_URL}/adjudicate` with zero hook-side prose parsing) while qualitative judgment remains with agents and the external claim checker (see [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md) and [ADR 0027](../decisions/0027-ida-hooks-outbound-claim-check.md)). Shared handler dispatch lives in `lib/hooks/dispatch.py`; client registration lives in `plugins/crew/manifest/hooks.json`, `plugins/ida-hooks/manifest/hooks.json`, and the adapters under `build/clients/` (`claude.py`, `agy.py`, `openclaw.py`).
+A hook is a **delivery channel, never a verdict**: it injects context, routes events, and enforces structural impossibility or opt-in external claim-checker refusals (`plugins/ida-hooks`, calling `POST ${HEARSAY_URL}/adjudicate` with zero hook-side prose parsing) while qualitative judgment remains with agents and the external claim checker (see [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md) and [ADR 0027](../decisions/0027-ida-hooks-outbound-claim-check.md)). Shared handler dispatch lives in `lib/hooks/dispatch.py`; native per-client registration lives in `plugins/crew/manifest/hooks.claude.json`, `plugins/crew/manifest/hooks.agy.json`, `plugins/crew/manifest/hooks.openclaw.json`, `plugins/ida-hooks/manifest/hooks.claude.json`, `plugins/ida-hooks/manifest/hooks.agy.json`, and the adapters under `build/clients/` (`claude.py`, `agy.py`, `openclaw.py`).
 
-Note: `build/manifest.py` merges client manifests; an omitted `clients.openclaw` block inherits from `clients.claude`, so `Stop` hooks registered for Claude inherit into OpenClaw unless overridden.
+Note: hook manifests are loaded strictly per client (`hooks.<client>.json`) with no cross-client inheritance, so `ida-hooks` ships no `hooks.openclaw.json` and therefore zero OpenClaw hooks. Template manifests merged by `build/manifest.py` (such as `plugin.json`) still inherit `clients.openclaw` from `clients.claude` unless overridden.
 
 ## Canonical events: Claude Code vs Antigravity (`agy`)
 

@@ -1,10 +1,10 @@
-"""Stage 3: render manifest/*.template.json.
+"""Stage 3: render manifest/*.json templates and write JSON manifests.
 
-Merge a `manifest/*.template.json`'s `clients.__base__` with its `clients.<client>` section, and write to the client's expected path. Writing to the client's expected path is client-specific and lives in build/clients/ — this module only produces the merged dict.
-
-Every template declares a `manifestVersion` and holds its `__base__` and
-per-client sections under `clients`, leaving the top level for plugin
-identity.
+Merge a `manifest/*.json`'s `clients.__base__` with its `clients.<client>`
+section. Every template declares a `manifestVersion` and holds its `__base__`
+and per-client sections under `clients`, leaving the top level for plugin
+identity. Hook files (`manifest/hooks.<client>.json`) are native per-client
+JSON loaded directly without template merging.
 """
 
 import json
@@ -13,7 +13,6 @@ from typing import Any
 
 from build.errors import BuildError
 
-_TEMPLATE_SUFFIX = ".json"
 _BASE_KEY = "__base__"
 
 # Manifest versions this builder knows how to read. An unrecognised version is
@@ -22,10 +21,13 @@ _BASE_KEY = "__base__"
 _SUPPORTED_MANIFEST_VERSIONS = frozenset({"1.0"})
 
 
+def write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def template_stem(template_path: Path) -> str:
     name = template_path.name
-    if name.endswith(".template.json"):
-        return name[: -len(".template.json")]
     if name.endswith(".json"):
         return name[: -len(".json")]
     raise ValueError(f"not a manifest (must end in .json): {template_path}")
@@ -46,8 +48,7 @@ def merge_one_level(base: dict[str, Any], override: dict[str, Any]) -> dict[str,
 
 
 def render_template(template_path: Path, client: str) -> dict[str, Any]:
-    """Merge a manifest/*.template.json's `clients.__base__` with its
-    `clients.<client>` section."""
+    """Merge a manifest/*.json's `clients.__base__` with its `clients.<client>` section."""
     template = json.loads(template_path.read_text(encoding="utf-8"))
     sections = _client_sections(template, template_path)
     base = sections.get(_BASE_KEY, {})
@@ -62,28 +63,17 @@ def render_template(template_path: Path, client: str) -> dict[str, Any]:
 def _client_sections(template: dict[str, Any], template_path: Path) -> dict[str, Any]:
     """The template's mapping of `__base__` and client names to sections."""
     version = template.get("manifestVersion")
-
-    # Without a version there is nothing to say which keys are section names.
-    # Reading such a template's top level as sections is how the pre-versioned
-    # shape worked, and doing so now would render a versioned template's
-    # identity keys as if they were clients.
     if version is None:
         raise BuildError(
             f"{template_path}: no `manifestVersion`; every manifest template must "
             f"declare one of {sorted(_SUPPORTED_MANIFEST_VERSIONS)} and hold its "
             f"sections under `clients`"
         )
-
     if version not in _SUPPORTED_MANIFEST_VERSIONS:
         raise BuildError(
             f"{template_path}: unsupported manifestVersion {version!r} "
             f"(this builder reads {sorted(_SUPPORTED_MANIFEST_VERSIONS)})"
         )
-
-    # Every section lives under `clients`. Its absence renders every client
-    # empty, which reaches the client adapters as "this plugin has no hooks"
-    # and ships a plugin whose hooks are silently missing — the one outcome
-    # worth failing the build over.
     clients = template.get("clients")
     if not isinstance(clients, dict):
         raise BuildError(

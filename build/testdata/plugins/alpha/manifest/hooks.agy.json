@@ -1,0 +1,15 @@
+{
+  "fixture-alpha": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hooks/hook.py"
+          }
+        ]
+      }
+    ]
+  }
+}

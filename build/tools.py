@@ -15,7 +15,7 @@ _VALID_NAME_RE = re.compile(r"^[a-z0-9-]+$")
 def load_tool_config(
     path: Path = _TOOL_MAP_PATH,
 ) -> tuple[list[str], dict[str, list[str]]]:
-    """Loads accepted agy tool vocabulary and Claude -> agy tool map from TOML."""
+    """Load accepted agy tool vocabulary and Claude -> agy tool map from TOML."""
     if not path.exists():
         raise BuildError(f"Tool map declaration not found: {path}")
 
@@ -25,20 +25,17 @@ def load_tool_config(
         raise BuildError(f"{path}: failed to parse TOML: {e}") from e
 
     accepted_tools = data.get("accepted_tools")
-    if accepted_tools is None and "vocabulary" in data and isinstance(data["vocabulary"], dict):
+    if accepted_tools is None and isinstance(data.get("vocabulary"), dict):
         accepted_tools = data["vocabulary"].get("accepted_tools")
     if not isinstance(accepted_tools, list) or not all(isinstance(x, str) for x in accepted_tools):
         raise BuildError(f"{path}: 'accepted_tools' must be a list of strings")
 
-    tool_map_raw = data.get("tool_map")
-    if not isinstance(tool_map_raw, dict):
+    tool_map: Any = data.get("tool_map")
+    if not isinstance(tool_map, dict):
         raise BuildError(f"{path}: 'tool_map' must be a dictionary")
-
-    tool_map: dict[str, list[str]] = {}
-    for k, v in tool_map_raw.items():
+    for k, v in tool_map.items():
         if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
             raise BuildError(f"{path}: tool_map entry for {k!r} must be a list of strings")
-        tool_map[k] = v
 
     return accepted_tools, tool_map
 
@@ -53,6 +50,20 @@ def validate_agent_name_and_desc(name: Any, description: Any, file_path: Path) -
     return name
 
 
+def _parse_tool_list(raw: Any) -> list[str]:
+    if isinstance(raw, str):
+        return [t.strip() for t in raw.split(",") if t.strip()]
+    if isinstance(raw, list):
+        return [t.strip() for t in raw if isinstance(t, str) and t.strip()]
+    return []
+
+
+def _split_scope(tool_name: str) -> tuple[str, bool]:
+    has_scope = "(" in tool_name
+    base_name = tool_name.split("(", 1)[0].strip() if has_scope else tool_name
+    return base_name, has_scope
+
+
 def process_agent_tools_agy(
     raw_tools: Any,
     has_tools_key: bool,
@@ -64,118 +75,70 @@ def process_agent_tools_agy(
     raw_disallowed_tools: Any = None,
     has_disallowed_tools_key: bool = False,
 ) -> list[str]:
-    """Translates source agent frontmatter 'tools' and 'disallowedTools' into agy's accepted tool list."""
-
+    """Translate source agent frontmatter 'tools' and 'disallowedTools' into agy's accepted tools."""
+    prefix = f"{plugin_name}/" if plugin_name else ""
     rejected: set[str] = set()
     dropped_mcp: list[str] = []
+    disallowed_list = (
+        _parse_tool_list(raw_disallowed_tools)
+        if has_disallowed_tools_key and raw_disallowed_tools is not None
+        else []
+    )
 
-    # Parse disallowed_list upfront if present
-    disallowed_list: list[str] = []
-    if has_disallowed_tools_key and raw_disallowed_tools is not None:
-        if isinstance(raw_disallowed_tools, str):
-            disallowed_list = [t.strip() for t in raw_disallowed_tools.split(",") if t.strip()]
-        elif isinstance(raw_disallowed_tools, list):
-            disallowed_list = [
-                str(t).strip()
-                for t in raw_disallowed_tools
-                if isinstance(t, str) and str(t).strip()
-            ]
-
-    if not has_tools_key:
-        # Absence semantics: emit the full accepted vocabulary explicitly
-        initial_tools = list(accepted_tools)
-    else:
-        tools_list: list[str] = []
-        if isinstance(raw_tools, str):
-            tools_list = [t.strip() for t in raw_tools.split(",") if t.strip()]
-        elif isinstance(raw_tools, list):
-            tools_list = [
-                str(t).strip() for t in raw_tools if isinstance(t, str) and str(t).strip()
-            ]
-
-        if not tools_list:
-            raise BuildError(
-                f"{file_path}: agent {agent_name!r} has empty 'tools' list (tools: [])"
-            )
-
-        expanded: list[str] = []
-
-        for tool_name in tools_list:
-            has_scope = "(" in tool_name
-            base_name = tool_name.split("(", 1)[0].strip() if has_scope else tool_name
+    def expand(names: list[str], *, warn_scope: bool) -> list[str]:
+        out: list[str] = []
+        for tool_name in names:
+            base_name, has_scope = _split_scope(tool_name)
             if "*" in base_name and not base_name.startswith("mcp__"):
                 matches = [k for k in tool_map if fnmatch.fnmatch(k, base_name)]
                 if matches:
                     for k in matches:
-                        expanded.extend(tool_map[k])
-                else:
+                        out.extend(tool_map[k])
+                elif warn_scope:
                     rejected.add(tool_name)
             elif base_name.startswith("mcp__"):
                 dropped_mcp.append(tool_name)
             elif base_name in tool_map:
                 mapped = tool_map[base_name]
-                if has_scope:
-                    unrestricted_name = mapped[0] if mapped else "tool"
-                    prefix = f"{plugin_name}/" if plugin_name else ""
+                if warn_scope and has_scope:
+                    unrestricted = mapped[0] if mapped else "tool"
                     if not (
                         has_disallowed_tools_key
-                        and (base_name in disallowed_list or unrestricted_name in disallowed_list)
+                        and (base_name in disallowed_list or unrestricted in disallowed_list)
                     ):
                         print(
-                            f"warning: {prefix}{agent_name}: '{tool_name}' scope dropped for agy; {unrestricted_name} is unrestricted"
+                            f"warning: {prefix}{agent_name}: '{tool_name}' scope dropped for agy; {unrestricted} is unrestricted"
                         )
-                expanded.extend(mapped)
+                out.extend(mapped)
             elif base_name in accepted_tools:
-                # Already agy-native. A `<name>.agy.md` variant writes its
-                # frontmatter in agy's own vocabulary precisely so nothing has to
-                # translate it; a name agy already accepts passes through as-is.
-                expanded.append(base_name)
+                # Already agy-native (e.g. a `<name>.agy.md` variant).
+                out.append(base_name)
             else:
                 rejected.add(tool_name)
+        return out
 
-        seen: set[str] = set()
-        initial_tools = []
-        for t in expanded:
-            if t not in seen:
-                seen.add(t)
-                initial_tools.append(t)
+    if not has_tools_key:
+        initial_tools = list(accepted_tools)
+    else:
+        tools_list = _parse_tool_list(raw_tools)
+        if not tools_list:
+            raise BuildError(
+                f"{file_path}: agent {agent_name!r} has empty 'tools' list (tools: [])"
+            )
+        initial_tools = list(dict.fromkeys(expand(tools_list, warn_scope=True)))
 
-    # Process disallowedTools if present
-    denied_tools: list[str] = []
-    if disallowed_list:
-        for tool_name in disallowed_list:
-            has_scope = "(" in tool_name
-            base_name = tool_name.split("(", 1)[0].strip() if has_scope else tool_name
-            if "*" in base_name and not base_name.startswith("mcp__"):
-                matches = [k for k in tool_map if fnmatch.fnmatch(k, base_name)]
-                for k in matches:
-                    denied_tools.extend(tool_map[k])
-            elif base_name.startswith("mcp__"):
-                dropped_mcp.append(tool_name)
-            elif base_name in tool_map:
-                mapped = tool_map[base_name]
-                denied_tools.extend(mapped)
-            elif base_name in accepted_tools:
-                denied_tools.append(base_name)
-            else:
-                rejected.add(tool_name)
+    denied_tools = set(expand(disallowed_list, warn_scope=False)) if disallowed_list else set()
 
     if dropped_mcp:
-        prefix = f"{plugin_name}/" if plugin_name else ""
         print(
             f"warning: {prefix}{agent_name}: {sorted(set(dropped_mcp))} scoping dropped because MCP tools attach unfiltered on agy"
         )
-
     if rejected:
-        prefix = f"{plugin_name}/" if plugin_name else ""
         print(
             f"warning: {prefix}{agent_name}: dropped tools with no agy equivalent {sorted(rejected)}"
         )
 
-    denied_set = set(denied_tools)
-    rejected_set = set(rejected)
-    final_tools = [t for t in initial_tools if t not in rejected_set and t not in denied_set]
-
+    final_tools = [t for t in initial_tools if t not in rejected and t not in denied_tools]
     if not final_tools:
         raise BuildError(f"{file_path}: agent {agent_name!r} tool expansion yielded 0 tools")
 
@@ -184,7 +147,6 @@ def process_agent_tools_agy(
             raise BuildError(
                 f"{file_path}: agent {agent_name!r} emitted tool {t!r} which is not in agy accepted tool vocabulary"
             )
-
     return final_tools
 
 
@@ -195,20 +157,11 @@ def process_agent_tools_claude(
     file_path: Path,
     tool_map: dict[str, list[str]],
 ) -> list[str] | None:
-    """Validates and formats source agent frontmatter 'tools' for Claude Code.
-
-    Ignores unknown tools.
-    """
+    """Validate and format source agent frontmatter 'tools' for Claude Code / OpenClaw."""
     if not has_tools_key:
-        # Absence semantics: leave unset (inherits everything)
         return None
 
-    tools_list: list[str] = []
-    if isinstance(raw_tools, str):
-        tools_list = [t.strip() for t in raw_tools.split(",") if t.strip()]
-    elif isinstance(raw_tools, list):
-        tools_list = [str(t).strip() for t in raw_tools if isinstance(t, str) and str(t).strip()]
-
+    tools_list = _parse_tool_list(raw_tools)
     if not tools_list:
         raise BuildError(f"{file_path}: agent {agent_name!r} has empty 'tools' list (tools: [])")
 
@@ -217,7 +170,7 @@ def process_agent_tools_claude(
     rejected: set[str] = set()
 
     for tool_name in tools_list:
-        base_name = tool_name.split("(", 1)[0].strip() if "(" in tool_name else tool_name
+        base_name, _ = _split_scope(tool_name)
         if "*" in base_name and not base_name.startswith("mcp__"):
             matches = [k for k in tool_map if fnmatch.fnmatch(k, base_name)]
             if matches:
@@ -236,7 +189,6 @@ def process_agent_tools_claude(
 
     if rejected:
         print(f"{file_path}: agent {agent_name!r} has unknown/unmappable tools {list(rejected)}")
-
     if not final_tools:
         raise BuildError(f"{file_path}: agent {agent_name!r} tool expansion yielded 0 tools")
 

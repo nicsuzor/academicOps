@@ -27,7 +27,7 @@ from build.clients import claude as claude_client
 from build.clients import openclaw as openclaw_client
 from build.context import CLIENTS, BuildContext, Plugin
 from build.errors import BuildError
-from build.manifest import merge_one_level, render_template, template_stem
+from build.manifest import merge_one_level, render_template, template_stem, write_json
 from build.marketplace import (
     generate_agy_dist,
     generate_cowork_dist,
@@ -53,6 +53,7 @@ CLIENT_ADAPTERS = {
 }
 
 _STAGE_EXCLUDE_TOP = frozenset({"manifest"})  # manifest/ is rendered per client, never shipped raw
+_CLIENT_HOOKS_FILES = frozenset(f"hooks.{c}.json" for c in CLIENTS)
 
 _DEFAULT_PLUGIN_DEPENDENCIES = (
     "pydantic>=2.0",
@@ -153,9 +154,20 @@ def _render_manifests(
 
     if manifest_dir.exists():
         for template_path in sorted(manifest_dir.glob("*.json")):
+            if template_path.name in _CLIENT_HOOKS_FILES:
+                continue
             stem = template_stem(template_path)
-            data = render_template(template_path, client)
-            manifests[stem] = data
+            manifests[stem] = render_template(template_path, client)
+
+        hooks_path = manifest_dir / f"hooks.{client}.json"
+        if hooks_path.is_file():
+            hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
+            if not isinstance(hooks, dict):
+                raise BuildError(
+                    f"{hooks_path}: expected a JSON object, got {type(hooks).__name__}"
+                )
+            if hooks:
+                manifests["hooks"] = hooks
 
     base_plugin = {
         "name": plugin.marketplace_name,
@@ -223,9 +235,6 @@ def generate_image_metadata(
     dist_root: Path,
     plugins_built: dict[str, list[Path]],
 ) -> Path:
-    commit_sha = ""
-    short_sha = ""
-    is_dirty = False
     sha_res = subprocess.run(
         ["git", "-C", str(project_root), "rev-parse", "HEAD"],
         capture_output=True,
@@ -242,27 +251,24 @@ def generate_image_metadata(
     )
     is_dirty = bool(status_res.stdout.strip())
 
-    dist_ref = os.environ.get("AOPS_DIST_REF", "dev")
-    repo_url = os.environ.get("AOPS_REPO_URL", "https://github.com/nicsuzor/academicOps.git")
-    built_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    plugins_map = {name: resolved_version for name in plugins_built}
-
-    data = {
-        "schema_version": "1.0",
-        "aops_version": resolved_version,
-        "dist_source": os.environ.get("AOPS_DIST_SOURCE", "local"),
-        "commit_sha": commit_sha,
-        "short_sha": short_sha,
-        "is_dirty": is_dirty,
-        "dist_ref": dist_ref,
-        "repo_url": repo_url,
-        "built_at": built_at,
-        "plugins": plugins_map,
-    }
-
     out_path = dist_root / ".aops-image-metadata.json"
-    out_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    write_json(
+        out_path,
+        {
+            "schema_version": "1.0",
+            "aops_version": resolved_version,
+            "dist_source": os.environ.get("AOPS_DIST_SOURCE", "local"),
+            "commit_sha": commit_sha,
+            "short_sha": short_sha,
+            "is_dirty": is_dirty,
+            "dist_ref": os.environ.get("AOPS_DIST_REF", "dev"),
+            "repo_url": os.environ.get(
+                "AOPS_REPO_URL", "https://github.com/nicsuzor/academicOps.git"
+            ),
+            "built_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "plugins": {name: resolved_version for name in plugins_built},
+        },
+    )
     return out_path
 
 
