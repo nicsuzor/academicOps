@@ -12,7 +12,7 @@ flowchart TD
     OTel[("OTLP / Arize Phoenix")]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (from ~/.claude/rules/ on Claude Code, + auto-mode.json)"| Session["Agent Session"]
+        Harness["Claude Code / Antigravity"] -->|"Load rules/*.md (+ auto-mode.json on Claude Code)"| Session["Agent Session"]
         Harness -->|"Run SessionStart"| SS["SessionStart Hook"]
         SS -->|"Isolate env + bot GH hosts.yml"| Env
         SS -->|"Inject metadata, warnings; CORE.md on Ida/crew sessions"| Session
@@ -34,8 +34,8 @@ flowchart TD
     end
 
     User -->|"Submit prompt"| UPS
-    UPS -->|"Interactive session: up to 6 searches, one per paragraph or list item of the user's own words"| PKB
-    PKB -->|"Inject results, no-match lines and failure notices"| Session
+    UPS -->|"Top-level Ida: POST search"| PKB
+    PKB -->|"Inject PKB search results"| Session
     Session -.->|"Instructed: read pkb:// instructions"| PKB
     Sub -.->|"Voluntary: task and note CRUD"| PKB
     Session -->|"Tool or subagent event"| THooks
@@ -61,7 +61,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 | Skill | `hearsay` | Check an argument on its face: restate, check with fresh checkers, return the checked conclusion or what is wrong. |
 | Skill | `argument-audit` | Formal argument stress-test and gap audit in plain Argdown. |
 | Skill | `argument-extraction` | Argument extraction in plain Argdown and descriptive structural maps. |
-| Rule | `rules/**/*.md` | Universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. `agy` loads them with the plugin; on Claude Code they load only once copied to `~/.claude/rules/`. |
+| Rule | `rules/**/*.md` | Always-loaded universal rules bucketed by `autoMode` tier, flattened to `rules/*.md` for clients and compiled into `auto-mode.json` for Claude Code. |
 | Skill | `decompose` | Expands an objective into an abstract sub-objective graph. |
 | Skill | `dump` | Session exit and handover protocol. |
 | Skill | `library` | Workflow template management in the configured workflow store (`universal` and `personal` namespaces). |
@@ -74,9 +74,7 @@ Solid arrows (`-->`) mark mechanical client, hook, or MCP server actions; dashed
 
 ## How it is configured
 
-No endpoints, credentials, or operational paths have defaults in the shipped plugin. Each setting is read from one variable, with no alternative name.
-
-On local Claude Code, `PKB_MCP_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`, `GENAI_ENGINE_TRACE_ENDPOINT` and `GENAI_ENGINE_TRACE_PROTOCOL` are also plugin settings of the same name in lower case; saving one sets the variable for this plugin's hooks. Set each in one place: the plugin's settings, or the environment where a client has no plugin settings (such as Claude Code cloud, `agy` and CI). If both hold different values, neither is used and `SessionStart` names the variable.
+No endpoints, credentials, or operational paths have defaults in the shipped plugin. Each setting is read from one environment variable, with no alternative name.
 
 | Variable | Purpose |
 | - | - |

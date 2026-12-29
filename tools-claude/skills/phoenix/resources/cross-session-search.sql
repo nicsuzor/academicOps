@@ -107,8 +107,7 @@ LIMIT 50;
 
 -- === QUERY 5: Windowed cross-session user prompts, hook deduplication, and outbound replies ===
 -- Keyword-free sweep across all surfaces in a small time chunk (30m-2h, halving on timeout):
--- non-debug root CHAIN turns, claude-code-turn spans under another turn (a continuation after
--- Stop, whose output is the reply that replaced a refused one), server-side deduplicated UserPromptSubmit hook spans, and
+-- non-debug root CHAIN turns, server-side deduplicated UserPromptSubmit hook spans, and
 -- outbound reply/send_message TOOL spans. Keep WHERE free of s.attributes predicates.
 SELECT
   CASE
@@ -126,14 +125,13 @@ FROM spans s
 WHERE s.start_time >= '<CHUNK_START>'
   AND s.start_time < '<CHUNK_END>'
   AND (
-    (s.span_kind = 'CHAIN'
-     AND (s.parent_id IS NULL OR s.parent_id = '' OR s.name = 'claude-code-turn')
+    (s.span_kind = 'CHAIN' AND (s.parent_id IS NULL OR s.parent_id = '')
      AND s.name NOT LIKE 'aops-debug.%'
      AND s.name NOT LIKE 'The following is a <SYSTEM_MESSAGE>%')
     OR s.name = 'aops-debug.UserPromptSubmit'
     OR (s.span_kind = 'TOOL' AND (s.name = 'reply' OR s.name LIKE '%send_message%'))
   )
-GROUP BY kind, sid, inp, CASE WHEN s.span_kind = 'CHAIN' THEN s.span_id END
+GROUP BY kind, sid, inp
 ORDER BY first_seen ASC
 LIMIT 500;
 

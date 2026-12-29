@@ -695,6 +695,10 @@ def _end_turn_agy(session_id: str, state: dict) -> None:
         }
     state.pop("pending_tools", None)
     state.pop("deferred_tool_spans", None)
+    disk_state = _load_state(session_id)
+    for key in ("auth_failure", "telemetry_error"):
+        if key in disk_state and key not in state:
+            state[key] = disk_state[key]
     _save_state(session_id, state)
 
 

@@ -12,12 +12,5 @@
     "hooks",
     "hearsay"
   ],
-  "userConfig": {
-    "hearsay_url": {
-      "type": "string",
-      "title": "Claim checker URL",
-      "description": "Base URL of the claim-checking service. Leave empty to turn outbound claim checks off."
-    }
-  },
-  "version": "2.2.0-beta.9"
+  "version": "2.2.0"
 }

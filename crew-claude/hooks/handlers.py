@@ -3,7 +3,6 @@ from __future__ import annotations
 """crew hook handlers (session setup, PKB prompt grounding, OTel tracing)."""
 
 import contextlib
-import html
 import json
 import logging
 import os
@@ -18,7 +17,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -77,12 +75,14 @@ _GIT_BOT_CREDENTIAL_ENTRIES: tuple[tuple[str, str], ...] = (
 )
 
 
-# Measured 2026-12-28 through the MCP portal: one search took 1.7-5.1s, so a 5s
-# limit dropped working searches. This hook runs before every prompt, so a
-# stalled PKB holds up a turn for this long per round of searches.
-_SEARCH_TIMEOUT_SECONDS = 10
+# Measured 2026-09-12 (scripts/measure_pkb_injection.py, n=30 live fires
+# across two prompt families): backend search latency p95 ~1.35s, median
+# ~1.29s. 5s clears that with >3x margin while cutting the worst-case block
+# on a stalled backend from 15s to 5s -- this hook is synchronous ahead of
+# every prompt, so a hang here is a hang for the whole turn.
+_SEARCH_TIMEOUT_SECONDS = 5
 
-# Measured 2026-09-12: payload size for 5 results was 3.5-6.4KB (p95). This
+# Same measurement run: payload size for 5 results was 3.5-6.4KB (p95). This
 # hook fires on every single UserPromptSubmit -- the highest-frequency
 # injection point in the framework -- and has no ceiling of its own beyond
 # the backend's default result count and format. Set well above the measured p95
@@ -91,10 +91,6 @@ _SEARCH_TIMEOUT_SECONDS = 10
 _MAX_INJECT_CHARS = 8000
 _TRUNCATION_MARKER = "\n[...truncated, output exceeded injection budget...]"
 _MAX_QUERY_CHARS = 8192
-_MAX_SEARCHES_PER_TURN = 6
-# The PKB ranks one search at a time and withholds the matches of any that waits
-# too long. Same day: 6 or 12 at once lost some, 4 at once lost none.
-_MAX_SEARCHES_AT_ONCE = 3
 _DEFAULT_SEARCH_LIMIT = 5
 _DEFAULT_SEARCH_DETAIL = "snippet"
 
@@ -128,26 +124,7 @@ _CHANNEL_OPEN_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
-# claude.ai Projects and Duet deliver a turn as XML: the user's message in a
-# `<wake>`, and messages a coordinator hands on as `<cited>` entries in a relay.
-# Text inside is escaped, so a message cannot close its own tag. The opening
-# `<session-context>` holds instructions and memory, never the turn's message.
-_PROJECT_ENVELOPE_RE = re.compile(
-    r"^\s*<(?:session-context|system-note|coordinator-relay|relay|wake)(?=[\s>])"
-)
-_PROJECT_SESSION_CONTEXT_RE = re.compile(
-    r"<session-context\b([^>]*)>.*?</session-context\1>", re.DOTALL
-)
-_PROJECT_USER_MESSAGE_RE = re.compile(
-    r"<message\b(?=[^>]*\strigger=\"true\")(?=[^>]*\sfrom=\"human\")(?=[^>]*\strust=\"principal\")"
-    r"[^>]*>(.*?)</message>"
-    r"|<cited\b(?=[^>]*\sid=\"cmsg_)(?=[^>]*\sauthor=\"user\")[^>]*>(.*?)</cited>",
-    re.DOTALL,
-)
-
 _AUTOMATED_AUTHORS = frozenset({"loop_wakeup", "schedule_wakeup", "poll_event"})
-# A blank line, a list item, or a line break that ends a sentence (not a hard wrap).
-_TOPIC_BREAK_RE = re.compile(r"\n[ \t]*(?:\n|(?=(?:[-*•+]|\d+[.)])[ \t]))|(?<=[.?!])[ \t]*\n")
 _CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
 _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
     r"^\s*<CONTEXT_SUMMARY\b[^>]*>.*?</CONTEXT_SUMMARY>\s*",
@@ -198,11 +175,11 @@ _is_ida = is_ida
 _is_agent = is_agent
 
 
-def _cap_output(out: str, limit: int = _MAX_INJECT_CHARS) -> str:
+def _cap_output(out: str) -> str:
     """Bound injected payload size, independent of what the backend returns."""
-    if len(out) <= limit:
+    if len(out) <= _MAX_INJECT_CHARS:
         return out
-    cutoff = limit - len(_TRUNCATION_MARKER)
+    cutoff = _MAX_INJECT_CHARS - len(_TRUNCATION_MARKER)
     return out[:cutoff].rstrip() + _TRUNCATION_MARKER
 
 
@@ -210,52 +187,8 @@ def _has_non_channel_wrapper(text: str) -> bool:
     return bool(_PEER_PREAMBLE.match(text) or _NON_CHANNEL_WRAPPER_RE.match(text))
 
 
-def _project_user_text(text: str) -> str:
-    """Return only the user's own messages from a Projects or Duet turn envelope."""
-    turn = _PROJECT_SESSION_CONTEXT_RE.sub("", text)
-    messages = (m.group(1) or m.group(2) or "" for m in _PROJECT_USER_MESSAGE_RE.finditer(turn))
-    return "\n".join(html.unescape(m).strip() for m in messages).strip()
-
-
-def _earlier_batch_prompts(raw: dict[str, Any]) -> list[str]:
-    """Return the messages delivered with this prompt that got no hook call of their own.
-
-    Messages queued together open one turn, and Claude Code runs UserPromptSubmit
-    for the last only. It has already written the others to the transcript, marked
-    ``queueTranscriptOnly``.
-    """
-    transcript = Path(str(raw.get("transcript_path") or ""))
-    if not transcript.is_file():
-        return []
-    prompts: list[str] = []
-    for line in reversed(transcript.read_text(encoding="utf-8", errors="replace").splitlines()):
-        try:
-            entry = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(entry, dict):
-            continue
-        if entry.get("type") == "assistant":
-            break
-        if entry.get("type") != "user":
-            continue
-        if entry.get("queueTranscriptOnly"):
-            content = (entry.get("message") or {}).get("content") or ""
-            if isinstance(content, list):
-                content = "\n".join(b.get("text") or "" for b in content if isinstance(b, dict))
-            # An isMeta entry is not the user's own: search only the user messages it
-            # quotes in a Projects or Duet envelope. Entries carry no author to check.
-            prompts.append(_project_user_text(content) if entry.get("isMeta") else content)
-        elif entry.get("promptId") != raw.get("prompt_id"):
-            break
-    return prompts[::-1]
-
-
 def extract_prompt_query(prompt: str) -> str:
     """Extract searchable text from a real user prompt or `<channel>` envelope.
-
-    A Projects or Duet turn envelope is reduced to the user's own messages in it,
-    so an automated wake or a coordinator's note is never searched.
 
     Unwraps at most one outer `<channel ...>...</channel>` envelope (e.g.
     Telegram, Discord, Slack). Rejects peer preambles and non-channel
@@ -272,8 +205,6 @@ def extract_prompt_query(prompt: str) -> str:
     if not prompt:
         return ""
     text = _ANSI_ESCAPE_RE.sub("", prompt).strip()
-    if _PROJECT_ENVELOPE_RE.match(text):
-        text = _project_user_text(text)
     if not text or _has_non_channel_wrapper(text):
         return ""
 
@@ -303,32 +234,6 @@ def extract_prompt_query(prompt: str) -> str:
         return arg[:_MAX_QUERY_CHARS]
 
     return text[:_MAX_QUERY_CHARS]
-
-
-def _preview(query: str) -> str:
-    """One line naming a search by how its text starts."""
-    line = " ".join(query.split())
-    return line if len(line) <= 80 else line[:80].rstrip() + "..."
-
-
-def _split_topics(messages: list[str]) -> list[str]:
-    """Split each message where its author did, into the parts to search this turn.
-
-    The PKB scores a query as a whole, so a message covering several things
-    matches records about none of them. Over the turn's limit, the shortest
-    neighbours within a message are joined.
-    """
-    split = [
-        [p.strip() for p in _TOPIC_BREAK_RE.split(m.replace("\r\n", "\n")) if re.search(r"\w", p)]
-        for m in messages
-    ]
-    while sum(map(len, split)) > _MAX_SEARCHES_PER_TURN:
-        pairs = [(parts, i) for parts in split for i in range(len(parts) - 1)]
-        if not pairs:
-            break
-        parts, i = min(pairs, key=lambda pair: sum(map(len, pair[0][pair[1] : pair[1] + 2])))
-        parts[i : i + 2] = ["\n".join(parts[i : i + 2])]
-    return list(dict.fromkeys(part for parts in split for part in parts))
 
 
 def _resolve_mcp_headers() -> dict[str, str]:
@@ -404,18 +309,17 @@ def _resolve_tracer_traceparent(session_id: str | None = None) -> str:
             except Exception as exc:
                 log.debug("Could not read tracer file for session %s: %s", session_id, exc)
 
-    if claude_code_tracer is not None:
-        env_tp = claude_code_tracer._env_trace_context()[2]
-        if env_tp:
-            return env_tp
+    env_tp = (os.environ.get("TRACEPARENT") or "").strip().lower()
+    m_tp = re.fullmatch(r"([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}", env_tp)
+    if m_tp and m_tp.group(1) != "ff" and m_tp.group(2) != "0" * 32 and m_tp.group(3) != "0" * 16:
+        return env_tp
 
     trace_id = secrets.token_hex(16)
     span_id = secrets.token_hex(8)
     return f"00-{trace_id}-{span_id}-01"
 
 
-def _parse_mcp_response(raw_body: str) -> str:
-    """Return a search reply's text, empty when nothing matched; raise when it holds no result."""
+def _parse_mcp_response(raw_body: str) -> str | None:
     try:
         data = json.loads(raw_body)
     except json.JSONDecodeError:
@@ -433,14 +337,14 @@ def _parse_mcp_response(raw_body: str) -> str:
                             break
                 except json.JSONDecodeError:
                     continue
+        if data is None:
+            return None
 
     if isinstance(data, dict) and "error" in data:
         raise RuntimeError(f"PKB MCP error: {data['error']}")
 
-    result = data.get("result") if isinstance(data, dict) else None
-    if not isinstance(result, dict) or "content" not in result:
-        raise RuntimeError("the PKB endpoint's reply held no search result")
-    content = result["content"]
+    result = data.get("result", {})
+    content = result.get("content", [])
     texts = []
     for item in content:
         if isinstance(item, dict):
@@ -450,14 +354,8 @@ def _parse_mcp_response(raw_body: str) -> str:
         else:
             texts.append(str(item))
 
-    if result.get("isError"):
-        raise RuntimeError(f"PKB search error: {' '.join(' '.join(texts).split())}")
-    structured = result.get("structuredContent") or {}
-    if structured.get("reranker_degraded") and not structured.get("count"):
-        raise RuntimeError("the PKB was too busy to rank this search and withheld its matches")
-
     out = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", "\n".join(texts)).strip()
-    return _cap_output(out)
+    return _cap_output(out) if out else None
 
 
 def _resolve_surface(ctx: HookContext | None = None) -> str:
@@ -524,7 +422,7 @@ def _post_mcp_search(
     surface: str | None = None,
     limit: int = _DEFAULT_SEARCH_LIMIT,
     detail: str = _DEFAULT_SEARCH_DETAIL,
-) -> str:
+) -> str | None:
     """Search the PKB over a single stateless MCP 2026-07-28 streamable-HTTP POST to PKB_MCP_URL."""
     resolved_surface = surface or _resolve_surface()
     if session_id is not None:
@@ -677,7 +575,7 @@ def _post_mcp_search(
 
 
 def _run_pkb_search(
-    query: str,
+    prompt: str,
     cwd: str | Path | None = None,
     session_id: str | None = None,
     traceparent: str | None = None,
@@ -687,8 +585,10 @@ def _run_pkb_search(
     limit: int | None = None,
     detail: str | None = None,
 ) -> str | None:
-    """Return the search's text, empty when nothing matched, or None when no PKB is configured."""
-    query = query[:_MAX_QUERY_CHARS]
+    query = extract_prompt_query(prompt)[:_MAX_QUERY_CHARS]
+    if not query:
+        return None
+
     mcp_url = os.environ.get("PKB_MCP_URL")
     if not mcp_url:
         log.warning("PKB_MCP_URL not found for UserPromptSubmit hook")
@@ -711,12 +611,14 @@ def _run_pkb_search(
     if detail is not None:
         kwargs["detail"] = detail
 
-    return _post_mcp_search(mcp_url, query, headers, **kwargs)
+    if kwargs:
+        return _post_mcp_search(mcp_url, query, headers, **kwargs)
+    return _post_mcp_search(mcp_url, query, headers)
 
 
 def hydrate(ctx: HookContext) -> Result | None:
-    """Ground real user prompts for interactive sessions in the PKB before acting."""
-    if not _is_interactive_session(ctx):
+    """Ground real user prompts for top-level Ida sessions in the PKB before acting."""
+    if not is_ida(ctx):
         return None
 
     raw = ctx.raw or {}
@@ -724,7 +626,6 @@ def hydrate(ctx: HookContext) -> Result | None:
     if agent_id:
         return None
 
-    earlier: list[str] = []
     if ctx.client == "agy":
         inv_num = raw.get("invocationNum")
         if inv_num is not None and inv_num != 0:
@@ -749,11 +650,9 @@ def hydrate(ctx: HookContext) -> Result | None:
         prompt_str = prompt_text(ctx)
         if author == "system" and not _CHANNEL_PREFIX_RE.match(_ANSI_ESCAPE_RE.sub("", prompt_str)):
             return None
-        earlier = _earlier_batch_prompts(raw)
 
-    messages = list(dict.fromkeys(filter(None, map(extract_prompt_query, [*earlier, prompt_str]))))
-    queries = _split_topics(messages)
-    if not queries:
+    query = extract_prompt_query(prompt_str)
+    if not query:
         return None
 
     session_id = (
@@ -773,38 +672,12 @@ def hydrate(ctx: HookContext) -> Result | None:
     if prompt_id:
         search_kwargs["prompt_id"] = prompt_id
 
-    with ThreadPoolExecutor(max_workers=_MAX_SEARCHES_AT_ONCE) as pool:
-        searches = [pool.submit(_run_pkb_search, query, **search_kwargs) for query in queries]
-    failures = [exc for search in searches if (exc := search.exception())]
-    if len(failures) == len(searches):
-        raise failures[0]
+    output = _run_pkb_search(query, **search_kwargs)
+    if output and output.strip():
+        msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
+        return warn(msg)
 
-    found: list[str] = []
-    unmatched: list[str] = []
-    for query, search in zip(queries, searches, strict=True):
-        if search.exception():
-            continue
-        if (result := search.result()) is None:
-            return None
-        if out := result.strip():
-            found.append(out)
-        else:
-            unmatched.append(f'No match in the PKB for: "{_preview(query)}"')
-
-    sections = list(found)
-    if found:
-        share = _MAX_INJECT_CHARS // len(found) - len("\n\n") * (len(found) > 1)
-        sections = [_cap_output(out, share) for out in found]
-    if unmatched:
-        sections.append("\n".join(unmatched))
-    output = "\n\n".join(sections)
-    msg = f"<academicOps PKB search results>\n{output}\n</academicOps PKB search results>"
-    for query, search in zip(queries, searches, strict=True):
-        if exc := search.exception():
-            notice = f"aops hooks: handler 'hydrate' failed with {exc!r} for: \"{_preview(query)}\""
-            print(notice, file=sys.stderr)
-            msg += f"\n{notice}"
-    return warn(msg)
+    return None
 
 
 def _scrub(value: object) -> str:
@@ -1086,8 +959,8 @@ def _session_pointer_dir() -> Path:
     return path
 
 
-def _is_interactive_session(ctx: HookContext) -> bool:
-    """Return True for a session a user talks to: Ida, a crew container, or an unnamed session."""
+def _should_inject_ida_core(ctx: HookContext) -> bool:
+    """Return True only when this session should receive crew's CORE.md rules."""
     polecat_role = os.environ.get("POLECAT_ROLE", "").strip().lower()
     if polecat_role and polecat_role != "crew":
         return False
@@ -1117,10 +990,10 @@ def _is_interactive_session(ctx: HookContext) -> bool:
 
 def session_start(ctx: HookContext) -> Result | None:
     """Inject metadata, crew CORE.md (when appropriate), and workspace CORE.md on SessionStart."""
-    inject_core = _is_interactive_session(ctx)
+    inject_ida_core = _should_inject_ida_core(ctx)
     metadata = _format_session_metadata(ctx)
     parts = [metadata]
-    if inject_core:
+    if inject_ida_core:
         core_path = (
             ctx.hooks_dir.parent
             if ctx.hooks_dir and str(ctx.hooks_dir) != "."
@@ -1193,7 +1066,7 @@ def session_start(ctx: HookContext) -> Result | None:
     if ws_core := _get_workspace_core_md(ctx):
         parts.append(ws_core)
 
-    if inject_core and ctx.session_id:
+    if inject_ida_core and ctx.session_id:
         safe_session = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", ctx.session_id)
         marker = _session_pointer_dir() / f"{safe_session}.ida.delivered"
         try:
@@ -1457,12 +1330,6 @@ def stop(ctx: HookContext) -> Result | None:
     return _run_handler(telemetry_diagnostic_handler, ctx)
 
 
-def stop_after_refusal(ctx: HookContext) -> Result | None:
-    """Trace the model calls made after a Stop hook refused the reply."""
-    _run_claude_tracer(ctx, "handle_stop")
-    return None
-
-
 def subagent_stop(ctx: HookContext) -> Result | None:
     """Trace subagent completion on SubagentStop."""
     _run_claude_tracer(ctx, "handle_subagent_stop")
@@ -1521,6 +1388,3 @@ HANDLERS: dict[str, list] = {
     "PostCompact": [post_compact],
     "SessionEnd": [session_end],
 }
-
-# Run on a re-fired stop, where dispatch.py runs nothing in HANDLERS.
-CONTINUATION_HANDLERS: dict[str, list] = {"Stop": [stop_after_refusal]}
