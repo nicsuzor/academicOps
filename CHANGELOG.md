@@ -2,43 +2,39 @@
 
 ## [2.2.0](https://github.com/nicsuzor/academicOps/compare/v2.1.0...v2.2.0) (2026-12-29)
 
-
 ### Features
 
-* check important facts before costly runs, and make the claim check reach its checker ([#3997](https://github.com/nicsuzor/academicOps/issues/3997)) ([7ccb5d7](https://github.com/nicsuzor/academicOps/commit/7ccb5d73ab807761e25c6362f8e522a4f7941f4e))
-* **ida-hooks:** ship standalone outbound claim-check hooks and simplify ida-telegram ([2d4af04](https://github.com/nicsuzor/academicOps/commit/2d4af0497c7f32270079d48bb9adb7eb226992df))
-* **ida:** restore self-contained reply rule in rewrite skill and ida agent (ADR 0024) ([a204123](https://github.com/nicsuzor/academicOps/commit/a204123ea382bfe429980a0f1db48668f518759e))
-
+- check important facts before costly runs, and make the claim check reach its checker ([#3997](https://github.com/nicsuzor/academicOps/issues/3997)) ([7ccb5d7](https://github.com/nicsuzor/academicOps/commit/7ccb5d73ab807761e25c6362f8e522a4f7941f4e))
+- **ida-hooks:** ship standalone outbound claim-check hooks and simplify ida-telegram ([2d4af04](https://github.com/nicsuzor/academicOps/commit/2d4af0497c7f32270079d48bb9adb7eb226992df))
+- **ida:** restore self-contained reply rule in rewrite skill and ida agent (ADR 0024) ([a204123](https://github.com/nicsuzor/academicOps/commit/a204123ea382bfe429980a0f1db48668f518759e))
 
 ### Bug Fixes
 
-* **hooks:** read each hook setting from one variable, with no fallbacks ([#3995](https://github.com/nicsuzor/academicOps/issues/3995)) ([0291b35](https://github.com/nicsuzor/academicOps/commit/0291b355dec2668b68ca77d916c856b396ce5bb4))
-* **ida-hooks:** address Step 10 review findings on manifest, table extraction, and agy Stop ([bcf495d](https://github.com/nicsuzor/academicOps/commit/bcf495df225437d17aebaf9dce51100ed8b8b311))
-
+- **hooks:** read each hook setting from one variable, with no fallbacks ([#3995](https://github.com/nicsuzor/academicOps/issues/3995)) ([0291b35](https://github.com/nicsuzor/academicOps/commit/0291b355dec2668b68ca77d916c856b396ce5bb4))
+- **ida-hooks:** address Step 10 review findings on manifest, table extraction, and agy Stop ([bcf495d](https://github.com/nicsuzor/academicOps/commit/bcf495df225437d17aebaf9dce51100ed8b8b311))
 
 ### Code Refactoring
 
-* **test:** trim pre-v2 tests to the ADR 0026 necessity bar ([#3990](https://github.com/nicsuzor/academicOps/issues/3990)) ([ab03605](https://github.com/nicsuzor/academicOps/commit/ab03605f98f7a7172bb90f9ab19d23a1252b64c4))
-
+- **test:** trim pre-v2 tests to the ADR 0026 necessity bar ([#3990](https://github.com/nicsuzor/academicOps/issues/3990)) ([ab03605](https://github.com/nicsuzor/academicOps/commit/ab03605f98f7a7172bb90f9ab19d23a1252b64c4))
 
 ### Documentation
 
-* **adr:** propose ADR 0024 restoring self-contained replies in ida rewrite skill ([916213c](https://github.com/nicsuzor/academicOps/commit/916213ca914f5fb28de532600d2ee0d80caf8d44))
-* **adr:** propose ADR 0027 standalone ida-hooks outbound claim-check plugin ([6d06aff](https://github.com/nicsuzor/academicOps/commit/6d06aff903f5570a2b66a08c6e335fff4bc34cff))
-* **craft:** codify empirical instruction-authoring lessons ([156bff0](https://github.com/nicsuzor/academicOps/commit/156bff030f6b8ddd8d121979cd7ecd26b1c5b9ca))
-* **readme:** correct the GitHub Actions tracing row ([1060e77](https://github.com/nicsuzor/academicOps/commit/1060e77beb7d1bd6abfd397aef97c11a34a86321))
-* **readme:** correct why bare polecat workers send no traces ([8e8d106](https://github.com/nicsuzor/academicOps/commit/8e8d106baf669c0c72dc6b217cd1a1fd1f55b923))
-* **readme:** record tracing coverage by surface ([b3d0187](https://github.com/nicsuzor/academicOps/commit/b3d018750678316de211bd96fe0a253f9e22ffb7))
-* **rules:** set the necessity bar for tests (ADR 0026) ([fe522b7](https://github.com/nicsuzor/academicOps/commit/fe522b78a28817bd08d5e0049b8b5849b193a049))
-* **specs:** align v2 decision records 0010-0023 with MADR practices ([5228e46](https://github.com/nicsuzor/academicOps/commit/5228e46453be0a3b7f443d0f6e57d51362e81f59))
-* **specs:** answer the full review of the record and test practices ([b9f43ee](https://github.com/nicsuzor/academicOps/commit/b9f43ee0b503acf9ede3fc957e6dd625961e2784))
-* **specs:** apply the re-review's two wording points to records 0022 and 0026 ([274a7c1](https://github.com/nicsuzor/academicOps/commit/274a7c1e66aabe406973fc3ec273853a52488ff4))
-* **specs:** apply the step 6 reviewer's wording points to 0025 and 0026 ([69340f1](https://github.com/nicsuzor/academicOps/commit/69340f1f5bed0d2d4ceb334b85834c0f6073eb43))
-* **specs:** bring decision records into line with the test trim and current dev ([ab9e06a](https://github.com/nicsuzor/academicOps/commit/ab9e06a63f5607931e13af98230ed13e9cbc0f72))
-* **specs:** keep each decision record as the standing decision (ADR 0025) ([b0c69d4](https://github.com/nicsuzor/academicOps/commit/b0c69d45b95dc74375340ea78047edb140d99dc2))
-* **specs:** record decisions 0025 (record upkeep) and 0026 (test necessity bar) ([227e21c](https://github.com/nicsuzor/academicOps/commit/227e21c5a2ef32455fca8820d7a5696041bd4cdb))
-* **specs:** revise records 0025 and 0026 after the step 6 review ([32b12d8](https://github.com/nicsuzor/academicOps/commit/32b12d8d9f7d877a7d8732ba932920836022c0ca))
-* unattended sessions are checked at task boundaries, not traced ([#3993](https://github.com/nicsuzor/academicOps/issues/3993)) ([484421a](https://github.com/nicsuzor/academicOps/commit/484421ad1f52dda81e4f2ab0ffa4e4e2a44ddca0))
+- **adr:** propose ADR 0024 restoring self-contained replies in ida rewrite skill ([916213c](https://github.com/nicsuzor/academicOps/commit/916213ca914f5fb28de532600d2ee0d80caf8d44))
+- **adr:** propose ADR 0027 standalone ida-hooks outbound claim-check plugin ([6d06aff](https://github.com/nicsuzor/academicOps/commit/6d06aff903f5570a2b66a08c6e335fff4bc34cff))
+- **craft:** codify empirical instruction-authoring lessons ([156bff0](https://github.com/nicsuzor/academicOps/commit/156bff030f6b8ddd8d121979cd7ecd26b1c5b9ca))
+- **readme:** correct the GitHub Actions tracing row ([1060e77](https://github.com/nicsuzor/academicOps/commit/1060e77beb7d1bd6abfd397aef97c11a34a86321))
+- **readme:** correct why bare polecat workers send no traces ([8e8d106](https://github.com/nicsuzor/academicOps/commit/8e8d106baf669c0c72dc6b217cd1a1fd1f55b923))
+- **readme:** record tracing coverage by surface ([b3d0187](https://github.com/nicsuzor/academicOps/commit/b3d018750678316de211bd96fe0a253f9e22ffb7))
+- **rules:** set the necessity bar for tests (ADR 0026) ([fe522b7](https://github.com/nicsuzor/academicOps/commit/fe522b78a28817bd08d5e0049b8b5849b193a049))
+- **specs:** align v2 decision records 0010-0023 with MADR practices ([5228e46](https://github.com/nicsuzor/academicOps/commit/5228e46453be0a3b7f443d0f6e57d51362e81f59))
+- **specs:** answer the full review of the record and test practices ([b9f43ee](https://github.com/nicsuzor/academicOps/commit/b9f43ee0b503acf9ede3fc957e6dd625961e2784))
+- **specs:** apply the re-review's two wording points to records 0022 and 0026 ([274a7c1](https://github.com/nicsuzor/academicOps/commit/274a7c1e66aabe406973fc3ec273853a52488ff4))
+- **specs:** apply the step 6 reviewer's wording points to 0025 and 0026 ([69340f1](https://github.com/nicsuzor/academicOps/commit/69340f1f5bed0d2d4ceb334b85834c0f6073eb43))
+- **specs:** bring decision records into line with the test trim and current dev ([ab9e06a](https://github.com/nicsuzor/academicOps/commit/ab9e06a63f5607931e13af98230ed13e9cbc0f72))
+- **specs:** keep each decision record as the standing decision (ADR 0025) ([b0c69d4](https://github.com/nicsuzor/academicOps/commit/b0c69d45b95dc74375340ea78047edb140d99dc2))
+- **specs:** record decisions 0025 (record upkeep) and 0026 (test necessity bar) ([227e21c](https://github.com/nicsuzor/academicOps/commit/227e21c5a2ef32455fca8820d7a5696041bd4cdb))
+- **specs:** revise records 0025 and 0026 after the step 6 review ([32b12d8](https://github.com/nicsuzor/academicOps/commit/32b12d8d9f7d877a7d8732ba932920836022c0ca))
+- unattended sessions are checked at task boundaries, not traced ([#3993](https://github.com/nicsuzor/academicOps/issues/3993)) ([484421a](https://github.com/nicsuzor/academicOps/commit/484421ad1f52dda81e4f2ab0ffa4e4e2a44ddca0))
 
 ## [2.1.0](https://github.com/nicsuzor/academicOps/compare/v2.0.0...v2.1.0) (2026-12-27)
 
