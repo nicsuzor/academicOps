@@ -39,7 +39,7 @@ clients = ["claude"]
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "Ida, the user's single point of contact: Sub-Ida executes with native harness tools and workflows, Face Ida checks Sub-Ida's result with verify_claims and summarises under /rewrite, and Channel Ida (telegram-ida on Telegram, summary-checker on console) checks conciseness and fairness before delivery. Ships /rewrite and /nope."
+description = "Ida, the user's single point of contact: Ida runs /reify and sends task requirements plus the verbatim ask (as evidence) to her twin; both Idas run verify_claims (MCP) on every incoming agent message (never on tool-call results); Ida writes the Summary under /rewrite; and a non-Ida summary checker verifies conciseness and fairness via /hearsay before delivery. Ships /rewrite and /nope."
 category = "productivity"
 
 [[plugins]]
