@@ -13,7 +13,7 @@ On a user-invoked emergency handover, stop immediately, instruct active subagent
 4. **Release claimed tasks, children first**: refetch current state, tick met `## Acceptance` items in place (`[x]`, leaving unmet items `[ ]`), and release with the report (step 6) as its `summary` (`cancelled` if obsolete; leave `in_progress` unreleased for an active successor; `review` only at a reserved action recorded as the delegated-authority rule (`exercise-authority`) directs, never to ask permission or feedback):
    - `done`: all in-scope criteria verified and delivered to the durable `## Output` destination on the owning repository's issue tracker or the knowledge-base task tracker (confirm pushed commits against the remote using any available remote or tracker tool). Exit without waiting for CI, review, merge, or deployment.
    - `partial`: in-scope work remains, a blocker/approval boundary applies, or an unreachable post-exit criterion appears (finish reachable work, cite the gap in `reason`).
-   - `failed`: check or review failed, or a mandatory workflow precondition (such as in-session review isolation) could not be met so the task must be split or restructured before re-dispatch; record failure evidence and root cause.
+   - `failed`: check or review failed, or a mandatory workflow precondition (such as a reviewer for an in-session review) could not be met so the task must be split or restructured before re-dispatch; record failure evidence and root cause.
 
    Evidence: task ID and status.
 5. **Summary and next step**: update an external summary only when the task's `## Output` names one (else put it in the release summary). List only existing dependents and queued follow-ups, plus a resumption prompt if `partial`/`in_progress`, or `None` if `done`.

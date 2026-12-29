@@ -7,7 +7,7 @@ description: "Review: judge finished work against its commissioning ask, accepta
 tags: [wf-template, workflow, review]
 ---
 
-Single review procedure applied identically whether run via an in-session contextless subagent or in a separate isolated session; isolation mode is selected by the composer according to stakes.
+The review procedure, whether it runs in-session or in an isolated session.
 
 ## Brief
 

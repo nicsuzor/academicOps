@@ -6,16 +6,16 @@ description: "Review: run an independent review in a fully separate isolated ses
 tags: [wf-template, workflow, review, isolated]
 ---
 
-Runs the review procedure in a fully separate session that shares no session state or authoring context with the builder.
+Runs the review procedure in a session of its own.
 
 ## Precondition
 
-Before dispatch, the composer separates implementation from review into distinct tasks: the implementation task ends once its deliverable is persisted to its durable destination, and this review runs as a dependent task in a fresh isolated session.
+The review is its own task, run in a fresh isolated session. It depends on the implementation task, which ends once its deliverable is at its durable destination.
 
 ## Procedure
 
-1. Load only the neutral review brief and confirm the session shares no history or authoring context with the builder.
-2. Act directly as the independent reviewer: this isolated session is itself the reviewer, runs the review procedure directly on the real artifact, and returns its review and verdict verbatim at the task's destination.
+1. Read the neutral review brief.
+2. Run the review procedure directly on the real artifact, and record the review and verdict at the task's destination.
 
 ## Output contract
 
