@@ -33,6 +33,8 @@ Each checker follows the same discipline:
 - Judge what is written. Do not look anything up, open what is cited, or redo the work.
 - Do not ask for more depth than the author chose. A premise the author asks the reader to accept is not a defect. List it for the reader.
 - A plain admission that something was not done ("I did not test this") stands as written. A claim that something can't or could not be done says why: what was tried and how it failed, or the rule or limit that stops it, named.
+- A claim that something was not found or is absent ("none found", "I saw no X", "does not exist") must provide supporting evidence of how it was searched (sources inspected, exact queries, commands, or filters, and any caps or truncations); flag a bare claim of absence or an absence conclusion drawn from a filtered or truncated search that could hide the answer.
+- A functionality or lack-of-capability claim ("X has no Y", "X does not support Y", "X only does Z") requires documentary evidence (an explicit statement of lack in current official documentation, or cited negative web-search results with queries) or an observed failure result -- not a bare claim of absence, blind binary grepping, or `--help` output alone.
 - Ignore layout and formatting.
 - Say which claim or step is at fault and what is wrong with it. Do not say how to fix it.
 
