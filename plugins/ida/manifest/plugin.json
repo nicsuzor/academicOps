@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "Ida, the user's single point of contact: Ida runs /reify and sends task requirements plus the verbatim ask (as evidence) to her twin; both Idas run verify_claims (MCP) on every incoming agent message (never on tool-call results); Ida writes the Summary under /rewrite; and a non-Ida summary checker verifies conciseness and fairness via /hearsay before delivery. Ships /rewrite and /nope.",
+      "description": "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, OpenTelemetry session tracing, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL).",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -13,11 +13,53 @@
         "academicOps",
         "aops",
         "ida",
+        "axioms",
+        "workflows",
+        "strategy",
         "hearsay",
-        "argdown"
+        "argdown",
+        "hooks",
+        "analysis",
+        "skills"
       ]
     },
-    "claude": {},
-    "agy": {}
+    "claude": {
+      "userConfig": {
+        "pkb_mcp_url": {
+          "type": "string",
+          "title": "PKB MCP URL",
+          "description": "Streamable-HTTP MCP endpoint the hooks search to ground each prompt. Leave empty to turn grounding off."
+        },
+        "cf_access_client_id": {
+          "type": "string",
+          "title": "Access client ID",
+          "description": "Cloudflare Access client ID for the PKB, claim checker, and tracing endpoints, if they need one.",
+          "sensitive": true
+        },
+        "cf_access_client_secret": {
+          "type": "string",
+          "title": "Access client secret",
+          "description": "Cloudflare Access client secret for the PKB, claim checker, and tracing endpoints, if they need one.",
+          "sensitive": true
+        },
+        "genai_engine_trace_endpoint": {
+          "type": "string",
+          "title": "Trace endpoint",
+          "description": "Full OTLP traces URL for session traces, used exactly as given. Tracing needs this and the trace protocol; leave both empty to turn it off."
+        },
+        "genai_engine_trace_protocol": {
+          "type": "string",
+          "title": "Trace protocol",
+          "description": "OTLP transport for session traces: http/protobuf or grpc."
+        },
+        "hearsay_url": {
+          "type": "string",
+          "title": "Claim checker URL",
+          "description": "Base URL of the claim-checking service. Leave empty to turn outbound claim checks off."
+        }
+      }
+    },
+    "agy": {},
+    "openclaw": {}
   }
 }

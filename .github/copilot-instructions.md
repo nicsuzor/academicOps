@@ -30,7 +30,7 @@ uv run basedpyright
 ```text
 academicOps/
 ├── .agents/                 # Project-local rules and skills for working ON this repo
-│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/crew/rules/)
+│   ├── rules/               # Repo-local integrity rules (axioms live in plugins/ida/rules/)
 │   └── skills/              # Meta skills for this repo's own dev workflow
 ├── .github/
 │   └── workflows/           # GitHub Actions (PR pipeline, lint, pytest, typecheck)
@@ -38,8 +38,8 @@ academicOps/
 │   ├── hooks/               # Shared hook runtime
 │   └── py/                  # Shared Python helpers
 ├── build/                   # Build system (build.py, install.py, client adapters)
-├── plugins/                 # Plugin sources: crew, ida, ida-telegram, telegram-group-channel, tools
-│   └── crew/rules/          # Universal axioms (single source of truth)
+├── plugins/                 # Plugin sources: ida, ida-telegram, telegram-group-channel
+│   └── ida/rules/           # Universal axioms (single source of truth)
 ├── tests/                   # Test suite, mirroring the source structure
 └── specs/                   # Design specifications
 ```
@@ -59,7 +59,7 @@ academicOps/
 
 Use descriptive messages that say what changed and why.
 
-### Key Principles (from `plugins/crew/rules/`)
+### Key Principles (from `plugins/ida/rules/`)
 
 - **`exercise-authority`**: Execute delegated work end-to-end without unasked scope expansion or parking work on the user.
 - **`halt-on-failure`**: No custom workarounds, silent fallbacks, or `--no-verify`/`--force`/skip flags. If a tool fails and no equivalent authorized tool can do the job under the same authority, identity, and safeguards, halt and report.

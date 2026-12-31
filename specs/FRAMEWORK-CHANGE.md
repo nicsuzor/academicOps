@@ -16,7 +16,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. Ev
 
 ## Before Building
 
-1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/crew/rules/`), and the subject's decision record. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
+1. **Ground.** Read `specs/VISION.md`, the axioms (`plugins/ida/rules/`), and the subject's decision record. Name the goal and the principles the change serves. If they do not settle the change, stop and report the gap.
 2. **Classify** the change by the heaviest class that applies:
    - **instruction or feature**: changes what an agent is told or what a component does, and no rule;
    - **rule**: adds, removes, or changes a rule, or a mechanism that holds agents to one. A workflow step that holds agents to a rule, such as a review, is a mechanism;
@@ -37,7 +37,7 @@ A REVISE or FAIL stands until a reviewer briefed with it passes the revision. Ev
    - shows a pattern of failures across projects that no clarified axiom, project rule, or workflow would fix;
    - is worded as general rules true for every agent in every project, leaving the axioms no longer than they need to be;
    - passes two fresh reviewers run separately, one briefed to argue for leaving the axioms unchanged;
-   - Universal axiom files under `plugins/crew/rules/` are revised only by the user or on explicit user direction; agents never edit axiom files on their own (per [ADR 0014](decisions/0014-equivalent-tools-are-not-workarounds.md) and [ADR 0015](decisions/0015-reference-instructions-by-function.md)). Where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Where an axiom change appears needed without user direction, record the decision record, proposed wording, and both verdicts as a reserved action (`exercise-authority`, Exception 4) for the user.
+   - Universal axiom files under `plugins/ida/rules/` are revised only by the user or on explicit user direction; agents never edit axiom files on their own (per [ADR 0014](decisions/0014-equivalent-tools-are-not-workarounds.md) and [ADR 0015](decisions/0015-reference-instructions-by-function.md)). Where user direction authorizes the axiom change, build and carry it through steps 8-11 without stopping for wording approval. Where an axiom change appears needed without user direction, record the decision record, proposed wording, and both verdicts as a reserved action (`exercise-authority`, Exception 4) for the user.
 
 ## Building
 

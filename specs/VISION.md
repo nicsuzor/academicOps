@@ -17,7 +17,7 @@ Delegate execution without delegating judgment across devices, private data, and
 ## What the framework comprises
 
 - The shipped plugins (rules, `CORE` files, agents, skills, workflow templates, hooks, and specs) -- listed with their roles in [`README.md`](../README.md#the-plugins) and indexed in [`specs/README.md`](README.md).
-- The workflow records in the knowledge base (universal seeds ship in `plugins/crew/skills/library/workflows/`; see [doc taxonomy](meta/doc-taxonomy.md) and [ADR 0007](decisions/0007-template-only-workflow-composition.md)).
+- The workflow records in the knowledge base (universal seeds ship in `plugins/ida/skills/library/workflows/`; see [doc taxonomy](meta/doc-taxonomy.md) and [ADR 0007](decisions/0007-template-only-workflow-composition.md)).
 - The knowledge-base server.
 - The claim checker (caller boundaries in [evidence contract](enforcement/evidence-contract.md); wire contract owned by its own specification).
 - Isolated worker-container and coordinator dispatch ([polecat system](polecat/polecat-system.md); [work-unit contract](enforcement/task-contract.md)).

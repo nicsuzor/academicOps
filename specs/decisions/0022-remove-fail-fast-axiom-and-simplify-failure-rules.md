@@ -38,11 +38,11 @@ Chosen option: **Option 3**.
 
    > If something broke on the way, say so, even when the answer is right.
 
-3. **[`plugins/crew/rules/none/halt-on-failure.md`](../../plugins/crew/rules/none/halt-on-failure.md)** (moved from `plugins/crew/rules/soft_deny/halt-on-failure.md`, keeping the filename and leaving `autoMode.soft_deny`): both frontmatter `description` and body read verbatim:
+3. **[`plugins/crew/rules/none/halt-on-failure.md`](../../plugins/ida/rules/none/halt-on-failure.md)** (moved from `plugins/crew/rules/soft_deny/halt-on-failure.md`, keeping the filename and leaving `autoMode.soft_deny`): both frontmatter `description` and body read verbatim:
 
    > When a check, guard or permission says no, stop that action and report it.
 
-4. **[`plugins/crew/rules/allow/exercise-authority.md`](../../plugins/crew/rules/allow/exercise-authority.md)** (`_Framework fault_`): replaced `"log it once as a fault task with the verbatim error, mark your task blocked on it, and stop quietly until it is fixed."` verbatim with:
+4. **[`plugins/crew/rules/allow/exercise-authority.md`](../../plugins/ida/rules/allow/exercise-authority.md)** (`_Framework fault_`): replaced `"log it once as a fault task with the verbatim error, mark your task blocked on it, and stop quietly until it is fixed."` verbatim with:
 
    > log it once as a fault task with the verbatim error, mark whatever needs it as blocked, then carry on with the rest.
 

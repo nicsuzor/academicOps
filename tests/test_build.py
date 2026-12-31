@@ -14,6 +14,7 @@ import yaml
 from build.build import build_all
 from build.clients.agy import adapt as adapt_agy
 from build.clients.claude import adapt as adapt_claude
+from build.clients.openclaw import adapt as adapt_openclaw
 from build.context import BuildContext, Plugin
 from build.tools import load_tool_config
 
@@ -120,6 +121,59 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path: Path) -> None:
     assert auto_mode == {"allow": ["$defaults", "Allow body."]}
     assert not any("Not compiled." in e for entries in auto_mode.values() for e in entries)
     assert {p.name for p in (build_dir / "rules").iterdir()} == {"do-thing.md", "note.md"}
+
+
+def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
+    tmp_path: Path,
+) -> None:
+    """adapt_claude drops rules/<name>.md duplicated by output-styles/<name>.md, keeping axioms."""
+
+    def _seed(root: Path) -> Path:
+        src = root / "src"
+        build_dir = root / "build"
+        for base in (src, build_dir):
+            (base / "rules" / "allow").mkdir(parents=True)
+            (base / "rules").mkdir(parents=True, exist_ok=True)
+            (base / "output-styles").mkdir(parents=True)
+            (base / "rules" / "allow" / "axiom.md").write_text(
+                "---\ndescription: Axiom\ntrigger: always_on\n---\n\nAxiom body.", encoding="utf-8"
+            )
+            (base / "rules" / "serious.md").write_text(
+                "---\ndescription: Style\ntrigger: always_on\n---\n\nStyle body.", encoding="utf-8"
+            )
+            (base / "output-styles" / "serious.md").write_text(
+                "---\nname: Serious\ndescription: Style\n---\n\nStyle body.", encoding="utf-8"
+            )
+        return src, build_dir
+
+    c_src, c_build = _seed(tmp_path / "claude")
+    adapt_claude(
+        c_build,
+        BuildContext(
+            plugin=Plugin("p", "p", "d", "productivity", c_src),
+            client="claude",
+            version=VERSION,
+            manifests={"plugin": {"name": "p"}},
+        ),
+    )
+    assert {p.name for p in (c_build / "rules").iterdir()} == {"axiom.md"}
+    assert (c_build / "output-styles" / "serious.md").is_file()
+    auto_mode = json.loads((c_build / "auto-mode.json").read_text(encoding="utf-8"))["autoMode"]
+    assert auto_mode == {"allow": ["$defaults", "Axiom body."]}
+
+    for client, adapter in (("agy", adapt_agy), ("openclaw", adapt_openclaw)):
+        src, bdir = _seed(tmp_path / client)
+        adapter(
+            bdir,
+            BuildContext(
+                plugin=Plugin("p", "p", "d", "productivity", src),
+                client=client,
+                version=VERSION,
+                manifests={"plugin": {"name": "p"}},
+            ),
+        )
+        assert {p.name for p in (bdir / "rules").iterdir()} == {"axiom.md", "serious.md"}
+        assert not (bdir / "output-styles").exists()
 
 
 @pytest.mark.integration

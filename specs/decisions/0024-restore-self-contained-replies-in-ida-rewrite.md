@@ -1,70 +1,85 @@
 ---
 status: accepted
-date: 2026-12-28
+date: 2026-12-31
 decision-makers: framework maintainers
 ---
 
-# Make Replies to the User Readable Cold, in Every Session That Writes to Them
+# Cold-Readable User Replies, Cross-Client Base-Layer Delivery, and Exploratory-Artifact Holds
 
 ## Context and Problem Statement
 
-A reply can pass the claim check, which finds nothing untrue in it, and still fail a user who returns hours later with only that message. It assumes they remember the thread, leaves an ID or shorthand unexplained, cites lines without saying what they do, or asks for a decision without its trade-offs. On 2026-12-27 a checked reply asked the user whether to keep some clauses, named only by file and line, and they had to ask which clauses. The owner directed that the earlier self-contained briefing standard be restored. Where should it live, and what is the least wording that makes Ida apply it?
+Three recurring failures in user-facing communication belong to one governing class: replies and exploratory documents delivered to the user without the self-contained context and authority boundaries required for cold reading and deliberate sign-off.
 
-The standard then reached only sessions that called the reply-rewriting skill. On 2026-12-28 a hosted project thread with the `ida` plugin installed started with the skill's one-line description and none of its rules: the plugin ships an agent and two skills, and hosted project sessions run as neither Ida nor any other named agent. The owner directed that those sessions follow the plugin's communication rules, loaded from the plugin. How should the rules reach a session that writes to the user without being Ida?
+1. **Non-self-contained replies**: A reply can pass a factual claim check and still fail a user returning hours later with only that message -- leaving bare IDs or shorthand unexplained, citing file lines without stating what they do, or asking for a decision without stating trade-offs.
+2. **Uneven client delivery and Claude subagent leakage**: On Claude Code, `output-styles/talking-to-the-user.md` (`force-for-plugin: true`) reaches every main session without leaking to subagents, but `agy` and OpenClaw drop `output-styles/` at build time, leaving non-Ida sessions on those clients without the user-reply register. Conversely, shipping `rules/talking-to-the-user.md` directly into `dist/ida-claude/rules/` would cause external `~/.claude/rules/` sync scripts to copy user-reply prose rules into every Claude Code subagent.
+3. **Exploratory/walkthrough artifacts triggering unapproved execution**: Exploratory documents and walkthrough artifacts were presented with execute/proceed feedback controls enabled (`RequestFeedback: true`), and user approval of an exploratory walkthrough was over-read as authorization to launch unapproved implementation rather than stopping at the named action.
+
+The governing class stops where the user gives a literal, detailed direction to execute or accepts a single proposed next step -- carved out under `Literal specs` and `Propose once` so directed execution under `exercise-authority` is never slowed by extra gates.
 
 ### Goal, Principles, and Classification
 
-- **Goal**: Every reply from Ida, and every decision request in particular, makes sense on its own, and the separate summary check rejects a summary that does not. Any other main session that has the `ida` plugin writes to the user under the same rules.
-- **Principles served ([`specs/VISION.md`](../VISION.md))**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, and `Know before changing`; the axioms `human-readability-first`, `single-source-of-truth`, `proportionate`, and `judgment-non-delegable`.
-- **Classification**: **`rule`** ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 2), because it changes what face Ida authors and what the separate summary check holds a **Summary** to, and which sessions the reply rules bind. Instructions only, with no hook, checker, or axiom change.
-- **Owner limits**: Restore wording the owner previously had and add no prohibition; anyone wanting other wording says why and takes it back to the coordinating agent. No edit to `plugins/ida-telegram/` or any axiom.
+- **Goal**: Deliver the cold-readable user-reply standard (`Register 1`) and exploratory-artifact hold to every main user-facing session across Claude Code, `agy`, and OpenClaw without leaking user-reply rules into Claude subagents, align console summary verification to 4-lens `hearsay_verify_claims`, and bind `/pull` to an explicit walkthrough/pre-direction hold under `exercise-authority` Exception 4.
+- **Principles served ([`specs/VISION.md`](../VISION.md))**: `Simple wins`, `Subtract before adding`, `General, never specific`, `Agents judge; mechanisms deliver`, `Authority is what was asked`, `Know before changing`, and `Current state only`.
+- **Classification**: **`rule`** ([`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) step 2) -- updates user-reply rules (`skills/rewrite/SKILL.md`, `rules/talking-to-the-user.md`), task-execution hold rules (`skills/pull/SKILL.md`), and Claude build-time rule exclusion (`build/clients/claude.py`). Zero hooks and zero universal axiom edits.
+- **Enforcement review ([`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md))**:
+  - **Trigger**: Authoring user-facing replies, decision requests, or exploratory/walkthrough artifacts, verifying summaries, and starting work via `/pull`.
+  - **Surface**: `plugins/ida/skills/rewrite/SKILL.md` (`Register 1`), `plugins/ida/output-styles/talking-to-the-user.md`, `plugins/ida/rules/talking-to-the-user.md`, `plugins/ida/skills/pull/SKILL.md`, `plugins/ida/agents/ida.md`, `plugins/ida-telegram/agents/telegram-ida.md`, and `build/clients/claude.py`.
+  - **Scope**: Main user-facing sessions across Claude Code, `agy`, and OpenClaw; excluded from Claude Code subagents (`dist/ida-claude/rules/` exclusion) and outside-reader drafts (`Register 2`).
+  - **Lightest-first justification**: Instructions carry the cold-readability standard and walkthrough/exploratory-artifact hold; `build/clients/claude.py` uses a deterministic filename exclusion solely to prevent external rule-sync leakage, with zero hook-side prose parsing or mutable agent-name matching.
 
 ## Considered Options
 
-- **Change nothing**: Leaves the failure open.
-- **Clarify or cut existing text only**: Removing the phrases that pulled against context gives neither a worked contrast nor a cold-reader test for the summary checker.
-- **Add a one-line rule to the reply-rewriting skill**: Still missed in one of three authoring runs.
-- **Restore the standard with a worked example in the skill, cut the opposing phrases, and give the summary checker the cold-reader test (chosen)**.
-- **Put it in a universal axiom, `plugins/crew/CORE.md`, or a mechanical checker**: Axioms are reserved to the owner and reach workers that never speak to the user, `CORE.md` does not reach Ida's twin, and self-containment needs judgment.
-
-For reaching sessions that are not Ida:
-
-- **Change nothing**: The rules arrive only when an agent decides to call the skill.
-- **Tell sessions to call the skill before each reply**: Depends on the agent remembering, on every reply.
-- **Install the rules as files under `~/.claude/rules/`**, as the axioms are ([ADR 0008](0008-reserved-decisions-reach-the-user-once.md)): A separate installer puts them there, so they do not come with the plugin, and they reach every subagent.
-- **Run hosted sessions as Ida**: A hosted project thread whose managed settings named Ida as the agent did not start as her (observed 2026-12-28), and Ida's tool list has no shell or file tools, so a thread running as her could not do the work.
-- **A `SessionStart` hook in `ida`**: Ends the plugin's hook-free design ([ADR 0027](0027-ida-hooks-outbound-claim-check.md)). Claude Code cuts hook text over 10,000 characters to a preview, and the rules are about 8,000, so a modest addition would silently drop most of them.
-- **A Claude Code output style shipped by `ida` and applied while the plugin is enabled (chosen)**: The client's own mechanism for how a session writes. It sits in the system prompt, reaches the main conversation and its forks, and leaves other subagents alone.
+- **Option 1: Change nothing** -- Leaves `agy` and OpenClaw non-Ida sessions without the user register, allows exploratory walkthrough artifacts to enable execute/proceed controls and trigger unapproved implementation, and keeps references to the retired `summary-checker`.
+- **Option 2: Clarify or cut existing text only** -- Tweaking `rewrite/SKILL.md` alone leaves `agy`/OpenClaw main sessions without always-on delivery and leaves `/pull` without an explicit walkthrough/pre-direction hold.
+- **Option 3: Ship `rules/talking-to-the-user.md` into `dist/ida-claude/rules/` as well, or enforce exploratory-artifact holds via a universal axiom or `PreToolUse` hook** -- Wider rule, rejected because shipping `talking-to-the-user.md` into `dist/ida-claude/rules/` leaks user-reply style rules into every Claude Code subagent via `~/.claude/rules/` sync scripts; universal axioms are owner-reserved and reach non-user workers; and a hook cannot distinguish exploratory walkthroughs from executable plans without free-text prose parsing (barred by [`.agents/rules/enforcement-changes.md`](../../.agents/rules/enforcement-changes.md)).
+- **Option 4: Split base-layer delivery by client (`output-styles/` on Claude Code; `rules/talking-to-the-user.md` on `agy`/OpenClaw excluded from `dist/ida-claude/rules/`), add the walkthrough/exploratory-artifact hold to `rewrite`, `talking-to-the-user`, and `pull`, and align console summary checks to 4-lens `hearsay_verify_claims` (chosen)**.
 
 ## Decision Outcome
 
-Chosen option: **restore the standard in the skill, give the separate summary check the cold-reader test, and load the skill's user register into every main Claude Code session as an output style**.
+Chosen option: **Option 4**.
 
-- `plugins/ida/skills/rewrite/SKILL.md`, Register 1, has a **Self-contained** section with a WRONG/RIGHT decision request: "One message answers the whole request, with no back-references. Say in plain words what each thing is and what it does; if you don't know, find out before you send."
-- In the same register, **Name things** requires every ID's plain-language name "(looked up, never guessed)", with no exemption when the source gives none; **Keep the hedges** no longer says to cut restated context; and **One decision at a time** requires what is being decided, the trade-offs, and what follows from each answer, with a recommendation.
-- Face Ida authors the **Summary** from her twin's checked **Argument** under `plugins/ida/skills/rewrite/SKILL.md`, and the separate summary check (`plugins/ida/agents/summary-checker.md` on console surfaces; `plugins/ida-telegram/agents/telegram-ida.md` on Telegram) reads the **Summary** "as the user will: later, with nothing but this message" and rejects one that fails materially, "too long or not self-contained included".
-- `plugins/ida/output-styles/talking-to-the-user.md` says which text the rules cover, sends whatever the rules put in the **Argument** (the twin's justification) below the fold, and carries no reply rules itself. The Claude build appends the skill's **Register 1: the user** section, and fails if that section is missing. `force-for-plugin` applies the style whenever the plugin is enabled; `keep-coding-instructions` keeps Claude Code's own engineering instructions where its system prompt has them.
+### Base Layer vs Additive Serious Persona
 
-The skill stays the one home for reply style: the output style is built from it, and the cold-reader sentence in the summary checker sets the reading stance without repeating the rule. It complements [ADR 0008](0008-reserved-decisions-reach-the-user-once.md) (whether and by whom a reserved decision is brought), [ADR 0017](0017-two-ida-receipt-checking-chain.md) (two-Ida receipt checking, face Ida summary authoring, and separate summary check), and [ADR 0021](0021-ida-citations-below-the-fold.md): exact source pointers go below the fold, and what the reader needs to understand or decide stays above it.
+- **Claude Code base layer**: `plugins/ida/output-styles/talking-to-the-user.md` carries `force-for-plugin: true` and `keep-coding-instructions: true`, and `build/clients/claude.py` appends `plugins/ida/skills/rewrite/SKILL.md#Register 1: the user` (failing closed if missing). It reaches every main Claude Code session with `plugins/ida` enabled while leaving subagents untouched.
+- **`agy` and OpenClaw base layer**: `plugins/ida/rules/talking-to-the-user.md` delivers the user-reply register and exploratory-artifact hold as an always-on rule on `agy` and OpenClaw (whose adapters drop `output-styles/`). `build/clients/claude.py` explicitly excludes `talking-to-the-user.md` from `dist/ida-claude/rules/` (and it sits outside the four `auto-mode.json` classifier buckets) so external `~/.claude/rules/` sync scripts never leak it into Claude Code subagents.
+- **Additive Serious persona**: `plugins/ida/agents/ida.md` layers the two-Ida receipt-checking chain on top of this base layer when invoked, reloading `ida:rewrite` fresh each round when face Ida drafts **Summary** from twin's checked **Argument** ([ADR 0017](0017-two-ida-receipt-checking-chain.md)).
 
-Trials on one Claude Sonnet model, using one failed message (inputs not held in this repository): authoring explained the clauses in 0 of 3 runs under the old text, 2 of 3 with a one-line rule, and 3 of 3 with the chosen wording and example; face Ida caught the missing explanation in 0 of 2 runs before and 2 of 2 after.
+### Cold-Readable Replies and Walkthrough / Exploratory-Artifact Hold
+
+- **Self-contained standard (`plugins/ida/skills/rewrite/SKILL.md`, `Register 1`)**: Retains the **Self-contained** section with its WRONG/RIGHT worked decision-request example ("One message answers the whole request, with no back-references. Say in plain words what each thing is and what it does; if you don't know, find out before you send"), **Name things** requiring plain-language names for every ID "(looked up, never guessed)", **Keep the hedges** preserving load-bearing qualifiers, and **One decision at a time** stating trade-offs, consequences, and a recommendation.
+- **Walkthrough and exploratory-artifact hold (`plugins/ida/skills/rewrite/SKILL.md` `Register 1` and `plugins/ida/rules/talking-to-the-user.md`)**:
+  - Require `RequestFeedback: false` (keeping execute/proceed feedback controls disabled) on exploratory or walkthrough artifacts.
+  - State explicitly that approving an exploratory or walkthrough document authorizes only the named action, never unapproved implementation.
+  - Preserve explicit carve-outs on **Propose once** (proposing an obvious next step once in the same message) and **Literal specs** (executing explicit, detailed user directions verbatim, then stopping).
+- **Task-entry walkthrough/pre-direction hold (`plugins/ida/skills/pull/SKILL.md`)**: Add an explicit walkthrough/pre-direction hold citing `exercise-authority` Exception 4 (user-directed holds or choices reserved to the user) so `/pull` halts before implementing when the governing record or user request is an exploratory walkthrough or awaits user direction.
+
+### Summary Verification Alignment
+
+- **Console / non-Telegram**: Retires `summary-checker`; console Serious-persona summaries are checked via 4-lens `hearsay_verify_claims(..., modules=["logic","hearsay","axioms","summary"])` citing `(hearsay-<8hex>)` ([ADR 0017](0017-two-ida-receipt-checking-chain.md)).
+- **Telegram**: Keeps `plugins/ida-telegram/agents/telegram-ida.md`, which reads the **Summary** cold ("as the user will: later, with nothing but this message") and rejects any summary that fails materially, including being too long or not self-contained.
 
 ### Delivery, Leakage, and Placement
 
-- **Audience**: Every session that writes to the user or checks user-facing summaries: face Ida, `summary-checker`, `telegram-ida`, `/nope` callers, direct `/rewrite` callers, and any other main session with the `ida` plugin, hosted project threads and their coordinator included.
+- **Enforcement map**: Checked `specs/enforcement/`; no separate deployment enforcement map exists (`read`).
+- **Audience**: Every main session that writes to the user or presents exploratory artifacts across Claude Code (local, cloud, Projects, Duet, Cowork), `agy`, and OpenClaw, plus Serious-persona `agents/ida.md`, `telegram-ida`, `/nope`, `/rewrite`, and `/pull` callers.
 - **Delivery**:
-  - Skill: face Ida and `summary-checker` are told to load it fresh each round, `/nope` loads it, and `ida-telegram` instructions and `telegram-ida` apply it when `ida` is installed (read; runtime loading inferred).
-  - Output style: on Claude Code 2.1.358, a test plugin's forced style reached headless runs with the default prompt, an appended prompt, a replaced prompt, and `--agent ida:ida` (observed). Hosted project threads and their coordinator run the same client and version (inferred, until a thread on a release carrying the style is seen to have the rules). If they ignore the style, this choice fails for the sessions it was made for, and the `SessionStart` hook is the next option to weigh.
-  - Cowork gets the style file, because its package is a copy of the Claude build (read); whether Cowork applies it is unknown.
-  - Installed copies change when the client next updates the plugin.
-- **Leakage**: Main sessions whose reply no person reads, such as a headless run with the `ida` plugin, pay about 2,000 tokens for it; its first line limits it to text the user will read. Face Ida holds the register twice on Claude Code, in the style and in the skill she reloads. Subagents other than `summary-checker` and `telegram-ida` get none. The wording sits in Register 1, not the outside-reader register; verbatim review verdicts and the identity block stay exempt.
-- **Placement**: The skill reaches drafting, judging, and direct rewrites from one place, and the output style reaches sessions that never call it. `ida.md` alone would miss both. Not covered: Antigravity and OpenClaw sessions that are not Ida (their builds drop the output style, which those clients do not read), sessions without the `ida` plugin (including `ida-telegram` alone, the group channel, and surfaces using pasted `SURFACE-INIT.md`), and face Ida's own halt and empty-turn messages.
+  - Existing build adapters (`build/build.py`, `build/clients/{claude,agy,openclaw}.py`, `build/marketplace.py`, `read`) build `plugins/ida/skills/rewrite/SKILL.md` and `plugins/ida/skills/pull/SKILL.md` into `dist/ida-{claude,agy,openclaw}`, `dist/cowork/ida` (Claude), `dist/openclaw/ida` (OpenClaw), and `dist/plugins/ida` (Antigravity `agy` via `generate_agy_dist`); consolidated Wave 2 skill placement and runtime loading are `inferred` until built and observed.
+  - `plugins/ida/output-styles/talking-to-the-user.md` (with `Register 1` appended by `build/clients/claude.py`, `read`) builds into `dist/ida-claude/output-styles/` and `dist/cowork/ida/output-styles/` (`observed` reaching Claude Code 2.1.358 main sessions with default, appended, replaced prompts, and `--agent ida:ida`; Cowork application `inferred`).
+  - `plugins/ida/rules/talking-to-the-user.md` flattens into `dist/ida-agy/rules/` and `dist/ida-openclaw/rules/` (`read`: `build/clients/{agy,openclaw}.py`; `agy` loads plugin `rules/*.md` at startup per [`specs/enforcement/axioms-ownership.md`](../enforcement/axioms-ownership.md), `read`; OpenClaw loading `inferred`) and is explicitly excluded from `dist/ida-claude/rules/` by `build/clients/claude.py` (planned Wave 2 exclusion, `inferred` until built and observed).
+  - `plugins/ida-telegram/agents/telegram-ida.md` builds for Claude Code only (`read`).
+- **Leakage**:
+  - On Claude Code, main headless sessions with `plugins/ida` enabled load the output style (~2,000 tokens, scoped by its first line to text the user will read); face Ida holds `Register 1` in both the output style and reloaded `/rewrite`; Claude Code subagents receive zero leakage because `talking-to-the-user.md` is excluded from `dist/ida-claude/rules/`.
+  - On `agy` and OpenClaw, `rules/talking-to-the-user.md` ships in `rules/`, so customization-inheriting subagents also receive it (its opening line restricts it to text the user will read); `agy` has no separate main-session-only output-style channel.
+  - `Register 2` (outside-reader drafts), verbatim review verdicts, and the `"Who you are"` block remain exempt.
+- **Placement**: `skills/rewrite/SKILL.md` remains the single authoring source for `Register 1`; client-specific base-layer delivery (`output-styles/` on Claude Code; `rules/` on `agy`/OpenClaw with Claude-side exclusion) reaches every supported client's main sessions with the least possible subagent leakage, while `skills/pull/SKILL.md` places the walkthrough/pre-direction hold directly at task entry.
 
 ### Consequences
 
-- Good, because the user can act on a reply without scrolling back or looking anything up, with the style still maintained in one skill.
-- Bad, because replies run slightly longer, an unexplained reference in a crew report requires looking up its plain name before handing **Argument** up, nothing mechanical enforces the rule, the trial sample is very small, and the routes above remain uncovered. The output style replaces any style the user had chosen while the plugin is enabled, and Claude Code applies only one plugin's forced style.
-- **What would show this decision wrong**: With the skill or the output style loaded, replies still arrive with bare IDs, unexplained references, or back-references, or the summary checker accepts them; summaries bloat or drag evidence above the fold; explanations are guessed instead of looked up; or decision-card framing appears in outside-reader drafts.
+- Good: main sessions across Claude Code, `agy`, and OpenClaw receive cold-readable reply rules and exploratory-artifact holds out of the box without leaking `talking-to-the-user.md` into Claude Code subagents via `~/.claude/rules/` sync scripts.
+- Good: exploratory walkthroughs no longer present execute/proceed controls (`RequestFeedback: false`) or trigger unapproved implementation while literal specs and single next-step proposals stay unblocked.
+- Good: console summary checks align to 4-lens `hearsay_verify_claims` citing `(hearsay-<8hex>)`, removing `summary-checker` duplication.
+- Bad: `agy`/OpenClaw customization-inheriting subagents still see `rules/talking-to-the-user.md` (mitigated by its user-text scope line), Claude Code's forced output style replaces any user-selected style while `plugins/ida` is enabled, and the walkthrough hold remains instruction-enforced rather than mechanical.
+- **What would show this decision wrong**: `talking-to-the-user.md` appearing in `dist/ida-claude/rules/` or leaking into Claude subagents; exploratory/walkthrough artifacts written with `RequestFeedback: true` or triggering unapproved implementation; bare IDs or missing trade-offs passing 4-lens `summary` checks or `telegram-ida`; or directed literal specs halting needlessly on the walkthrough hold.
 
 ## History
 
@@ -73,3 +88,4 @@ Trials on one Claude Sonnet model, using one failed message (inputs not held in 
 - **2026-12-21 to 2026-12-25**: The reply-rewriting skill became the one home for style (`80a1abc97`) and told writers to cut restated context; ID naming was later limited to "where the source gives one".
 - **2026-12-27**: Proposed and built (`a204123ea`, PR `#3982`), targeting `dev` because the branch first directed had already been merged and deleted.
 - **2026-12-28**: Extended from sessions that call the skill to every main Claude Code session with the plugin through an output style built from the skill, and aligned summary authoring (face Ida) and cold-reader checking (`summary-checker` / `telegram-ida`) with [ADR 0017](0017-two-ida-receipt-checking-chain.md).
+- **2026-12-31**: Added `rules/talking-to-the-user.md` for `agy`/OpenClaw while excluding it from `dist/ida-claude/rules/` in `build/clients/claude.py` to stop `~/.claude/rules/` subagent leakage, added the exploratory/walkthrough artifact hold (`RequestFeedback: false`, approval scoped to the named action, carve-outs on `Propose once` and `Literal specs`) to `skills/rewrite/SKILL.md` and `rules/talking-to-the-user.md` plus the walkthrough/pre-direction hold in `skills/pull/SKILL.md` citing `exercise-authority` Exception 4, and aligned console summary checks to 4-lens `hearsay_verify_claims` (retiring `summary-checker`).

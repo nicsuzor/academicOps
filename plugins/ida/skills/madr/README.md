@@ -15,7 +15,7 @@ This skill implements the Markdown Architectural Decision Records (MADR) format 
 
 ## Usage
 
-Use `/madr` or invoke the `tools:madr` skill when:
+Use `/madr` or invoke the `ida:madr` skill when:
 
 - Designing a new subsystem or major component.
 - Choosing between competing architectural patterns or technologies.

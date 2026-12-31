@@ -19,7 +19,7 @@ dependencies = [
   "claude-code-log>=1.5.0",
   # OTel span emission, declared for every plugin in
   # build/build.py (see lib/hooks/claude_code_tracer.py,
-  # plugins/crew/hooks/agy_tracer.py) —
+  # plugins/ida/hooks/agy_tracer.py) —
   # duplicated here, like every other plugin-scoped dependency, so the shared
   # dev venv basedpyright and pytest run under can resolve it too.
   "opentelemetry-sdk>=1.40.0",
@@ -151,7 +151,7 @@ include = [
 links_only = ["specs/decisions/*.md"]
 
 [[tool.refcheck.allow]]
-docs = "plugins/tools/skills/new-project/**"
+docs = "plugins/ida/skills/new-project/**"
 refs = [
   ".agents/INDEX.md",
   ".claude/settings.local.json",
@@ -166,7 +166,7 @@ refs = [
 reason = "Paths in the research project being scaffolded, not in this repository."
 
 [[tool.refcheck.allow]]
-docs = "plugins/tools/skills/analyst/**"
+docs = "plugins/ida/skills/analyst/**"
 refs = [
   "data/README.md",
   "data/raw/README.md",
@@ -212,7 +212,7 @@ ignore = ["**/site-packages"]
 # Python path for internal imports
 extraPaths = [
   "lib/hooks",
-  "plugins/crew/hooks",
+  "plugins/ida/hooks",
   "lib/py",
 ]
 # By default BasedPyright is very strict, so you almost certainly want to disable

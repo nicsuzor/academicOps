@@ -5,7 +5,8 @@
 - manifest/auto-mode.json + rules/{environment,allow,soft_deny,hard_deny}/*.md
                              -> auto-mode.json (`rules/none/*.md` excluded)
 - agents/*.md                -> validated and rewritten for Claude Code
-- rules/**/*.md              -> rules/<filename>.md (flattened)
+- rules/**/*.md              -> rules/<filename>.md (flattened; excludes any rule
+                                matching an output-styles/*.md filename)
 - skills/**                  -> passed through directly from plugin source
 - output-styles/*.md         -> output-styles/*.md, with `append-section: <path>#<heading>`
                                 appended to the body (fails closed if missing)
@@ -74,6 +75,13 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
     adapt_agents(build_dir, "claude")
     _adapt_output_styles(build_dir)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
+    output_styles_dir = build_dir / "output-styles"
+    rules_dir = build_dir / "rules"
+    if output_styles_dir.is_dir() and rules_dir.is_dir():
+        for style in sorted(output_styles_dir.glob("*.md")):
+            rule_dup = rules_dir / style.name
+            if rule_dup.is_file():
+                rule_dup.unlink()
 
 
 def _adapt_output_styles(build_dir: Path) -> None:

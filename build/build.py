@@ -123,7 +123,7 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
 
-    # The OTel span pipeline and header helper are shared code (crew's lifecycle
+    # The OTel span pipeline and header helper are shared code (ida's lifecycle
     # tracing, native OTel header emission, and premise-check verdict spans), so
     # they live in lib/hooks/ and are injected like dispatch.py.
     staged_hooks_dir = stage_dir / "hooks"

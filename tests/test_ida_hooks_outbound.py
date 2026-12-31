@@ -1,9 +1,9 @@
-"""Behaviour tests for standalone ``ida-hooks`` outbound claim checks and ``dispatch.py`` agy Stop/subagent fixes.
+"""Behaviour tests for ``ida`` outbound claim checks and ``dispatch.py`` agy Stop/subagent fixes.
 
 Necessity bar (ADR 0026): Each test guards a silent, out-of-band, or irreversible
 failure in deterministic hook code -- an unchecked message reaching an external
-channel, an agy Stop infinite loop / silent protojson fail-open, or a subagent
-conversation firing root Stop.
+channel, an agy Stop infinite loop / silent protojson fail-open, a subagent
+conversation firing root Stop, or a faulty verify_claims fast-path skip.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIB_HOOKS = REPO_ROOT / "lib" / "hooks"
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida-hooks" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
 
 
 def _load_modules() -> tuple[Any, Any]:
@@ -28,11 +28,19 @@ def _load_modules() -> tuple[Any, Any]:
         sys.path.insert(0, str(LIB_HOOKS))
     import dispatch  # type: ignore[import-not-found]
 
-    spec = importlib.util.spec_from_file_location("ida_hooks_handlers", IDA_HOOKS / "handlers.py")
+    spec = importlib.util.spec_from_file_location(
+        "ida_handlers_outbound", IDA_HOOKS / "handlers.py"
+    )
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return dispatch, mod
+
+
+@pytest.fixture(autouse=True)
+def _clean_outbound_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in ("HEARSAY_URL", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"):
+        monkeypatch.delenv(var, raising=False)
 
 
 class _MockHearsay:
@@ -172,16 +180,66 @@ def test_dispatch_agy_stop_contract_and_subagent_isolation(tmp_path: Path) -> No
 def test_session_start_warns_when_hearsay_url_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     dispatch, handlers = _load_modules()
     monkeypatch.delenv("HEARSAY_URL", raising=False)
-    res = handlers.session_start_handler(
-        dispatch.HookContext(client="claude", event="SessionStart")
-    )
-    assert res is not None and res.kind is dispatch.Kind.ADVISE and "HEARSAY_URL" in res.inject_text
+    res = handlers.session_start(dispatch.HookContext(client="claude", event="SessionStart"))
+    assert res is not None and res.kind is dispatch.Kind.ADVISE
+    assert "ida: HEARSAY_URL is unset; outbound claim checks are inactive." in res.inject_text
+    assert "ida: HEARSAY_URL is unset; outbound claim checks are inactive." in (res.user_text or "")
 
     monkeypatch.setenv("HEARSAY_URL", "http://127.0.0.1:8787")
-    assert (
-        handlers.session_start_handler(dispatch.HookContext(client="claude", event="SessionStart"))
-        is None
+    res_set = handlers.session_start(dispatch.HookContext(client="claude", event="SessionStart"))
+    assert res_set is not None
+    assert "HEARSAY_URL" not in res_set.inject_text
+    assert "HEARSAY_URL" not in (res_set.user_text or "")
+
+
+def test_adjudicate_cf_access_headers_require_both_vars(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dispatch, handlers = _load_modules()
+    monkeypatch.setattr(handlers, "_cap_state_dir", lambda: tmp_path / "caps")
+    stub = _MockHearsay(
+        [(200, {"clean": True, "incomplete": False, "ref_id": "hearsay-a1b2c3d4"})] * 4
     )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+        ctx = dispatch.HookContext(
+            client="claude",
+            event="PreToolUse",
+            session_id="s-cf",
+            prompt_id="p-cf",
+            tool="mcp__hearthbot__post_message",
+            tool_input={"text": "Status update"},
+        )
+
+        # Unset -> omitted
+        assert handlers.outbound_pre_tool_use(ctx) is None
+        # Only ID set -> omitted
+        monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "id-only")
+        assert handlers.outbound_pre_tool_use(ctx) is None
+        # Only secret set -> omitted
+        monkeypatch.delenv("CF_ACCESS_CLIENT_ID", raising=False)
+        monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "sec-only")
+        assert handlers.outbound_pre_tool_use(ctx) is None
+        # Both set -> sent
+        monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "cid-1")
+        monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "csec-1")
+        assert handlers.outbound_pre_tool_use(ctx) is None
+
+        assert len(stub.calls) == 4
+        for idx in (0, 1, 2):
+            hdrs = {k.lower(): v for k, v in stub.calls[idx]["headers"].items()}
+            assert "cf-access-client-id" not in hdrs
+            assert "cf-access-client-secret" not in hdrs
+            assert hdrs["user-agent"] == "academicOps (ida)"
+            assert hdrs["content-type"] == "application/json"
+
+        both_hdrs = {k.lower(): v for k, v in stub.calls[3]["headers"].items()}
+        assert both_hdrs["cf-access-client-id"] == "cid-1"
+        assert both_hdrs["cf-access-client-secret"] == "csec-1"
+        assert both_hdrs["user-agent"] == "academicOps (ida)"
+        assert both_hdrs["content-type"] == "application/json"
+    finally:
+        stub.close()
 
 
 def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
@@ -219,13 +277,13 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
                 "markdown": "<tg-thinking>internal</tg-thinking>Answer<details><summary>Src</summary>Proof</details><tg-button-row>btn</tg-button-row>"
             },
         )
-        res1 = handlers.pre_tool_use_handler(ctx1)
+        res1 = handlers.outbound_pre_tool_use(ctx1)
         assert res1 is not None and res1.kind is dispatch.Kind.REFUSE
         sent_claims = stub.calls[0]["body"]["claims"]
         assert "internal" not in sent_claims and "btn" not in sent_claims and "Proof" in sent_claims
 
         # 2. Second attempt in same turn is capped (never loops)
-        assert handlers.pre_tool_use_handler(ctx1) is None
+        assert handlers.outbound_pre_tool_use(ctx1) is None
 
         # 3. agy call_mcp_tool unwrapping + clean pass on new turn
         agy_tx = _write_jsonl(
@@ -249,7 +307,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
                 "Arguments": json.dumps({"text": "Clean update"}),
             },
         )
-        assert handlers.pre_tool_use_handler(ctx_agy) is None
+        assert handlers.outbound_pre_tool_use(ctx_agy) is None
         assert stub.calls[1]["body"]["claims"] == "Clean update"
 
         # 3b. Structured blocks extract table headers, 2D rows, and cells while dropping thinking blocks
@@ -271,7 +329,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
                 ]
             },
         )
-        assert handlers.pre_tool_use_handler(ctx_blocks) is None
+        assert handlers.outbound_pre_tool_use(ctx_blocks) is None
         block_claims = stub.calls[2]["body"]["claims"]
         assert "hidden thought" not in block_claims
         assert all(tok in block_claims for tok in ("Metric", "Precision", "99%", "CellClaim"))
@@ -287,7 +345,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
             ctx_skip = dispatch.HookContext(
                 client="claude", event="PreToolUse", tool=tool_name, tool_input=tool_input
             )
-            assert handlers.pre_tool_use_handler(ctx_skip) is None
+            assert handlers.outbound_pre_tool_use(ctx_skip) is None
         assert len(stub.calls) == before
 
         # 5. Checker HTTP 500 outage allows delivery with advisory warning (zero deadlock)
@@ -299,7 +357,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
             tool="mcp__plugin_ida-telegram_telegram__send_poll",
             tool_input={"question": "Ship?", "options": ["Yes", "No"]},
         )
-        res_out = handlers.pre_tool_use_handler(ctx_outage)
+        res_out = handlers.outbound_pre_tool_use(ctx_outage)
         assert (
             res_out is not None
             and res_out.kind is dispatch.Kind.ADVISE
@@ -390,7 +448,7 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
                 "background_tasks": [{"id": "a1", "status": "running"}],
             },
         )
-        assert handlers.stop_handler(ctx_wait) is None
+        assert handlers.outbound_stop(ctx_wait) is None
         assert len(stub.calls) == 0
 
         # 2. Claude turn with a SUCCEEDED outbound channel send skips Stop, whereas a FAILED send still checks Stop
@@ -424,7 +482,7 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
             ],
         )
         assert (
-            handlers.stop_handler(
+            handlers.outbound_stop(
                 dispatch.HookContext(
                     client="claude",
                     event="Stop",
@@ -462,7 +520,7 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
                 },
             ],
         )
-        res_fail = handlers.stop_handler(
+        res_fail = handlers.outbound_stop(
             dispatch.HookContext(
                 client="claude",
                 event="Stop",
@@ -490,7 +548,7 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
                 },
             ],
         )
-        res_agy = handlers.stop_handler(
+        res_agy = handlers.outbound_stop(
             dispatch.HookContext(
                 client="agy",
                 event="Stop",
@@ -533,7 +591,7 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
                 },
             ],
         )
-        res_unconfirmed = handlers.stop_handler(
+        res_unconfirmed = handlers.outbound_stop(
             dispatch.HookContext(
                 client="agy",
                 event="Stop",
@@ -542,6 +600,439 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
             )
         )
         assert res_unconfirmed is not None and res_unconfirmed.kind is dispatch.Kind.BLOCK
+    finally:
+        stub.close()
+
+
+def _claude_verify_tx(
+    path: Path,
+    modules: list[str],
+    result_content: Any,
+    *,
+    is_error: bool = False,
+    tool_name: str = "mcp__hearsay__verify_claims",
+    trailing_tool: tuple[str, dict[str, Any]] | None = None,
+) -> str:
+    rows: list[dict[str, Any]] = [
+        {"type": "user", "message": {"role": "user", "content": "Answer"}},
+        {
+            "type": "assistant",
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "v1",
+                        "name": tool_name,
+                        "input": {"claims": "Claim", "modules": modules},
+                    }
+                ],
+            },
+        },
+        {
+            "type": "user",
+            "message": {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "v1",
+                        "is_error": is_error,
+                        "content": result_content,
+                    }
+                ],
+            },
+        },
+    ]
+    if trailing_tool is not None:
+        tname, tinput = trailing_tool
+        rows.extend(
+            [
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {"type": "tool_use", "id": "t-after", "name": tname, "input": tinput}
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "t-after",
+                                "is_error": False,
+                                "content": "ok",
+                            }
+                        ],
+                    },
+                },
+            ]
+        )
+    rows.append(
+        {
+            "type": "assistant",
+            "message": {"role": "assistant", "content": [{"type": "text", "text": "Reply."}]},
+        }
+    )
+    return _write_jsonl(path, rows)
+
+
+def _agy_verify_tx(
+    path: Path,
+    modules: list[str],
+    generic_content: Any,
+    *,
+    generic_status: str = "DONE",
+    trailing_tool: tuple[str, dict[str, Any]] | None = None,
+) -> str:
+    rows: list[dict[str, Any]] = [
+        {
+            "step_index": 0,
+            "source": "USER_EXPLICIT",
+            "type": "USER_INPUT",
+            "content": "<USER_REQUEST>Answer</USER_REQUEST>",
+        },
+        {
+            "step_index": 1,
+            "source": "MODEL",
+            "type": "PLANNER_RESPONSE",
+            "response": "",
+            "tool_calls": [
+                {
+                    "name": "call_mcp_tool",
+                    "args": {
+                        "ToolName": '"mcp__hearsay__verify_claims"',
+                        "Arguments": json.dumps({"claims": "Claim", "modules": modules}),
+                    },
+                }
+            ],
+        },
+        {
+            "step_index": 2,
+            "type": "GENERIC",
+            "status": generic_status,
+            "content": generic_content,
+        },
+    ]
+    step = 3
+    if trailing_tool is not None:
+        tname, targs = trailing_tool
+        rows.append(
+            {
+                "step_index": step,
+                "source": "MODEL",
+                "type": "PLANNER_RESPONSE",
+                "response": "",
+                "tool_calls": [{"name": tname, "args": targs}],
+            }
+        )
+        rows.append({"step_index": step + 1, "type": "GENERIC", "status": "DONE", "content": "ok"})
+        step += 2
+    rows.append(
+        {
+            "step_index": step,
+            "source": "MODEL",
+            "type": "PLANNER_RESPONSE",
+            "response": "Verified reply.",
+        }
+    )
+    return _write_jsonl(path, rows)
+
+
+def test_stop_fast_path_skips_adjudicate_for_clean_final_four_lens_verify_claims(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dispatch, handlers = _load_modules()
+    stub = _MockHearsay([])
+    all_four = ["Logic", "hearsay", " axioms ", "summary"]
+    clean_json = json.dumps(
+        {
+            "result": {
+                "clean": True,
+                "incomplete": False,
+                "format_valid": True,
+                "ref_id": "hearsay-deadbeef",
+                "module_findings": [{"module_id": "logic", "status": "OK"}],
+            }
+        }
+    )
+    clean_text = "Verified clean.\nref_id: hearsay-0123abcd\nThe court rejected the motion."
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        # Claude JSON result
+        tx1 = _claude_verify_tx(
+            tmp_path / "c-json.jsonl",
+            all_four,
+            [{"type": "text", "text": clean_json}],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=tx1,
+                    raw={"last_assistant_message": "Verified."},
+                )
+            )
+            is None
+        )
+
+        # Claude text result with handle (ordinary prose containing "rejected" does not misfire)
+        tx2 = _claude_verify_tx(
+            tmp_path / "c-text.jsonl",
+            all_four,
+            clean_text,
+            tool_name="mcp__portal__hearsay_verify_claims",
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=tx2,
+                    raw={"last_assistant_message": "Verified."},
+                )
+            )
+            is None
+        )
+
+        # agy call_mcp_tool JSON result
+        tx3 = _agy_verify_tx(tmp_path / "a-json.jsonl", all_four, clean_json)
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="agy",
+                    event="Stop",
+                    transcript_path=tx3,
+                    raw={"terminationReason": "NO_TOOL_CALL"},
+                )
+            )
+            is None
+        )
+
+        assert stub.calls == []
+    finally:
+        stub.close()
+
+
+@pytest.mark.parametrize(
+    ("case", "modules", "result_content", "is_error", "trailing"),
+    [
+        (
+            "missing-summary-lens",
+            ["logic", "hearsay", "axioms"],
+            json.dumps({"clean": True, "incomplete": False, "ref_id": "hearsay-deadbeef"}),
+            False,
+            None,
+        ),
+        (
+            "json-objections",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps(
+                {
+                    "clean": True,
+                    "incomplete": False,
+                    "module_findings": [
+                        {"module_id": "logic", "objections_argdown": "[Gap]: Unsupported"}
+                    ],
+                }
+            ),
+            False,
+            None,
+        ),
+        (
+            "json-timeout",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps(
+                {
+                    "clean": True,
+                    "incomplete": False,
+                    "module_findings": [{"module_id": "axioms", "status": "TIMEOUT"}],
+                }
+            ),
+            False,
+            None,
+        ),
+        (
+            "json-incomplete",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": True}),
+            False,
+            None,
+        ),
+        (
+            "json-format-invalid",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": False, "format_valid": False}),
+            False,
+            None,
+        ),
+        (
+            "text-objections-header",
+            ["logic", "hearsay", "axioms", "summary"],
+            "hearsay-deadbeef\n// logic objections\n[Gap]: Bad",
+            False,
+            None,
+        ),
+        (
+            "text-restate-gaps",
+            ["logic", "hearsay", "axioms", "summary"],
+            "hearsay-deadbeef\n// restate gaps\n[Gap]: Missing",
+            False,
+            None,
+        ),
+        (
+            "text-incomplete",
+            ["logic", "hearsay", "axioms", "summary"],
+            "hearsay-deadbeef\n[Check-Incomplete: timeout]",
+            False,
+            None,
+        ),
+        (
+            "text-no-handle",
+            ["logic", "hearsay", "axioms", "summary"],
+            "All clean, trust me.",
+            False,
+            None,
+        ),
+        (
+            "text-rejected-status",
+            ["logic", "hearsay", "axioms", "summary"],
+            "hearsay-deadbeef\nstatus: rejected",
+            False,
+            None,
+        ),
+        (
+            "tool-error",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": False}),
+            True,
+            None,
+        ),
+        (
+            "trailing-read",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": False}),
+            False,
+            ("Read", {"file_path": "/tmp/x"}),
+        ),
+        (
+            "trailing-bash",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": False}),
+            False,
+            ("Bash", {"command": "echo hi"}),
+        ),
+        (
+            "trailing-pkb-search",
+            ["logic", "hearsay", "axioms", "summary"],
+            json.dumps({"clean": True, "incomplete": False}),
+            False,
+            ("mcp__pkb__pkb_search", {"query": "new evidence"}),
+        ),
+    ],
+)
+def test_stop_fast_path_fails_closed_on_claude(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    case: str,
+    modules: list[str],
+    result_content: Any,
+    is_error: bool,
+    trailing: tuple[str, dict[str, Any]] | None,
+) -> None:
+    dispatch, handlers = _load_modules()
+    stub = _MockHearsay(
+        [
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Must re-check",
+                },
+            )
+        ]
+    )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+        tx = _claude_verify_tx(
+            tmp_path / f"{case}.jsonl",
+            modules,
+            result_content,
+            is_error=is_error,
+            trailing_tool=trailing,
+        )
+        res = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                transcript_path=tx,
+                raw={"last_assistant_message": "Unverified reply."},
+            )
+        )
+        assert res is not None and res.kind is dispatch.Kind.BLOCK
+        assert len(stub.calls) == 1
+    finally:
+        stub.close()
+
+
+def test_stop_fast_path_fails_closed_on_agy_error_and_trailing_tool(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dispatch, handlers = _load_modules()
+    all_four = ["logic", "hearsay", "axioms", "summary"]
+    clean_json = json.dumps({"clean": True, "incomplete": False, "ref_id": "hearsay-deadbeef"})
+    stub = _MockHearsay(
+        [
+            (
+                200,
+                {"clean": False, "incomplete": False, "argdown": "// logic objections\n[Gap]: A"},
+            ),
+            (
+                200,
+                {"clean": False, "incomplete": False, "argdown": "// logic objections\n[Gap]: B"},
+            ),
+        ]
+    )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        tx_err = _agy_verify_tx(
+            tmp_path / "agy-err.jsonl", all_four, clean_json, generic_status="ERROR"
+        )
+        res_err = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="agy",
+                event="Stop",
+                transcript_path=tx_err,
+                raw={"terminationReason": "NO_TOOL_CALL"},
+            )
+        )
+        assert res_err is not None and res_err.kind is dispatch.Kind.BLOCK
+
+        tx_trail = _agy_verify_tx(
+            tmp_path / "agy-trail.jsonl",
+            all_four,
+            clean_json,
+            trailing_tool=("read_file", {"Path": "/tmp/x"}),
+        )
+        res_trail = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="agy",
+                event="Stop",
+                transcript_path=tx_trail,
+                raw={"terminationReason": "NO_TOOL_CALL"},
+            )
+        )
+        assert res_trail is not None and res_trail.kind is dispatch.Kind.BLOCK
+        assert len(stub.calls) == 2
     finally:
         stub.close()
 
@@ -581,7 +1072,7 @@ def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
             session_id="s1",
             prompt_id="p1",
         )
-        result = handlers.pre_tool_use_handler(ctx)
+        result = handlers.outbound_pre_tool_use(ctx)
     finally:
         server.close()
 

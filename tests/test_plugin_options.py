@@ -79,7 +79,7 @@ def test_both_values_of_a_conflicting_credential_stay_out_of_traces(dispatch, mo
     assert "credential" not in redacted
 
 
-@pytest.mark.parametrize("plugin", ["crew", "ida-hooks"])
+@pytest.mark.parametrize("plugin", ["ida"])
 def test_every_declared_setting_is_a_variable_the_hooks_read(plugin):
     manifest = json.loads((REPO / "plugins" / plugin / "manifest" / "plugin.json").read_text())
     options = manifest["clients"]["claude"]["userConfig"]

@@ -1,6 +1,6 @@
 {
   "manifestVersion": "1.0",
-  "name": "crew",
+  "name": "ida",
   "clients": {
     "claude": {
       "environment": [

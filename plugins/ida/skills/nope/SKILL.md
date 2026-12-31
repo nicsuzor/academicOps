@@ -1,6 +1,6 @@
 ---
 name: nope
-description: Redo the last answer properly. Use when the user says "nope" or /nope, alone or with a few words after it -- they don't trust the last answer or can't follow it. Sends the ask through a fresh twin/worker for a fresh cited Argument, checks it on receipt with hearsay MCP, summarises under /rewrite, and passes Summary plus checked verdict through the summary checker (/hearsay + /rewrite) before replying. Exclude for "nope" as a plain no to a yes-or-no question.
+description: Redo the last answer properly. Use when the user says "nope" or /nope, alone or with a few words after it -- they don't trust the last answer or can't follow it. Sends the ask through a fresh twin/worker for a fresh cited Argument, checks it on receipt with hearsay MCP, summarises under /rewrite, and verifies Summary via 4-lens hearsay_verify_claims on console (or telegram-ida on Telegram) before replying. Exclude for "nope" as a plain no to a yes-or-no question.
 argument-hint: "[what was wrong, optional]"
 ---
 
@@ -26,8 +26,9 @@ If the check can't run (broken, unreachable, timed out, or incomplete after one 
 
 Then load `ida:rewrite` fresh and write the concise, bottom-line-first **Summary** yourself from the checked verdict (stating what was wrong if the last answer was wrong).
 
-## 3. Summary checker verifies before delivery (via `/hearsay` + `/rewrite`)
+## 3. Verify Summary before delivery
 
-Pass your **Summary**, the user's ask, and twin's checked verdict (**Argument**) to the non-Ida summary checker (`ida-telegram:telegram-ida` on Telegram, which posts only the message if it passes; `ida:summary-checker` on the console; or a fresh read-only checker subagent standalone) to confirm internally via `/hearsay` and `/rewrite` that the **Summary** is concise and fair given the ask and checked verdict.
+- **On the console (non-Telegram)**: run 4-lens `hearsay_verify_claims(claims=..., modules=["logic", "hearsay", "axioms", "summary"])` on your drafted **Summary** against the user's ask and twin's checked verdict (**Argument** + handle), retrying once on `[Check-Incomplete-*]`. When clean, deliver only the passed **Summary** verbatim citing the returned `(hearsay-<8hex>)` handle (below the fold on multi-line replies, or inline under a length limit). When the check tool cannot run (broken, unreachable, timed out, incomplete after one retry, or unavailable), verify ask coverage, conciseness, and fairness by reading and deliver clearly marked unchecked with the tool's error verbatim (or no-tool notice) and no clean handle.
+- **On Telegram**: pass your **Summary** (exact Telegram tool arguments), the user's ask, and twin's checked verdict (**Argument** + handle) to `ida-telegram:telegram-ida` to confirm internally via `/hearsay` and `/rewrite` that the **Summary** is concise and fair given the ask and checked verdict, and post only the message if it passes (its send acknowledgement is a tool call result, not hearsay-checked).
 
-If the summary check returns defects, reload `ida:rewrite` fresh and revise **Summary** against the checked verdict; if the **Summary** keeps failing across revision rounds without converging, stop looping and report the exact unresolved defect to the user (with no clean handle). Once it passes (and was not already posted by `telegram-ida`), post only the passed **Summary** word for word with the clean hearsay handle below the fold (or marked unchecked with no clean handle).
+If the summary check returns defects, reload `ida:rewrite` fresh and revise **Summary** against the checked verdict; if the **Summary** keeps failing across revision rounds without converging, stop looping and report the exact unresolved defects verbatim to the user (with no clean handle; on Telegram, hand that stopped-loop failure notice to `telegram-ida` to post).

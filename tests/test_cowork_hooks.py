@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CREW_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
 SESSION_START = {"hook_event_name": "SessionStart", "session_id": "test-session"}
 
 _STRIP_PREFIXES = (
@@ -44,7 +44,7 @@ _STRIP_KEYS = {
 
 def _staged_dispatch(tmp_path: Path) -> Path:
     hooks = tmp_path / "staged_hooks"
-    shutil.copytree(CREW_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(IDA_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(REPO_ROOT / "lib" / "hooks" / "dispatch.py", hooks / "dispatch.py")
     shutil.copy2(
         REPO_ROOT / "lib" / "hooks" / "claude_code_tracer.py",

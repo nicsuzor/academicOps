@@ -53,7 +53,7 @@ class Kind(Enum):
     """One of three dispositions, in descending order of force.
 
     ``REFUSE`` denies a tool call outright and is reserved for structural
-    impossibility or opt-in external claim-checker refusals (``ida-hooks``) --
+    impossibility or opt-in external claim-checker refusals (``plugins/ida``) --
     never hook-side prose parsing or mutable agent-name rules.
 
     ``BLOCK`` refuses to let a *stop* land: the turn continues so the agent
@@ -180,8 +180,7 @@ TO_CANONICAL = {
         # traces. None of PreToolUse/PostToolUse/Stop/
         # SubagentStop covers "one invocation step finished, possibly not
         # the last" -- agy has no wire event at that granularity mapped here,
-        # and no currently-live handler (across aops-debug, orchestrate,
-        # crew, ida) depends on receiving it, so it is a no-op rather than a
+        # and no currently-live handler (in plugins/ida) depends on receiving it, so it is a no-op rather than a
         # guess at some other canonical event.
         "PostInvocation": None,
         "PreToolUse": "PreToolUse",
@@ -580,10 +579,10 @@ _OTEL_TRACE_ENV = "COPE_EVALUATOR_OTEL_TRACE_PATH"
 def _get_evaluator_otel_trace():
     """The OTel emitter, when the plugin this dispatch ships inside provides it.
 
-    `evaluator_otel_trace` ships in crew. This file is shared into every
+    `evaluator_otel_trace` ships in ida. This file is shared into every
     plugin's `hooks/` directory, and the entry point puts this module's own
     directory on `sys.path`, so the import below resolves against whichever
-    plugin this copy is shipping inside -- crew's, in the builds checked. That
+    plugin this copy is shipping inside -- ida's, in the builds checked. That
     is a file reading its own plugin's directory, not another plugin's. The
     traversal to another plugin's `hooks/` that used to sit here named another
     plugin by path, and in the `dist/<name>-<client>/` layout resolved to
@@ -603,7 +602,7 @@ def _get_evaluator_otel_trace():
         if os.environ.get(_OTEL_TRACE_ENV):
             print(
                 f"aops hooks: {_OTEL_TRACE_ENV} is set but evaluator_otel_trace is not "
-                "importable here -- OTel instrumentation ships with crew, and this "
+                "importable here -- OTel instrumentation ships with ida, and this "
                 "dispatch is running inside a plugin that does not carry it.",
                 file=sys.stderr,
             )

@@ -9,15 +9,9 @@ name = "Nicolas Suzor"
 email = "nic@suzor.net"
 
 [[plugins]]
-directory = "crew"
-name = "crew"
-description = "Core framework plugin: universal rules, workflows and orchestration skills, PKB prompt grounding, and OpenTelemetry session tracing."
-category = "productivity"
-
-[[plugins]]
-directory = "tools"
-name = "tools"
-description = "Domain research skills."
+directory = "ida"
+name = "ida"
+description = "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, OpenTelemetry session tracing, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
 category = "productivity"
 
 [[plugins]]
@@ -35,15 +29,3 @@ description = "Lightweight Telegram group channel plugin for pushing MCP server 
 category = "productivity"
 # A Claude Code channel. agy has no channels, so there is nothing to build for it.
 clients = ["claude"]
-
-[[plugins]]
-directory = "ida"
-name = "ida"
-description = "Ida, the user's single point of contact: Ida runs /reify and sends task requirements plus the verbatim ask (as evidence) to her twin; both Idas run verify_claims (MCP) on every incoming agent message (never on tool-call results); Ida writes the Summary under /rewrite; and a non-Ida summary checker verifies conciseness and fairness via /hearsay before delivery. Ships /rewrite and /nope."
-category = "productivity"
-
-[[plugins]]
-directory = "ida-hooks"
-name = "ida-hooks"
-description = "Standalone, independently toggleable outbound claim-check hooks enforcing POST /adjudicate via HEARSAY_URL on user-facing send tools and root Stop replies."
-category = "productivity"

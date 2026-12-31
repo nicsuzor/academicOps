@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKB_HOOKS = REPO_ROOT / "plugins" / "crew" / "hooks"
+PKB_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
 
 if str(PKB_HOOKS) not in sys.path:
     sys.path.insert(0, str(PKB_HOOKS))
@@ -141,10 +141,10 @@ def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_p
     assert "_session" not in args
 
 
-def test_hydrate_skips_peer_envelopes_and_subagents(
+def test_hydrate_skips_peer_envelopes_subagents_and_pull_commands(
     http_mcp_server, monkeypatch, tmp_path: Path
 ) -> None:
-    """Peer envelopes and subagents make zero HTTP requests to the PKB endpoint."""
+    """Peer envelopes, subagents, and /pull commands make zero HTTP requests to the PKB endpoint."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
 
@@ -165,7 +165,18 @@ def test_hydrate_skips_peer_envelopes_and_subagents(
         hooks_dir=PKB_HOOKS,
         agent_type="ida:ida",
     )
+    pull_ctx = HookContext(
+        client="claude",
+        event="UserPromptSubmit",
+        session_id="s-pull",
+        raw={"prompt": "/ida:pull some task"},
+        hooks_dir=PKB_HOOKS,
+        agent_type="ida:ida",
+    )
 
     assert handlers.hydrate(peer_ctx) is None
     assert handlers.hydrate(sub_ctx) is None
+    assert handlers.hydrate(pull_ctx) is None
+    assert handlers.extract_prompt_query("/ida:pull") == ""
+    assert handlers.extract_prompt_query("/ida:pull --all") == ""
     assert http_mcp_server.requests == []
