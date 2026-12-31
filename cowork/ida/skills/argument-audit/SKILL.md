@@ -1,0 +1,39 @@
+---
+name: argument-audit
+description: Audit and stress-test a scholarly, legal, policy, or qualitative argument written out in Argdown -- finding logical gaps, hidden assumptions, overclaiming, method mismatches, and rival explanations the author has not answered. Use for "audit this argument", "check if this argument holds up", "find the gaps in this chapter/thesis", "evaluate argument strength", or "what assumptions are missing". Not for reconstruction alone, readable maps, or agent handback reports.
+---
+
+# Argument Audit
+
+Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations). Every finding is an ordinary named claim, in a prose sentence, aimed at the claim or step it concerns.
+
+## Procedure
+
+### 1. Agree how far down to go
+
+Ask the person who wants the audit, or work out from their purpose, what they are prepared to take as given: for example cited sources and uncontested definitions for a chapter review, or nothing below the raw observations for a single disputed inference. Say in your report what you took as given. This is their standard, not a fixed one.
+
+### 2. Write the argument out
+
+If the input is prose or a flat list, first write it as chained arguments, each with its premises, the rule that licenses the step, and its conclusion.
+
+### 3. Test each step that carries weight
+
+- **Terms and scope.** Compare the nouns, populations and quantifiers in the premises with those in the conclusion. Look for "some" becoming "most", and for a measured proxy (a price, an absence from a catalogue, a count) becoming a substantive claim (exclusion, lost value, harm) with nothing linking them. Add the missing link as a premise that says it is assumed and why it is needed, or recommend narrowing the conclusion.
+- **Method.** Where a finding from a particular method supports a substantive claim, ask whether the method can observe what is claimed. Look for categories defined by the outcome they are meant to explain, and for a joint outcome of several actors attributed to one of them. Write the limit as an undercut on the argument.
+- **The rule and its backing.** Ask whether the cited literature establishes the rule the step relies on, or was developed for a different domain, population or sector. Write a mismatch as an undercut.
+- **Rival explanations.** For each causal or interpretive step, ask what nearest alternative would leave the evidence looking the same: a change in demand rather than cost, substitution rather than exclusion, a gap in the instrument rather than a real absence. Write an unanswered rival as an undercut, and say what analysis or check would rule it out.
+- **Diagnosis and remedy.** Across chapters, compare the problem diagnosed with the reform proposed. If one chapter finds that actor X refuses to buy and another proposes changing what actor Y sells, mark the two claims as contradicting (`><`).
+
+An undercut looks like this:
+
+```argdown
+[Demand shift not excluded]: A fall in demand would produce the same movement in price and quantity. Holding demand constant across the two periods would rule this out.
+  _> <Target argument>
+```
+
+### 4. Report
+
+Deliver the argument with your findings attached where they apply, and a short list of the gaps. For each gap recommend the cheapest fix that works: narrow the claim so it matches what the evidence shows, supply the missing rule from existing scholarship, or run a specific check that rules out a rival.
+
+When saving to a knowledge-base note, file it beside the audited artefact.

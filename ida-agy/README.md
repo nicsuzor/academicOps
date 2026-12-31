@@ -1,74 +1,93 @@
 # ida
 
-Ida is the user's single point of contact. She never answers directly: Sub-Ida executes the request and returns a full cited result (`Argument`), Face Ida checks it on receipt with `verify_claims` and writes a concise Summary under `/rewrite`, and Channel Ida checks that the Summary is concise and fair given the ask and Sub-Ida's checked verdict before delivery.
+`ida` is the single universal academicOps plugin. It combines an **always-on base layer** (universal axioms, trimmed `CORE.md`, 27 on-demand skills, cold-readable reply rules, root-only turn hooks, passive OTel tracing, and optional `HEARSAY_URL` outbound claim-check hooks) with the additive **Serious persona** (`agents/ida.md`), enabled per session via `--agent ida:ida` on Claude Code or `--agent ida` on Antigravity (`agy`).
 
-1. **Face Ida** keeps one Sub-Ida (`ida:ida`) per user message or subject (spawning a fresh Sub-Ida for each new unrelated turn and for `/nope` redos).
-2. **Sub-Ida** uses the harness's native tools, built-in subagents, skills, and workflows (`/reify`, `/q`, `/pull`, etc.) directly and returns one thing to Face Ida: its full cited result (**Argument**), with primary sources, plain-language names for every cited ID, search bounds, and caveats.
-3. **Face Ida** runs `verify_claims` on Sub-Ida's **Argument** verbatim on receipt (three actions: accept, fix an obvious uncontroversial error and re-check, or reject back to Sub-Ida). She then loads `/rewrite` fresh and writes the user-facing **Summary** herself: bottom line first, cold-readable, with caveats and citations folded below.
-4. **Channel Ida** confirms the **Summary** is concise and fair given the ask and Sub-Ida's checked verdict before the user sees it: `telegram-ida` on Telegram (receiving the message, the ask, and Sub-Ida's checked verdict, and posting only the message, only if it passes) or `summary-checker` on the console (returning `PASS` before Face Ida delivers). Returned send acknowledgements from `telegram-ida` are tool call results, not agent messages, and are not hearsay-checked.
-5. **No loops.** If a **Summary** keeps failing without converging, Face Ida reports the failure and the exact unresolved defects to the user.
+Claude-only Telegram transports (`ida-telegram` and `telegram-group-channel`) remain separate plugins.
 
-If the claim-checking tool can't run, the chain still checks by reading and delivers the answer marked unchecked, with the tool's error verbatim.
+## Always-on base layer
 
-On Claude Code, any other main session with this plugin writes to the user under the same reply rules. They load at startup as an output style, with no need to call `/rewrite`:
+- **9 universal axioms** (`rules/{allow,environment,hard_deny,soft_deny,none}/*.md`): canonical home for the framework's universal axioms. `agy` and OpenClaw load them from the plugin; Claude Code copies `dist/ida-claude/rules/*.md` to `~/.claude/rules/aops/ida/`.
+- **Trimmed `CORE.md`** (`CORE.md`): injected at `SessionStart` on interactive and unnamed sessions (omitted on named non-Ida agents and bare polecat workers). Covers tool and failure hygiene only; mandatory `/reify` orchestration lives in `agents/ida.md`.
+- **Cold-readable reply rules & exploratory-artifact hold**:
+  - On **Claude Code**, `output-styles/talking-to-the-user.md` (`force-for-plugin: true`, `keep-coding-instructions: true`) appends `skills/rewrite/SKILL.md#Register 1: the user` at build time and reaches every main session without leaking into subagents. `build/clients/claude.py` excludes `rules/talking-to-the-user.md` from `dist/ida-claude/rules/`.
+  - On **`agy` and OpenClaw**, `rules/talking-to-the-user.md` delivers the same user-reply register and exploratory-artifact hold (`RequestFeedback: false`; approval authorizes only the named action) because those adapters drop `output-styles/`.
+- **27 on-demand skills** (`skills/*/SKILL.md`): covers `/rewrite`, `/nope`, `/pull`, `/hearsay`, `/reify`, `/dump`, `/q`, `/decompose`, `/strategize`, `/argdown-toulmin`, `/argument-audit`, `/argument-extraction`, `/argument-map`, `/analyst`, `/craft`, `/dbt`, `/deep-research`, `/diagram`, `/library`, `/madr`, `/new-project`, `/pdf`, `/peer-review`, `/phoenix`, `/python-viz`, `/streamlit`, and `/style`.
+- **Hooks & tracing** (`hooks/handlers.py`, `hooks/agy_tracer.py`, `hooks/token_extractor.py`, plus shared `lib/hooks/dispatch.py`, `lib/hooks/claude_code_tracer.py`, and `lib/hooks/otel_headers_helper.py`):
+  - `SessionStart`: injects trimmed `CORE.md`, session metadata, workspace `.agents/CORE.md` (when present), `GH_CONFIG_DIR` credential isolation, baked-image staleness warnings, and visible unset notices for `PKB_MCP_URL`, tracing, and `HEARSAY_URL`.
+  - **Root-only `hydrate`** (`UserPromptSubmit` on Claude Code; `PreInvocation` on `agy`): searches `PKB_MCP_URL` `1x/turn` on root user prompts only, skipping subagents and tool continuations.
+  - **Passive OTel tracers**: `claude_code_tracer.py` (all 15 Claude Code events) and `agy_tracer.py` (`agy` events).
+  - **Outbound claim-check hooks** (active when `HEARSAY_URL` is set; zero hooks ship to OpenClaw because no OpenClaw hooks manifest is provided):
+    - Session-wide `PreToolUse` on known prose-bearing user-facing send tools calls `POST ${HEARSAY_URL}/adjudicate` (1 refusal cap per turn).
+    - Root-only `Stop` calls `POST ${HEARSAY_URL}/adjudicate` (1 block cap per turn via `stop_hook_active` / `continuationActive`), skipping subagents, non-`NO_TOOL_CALL` `agy` exits, active async handoff waits, succeeded gated outbound send tools, **and turns whose transcript already records a clean 4-lens (`logic`, `hearsay`, `axioms`, `summary`) `verify_claims` result with no subsequent tool call**.
+    - `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers are attached strictly when both `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` are set (zero defaults or fallback names).
+- **Merged `userConfig`** (`manifest/plugin.json`, Claude client section): `pkb_mcp_url` (`PKB_MCP_URL`), `cf_access_client_id` (`CF_ACCESS_CLIENT_ID`), `cf_access_client_secret` (`CF_ACCESS_CLIENT_SECRET`), `genai_engine_trace_endpoint` (`GENAI_ENGINE_TRACE_ENDPOINT`), `genai_engine_trace_protocol` (`GENAI_ENGINE_TRACE_PROTOCOL`), and `hearsay_url` (`HEARSAY_URL`). `CF_ACCESS_*` covers PKB, claim checker, and tracing.
 
 ```mermaid
 flowchart LR
     Skill["skills/rewrite: Register 1, the user"] -->|"Claude build appends it"| Style["output-styles/talking-to-the-user.md"]
-    Style -->|"Loaded at startup while the plugin is enabled"| Main["Every main Claude Code session"]
-    Skill -.->|"Called by name"| Callers["Face Ida, summary-checker / telegram-ida, /nope, and /rewrite"]
-    Main -->|"Replies, questions, cards, edits"| Reader(["User"])
+    Rule["rules/talking-to-the-user.md"] -->|"excluded from dist/ida-claude/rules/"| ClaudeDrop["No Claude subagent leakage"]
+    Rule -->|"shipped in dist/ida-{agy,openclaw}/rules/"| AgyOC["agy & OpenClaw sessions"]
+    Style -->|"force-for-plugin: true"| Main["Every main Claude Code session"]
+    Skill -.->|"called by name"| Callers["Ida, telegram-ida, /nope, /rewrite"]
+    Main --> Reader(["User"])
+    AgyOC --> Reader
     Callers --> Reader
 ```
 
-A session running as Ida works through this chain:
+## Additive Serious persona (`agents/ida.md`)
+
+When launched with `--agent ida:ida` (Claude Code) or `--agent ida` (`agy`), Ida becomes the user's single point of contact. She never answers directly: both Ida and her twin run `hearsay_verify_claims` (MCP) verbatim on every incoming agent message (never on tool-call results), Ida writes the user-facing **Summary** under `/rewrite`, and an independent non-author check verifies the **Summary** before delivery.
+
+1. **Ida** runs `/reify` for multi-step, recurring, or tracked work (always including the pre-flight fact check before costly or irreversible runs) and hands one **twin** (`ida:ida`) per message or subject a task description and acceptance criteria (explicitly noting anything left out and why), plus the user's verbatim request attached strictly as _evidence_.
+2. **Her twin** runs `hearsay_verify_claims` (MCP) verbatim on Ida's hand-off on receipt before starting work, executes with native tools, built-in subagents, skills, and workflows (running `hearsay_verify_claims` verbatim on every incoming subagent message), and returns its full cited **Argument** to Ida (primary sources, plain-language names for every cited ID, search bounds, caveats, and session facts on `"Who you are"` turns).
+3. **Ida** runs `hearsay_verify_claims` (MCP) verbatim on her twin's **Argument** on receipt (accept, fix an obvious uncontroversial error and re-check, or reject back to twin). She then loads `/rewrite` fresh and writes the concise, bottom-line-first, cold-readable **Summary** herself, with citations below the fold.
+4. **Non-author summary check before delivery**:
+   - **Console / non-Telegram**: Ida runs 4-lens `hearsay_verify_claims(..., modules=["logic","hearsay","axioms","summary"])` on the drafted **Summary** against the checked **Argument** and ask, citing the clean `(hearsay-<8hex>)` handle on the delivered reply. When `HEARSAY_URL` is set, root `Stop` detects that clean final 4-lens result and skips duplicate `/adjudicate`.
+   - **Telegram**: Ida hands the exact Telegram send calls (**Summary** only, with her clean `hearsay-<8hex>` handle), the ask, and twin's checked **Argument** to `ida-telegram:telegram-ida`, which checks send authorization, conciseness, cold-readability, and channel formatting via `/hearsay` + `/rewrite`, then posts **only the message** if it passes. Returned send acknowledgements are tool-call results and are not hearsay-checked.
+5. **No loops & outage handling**: If repeated revision rounds fail to converge, Ida stops and reports the exact unresolved defects verbatim with no clean handle. When `hearsay_verify_claims` cannot run, the chain verifies by reading and delivers marked unchecked with the tool's verbatim error (or no-tool notice) and no clean handle.
+6. **`/nope` redos** (`skills/nope/SKILL.md`): routes untrusted or hard-to-follow answers through a fresh twin, receipt-checks the fresh **Argument**, writes a new **Summary** under `/rewrite`, and runs the same 4-lens `hearsay_verify_claims` check on console (or `telegram-ida` on Telegram).
+7. **`"Who you are"`**: routed through the twin as usual with environment, `ida` plugin version, and repo as session facts, checked on receipt, summarized verbatim as the `"ida, the chaos goblin"` block, and verified through the summary check.
 
 ```mermaid
 flowchart TD
     User(["User or Channel"])
     Hearsay[("Hearsay MCP Server")]
+    Hooks["Optional ida hooks (HEARSAY_URL set)"]
 
     subgraph S1["1. Session Start"]
-        Harness["Claude Code / Antigravity"] -->|"Load agents/ida.md (no hooks)"| Ida["Face Ida (ida:ida / ida)"]
+        Harness["Claude Code / Antigravity"] -->|"Load agents/ida.md + base layer"| Ida["Ida (ida:ida / ida)"]
     end
 
-    subgraph S2["2. Sub-Ida Execution"]
-        Ida -.->|"Instructed: verbatim request (+ hydrated KB)"| SubIda["Sub-Ida (ida:ida / ida)"]
-        SubIda -.->|"Native tools, harness subagents, skills & workflows"| Work["Execution & Primary Sources"]
-        Work -.->|"Cited findings"| SubIda
+    subgraph S2["2. Downward Hand-off & Twin Execution"]
+        Ida -.->|"Runs /reify; task + criteria (+ omissions) + verbatim ask as evidence"| Twin["Twin (ida:ida / ida)"]
+        Twin -.->|"On receipt: verify_claims(MCP)"| Hearsay
+        Twin -.->|"Native tools, subagents, skills & workflows"| Work["Execution & Primary Sources"]
+        Work -.->|"Subagent result -> verify_claims(MCP) on receipt"| Twin
     end
 
     subgraph S3["3. Argument Check & Summary Authoring"]
-        SubIda -.->|"Return full cited Argument"| Ida
-        Ida -.->|"On receipt: verify_claims(Argument); write /rewrite Summary"| Hearsay
+        Twin -.->|"Return full cited Argument"| Ida
+        Ida -.->|"On receipt: verify_claims(MCP) on Argument; writes /rewrite Summary"| Hearsay
         Hearsay -->|"hearsay-<8hex> + Argdown critique"| Ida
-        Ida -.->|"Reject Argument: gaps, objections, or missing answers"| SubIda
+        Ida -.->|"Reject Argument: gaps, objections, or missing answers"| Twin
     end
 
-    subgraph S4["4. Channel Ida Summary Check"]
-        Ida -.->|"Summary + ask + checked Argument"| SCheck["Channel Ida: telegram-ida (Telegram) or summary-checker (console)"]
-        SCheck -.->|"verify_claims(Summary + Argument) + /rewrite conciseness & fairness"| Hearsay
-        SCheck -.->|"Reject Summary: revise or report failure (no loop)"| Ida
-        SCheck -.->|"Pass: post only message (Telegram) or return PASS to Ida (console)"| Out["Delivered Summary"]
+    subgraph S4["4. Non-Author Summary Check"]
+        Ida -.->|"Console: 4-lens verify_claims(logic, hearsay, axioms, summary)"| Hearsay
+        Ida -.->|"Telegram: Summary + ask + checked Argument"| TG["ida-telegram:telegram-ida"]
+        TG -.->|"Checks via /hearsay + /rewrite; posts message only"| Hooks
+        Ida -.->|"Console: passed Summary + (hearsay-<8hex>)"| Hooks
+        Hooks -->|"Root Stop fast-path skips if clean 4-lens final; else POST /adjudicate"| Hearsay
+        Hooks -->|"Delivered Summary"| User
     end
 
     User -->|"Deliver prompt or event"| Ida
-    Out -->|"Deliver reply"| User
 ```
 
-Solid arrows (`-->`) mark mechanical harness or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
-
-Nothing in this plugin enforces the checks mechanically: the plugin is two agent instructions (`agents/ida.md` and `agents/summary-checker.md`), two skills (`skills/rewrite` and `skills/nope`), one output style (`output-styles/talking-to-the-user.md`), and one formatting rule (`rules/talking-to-the-user.md`), with no hooks (opt-in mechanical outbound checking lives in [`ida-hooks`](../ida-hooks/README.md), disabled by default in crew deployments).
-
-## What it provides
-
-- Agent `ida`: Face Ida when talking to the user, Sub-Ida when another agent spawns it (inherits all harness tools and MCP tools).
-- Agent `summary-checker`: console Channel Ida summary checker spawned by Face Ida on non-Telegram surfaces to verify that her drafted **Summary** is concise and fair given the ask and Sub-Ida's checked verdict under `/rewrite` before the user sees it.
-- Skill `rewrite` (`/rewrite`): how Ida talks. The user's accommodations, the rules for writing to them, and the route to their own style guide for outside readers.
-- Output style `Talking to the user` (Claude Code only) and rule `rules/talking-to-the-user.md`: formatting and user-reply rules.
-- Skill `nope` (`/nope`): redo an untrusted or hard-to-follow last answer properly through a fresh Sub-Ida, receipt-checked by Face Ida and verified by Channel Ida.
+Solid arrows (`-->`) mark mechanical harness, hook, or MCP responses; dashed arrows (`-.->`) mark instruction-directed or optional agent actions.
 
 ## What it depends on
 
-- **Hearsay and PKB MCP server (`pkb`)**: its `hearsay_verify_claims` MCP tool, called by Face Ida (on Sub-Ida's **Argument**) and by Channel Ida (`summary-checker` / `telegram-ida` on **Summary** plus **Argument**), plus `hearsay_prose_style_guide` for `/rewrite` Register 2 drafts and `pkb_*` tools.
-- **`crew` plugin**: supplies universal rules (`plugins/crew/rules/`), workflows and orchestration skills (`/reify`, `/q`, `/pull`, `/dump`, `/hearsay`), PKB prompt grounding, and OpenTelemetry tracing.
+- **Hearsay and PKB MCP server (`pkb`)**: `hearsay_verify_claims` (called by Ida, her twin, and console 4-lens summary checks), `hearsay_prose_style_guide` (for `/rewrite` Register 2 drafts), and `pkb_*` tools.
+- **Optional outbound claim-check endpoint (`HEARSAY_URL`)**: HTTP `POST ${HEARSAY_URL}/adjudicate` for `PreToolUse` and root `Stop` hooks (authenticated with `CF-Access-Client-Id`/`CF-Access-Client-Secret` only when both `CF_ACCESS_CLIENT_*` variables are set).
+- **Optional Claude-only channel plugins**: [`ida-telegram`](../ida-telegram/README.md) and [`telegram-group-channel`](../telegram-group-channel/README.md).

@@ -1,7 +1,7 @@
 [project]
 name = "ida"
-version = "3.0.0-beta.0"
-description = "Ida, the user's single point of contact: Sub-Ida executes with native harness tools and workflows, Face Ida checks Sub-Ida's result with verify_claims and summarises under /rewrite, and Channel Ida (telegram-ida on Telegram, summary-checker on console) checks conciseness and fairness before delivery. Ships /rewrite and /nope."
+version = "3.0.0-beta.1"
+description = "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, OpenTelemetry session tracing, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.0",
