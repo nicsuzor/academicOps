@@ -39,6 +39,7 @@ Overview of the repository and its three plugins (universal `ida`, plus Claude-o
 - [decisions/0028-pre-flight-fact-check-before-costly-runs.md](decisions/0028-pre-flight-fact-check-before-costly-runs.md) -- MADR adding a pre-flight fact check, with an audit table in the run's project, before any costly or irreversible run: one universal workflow, and pointers to it wherever a session may skip composing workflows.
 - [decisions/0029-evidence-for-absence-and-functionality-claims.md](decisions/0029-evidence-for-absence-and-functionality-claims.md) -- MADR updating `plugins/ida/rules/environment/honest-epistemics.md`, `plugins/ida/CORE.md`, `plugins/ida/skills/hearsay/SKILL.md`, and `SURFACE-INIT.md` to require search-method evidence for not-found/absence claims and documentary or observed-failure evidence for functionality claims.
 - [decisions/0030-dump-saves-normal-tasks-without-resumption-prompts.md](decisions/0030-dump-saves-normal-tasks-without-resumption-prompts.md) -- MADR removing resumption-prompt instructions and duplicated handover ceremony from `plugins/ida/skills/dump/SKILL.md` and routing task saving through the task-placement skill.
+- [decisions/0031-top-down-toulmin-argdown.md](decisions/0031-top-down-toulmin-argdown.md) -- MADR replacing bottom-up PCS Argdown with top-down Toulmin trees (Variant 1 pure prose, tightened), direct `<+` without unstated rules, ceiling-caveat calibration, role-scoped inline vs. detached objections, hoisted shared relay attribution, and `render.py` `relations[]` Warrant Blocks.
 
 ## Agents
 
@@ -50,6 +51,7 @@ Overview of the repository and its three plugins (universal `ida`, plus Claude-o
 
 ## Enforcement
 
+- [enforcement/argdown.md](enforcement/argdown.md) -- canonical top-down Toulmin Argdown notation, pure-prose `# Summary`/`# Detail` layering, ceiling-caveat semantics, `@argdown/cli 2.0.0` parser invariants, `render.py` Warrant Blocks contract, and claim-checker Stage 1/2 alignment.
 - [enforcement/evidence-contract.md](enforcement/evidence-contract.md) -- cross-surface evidence contract, closed-record judicial review, and claim checks at user-facing boundaries.
 - [enforcement/task-contract.md](enforcement/task-contract.md) -- work-unit contract: PKB tasks and GitHub-issue work, reconciliation as the boundary check, and isolated worker-container vs interactive task-claim boundary.
 - [enforcement/auto-mode-classifier.md](enforcement/auto-mode-classifier.md) -- Claude Code auto-mode classifier mechanics, shared denial budget, and settings-scope deployment.
