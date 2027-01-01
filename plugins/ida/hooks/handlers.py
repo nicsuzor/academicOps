@@ -2041,15 +2041,69 @@ def _is_verify_claims_text_clean(text: str) -> bool:
     return True
 
 
-def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
-    """Return transcript entries from the current Claude Code turn."""
+def _claude_entry_text(entry: dict[str, Any]) -> str:
+    """Extract plain text from a Claude Code transcript entry's message.content."""
+    msg = entry.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    if isinstance(content, str):
+        text = content
+    elif isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and item.get("type") == "text":
+                t = item.get("text")
+                if isinstance(t, str):
+                    parts.append(t)
+        text = "\n".join(parts)
+    else:
+        return ""
+    return _ANSI_ESCAPE_RE.sub("", text).strip()
+
+
+def _is_async_agent_result(raw_content: Any) -> bool:
+    """Return True when a Claude Code Agent tool_result indicates an async launch."""
+    parsed: dict[str, Any] | None = None
+    if isinstance(raw_content, dict):
+        parsed = raw_content
+    else:
+        text = ""
+        if isinstance(raw_content, str):
+            text = raw_content.strip()
+        elif isinstance(raw_content, list):
+            chunks: list[str] = []
+            for item in raw_content:
+                if isinstance(item, dict) and item.get("type") == "text":
+                    t = item.get("text")
+                    if isinstance(t, str):
+                        chunks.append(t)
+                elif isinstance(item, str):
+                    chunks.append(item)
+            text = "\n".join(chunks).strip()
+        if text:
+            try:
+                loaded = json.loads(text)
+            except json.JSONDecodeError:
+                loaded = None
+            if isinstance(loaded, dict):
+                parsed = loaded
+    if parsed is None:
+        return False
+    if parsed.get("isAsync") is True:
+        return True
+    return str(parsed.get("status") or "").strip().lower() == "async_launched"
+
+
+def _read_claude_transcript_entries(transcript_path: str) -> list[dict[str, Any]]:
+    """Return all parsed JSONL entries from a Claude Code transcript."""
     if not transcript_path:
         return []
     path = Path(transcript_path)
     if not path.is_file():
         return []
     try:
-        entries = [
+        return [
             json.loads(line)
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
             if line.strip()
@@ -2057,27 +2111,58 @@ def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
     except (OSError, json.JSONDecodeError):
         return []
 
+
+def _is_claude_tool_result_entry(entry: dict[str, Any]) -> bool:
+    msg = entry.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    return (
+        isinstance(content, list)
+        and bool(content)
+        and all(isinstance(item, dict) and item.get("type") == "tool_result" for item in content)
+    )
+
+
+def _slice_claude_turn_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Slice transcript entries starting at the current Claude Code turn's opener."""
     start_idx = 0
     for idx in range(len(entries) - 1, -1, -1):
         entry = entries[idx]
         if entry.get("type") != "user" or entry.get("isMeta"):
             continue
-        msg = entry.get("message")
-        content = msg.get("content") if isinstance(msg, dict) else None
-        is_tool_result = isinstance(content, list) and all(
-            isinstance(item, dict) and item.get("type") == "tool_result" for item in content
-        )
-        if not is_tool_result:
+        if not _is_claude_tool_result_entry(entry):
             start_idx = idx
             break
     return entries[start_idx:]
 
 
-def _claude_turn_flags(ctx: HookContext) -> tuple[bool, bool, bool]:
-    """Return ``(last_is_async, has_succeeded_outbound, has_clean_final_verify)`` for Claude."""
-    entries = _read_claude_turn_entries(ctx.transcript_path)
+def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
+    """Return transcript entries from the current Claude Code turn."""
+    return _slice_claude_turn_entries(_read_claude_transcript_entries(transcript_path))
+
+
+def _is_channel_originated_claude(entries: list[dict[str, Any]]) -> bool:
+    """Return True if the latest real user prompt (skipping internal wakes) is a ``<channel>`` message."""
+    for entry in reversed(entries):
+        if entry.get("type") != "user" or entry.get("isMeta"):
+            continue
+        if _is_claude_tool_result_entry(entry):
+            continue
+        text = _claude_entry_text(entry)
+        if not text:
+            continue
+        if _has_non_channel_wrapper(text):
+            continue
+        return bool(_CHANNEL_PREFIX_RE.match(text))
+    return False
+
+
+def _claude_turn_flags(ctx: HookContext) -> tuple[bool, bool, bool, bool]:
+    """Return ``(last_is_async, has_succeeded_outbound, has_clean_final_verify, is_channel_originated)`` for Claude."""
+    all_entries = _read_claude_transcript_entries(ctx.transcript_path)
+    entries = _slice_claude_turn_entries(all_entries)
     tool_uses: list[tuple[str, str, dict[str, Any]]] = []
-    tool_results: dict[str, tuple[bool, Any]] = {}  # tool_use_id -> (is_error, content)
+    last_batch: list[tuple[str, str, dict[str, Any]]] = []
+    tool_results: dict[str, tuple[bool, Any, Any]] = {}  # tool_use_id -> (is_error, content, tur)
 
     for entry in entries:
         etype = entry.get("type")
@@ -2086,35 +2171,58 @@ def _claude_turn_flags(ctx: HookContext) -> tuple[bool, bool, bool]:
         if not isinstance(content, list):
             continue
         if etype == "assistant":
+            batch: list[tuple[str, str, dict[str, Any]]] = []
             for block_item in content:
                 if isinstance(block_item, dict) and block_item.get("type") == "tool_use":
                     tid = str(block_item.get("id") or "")
                     tname = str(block_item.get("name") or "")
                     raw_in = block_item.get("input")
                     tinput: dict[str, Any] = raw_in if isinstance(raw_in, dict) else {}
-                    tool_uses.append((tid, tname, tinput))
+                    item = (tid, tname, tinput)
+                    tool_uses.append(item)
+                    batch.append(item)
+            if batch:
+                last_batch = batch
         elif etype == "user":
-            for block_item in content:
-                if isinstance(block_item, dict) and block_item.get("type") == "tool_result":
-                    tid = str(block_item.get("tool_use_id") or "")
-                    if tid:
-                        tool_results[tid] = (
-                            bool(block_item.get("is_error")),
-                            block_item.get("content"),
-                        )
+            tur = entry.get("toolUseResult")
+            result_blocks = [
+                b for b in content if isinstance(b, dict) and b.get("type") == "tool_result"
+            ]
+            entry_tur = tur if len(result_blocks) == 1 else None
+            for block_item in result_blocks:
+                tid = str(block_item.get("tool_use_id") or "")
+                if tid:
+                    tool_results[tid] = (
+                        bool(block_item.get("is_error")),
+                        block_item.get("content"),
+                        entry_tur,
+                    )
 
     last_is_async = False
+    for tid, tname, tinput in last_batch:
+        res = tool_results.get(tid) if tid else None
+        if res is not None and res[0]:
+            continue
+        if tname in ASYNC_HANDOFF_TOOLS:
+            last_is_async = True
+            break
+        if tname == "Agent":
+            if bool(tinput.get("run_in_background")):
+                last_is_async = True
+                break
+            if res is not None and (
+                _is_async_agent_result(res[1]) or _is_async_agent_result(res[2])
+            ):
+                last_is_async = True
+                break
+
     has_clean_final_verify = False
     if tool_uses:
         last_tid, last_name, last_input = tool_uses[-1]
-        if last_name in ASYNC_HANDOFF_TOOLS or (
-            last_name == "Agent" and bool(last_input.get("run_in_background"))
-        ):
-            last_is_async = True
         last_leaf, last_args = _unwrap_tool(last_name, last_input)
         if _is_verify_claims_tool(last_leaf) and _has_all_verify_lenses(last_args):
             if last_tid and last_tid in tool_results:
-                is_err, res_content = tool_results[last_tid]
+                is_err, res_content, _ = tool_results[last_tid]
                 if not is_err and _is_verify_claims_result_clean(res_content):
                     has_clean_final_verify = True
 
@@ -2126,7 +2234,8 @@ def _claude_turn_flags(ctx: HookContext) -> tuple[bool, bool, bool]:
                 has_succeeded_outbound = True
                 break
 
-    return last_is_async, has_succeeded_outbound, has_clean_final_verify
+    is_channel_originated = _is_channel_originated_claude(all_entries)
+    return last_is_async, has_succeeded_outbound, has_clean_final_verify, is_channel_originated
 
 
 def _agy_turn_state(ctx: HookContext) -> tuple[str, bool, bool, bool]:
@@ -2219,15 +2328,6 @@ def _agy_turn_state(ctx: HookContext) -> tuple[str, bool, bool, bool]:
     return final_text, last_is_async, has_succeeded_outbound, has_clean_final_verify
 
 
-def _has_running_background_task(raw: dict[str, Any]) -> bool:
-    tasks = raw.get("background_tasks")
-    if not isinstance(tasks, list):
-        return False
-    return any(
-        isinstance(t, dict) and str(t.get("status") or "").lower() == "running" for t in tasks
-    )
-
-
 def outbound_pre_tool_use(ctx: HookContext) -> Result | None:
     """Run POST ${HEARSAY_URL}/adjudicate before user-facing outbound prose send tools."""
     base_url = _hearsay_url()
@@ -2269,7 +2369,7 @@ def outbound_stop(ctx: HookContext) -> Result | None:
         if term and term != "NO_TOOL_CALL":
             return None
         prose, last_is_async, has_succeeded_outbound, has_clean_verify = _agy_turn_state(ctx)
-        if not prose:
+        if not prose or not _TAG_RE.sub("", prose).strip():
             return None
         if last_is_async and raw.get("fullyIdle") is False:
             return None
@@ -2284,10 +2384,14 @@ def outbound_stop(ctx: HookContext) -> Result | None:
             or raw.get("message")
             or ""
         ).strip()
-        if not prose:
+        if not prose or not _TAG_RE.sub("", prose).strip():
             return None
-        last_is_async, has_succeeded_outbound, has_clean_verify = _claude_turn_flags(ctx)
-        if last_is_async and _has_running_background_task(raw):
+        last_is_async, has_succeeded_outbound, has_clean_verify, is_channel_originated = (
+            _claude_turn_flags(ctx)
+        )
+        if last_is_async:
+            return None
+        if is_channel_originated:
             return None
         if has_succeeded_outbound:
             return None

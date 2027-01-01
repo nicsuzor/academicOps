@@ -1081,3 +1081,395 @@ def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
     sent = server.calls[0]
     assert "36 mm wide" in sent["body"]["claims"] and "gap is 40 mm" in sent["body"]["claims"]
     assert not sent["headers"]["User-Agent"].startswith("Python-urllib")
+
+
+def test_claude_stop_skips_async_launches_without_background_tasks_and_tag_only_prose(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Claude Stop skips isAsync/async_launched Agent results, SendMessage, and tag-only prose."""
+    dispatch, handlers = _load_modules()
+    stub = _MockHearsay(
+        [
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Failed handoff fallback",
+                },
+            ),
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Sync agent answer",
+                },
+            ),
+        ]
+    )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        # 1. Agent without run_in_background whose tool_result returns isAsync/async_launched
+        #    and no background_tasks field in Stop raw payload -> skipped
+        async_result_tx = _write_jsonl(
+            tmp_path / "claude-async-result.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Check plugin version"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "a1",
+                                "name": "Agent",
+                                "input": {"description": "Resend revised answer"},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "a1",
+                                "is_error": False,
+                                "content": json.dumps(
+                                    {
+                                        "isAsync": True,
+                                        "status": "async_launched",
+                                        "agentId": "ab6c447cdc0f6c957",
+                                    }
+                                ),
+                            }
+                        ],
+                    },
+                },
+            ],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=async_result_tx,
+                    raw={"last_assistant_message": "Started the sender again; waiting on it."},
+                )
+            )
+            is None
+        )
+
+        # 2. Agent with entry-level toolUseResult carrying status=async_launched -> skipped
+        tur_tx = _write_jsonl(
+            tmp_path / "claude-async-tur.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Run check"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [{"type": "tool_use", "id": "a2", "name": "Agent", "input": {}}],
+                    },
+                },
+                {
+                    "type": "user",
+                    "toolUseResult": {"isAsync": True, "status": "async_launched"},
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "a2",
+                                "is_error": False,
+                                "content": "Async agent launched.",
+                            }
+                        ],
+                    },
+                },
+            ],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=tur_tx,
+                    raw={"last_assistant_message": "Handed off to helper."},
+                )
+            )
+            is None
+        )
+
+        # 3. SendMessage without background_tasks in Stop raw payload -> skipped
+        send_tx = _write_jsonl(
+            tmp_path / "claude-sendmsg.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Follow up"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "s1",
+                                "name": "SendMessage",
+                                "input": {"to": "twin", "message": "Check this"},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {"type": "tool_result", "tool_use_id": "s1", "is_error": False}
+                        ],
+                    },
+                },
+            ],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=send_tx,
+                    raw={"last_assistant_message": "Noted."},
+                )
+            )
+            is None
+        )
+
+        # 4. Tag-only prose ("<br>") on Claude and agy -> skipped without calling /adjudicate
+        plain_tx = _write_jsonl(
+            tmp_path / "claude-plain.jsonl",
+            [{"type": "user", "message": {"role": "user", "content": "Hi"}}],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=plain_tx,
+                    raw={"last_assistant_message": "<br>"},
+                )
+            )
+            is None
+        )
+        agy_br_tx = _write_jsonl(
+            tmp_path / "agy-br.jsonl",
+            [
+                {
+                    "step_index": 0,
+                    "source": "USER_EXPLICIT",
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>Hi</USER_REQUEST>",
+                },
+                {
+                    "step_index": 1,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "response": "  <br/> ",
+                },
+            ],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="agy",
+                    event="Stop",
+                    transcript_path=agy_br_tx,
+                    raw={"terminationReason": "NO_TOOL_CALL"},
+                )
+            )
+            is None
+        )
+        assert len(stub.calls) == 0
+
+        # 5. Failed SendMessage (is_error=True) still checks Stop
+        failed_send_tx = _write_jsonl(
+            tmp_path / "claude-sendmsg-fail.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Follow up"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "s2",
+                                "name": "SendMessage",
+                                "input": {"to": "twin", "message": "Check"},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [{"type": "tool_result", "tool_use_id": "s2", "is_error": True}],
+                    },
+                },
+            ],
+        )
+        res_failed = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                transcript_path=failed_send_tx,
+                raw={"last_assistant_message": "Twin is unreachable."},
+            )
+        )
+        assert res_failed is not None and res_failed.kind is dispatch.Kind.BLOCK
+
+        # 6. Synchronous blocking Agent (no run_in_background, non-async result) still checks Stop
+        sync_agent_tx = _write_jsonl(
+            tmp_path / "claude-sync-agent.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Answer"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [{"type": "tool_use", "id": "a3", "name": "Agent", "input": {}}],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "a3",
+                                "is_error": False,
+                                "content": "Final subagent answer.",
+                            }
+                        ],
+                    },
+                },
+            ],
+        )
+        res_sync = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                transcript_path=sync_agent_tx,
+                raw={"last_assistant_message": "Unsupported claim from sync agent."},
+            )
+        )
+        assert res_sync is not None and res_sync.kind is dispatch.Kind.BLOCK
+        assert len(stub.calls) == 2
+    finally:
+        stub.close()
+
+
+def test_claude_stop_skips_channel_originated_console_echoes_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Skip console Stop on <channel>-originated turns (including <task-notification> wakes),
+    while keeping Stop active once a direct console user prompt follows."""
+    dispatch, handlers = _load_modules()
+    stub = _MockHearsay(
+        [
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Console answer unchecked",
+                },
+            )
+        ]
+    )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        # Turn 1: Telegram <channel> prompt -> Turn 2: <task-notification> from telegram-ida
+        tg_tx = _write_jsonl(
+            tmp_path / "claude-telegram-echo.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": '<channel source="plugin:ida-telegram:telegram" message_id="3984">on beta 4?</channel>',
+                    },
+                },
+                {
+                    "type": "assistant",
+                    "message": {"role": "assistant", "content": [{"type": "text", "text": "<br>"}]},
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<task-notification><task-id>ab6c</task-id>Posted message_id 3985</task-notification>",
+                    },
+                },
+            ],
+        )
+        assert (
+            handlers.outbound_stop(
+                dispatch.HookContext(
+                    client="claude",
+                    event="Stop",
+                    transcript_path=tg_tx,
+                    raw={
+                        "last_assistant_message": 'The beta 4 answer is posted on Telegram: {"success":true,"message_id":3985}.'
+                    },
+                )
+            )
+            is None
+        )
+        assert len(stub.calls) == 0
+
+        # Later in the SAME session: direct console user prompt followed by <task-notification>
+        mixed_tx = _write_jsonl(
+            tmp_path / "claude-mixed-console.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": '<channel source="plugin:ida-telegram:telegram" message_id="3984">on beta 4?</channel>',
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "What branch is academicOps on?",
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<task-notification><task-id>twin1</task-id>Result ready</task-notification>",
+                    },
+                },
+            ],
+        )
+        res_console = handlers.outbound_stop(
+            dispatch.HookContext(
+                client="claude",
+                event="Stop",
+                transcript_path=mixed_tx,
+                raw={"last_assistant_message": "It is on v3."},
+            )
+        )
+        assert res_console is not None and res_console.kind is dispatch.Kind.BLOCK
+        assert len(stub.calls) == 1
+    finally:
+        stub.close()
