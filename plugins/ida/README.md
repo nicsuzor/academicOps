@@ -16,7 +16,7 @@ Claude-only Telegram transports (`ida-telegram` and `telegram-group-channel`) re
   - `SessionStart`: injects trimmed `CORE.md`, session metadata, workspace `.agents/CORE.md` (when present), `GH_CONFIG_DIR` credential isolation, baked-image staleness warnings, and visible unset notices for `PKB_MCP_URL`, tracing, and `HEARSAY_URL`.
   - **Root-only `hydrate`** (`UserPromptSubmit` on Claude Code; `PreInvocation` on `agy`): searches `PKB_MCP_URL` `1x/turn` on root user prompts only, skipping subagents and tool continuations.
   - **Passive OTel tracers**: `claude_code_tracer.py` (all 15 Claude Code events) and `agy_tracer.py` (`agy` events).
-  - **Outbound claim-check hooks** (active when `HEARSAY_URL` is set; zero hooks ship to OpenClaw because no OpenClaw hooks manifest is provided):
+  - **Outbound claim-check hooks** (set `HEARSAY_URL` on every surface that runs `ida` hooks -- Claude Code local/cloud/containers and `agy`; hooks do not run on `claude.ai` web/app, `gemini.google.com`, OpenClaw, or bare polecat workers):
     - Session-wide `PreToolUse` on known prose-bearing user-facing send tools calls `POST ${HEARSAY_URL}/adjudicate` (1 refusal cap per turn).
     - Root-only `Stop` calls `POST ${HEARSAY_URL}/adjudicate` (1 block cap per turn via `stop_hook_active` / `continuationActive`), skipping subagents, non-`NO_TOOL_CALL` `agy` exits, active async handoff waits, succeeded gated outbound send tools, **and turns whose transcript already records a clean 4-lens (`logic`, `hearsay`, `axioms`, `summary`) `verify_claims` result with no subsequent tool call**.
     - `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers are attached strictly when both `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` are set (zero defaults or fallback names).
