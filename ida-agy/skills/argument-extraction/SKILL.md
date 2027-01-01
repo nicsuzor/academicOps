@@ -9,14 +9,14 @@ Reconstruct what a text argues, keeping the author's framing and making each ste
 
 ## Argdown Reconstruction
 
-Write it in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations).
+Write it in top-down plain Argdown using the plain-Argdown notation skill (conclusion on line 1, `<+ <Rule name>: sentence.` where a rule is stated, direct `<+ [Premise]: sentence.` where facts support a claim without a general rule, named claims throughout, and inline `<_` / `<-` relations).
 
 1. **Decide how far down to go.** Choose a depth that fits the text and what the reader wants it for: chapter claims for a whole thesis, individual findings for a paper, single inferences for a disputed passage. Say what depth you chose.
-2. **Fix the main conclusion.** Write one named claim for what the text exists to establish.
-3. **Reconstruct each line of support.** For each line of reasoning, pair what the premises establish with the rule that licenses the step. Reuse a conclusion's name where it serves as a premise higher up. Write the objections the author raises as attacks on a claim or undercuts on an argument, and the author's replies as attacks on those objections. Leave out branches the text sets aside, and list them at the end.
+2. **Fix the main conclusion.** Write one named claim at the top of `# Summary` for what the text exists to establish.
+3. **Reconstruct each line of support.** Under each claim, add `<+ <Rule name>: sentence.` with linked premises indented under that rule, or separate `<Rule>` siblings for independent convergent proofs. Use direct `<+ [Premise]: sentence.` when the text gives facts without stating a general rule. Reuse a sub-conclusion by title only where multiple branches rely on it, and expand its multi-premise sub-tree once under `# Detail`. Attach objections and caveats the author raises inline (`<-` or `<_`), and attach the author's replies under those objections (`<-`). Leave out branches the text sets aside, and list them at the end.
 4. **Supply what is unstated.** Where the author moves between steps without a premise or rule the step needs, add it and say in the sentence that it is your addition and not the author's.
-5. **Keep it traceable.** Each claim the author states says where in the text it is, with a page, section or short quote in the sentence.
-6. **Check it parses.** Run the Argdown parser CLI check defined by the plain-Argdown notation skill (confirming the document parses and every argument reaches the main claim) and deliver only output that passes.
+5. **Keep it traceable.** Inline concise primary locators (page, section, or short quote) directly in `# Summary` claim sentences, reserving `# Detail` for multi-premise sub-arguments.
+6. **Check it parses.** Run `argdown json --logParserErrors --throwExceptions` as defined by the plain-Argdown notation skill (walking `relations[]` to confirm every claim and rule reaches the main claim) and deliver only output that passes.
 
 ## Descriptive Map Mode
 

@@ -1,65 +1,65 @@
 ---
 name: argdown-toulmin
-description: How to write an argument in plain Argdown -- named claims in prose sentences, premises and a conclusion joined by the rule that licenses the step, and the relations between them. Use for standalone .argdown documents, handbacks between agents, and verdicts on another agent's argument.
+description: Write arguments in top-down plain Argdown -- named prose claims, licensing `<Rule>` steps, linked vs convergent premises, inline caveats, and detached objections. Use for standalone .argdown documents, handbacks between agents, and verdicts on another agent's argument.
 ---
 
 # Writing Arguments in Argdown
 
-Write an argument so that a person can read it as prose and a parser can draw it. Use standard Argdown and nothing on top of it: no metadata blocks, no tags, no categories of evidence. Anything a reader needs to know about a claim (where it comes from, how sure you are, what it leaves open) goes in the sentence itself.
+Write an argument so a person reads it as prose and a parser builds its graph. Use standard Argdown prose sentences with no `{...}` metadata blocks: put each claim's source, qualifier, and open limits in the sentence itself. Replies to the user and PR or issue text stay Markdown.
 
-Replies to the user and PR or issue text stay Markdown.
+## Structure
 
-## The Parts
+Lead with the conclusion on line 1, then indent its support beneath it. Name every claim in multi-claim trees (`[Name]: sentence.`) so `# Detail` and later checks have stable targets.
 
-- **A claim** is one prose sentence with a name: `[Name]: sentence.` Name a claim when something else refers to it, and reuse the name exactly to mean the same claim. Say where a claim comes from in the sentence: a citation, a quote, a file and line, or "I assume".
-- **An argument** has a name in angle brackets and lists its premises, then the step, then the conclusion:
+```argdown
+# Summary
 
-  ```argdown
-  <Why the spike is the retries>
+[Spike is the retries]: The 12 October latency spike in service A comes from 429 retry storms rather than general slowness, limited to 12 October until other days are checked (trace-12oct.log:14-40).
+  <+ <Concurrency vs quota>: Raising worker concurrency fourfold against an unchanged quota produces retry storms whenever upstream throttles.
+    <+ [Slow spans hit 429]: Every span slower than 1,500 ms in the 12 October traces returned HTTP 429 (trace-12oct.log:14-29).
+    <+ [Concurrency raised]: The deploy raised worker concurrency from 4 to 16 (worker/pool.py:34-48).
+    <_ [Other days unchecked]: Traces from other days were not inspected, leaving slowness outside 12 October open.
+  <+ [Pool timeout lowered]: Deploy logs show the retry timeout dropped from 5s to 1s (deploy-12oct.txt:8).
+    <- [Timeout unisolated]: No isolated run tested the timeout change alone.
+  <+ [Retries exhausted budget]
 
-  (1) [Slow spans hit 429]: Every span slower than 1,500 ms in the 12 October traces returned HTTP 429.
-  (2) [Concurrency raised]: The deploy raised worker concurrency from 4 to 16 (worker/pool.py:34-48).
-  -- Four times the concurrency against an unchanged quota produces retry storms. --
-  (3) [Spike is the retries]: The latency spike comes from 429 retries and not from general slowness.
-  ```
+# Detail
 
-- **The step** is the line between the premises and the conclusion. A plain line of four hyphens (`----`) says only "therefore". A sentence between two hyphen pairs states the rule that licenses the step: why these premises are enough for this conclusion. State the rule whenever it is not obvious, in one plain sentence without commas (the parser splits the line on commas).
-- **Chaining**: an argument's conclusion becomes a premise of the next argument by reusing its name. That is how an argument builds up from small steps to its main claim.
+[Retries exhausted budget]: Worker retries consumed the per-minute request budget before foreground calls completed (metrics-12oct.csv:12).
+  <+ <Retry amplification>: Retrying failed calls synchronously multiplies request volume against the same quota.
+    <+ [Slow spans hit 429]
+    <+ [Quota unchanged]: The gateway rate limit stayed at 600 req/min across the deploy (gateway.yaml:9).
+```
 
-## Relations
+- **Rule steps (`<+ <Rule name>: sentence.`)**: State the licensing rule or burden on the line under the conclusion. Linked premises that work together sit as siblings under one `<Rule>`; independent convergent proofs sit as separate `<Rule>` siblings under the claim.
+- **Direct support (`<+ [Premise]: sentence.`)**: When an author cites facts without stating a general rule, attach `<+ [Premise]` and any `<- [Skipped check]` directly under `[Claim]`, reserving `<_` strictly for `<Rule>` nodes (Argdown 3.0 / RFC 0001 compatibility). Keep unstated rules out during restatement rather than synthesizing them.
+- **Chaining & shared lemmas**: Reuse a sub-conclusion by title only (`<+ [Retries exhausted budget]`) under each branch that relies on it, and expand its sub-tree once under `# Detail`.
+- **Locators & `# Detail`**: Put concise primary locators inline in `# Summary` claim sentences. Reserve `# Detail` strictly for multi-premise sub-arguments rather than 1-to-1 locator wrapper nodes.
+- **Shared attribution & splits**: A section heading or root claim naming a shared relay source covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly. Split compound source-and-caveat statements into `<+ [Source]: ...` and `<_ [Caveat]: ...` (under `<Rule>`) or `<- [Caveat]: ...` (under bare `[Claim]`).
 
-Write a relation on its own indented line under the claim or argument it starts from:
+## Relations by Role
 
-- `+>` supports, and `<+` is supported by.
-- `->` attacks a claim, and `<-` is attacked by.
-- `_>` undercuts an argument: it attacks the step, not a premise.
-- `><` marks two claims that contradict each other.
+- **Incoming (authoring, handbacks, and restatement)**: Indent `<+` (supported by), `<-` (attacked by, or caveat under bare `[Claim]`), and `<_` (undercut by, strictly under `<+ <Rule>`) beneath the claim or rule they qualify.
+- **Detached (appended audits, verdicts, and check findings)**: Write each objection as a standalone named claim aimed at its target: `  _> <Target>` (undercuts a rule step), `  -> [Target]` (attacks a claim), or `  >< [Target]` (contradicts a claim).
 
-An objection is an ordinary named claim with an attack or an undercut on what it objects to. A reply to an objection is an attack on the objection. Say in the sentence how serious an objection is and what would answer it.
+Author-stated skipped checks, unopened sources, and staleness caveats attached via `<_` or `<-` under a claim whose qualifier already narrows the conclusion to match them document the proof ceiling; they stand as honest admissions and draw an objection only if the headline still claims more than survives them.
 
-## Handbacks
+## Handbacks & Verdicts
 
-A handback may be in any format. When you write one in Argdown, keep it short:
+For an Argdown handback, open with `Ask:` and `Acceptance:` (when given), then the main claim with indented support at the depth the reader needs. Write routine completed steps or single lookups as one-line claims with their source in the sentence.
 
-- Open with `Ask:` restating the instructions you received, and `Acceptance:` quoting the acceptance criteria when you were given them.
-- Then the main conclusion as one named claim, with the conclusions that support it listed under it (`<+ [Name]: sentence.`).
-- Then only the arguments you stand behind, at the depth the reader needs. Leave out your working.
-- Something routine you did yourself is one claim on one line: `[Wrote task]: I wrote the results to note xyz123.` A one-line lookup is one claim with its source in the sentence.
-
-## Verdicts
-
-A verdict on someone else's argument opens with `Verdict: PASS`, `REVISE` or `FAIL` and a `Reason:` sentence saying whether the premises carry the conclusion. Each objection follows as a named claim aimed at what it objects to:
+For a verdict on another argument, open with `Verdict: PASS`, `REVISE`, or `FAIL` and a `Reason:` sentence, followed by detached objections:
 
 ```argdown
 Verdict: REVISE
-Reason: The traces support a link to the retries but not that nothing else contributed.
+Reason: The traces link the 12 October spike to retries, but the rule overreaches if applied beyond 12 October.
 
-[Other causes not excluded]: The traces cover one day, so a slow dependency on other days is not ruled out. Narrowing the conclusion to 12 October would answer this.
-  _> <Why the spike is the retries>
+[Scope wider than traces]: Other days were not inspected, so the rule does not cover spikes outside 12 October. Narrowing the rule to 12 October answers this.
+  _> <Concurrency vs quota>
 ```
 
-## Standalone Files
+## Standalone Files & Verification
 
-A standalone `.argdown` file may open with a title between `===` lines, then the main claim, then the arguments. Check it with the installed Argdown parser CLI (`argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`) and confirm in the emitted JSON that every argument reaches the main claim. If `argdown` is missing or the check fails, stop and report the error.
+A standalone `.argdown` file may open with title/frontmatter between `===` lines, followed by `# Summary` and `# Detail` sections (with no `argdown.config.json`). Escape literal underscores in sentences as `\_`, and keep bare `[` `]` `<` `>` out of sentences.
 
-Two things the parser needs: escape a literal underscore in a sentence as `\_`, and keep bare `[` `]` `<` `>` out of sentences.
+Verify with `argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>` and walk the emitted JSON `relations[]` (`from` → `to` across `support`, `attack`, `undercut`) to confirm every claim and rule reaches the main claim. If `argdown` is missing or compilation fails, stop and report the error.

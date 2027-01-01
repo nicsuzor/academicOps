@@ -11,11 +11,14 @@ You are given a conclusion and its justification, in any format. You may also be
 
 ## 1. Restate it
 
-Write the argument out in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations), at the level of detail the author gave.
+Write the argument out in top-down plain Argdown using the plain-Argdown notation skill (conclusion first, `<+ <Rule name>: sentence.` where the author states a rule, direct `<+ [Premise]: sentence.` where the author states facts without stating a rule, and named claims throughout), at the level of detail the author gave.
 
-- **Add nothing.** Restate only what the author wrote.
-- **Split compound claims.** One claim makes one assertion. A sentence that asserts several things becomes several claims, each of which needs its own support.
+- **Add nothing.** Restate only what the author wrote; keep unstated `<Rule>` nodes absent rather than synthesizing them.
+- **Split compound claims.** One claim makes one assertion. A sentence that asserts several things becomes several claims, each of which needs its own support. Split compound source-and-caveat sentences into `<+ [Source]: ...` and `<_ [Caveat]: ...` (under `<Rule>`) or `<- [Caveat]: ...` (under bare `[Claim]`).
+- **Keep caveats inline.** Attach author-stated skipped checks, unopened sources, and staleness caveats inline via `<_` (strictly under `<+ <Rule>`) or `<-` (under `[Claim]`, including when no `<Rule>` is stated). Reserve unstated missing-support defects for check findings.
+- **Hoist shared attribution.** Where a section heading or root claim names a shared relay source, it covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly.
 - **Pull out the words that do the work.** "Required", "only", "always", "best", "complete" and "covers the field" each assert something beyond the plain fact beside them. "The required format is X" claims that X is a format and also that nothing else will do. Write the second as its own claim.
+- **Reuse shared sub-conclusions.** When two branches depend on the same sub-conclusion, cite it by title only under the second branch and expand its sub-tree once under `# Detail`.
 
 Show the author the restatement. It is what gets checked, so a misreading must be visible.
 
@@ -25,13 +28,14 @@ Give each check to a fresh checker that sees the restated argument, the cited re
 
 - **Logic.** Does each step follow from its premises by the rule stated? Is anything contradicted elsewhere in the argument? Does the wording of each conclusion match its support in scope, quantity and certainty? Is there a nearby alternative that fits the same premises and would change what the reader does? If a question was given, does the conclusion answer it?
   - **Unstated premises.** A step depends on something the author did not say. If any reasonable reader would grant it without being told (ordinary meaning, plain membership of a class), let it pass. If a reader could reasonably doubt it and the conclusion turns on it, above all where the reader is being asked to do something, that is a missing step: name it.
-- **Attribution.** What the author did or saw themselves stands as their report. A relayed claim names its source once (whose report, a check handle from an earlier claim check, or a record) and keeps any caveat that source itself stated, such as something nobody observed or tested. A first-hand report or passed verdict so cited supports the claim as established: do not ask for a caveat that it was not independently verified, and do not fault a conclusion for stating it plainly. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
+- **Attribution.** What the author did or saw themselves stands as their report. A relayed claim names its source once (in its own sentence, its root claim, or a shared section heading) -- whose report, a check handle from an earlier claim check, or a record -- keeps any per-claim source differences explicit, and keeps any caveat that source itself stated, such as something nobody observed or tested. A first-hand report or passed verdict so cited supports the claim as established: do not ask for a caveat that it was not independently verified, and do not fault a conclusion for stating it plainly. A cited record that was itself checked is taken as written; confirm only that it says what it is cited for.
 - **Rules.** Only when a set of rules was given: does anything in the argument, or in what the author reports doing, break one of them? Check those rules and no others.
 
 Each checker follows the same discipline:
 
 - Judge what is written. Do not look anything up, open what is cited, or redo the work.
 - Do not ask for more depth than the author chose. A premise the author asks the reader to accept is not a defect. List it for the reader.
+- Author-stated skipped checks, unopened sources, and staleness caveats attached via `<_` or `<-` under a claim whose qualifier already narrows the conclusion to match them document the proof ceiling -- they stand as honest admissions and are only objected to if the headline still claims more than survives them.
 - A plain admission that something was not done ("I did not test this") stands as written. A claim that something can't or could not be done says why: what was tried and how it failed, or the rule or limit that stops it, named.
 - A claim that something was not found or is absent ("none found", "I saw no X", "does not exist") must provide supporting evidence of how it was searched (sources inspected, exact queries, commands, or filters, and any caps or truncations); flag a bare claim of absence or an absence conclusion drawn from a filtered or truncated search that could hide the answer.
 - A functionality or lack-of-capability claim ("X has no Y", "X does not support Y", "X only does Z") requires documentary evidence (an explicit statement of lack in current official documentation, or cited negative web-search results with queries) or an observed failure result -- not a bare claim of absence, blind binary grepping, or `--help` output alone.
@@ -54,6 +58,6 @@ On a pass, return:
 - the Argdown, top claim first, so a reader can stop as soon as they are convinced;
 - its sources: each named once (whose first-hand report, a check handle from an earlier claim check, or a record), with no note on what the reader is relying on and no caveat that anything was not independently verified.
 
-Otherwise return the verdict in plain Argdown using the plain-Argdown notation skill's verdict form (PASS, REVISE, or FAIL with a reason sentence): each objection a named claim aimed at the claim or step it concerns.
+Otherwise return the verdict in plain Argdown using the plain-Argdown notation skill's verdict form (PASS, REVISE, or FAIL with a reason sentence): each objection a detached named claim aimed at its target (`  _> <Target>`, `  -> [Target]`, or `  >< [Target]`).
 
 A checked conclusion can be cited by name in a later argument and taken as written there. If it is revised, whatever was built on it needs checking again.

@@ -5,7 +5,7 @@ description: Audit and stress-test a scholarly, legal, policy, or qualitative ar
 
 # Argument Audit
 
-Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in plain Argdown using the plain-Argdown notation skill (named prose claims, premises joined by the rule that licenses each step, and indented relations). Every finding is an ordinary named claim, in a prose sentence, aimed at the claim or step it concerns.
+Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in top-down plain Argdown using the plain-Argdown notation skill (conclusion first, `<+ <Rule name>: sentence.` or direct `<+ [Premise]: sentence.`, and named prose claims). Authored trees carry author-stated caveats inline (`<_` / `<-`); appended audit findings are detached named claims aimed at their target (`  _> <Target>`, `  -> [Target]`, or `  >< [Target]`).
 
 ## Procedure
 
@@ -15,7 +15,7 @@ Ask the person who wants the audit, or work out from their purpose, what they ar
 
 ### 2. Write the argument out
 
-If the input is prose or a flat list, first write it as chained arguments, each with its premises, the rule that licenses the step, and its conclusion.
+If the input is prose or a flat list, first write it as a top-down tree leading with each conclusion, then `<+ <Rule name>: sentence.` (with linked premises indented beneath it) or direct `<+ [Premise]: sentence.` when no rule is stated. Author-stated skipped checks, unopened sources, and staleness caveats attached inline via `<_` or `<-` beneath a claim whose qualifier already narrows the conclusion document the proof ceiling; object only if the headline still claims more than survives them.
 
 ### 3. Test each step that carries weight
 

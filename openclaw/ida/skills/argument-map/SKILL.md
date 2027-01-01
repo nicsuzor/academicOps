@@ -18,7 +18,7 @@ Produce three deliverables:
 
 ## Reconstruct & Integrate
 
-- **Grammar & extraction**: Write plain Argdown using plain-Argdown notation (named claims in prose sentences, premises, conclusions, and licensing warrants) and validate it with the Argdown parser.
+- **Grammar & extraction**: Write top-down plain Argdown using the plain-Argdown notation skill (conclusion first, `<+ <Rule name>: sentence.` or direct `<+ [Premise]: sentence.`, named claims in prose sentences, inline `<_` / `<-` for author-stated caveats, and shared sub-conclusions expanded once in `# Detail`). Validate it with `argdown json --logParserErrors --throwExceptions` and walk `relations[]` to confirm reachability.
 - **Match the text's structure**: Lead with the thesis, followed by one Argdown section per part in the text's order.
 - **Reconstruct charitably at supportable strength**: Supply unstated premises and warrants needed for validity as assumed items. When wording overstates the evidence (e.g. "veto" where evidence shows "sometimes limits"), narrow the label, quote the original wording in the sentence, and record the narrowed reading as a decision.
 - **Tag open items & preserve author calls**: Define the tag legend in frontmatter (`#conflict` covers out-of-thesis branches too; preserve author categories as tags). Tag conflicts, scope choices, and cut-offs and state the question raised rather than deciding them for the author. The renderer colours boxes by these tags.
@@ -34,8 +34,8 @@ python3 <skill-dir>/scripts/render.py <source-path-or-note-id> [--out <dir>]
 
 Run from or pointing `<skill-dir>` at this skill's directory. The rebuild runs through four stages:
 
-1. **Syntax Parsing**: Compiles Argdown source to a JSON AST via the Argdown parser.
-2. **Hierarchical Assembly & Layout**: Maps AST nodes visually ("nest first, arrow last": thesis headline, part zone panels, section columns, rectangular claim cards, dashed open-gap cards, dotted warrant blocks).
+1. **Syntax Parsing**: Compiles Argdown source in a temporary directory (reading optional `===` frontmatter for standalone canvases, with no `argdown.config.json`) to a JSON AST via the Argdown parser.
+2. **Hierarchical Assembly & Layout**: Maps AST nodes visually ("nest first, arrow last": thesis headline, part zone panels, section columns, rectangular claim cards, dashed open-gap cards, dotted warrant blocks derived from `relations[]` when `pcs` is empty).
 3. **Automated Audit**: Runs `pkb-excalidraw` (invoked by `scripts/render.py` for schema validation): `pkb-excalidraw check` (referential integrity, reciprocal `boundElements`, monotonic base-62 fractional indices without trailing zeros), `pkb-excalidraw overlap`, and `pkb-excalidraw arrows-check`.
 4. **Rendering & Page Synthesis**: Renders vector SVGs via `pkb-excalidraw screenshot` (invoked by `scripts/render.py` for headless rendering) and generates `<stem>-overview.md` with rendered SVGs, summary metrics, and open-issue audits.
 
@@ -47,5 +47,5 @@ Run from or pointing `<skill-dir>` at this skill's directory. The rebuild runs t
 
 ## Known Toolchain Caveats
 
-- The Argdown AST exporter (`@argdown/cli`, wrapped by `scripts/render.py`) turns escaped underscores (`\_`) inside `{...}` data fields (such as element IDs in `locator`) into non-breaking spaces (`U+00A0`) during JSON export, breaking round-trips, whereas `\_` in statement text round-trips as `_`; unquoted `: ` inside `===` YAML frontmatter values also aborts export.
+- Use prose sentences rather than `{...}` metadata blocks: the Argdown AST exporter (`@argdown/cli`, wrapped by `scripts/render.py`) turns escaped underscores (`\_`) inside `{...}` data fields into non-breaking spaces (`U+00A0`) during JSON export, whereas `\_` in statement text round-trips as `_`. Quote YAML values containing `: ` inside optional `===` frontmatter.
 - `scripts/render.py` halts with a non-zero exit status on every `argdown` and `pkb-excalidraw` failure (`check`, `overlap`, `arrows-check`, `screenshot`); inspect its exit status and output, and after any manual canvas edit outside `render.py`, run `pkb-excalidraw check`, `pkb-excalidraw overlap`, and `pkb-excalidraw arrows-check` directly.

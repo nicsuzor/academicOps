@@ -617,10 +617,33 @@ def build_excalidraw_canvas(
         warr_y = START_Y + 120.0
         ws = []
         for name, a in args.items():
-            if a.get("section") == filter_section or any(
-                p.get("title") in stmts and stmts[p["title"]].get("section") == filter_section
-                for p in a.get("pcs", [])
-            ):
+            in_sec = (
+                a.get("section") == filter_section
+                or node_section_map.get(name) == filter_section
+                or any(
+                    p.get("title") in stmts and node_section_map.get(p["title"]) == filter_section
+                    for p in a.get("pcs", [])
+                )
+                or any(
+                    r.get("relationType") == "support"
+                    and (
+                        (
+                            r.get("to") == name
+                            and r.get("toType") in (None, "argument")
+                            and r.get("from") in stmts
+                            and node_section_map.get(r["from"]) == filter_section
+                        )
+                        or (
+                            r.get("from") == name
+                            and r.get("fromType") in (None, "argument")
+                            and r.get("to") in stmts
+                            and node_section_map.get(r["to"]) == filter_section
+                        )
+                    )
+                    for r in rels
+                )
+            )
+            if in_sec:
                 ws.append((name, a))
         if ws:
             add_text(
@@ -635,13 +658,38 @@ def build_excalidraw_canvas(
             )
             warr_y += 40.0
             for wname, wa in ws:
-                w_desc = wa.get("description", "")
-                w_pcs = [p.get("title") for p in wa.get("pcs", []) if p.get("role") == "premise"]
-                w_conc = [
-                    p.get("title")
-                    for p in wa.get("pcs", [])
-                    if p.get("role") in ("conclusion", "main-conclusion")
-                ]
+                w_desc = wa.get("description")
+                if not w_desc:
+                    for m in wa.get("members", []):
+                        if m.get("text"):
+                            w_desc = m["text"]
+                            break
+                w_desc = w_desc or ""
+                wa_pcs = wa.get("pcs", [])
+                if wa_pcs:
+                    w_pcs = [p.get("title") for p in wa_pcs if p.get("role") == "premise"]
+                    w_conc = [
+                        p.get("title")
+                        for p in wa_pcs
+                        if p.get("role") in ("conclusion", "main-conclusion")
+                    ]
+                else:
+                    w_pcs = [
+                        r["from"]
+                        for r in rels
+                        if r.get("relationType") == "support"
+                        and r.get("to") == wname
+                        and r.get("toType") in (None, "argument")
+                        and r.get("from")
+                    ]
+                    w_conc = [
+                        r["to"]
+                        for r in rels
+                        if r.get("relationType") == "support"
+                        and r.get("from") == wname
+                        and r.get("fromType") in (None, "argument")
+                        and r.get("to")
+                    ]
                 w_txt = f"<{wname}>\n\n"
                 if w_pcs:
                     w_txt += "Premises: " + ", ".join(f"[{p}]" for p in w_pcs) + "\n"
