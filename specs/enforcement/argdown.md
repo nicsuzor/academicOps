@@ -26,7 +26,7 @@ Arguments use top-down indented trees rather than numbered premise-conclusion st
 - **Linked vs. convergent support**:
   - Co-dependent (linked) premises sit as sibling `<+` lines under one `<Rule>`.
   - Independent (convergent) lines of proof sit as separate sibling `<+ <Rule 1>` and `<+ <Rule 2>` branches under the conclusion.
-- **Direct support when no rule is stated**: When an author states facts supporting a claim without stating a general licensing rule, attach `<+ [Premise]: sentence.` directly under `[Claim]`. Attach `<_ [Skipped check]: sentence.` directly under `[Claim]` when no `<Rule>` was stated. During claim-check Stage 1 restatement, never synthesize an unstated `<Rule>` node.
+- **Direct support when no rule is stated**: When an author states facts supporting a claim without stating a general licensing rule, attach `<+ [Premise]: sentence.` directly under `[Claim]`. Attach `<- [Skipped check]: sentence.` directly under `[Claim]` when no `<Rule>` was stated, reserving `<_` strictly for `<Rule>` argument nodes (Argdown 3.0 / RFC 0001 compatibility). During claim-check Stage 1 restatement, never synthesize an unstated `<Rule>` node.
 - **Named leaves**: Name every claim in a multi-claim tree (`[Name]: sentence.`) so `# Detail` expansions and Stage 2 lenses address stable targets rather than auto-generated `Untitled` leaves.
 - **Shared lemmas (DAG reuse)**: When one sub-conclusion supports multiple branches, reference `[Sub-conclusion]` by title only under the second branch and expand its sub-tree once in `# Detail`.
 - **Relation polarity**:
@@ -73,7 +73,7 @@ Use standard plain-prose Argdown with no `{...}` metadata blocks and no `argdown
 [Spike is the retries]: The latency spike on 12 October comes from HTTP 429 retries, scoped to that day's traces.
   <+ [Slow spans hit 429]: Every span slower than 1,500 ms in the 12 October traces returned HTTP 429.
   <+ [Concurrency raised]: The deploy raised worker concurrency from 4 to 16 (worker/pool.py:34-48).
-  <_ [Other days unchecked]: Traces from other days were not inspected.
+  <- [Other days unchecked]: Traces from other days were not inspected.
 
 [Queue growth follows saturation]: Retry saturation also explains the queue growth on 12 October.
   <+ <Saturation rule>: Retry storms consume worker slots and back up queued jobs when pool size is capped.
@@ -87,10 +87,10 @@ Choose inline or detached notation by workflow role:
 
 | Workflow role | Relation form | Syntax pattern |
 | - | - | - |
-| Authoring, handbacks, Stage 1 restatement | Inline `<_` and `<-` | Indented `<_ [Caveat]: ...` under `<+ <Rule>` (or `[Claim]` when no rule was stated); `<- [Counter]: ...` under `[Claim]`. |
+| Authoring, handbacks, Stage 1 restatement | Inline `<_` and `<-` | Indented `<_ [Caveat]: ...` strictly under `<+ <Rule>`; `<- [Counter or Caveat]: ...` under `[Claim]` (including skipped checks when no `<Rule>` was stated). |
 | Appended audits, verdicts, Stage 2 `<findings>` | Detached `_>`, `->`, `><` | Top-level `[Objection]: ...` followed by `  _> <Target>`, `  -> [Target]`, or `  >< [Target]` without rewriting the target tree. |
 
-Compound source-plus-caveat sentences (for example, naming a secondary note while stating the primary file was not opened) split during authoring and Stage 1 restatement into positive support (`<+ [Source]`) and an inline undercut (`<_ [Caveat]`).
+Compound source-plus-caveat sentences (for example, naming a secondary note while stating the primary file was not opened) split during authoring and Stage 1 restatement into positive support (`<+ [Source]`) and an inline caveat (`<_ [Caveat]` under `<Rule>`, or `<- [Caveat]` under bare `[Claim]`).
 
 ### Reference Example (Detached Audit / Verdict Objections)
 
@@ -122,7 +122,7 @@ Compound source-plus-caveat sentences (for example, naming a secondary note whil
 
 - **Validation command**: `argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>`.
 - **Uniform `relations[]` graph**: Every `<+`, `<-`, `<_`, `+>`, `->`, `_>`, and `><` edge compiles into `relations[]` with `from`, `fromType` (`"equivalence-class"` or `"argument"`), `to`, `toType`, and `relationType` (`"support"`, `"attack"`, `"undercut"`, `"contradictory"`). Reachability to the main claim is verified by a single walk over `relations[]`.
-- **Direct `<_` on statements**: `@argdown/cli 2.0.0` accepts `<_` directly under `[Statement]` in both strict and loose modes, emitting `{"relationType": "undercut", "fromType": "equivalence-class", "toType": "equivalence-class"}`.
+- **Argdown 3.0 (RFC 0001) forward compatibility**: Undercuts (`<_` / `_>`) target `<Argument>` / `<Rule>` nodes only (RFC 0001 §2.2.5 and §3.5.3 reject statement-targeted undercuts as a syntax error), and each `[Name]: ...` is defined once and reused by title only (RFC 0001 §4.2). While `@argdown/cli 2.0.x` remains the active parser, `//` still begins a line comment (even inside URLs) and bare brackets parse as references; in both 2.x and RFC 0001, `\` stays the escape character (`\\` for literal backslashes, `\_` for paired underscores in prose).
 - **Escaping**: Escape literal underscores in prose as `\_` (which round-trips to `_` in JSON statement/argument text), and keep bare `[`, `]`, `<`, `>` out of prose sentences.
 - **Excluded features**:
   - `{...}` data blocks are excluded: `@argdown/cli 2.0.0` turns `\_` inside `{...}` into `U+00A0` on JSON export, aborts on blank lines inside blocks, and silently orphans nodes on title typos.

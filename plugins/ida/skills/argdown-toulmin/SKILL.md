@@ -20,7 +20,7 @@ Lead with the conclusion on line 1, then indent its support beneath it. Name eve
     <+ [Concurrency raised]: The deploy raised worker concurrency from 4 to 16 (worker/pool.py:34-48).
     <_ [Other days unchecked]: Traces from other days were not inspected, leaving slowness outside 12 October open.
   <+ [Pool timeout lowered]: Deploy logs show the retry timeout dropped from 5s to 1s (deploy-12oct.txt:8).
-    <_ [Timeout unisolated]: No isolated run tested the timeout change alone.
+    <- [Timeout unisolated]: No isolated run tested the timeout change alone.
   <+ [Retries exhausted budget]
 
 # Detail
@@ -32,14 +32,14 @@ Lead with the conclusion on line 1, then indent its support beneath it. Name eve
 ```
 
 - **Rule steps (`<+ <Rule name>: sentence.`)**: State the licensing rule or burden on the line under the conclusion. Linked premises that work together sit as siblings under one `<Rule>`; independent convergent proofs sit as separate `<Rule>` siblings under the claim.
-- **Direct support (`<+ [Premise]: sentence.`)**: When an author cites facts without stating a general rule, attach `<+ [Premise]` directly under `[Claim]`, and attach any `<_ [Skipped check]` directly under `[Claim]` as well. Keep unstated rules out during restatement rather than synthesizing them.
+- **Direct support (`<+ [Premise]: sentence.`)**: When an author cites facts without stating a general rule, attach `<+ [Premise]` and any `<- [Skipped check]` directly under `[Claim]`, reserving `<_` strictly for `<Rule>` nodes (Argdown 3.0 / RFC 0001 compatibility). Keep unstated rules out during restatement rather than synthesizing them.
 - **Chaining & shared lemmas**: Reuse a sub-conclusion by title only (`<+ [Retries exhausted budget]`) under each branch that relies on it, and expand its sub-tree once under `# Detail`.
 - **Locators & `# Detail`**: Put concise primary locators inline in `# Summary` claim sentences. Reserve `# Detail` strictly for multi-premise sub-arguments rather than 1-to-1 locator wrapper nodes.
-- **Shared attribution & splits**: A section heading or root claim naming a shared relay source covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly. Split compound source-and-caveat statements into `<+ [Source]: ...` and `<_ [Caveat]: ...`.
+- **Shared attribution & splits**: A section heading or root claim naming a shared relay source covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly. Split compound source-and-caveat statements into `<+ [Source]: ...` and `<_ [Caveat]: ...` (under `<Rule>`) or `<- [Caveat]: ...` (under bare `[Claim]`).
 
 ## Relations by Role
 
-- **Incoming (authoring, handbacks, and restatement)**: Indent `<+` (supported by), `<-` (attacked by), and `<_` (undercut by, under `<+ <Rule>` or `[Claim]`) beneath the claim or rule they qualify.
+- **Incoming (authoring, handbacks, and restatement)**: Indent `<+` (supported by), `<-` (attacked by, or caveat under bare `[Claim]`), and `<_` (undercut by, strictly under `<+ <Rule>`) beneath the claim or rule they qualify.
 - **Detached (appended audits, verdicts, and check findings)**: Write each objection as a standalone named claim aimed at its target: `  _> <Target>` (undercuts a rule step), `  -> [Target]` (attacks a claim), or `  >< [Target]` (contradicts a claim).
 
 Author-stated skipped checks, unopened sources, and staleness caveats attached via `<_` or `<-` under a claim whose qualifier already narrows the conclusion to match them document the proof ceiling; they stand as honest admissions and draw an objection only if the headline still claims more than survives them.
