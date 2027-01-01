@@ -126,23 +126,30 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path: Path) -> None:
 def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
     tmp_path: Path,
 ) -> None:
-    """adapt_claude drops rules/<name>.md duplicated by output-styles/<name>.md, keeping axioms."""
+    """adapt_claude drops rules/<name>.md duplicated by output-styles/<name>.md, while all clients expand append-section."""
 
-    def _seed(root: Path) -> Path:
+    def _seed(root: Path) -> tuple[Path, Path]:
         src = root / "src"
         build_dir = root / "build"
         for base in (src, build_dir):
             (base / "rules" / "allow").mkdir(parents=True)
             (base / "rules").mkdir(parents=True, exist_ok=True)
             (base / "output-styles").mkdir(parents=True)
+            (base / "skills" / "s").mkdir(parents=True)
+            (base / "skills" / "s" / "SKILL.md").write_text(
+                "---\nname: s\ndescription: Skill\n---\n\n## Shared\n\nUse `ida:helper` cold.\n\n## Other\n\nIgnored.",
+                encoding="utf-8",
+            )
             (base / "rules" / "allow" / "axiom.md").write_text(
                 "---\ndescription: Axiom\ntrigger: always_on\n---\n\nAxiom body.", encoding="utf-8"
             )
             (base / "rules" / "serious.md").write_text(
-                "---\ndescription: Style\ntrigger: always_on\n---\n\nStyle body.", encoding="utf-8"
+                "---\ndescription: Style\ntrigger: always_on\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.",
+                encoding="utf-8",
             )
             (base / "output-styles" / "serious.md").write_text(
-                "---\nname: Serious\ndescription: Style\n---\n\nStyle body.", encoding="utf-8"
+                "---\nname: Serious\ndescription: Style\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.",
+                encoding="utf-8",
             )
         return src, build_dir
 
@@ -157,11 +164,17 @@ def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
         ),
     )
     assert {p.name for p in (c_build / "rules").iterdir()} == {"axiom.md"}
-    assert (c_build / "output-styles" / "serious.md").is_file()
+    c_style = (c_build / "output-styles" / "serious.md").read_text(encoding="utf-8")
+    assert "append-section" not in c_style
+    assert "Use `ida:helper` cold." in c_style
+    assert "Ignored." not in c_style
     auto_mode = json.loads((c_build / "auto-mode.json").read_text(encoding="utf-8"))["autoMode"]
     assert auto_mode == {"allow": ["$defaults", "Axiom body."]}
 
-    for client, adapter in (("agy", adapt_agy), ("openclaw", adapt_openclaw)):
+    for client, adapter, expected_line in (
+        ("agy", adapt_agy, "Use `helper` cold."),
+        ("openclaw", adapt_openclaw, "Use `ida:helper` cold."),
+    ):
         src, bdir = _seed(tmp_path / client)
         adapter(
             bdir,
@@ -174,6 +187,10 @@ def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
         )
         assert {p.name for p in (bdir / "rules").iterdir()} == {"axiom.md", "serious.md"}
         assert not (bdir / "output-styles").exists()
+        rule_text = (bdir / "rules" / "serious.md").read_text(encoding="utf-8")
+        assert "append-section" not in rule_text
+        assert expected_line in rule_text
+        assert "Ignored." not in rule_text
 
 
 @pytest.mark.integration

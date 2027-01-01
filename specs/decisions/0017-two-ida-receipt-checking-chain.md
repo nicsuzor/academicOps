@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-01
 decision-makers: framework maintainers
 ---
@@ -68,7 +68,7 @@ Chosen option: **Option 4**.
 - **Enforcement map**: Checked `specs/enforcement/`; no separate deployment enforcement map exists (`read`).
 - **Audience**: Interactive Serious-persona sessions (`agents/ida.md`: face Ida and her twin), `/nope` callers, single-agent `SURFACE-INIT.md` callers citing a prior receipt handle, and Telegram sessions using `ida-telegram:telegram-ida`.
 - **Delivery**:
-  - Build adapters (`build/build.py`, `build/clients/{claude,agy,openclaw}.py`, `build/marketplace.py`, `read`) build `plugins/ida/agents/ida.md` and `plugins/ida/skills/{rewrite,nope}/SKILL.md` into `dist/ida-{claude,agy,openclaw}`, `dist/cowork/ida` (Claude), `dist/openclaw/ida` (OpenClaw), and `dist/plugins/ida` (`agy`, stripping `ida:` prefixes); built output and post-change interactive runtime adherence are `inferred` until built and run.
+  - Build adapters (`build/build.py`, `build/clients/{claude,agy,openclaw}.py`, `build/marketplace.py`, `read`) build `plugins/ida/agents/ida.md` and `plugins/ida/skills/{rewrite,nope}/SKILL.md` into `dist/ida-{claude,agy,openclaw}`, `dist/cowork/ida` (Claude), `dist/openclaw/ida` (OpenClaw), and `dist/plugins/ida` (`agy`, stripping `ida:` prefixes; built output `observed` via `make build`; post-change interactive runtime adherence `inferred` until live runs).
   - `plugins/ida-telegram/{instructions/instructions.md,agents/telegram-ida.md}` build for Claude Code only (`read`); `SURFACE-INIT.md` delivers on manual paste (`inferred`).
 - **Leakage**: Sessions using the `plugins/ida` base layer without selecting `agents/ida.md` do not load the two-Ida Serious persona body (only its agent metadata/description is registered in the plugin; `read`). Subagents spawned by the twin do not load `agents/ida.md` unless explicitly spawned as `ida:ida`. `ida-telegram` ships only to Claude Code Telegram surfaces.
 - **Placement**: Placing the Summary-only + pre-cited Step-2 handle contract directly in `plugins/ida/agents/ida.md` (Steps 2-3, twin Step 4, and `"Who you are"`), `plugins/ida/skills/nope/SKILL.md` (Steps 1-3), and `SURFACE-INIT.md` reaches every 4-lens summary caller at the exact point of invocation without touching non-Ida worker agents or adding wire-protocol complexity.

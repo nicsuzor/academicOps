@@ -12,14 +12,13 @@
                                 appended to the body (fails closed if missing)
 """
 
-import re
 from pathlib import Path
 
-from build.agents import adapt_agents, parse_frontmatter, strip_frontmatter, write_frontmatter_md
+from build.agents import adapt_agents, strip_frontmatter
 from build.context import BuildContext
 from build.errors import BuildError
 from build.manifest import write_json
-from build.tree import flatten_rules
+from build.tree import expand_append_sections, flatten_rules
 
 _AUTO_MODE_BUCKETS = ("environment", "allow", "soft_deny", "hard_deny")
 
@@ -73,7 +72,7 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
         write_json(build_dir / "auto-mode.json", {"autoMode": auto_mode})
 
     adapt_agents(build_dir, "claude")
-    _adapt_output_styles(build_dir)
+    expand_append_sections(build_dir / "output-styles", build_dir)
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
     output_styles_dir = build_dir / "output-styles"
     rules_dir = build_dir / "rules"
@@ -82,30 +81,3 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
             rule_dup = rules_dir / style.name
             if rule_dup.is_file():
                 rule_dup.unlink()
-
-
-def _adapt_output_styles(build_dir: Path) -> None:
-    """Append each style's `append-section`, so a style and a skill share one source."""
-    for style in sorted((build_dir / "output-styles").glob("*.md")):
-        parsed = parse_frontmatter(style.read_text(encoding="utf-8"), style)
-        if parsed is None:
-            raise BuildError(f"{style}: output style has no valid YAML mapping frontmatter")
-        frontmatter, raw_body = parsed
-        body = raw_body.strip()
-        source = frontmatter.pop("append-section", None)
-        if source:
-            rel_path, _, heading = source.partition("#")
-            body = f"{body}\n\n{_read_section(build_dir / rel_path, heading)}"
-        write_frontmatter_md(style, frontmatter, body)
-
-
-def _read_section(path: Path, heading: str) -> str:
-    """Return the text under `## <heading>`, up to the next `## ` heading."""
-    if not path.is_file():
-        raise BuildError(f"append-section: {path} does not exist")
-    text = strip_frontmatter(path.read_text(encoding="utf-8"))
-    for section in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
-        title, _, content = section.partition("\n")
-        if title.strip() == heading and content.strip():
-            return content.strip()
-    raise BuildError(f"append-section: {path} has no '## {heading}' section with text")

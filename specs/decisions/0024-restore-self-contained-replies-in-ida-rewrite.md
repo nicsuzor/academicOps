@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-01
 decision-makers: framework maintainers
 ---
@@ -78,9 +78,9 @@ Chosen option: **Option 5**.
 - **Enforcement map**: Checked `specs/enforcement/`; no separate deployment enforcement map exists (`read`).
 - **Audience**: Every main session that writes to the user, captures user dumps, or presents exploratory artifacts across Claude Code (local, cloud, Projects, Duet, Cowork), `agy`, OpenClaw, and pasted `SURFACE-INIT.md` surfaces, plus Serious-persona `agents/ida.md`, `telegram-ida`, `/nope`, and `/rewrite` callers.
 - **Delivery**:
-  - Build adapters (`build/build.py`, `build/tree.py`, `build/clients/{claude,agy,openclaw}.py`, `build/marketplace.py`, `read`) copy `plugins/ida/skills/rewrite/SKILL.md` into `dist/ida-{claude,agy,openclaw}`, `dist/cowork/ida`, `dist/openclaw/ida`, and `dist/plugins/ida` (`inferred` until built on this branch).
-  - `plugins/ida/output-styles/talking-to-the-user.md` (with `Register 1: the user` appended by `expand_append_sections`, `read`) builds into `dist/ida-claude/output-styles/` and `dist/cowork/ida/output-styles/` (prior build `observed` reaching Claude Code 2.1.358 main sessions with default, appended, replaced prompts, and `--agent ida:ida`; updated prose and Cowork application `inferred`).
-  - `plugins/ida/rules/talking-to-the-user.md` (with `Register 1: the user` appended during `flatten_rules` in `build/tree.py`, `read`) builds into `dist/ida-agy/rules/` and `dist/ida-openclaw/rules/` and is unlinked from `dist/ida-claude/rules/` by `build/clients/claude.py` (`inferred` until built on this branch; `agy` loads plugin `rules/*.md` at startup per [`specs/enforcement/axioms-ownership.md`](../enforcement/axioms-ownership.md), `read`; OpenClaw loading `inferred`).
+  - Build adapters (`build/build.py`, `build/tree.py`, `build/clients/{claude,agy,openclaw}.py`, `build/marketplace.py`, `read`) copy `plugins/ida/skills/rewrite/SKILL.md` into `dist/ida-{claude,agy,openclaw}`, `dist/cowork/ida`, `dist/openclaw/ida`, and `dist/plugins/ida` (`observed` via `make build`).
+  - `plugins/ida/output-styles/talking-to-the-user.md` (with `Register 1: the user` appended by `expand_append_sections`, `read`) builds into `dist/ida-claude/output-styles/` and `dist/cowork/ida/output-styles/` (built output `observed` via `make build`; prior build `observed` reaching Claude Code 2.1.358 main sessions with default, appended, replaced prompts, and `--agent ida:ida`; updated prose runtime adherence and Cowork application `inferred`).
+  - `plugins/ida/rules/talking-to-the-user.md` (with `Register 1: the user` appended during `flatten_rules` in `build/tree.py`, `read`) builds into `dist/ida-agy/rules/` and `dist/ida-openclaw/rules/` and is unlinked from `dist/ida-claude/rules/` by `build/clients/claude.py` (built expansion, `agy` prefix stripping, and Claude exclusion `observed` via `make build`; `agy` loads plugin `rules/*.md` at startup per [`specs/enforcement/axioms-ownership.md`](../enforcement/axioms-ownership.md), `read`; OpenClaw loading `inferred`).
   - External claim-checker deployments sync `plugins/ida/skills/rewrite/SKILL.md` via their repository sync script (`inferred` from cross-repo sync contract).
   - `plugins/ida-telegram/agents/telegram-ida.md` builds for Claude Code only (`read`); `SURFACE-INIT.md` delivers its condensed bullet on manual paste (`inferred`).
 - **Leakage**:
