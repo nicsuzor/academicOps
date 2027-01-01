@@ -14,7 +14,7 @@ from build.agents import adapt_agents
 from build.context import BuildContext
 from build.errors import BuildError
 from build.manifest import write_json
-from build.tree import flatten_rules
+from build.tree import expand_append_sections, flatten_rules
 
 
 def adapt(build_dir: Path, ctx: BuildContext) -> None:
@@ -30,5 +30,6 @@ def adapt(build_dir: Path, ctx: BuildContext) -> None:
 
     adapt_agents(build_dir, "openclaw")
     flatten_rules(build_dir / "rules", ctx.plugin.directory)
+    expand_append_sections(build_dir / "rules", build_dir)
     if (build_dir / "output-styles").is_dir():
         shutil.rmtree(build_dir / "output-styles")

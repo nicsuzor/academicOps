@@ -14,7 +14,6 @@ import yaml
 from build.build import build_all
 from build.clients.agy import adapt as adapt_agy
 from build.clients.claude import adapt as adapt_claude
-from build.clients.openclaw import adapt as adapt_openclaw
 from build.context import BuildContext, Plugin
 from build.tools import load_tool_config
 
@@ -126,43 +125,83 @@ def test_compile_auto_mode_skips_none_bucket(tmp_path: Path) -> None:
 def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
     tmp_path: Path,
 ) -> None:
-    """adapt_claude drops rules/<name>.md duplicated by output-styles/<name>.md, while all clients expand append-section."""
+    """build_all unlinks Claude duplicate rules, strips agy prefixes before rule append-section expansion, and preserves axioms."""
+    repo_root = tmp_path / "repo"
+    p_dir = repo_root / "plugins" / "p"
+    (p_dir / "manifest").mkdir(parents=True)
+    (p_dir / "rules" / "allow").mkdir(parents=True)
+    (p_dir / "output-styles").mkdir(parents=True)
+    (p_dir / "skills" / "s").mkdir(parents=True)
 
-    def _seed(root: Path) -> tuple[Path, Path]:
-        src = root / "src"
-        build_dir = root / "build"
-        for base in (src, build_dir):
-            (base / "rules" / "allow").mkdir(parents=True)
-            (base / "rules").mkdir(parents=True, exist_ok=True)
-            (base / "output-styles").mkdir(parents=True)
-            (base / "skills" / "s").mkdir(parents=True)
-            (base / "skills" / "s" / "SKILL.md").write_text(
-                "---\nname: s\ndescription: Skill\n---\n\n## Shared\n\nUse `ida:helper` cold.\n\n## Other\n\nIgnored.",
-                encoding="utf-8",
-            )
-            (base / "rules" / "allow" / "axiom.md").write_text(
-                "---\ndescription: Axiom\ntrigger: always_on\n---\n\nAxiom body.", encoding="utf-8"
-            )
-            (base / "rules" / "serious.md").write_text(
-                "---\ndescription: Style\ntrigger: always_on\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.",
-                encoding="utf-8",
-            )
-            (base / "output-styles" / "serious.md").write_text(
-                "---\nname: Serious\ndescription: Style\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.",
-                encoding="utf-8",
-            )
-        return src, build_dir
-
-    c_src, c_build = _seed(tmp_path / "claude")
-    adapt_claude(
-        c_build,
-        BuildContext(
-            plugin=Plugin("p", "p", "d", "productivity", c_src),
-            client="claude",
-            version=VERSION,
-            manifests={"plugin": {"name": "p"}},
-        ),
+    (repo_root / "marketplace.toml").write_text(
+        'name = "m"\ndescription = "d"\n[owner]\nname = "o"\n[[plugins]]\ndirectory = "p"\nname = "p"\ndescription = "d"\ncategory = "productivity"\n',
+        encoding="utf-8",
     )
+    (p_dir / "manifest" / "plugin.json").write_text(
+        json.dumps(
+            {
+                "manifestVersion": "1.0",
+                "name": "p",
+                "clients": {
+                    "__base__": {
+                        "name": "p",
+                        "description": "d",
+                        "author": {"name": "o"},
+                        "license": "MIT",
+                    },
+                    "claude": {},
+                    "agy": {},
+                    "openclaw": {},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (p_dir / "skills" / "s" / "SKILL.md").write_text(
+        "---\nname: s\ndescription: Skill\n---\n\n## Shared\n\nUse `ida:helper` cold.\n\n## Other\n\nIgnored.\n",
+        encoding="utf-8",
+    )
+    (p_dir / "rules" / "allow" / "axiom.md").write_text(
+        "---\ndescription: Axiom\ntrigger: always_on\n---\n\nAxiom body.\n", encoding="utf-8"
+    )
+    (p_dir / "rules" / "serious.md").write_text(
+        "---\ndescription: Style\ntrigger: always_on\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.\n",
+        encoding="utf-8",
+    )
+    (p_dir / "output-styles" / "serious.md").write_text(
+        "---\nname: Serious\ndescription: Style\nappend-section: 'skills/s/SKILL.md#Shared'\n---\n\nStyle header.\n",
+        encoding="utf-8",
+    )
+
+    subprocess.run(["git", "init", str(repo_root)], check=True, capture_output=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo_root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "init",
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    dist_root = tmp_path / "dist"
+    build_all(
+        repo_root,
+        dist_root,
+        marketplace_path=repo_root / "marketplace.toml",
+        clients=("claude", "agy", "openclaw"),
+        version=VERSION,
+    )
+
+    c_build = dist_root / "p-claude"
     assert {p.name for p in (c_build / "rules").iterdir()} == {"axiom.md"}
     c_style = (c_build / "output-styles" / "serious.md").read_text(encoding="utf-8")
     assert "append-section" not in c_style
@@ -171,20 +210,11 @@ def test_claude_excludes_rule_matching_output_style_while_other_clients_keep_it(
     auto_mode = json.loads((c_build / "auto-mode.json").read_text(encoding="utf-8"))["autoMode"]
     assert auto_mode == {"allow": ["$defaults", "Axiom body."]}
 
-    for client, adapter, expected_line in (
-        ("agy", adapt_agy, "Use `helper` cold."),
-        ("openclaw", adapt_openclaw, "Use `ida:helper` cold."),
+    for dist_name, expected_line in (
+        ("p-agy", "Use `helper` cold."),
+        ("p-openclaw", "Use `ida:helper` cold."),
     ):
-        src, bdir = _seed(tmp_path / client)
-        adapter(
-            bdir,
-            BuildContext(
-                plugin=Plugin("p", "p", "d", "productivity", src),
-                client=client,
-                version=VERSION,
-                manifests={"plugin": {"name": "p"}},
-            ),
-        )
+        bdir = dist_root / dist_name
         assert {p.name for p in (bdir / "rules").iterdir()} == {"axiom.md", "serious.md"}
         assert not (bdir / "output-styles").exists()
         rule_text = (bdir / "rules" / "serious.md").read_text(encoding="utf-8")

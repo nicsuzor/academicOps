@@ -136,7 +136,7 @@ def assert_no_build_artifacts(root: Path) -> None:
 
 
 def flatten_rules(rules_dir: Path, plugin_name: str = "") -> None:
-    """Flatten ``rules/**/*.md`` into ``rules/<filename>.md``, validate frontmatter, and expand `append-section`."""
+    """Flatten ``rules/**/*.md`` into ``rules/<filename>.md`` and validate frontmatter."""
     if not rules_dir.is_dir():
         return
 
@@ -164,5 +164,3 @@ def flatten_rules(rules_dir: Path, plugin_name: str = "") -> None:
     for item in sorted(rules_dir.iterdir()):
         if item.is_dir():
             shutil.rmtree(item)
-
-    expand_append_sections(rules_dir, rules_dir.parent)
