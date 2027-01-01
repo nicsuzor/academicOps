@@ -23,6 +23,31 @@ _AGY_MESSAGE_RE = re.compile(
     re.DOTALL,
 )
 
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
+_PEER_PREAMBLE_RE = re.compile(
+    r"^(?:Another Claude session sent a message:\s*)+",
+    re.IGNORECASE,
+)
+_NON_CHANNEL_WRAPPER_RE = re.compile(
+    r"^\s*<(?:"
+    r"(?:cross-session-message|teammate-message|task-notification|subagent-handback|"
+    r"agent-message|coordinator-relay|relay|handback|command-message|system-reminder|subagent_reminder|subagent-reminder)(?=[\s>/]|$)"
+    r"|local-command-"
+    r"|scheduled-"
+    r")",
+    re.IGNORECASE,
+)
+CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
+CLAUDE_TURN_CONTINUATION_RE = re.compile(
+    r"^\s*<(?:task-notification|system-reminder)(?=[\s>/]|$)",
+    re.IGNORECASE,
+)
+
+
+def has_non_channel_wrapper(text: str) -> bool:
+    """Return True if text begins with a non-channel Claude wrapper or peer preamble."""
+    return bool(_PEER_PREAMBLE_RE.match(text) or _NON_CHANNEL_WRAPPER_RE.match(text))
+
 
 def apply_plugin_options(environ: MutableMapping[str, str]) -> list[str]:
     """Set each variable from CLAUDE_PLUGIN_OPTION_<KEY>, returning conflicting variable names."""

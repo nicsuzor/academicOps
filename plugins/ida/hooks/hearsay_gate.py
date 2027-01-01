@@ -20,6 +20,9 @@ if str(_HOOKS_DIR) not in sys.path:
     sys.path.insert(0, str(_HOOKS_DIR))
 
 from _common import (
+    ANSI_ESCAPE_RE,
+    CHANNEL_PREFIX_RE,
+    CLAUDE_TURN_CONTINUATION_RE,
     apply_plugin_options,
     cf_access_headers,
     is_agy_subagent,
@@ -54,14 +57,6 @@ OUTBOUND_PROSE_TOOLS: frozenset[str] = frozenset(
         "telegram_send_message",
         "discord_reply",
         "discord_send_message",
-    }
-)
-
-ASYNC_HANDOFF_TOOLS: frozenset[str] = frozenset(
-    {
-        "SendMessage",
-        "send_message",
-        "invoke_subagent",
     }
 )
 
@@ -541,7 +536,32 @@ def _is_verify_claims_result_clean(raw_content: Any) -> bool:
     return _is_verify_claims_text_clean(text)
 
 
-def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
+def _claude_entry_text(entry: dict[str, Any]) -> str:
+    msg = entry.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    if isinstance(content, str):
+        return ANSI_ESCAPE_RE.sub("", content).strip()
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                cleaned = ANSI_ESCAPE_RE.sub("", item).strip()
+                if cleaned:
+                    parts.append(cleaned)
+            elif isinstance(item, dict) and item.get("type") == "text":
+                text = item.get("text")
+                if isinstance(text, str):
+                    cleaned = ANSI_ESCAPE_RE.sub("", text).strip()
+                    if cleaned:
+                        parts.append(cleaned)
+        if not parts:
+            return ""
+        non_cont = [p for p in parts if not CLAUDE_TURN_CONTINUATION_RE.match(p)]
+        return "\n".join(non_cont if non_cont else parts)
+    return ""
+
+
+def _read_claude_transcript_entries(transcript_path: str) -> list[dict[str, Any]]:
     if not transcript_path:
         return []
     path = Path(transcript_path)
@@ -555,25 +575,51 @@ def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
         ]
     except (OSError, json.JSONDecodeError):
         return []
+    return [e for e in entries if isinstance(e, dict)]
 
+
+def _is_claude_tool_result_entry(entry: dict[str, Any]) -> bool:
+    msg = entry.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    return (
+        isinstance(content, list)
+        and bool(content)
+        and all(isinstance(item, dict) and item.get("type") == "tool_result" for item in content)
+    )
+
+
+def _slice_claude_turn_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     start_idx = 0
     for idx in range(len(entries) - 1, -1, -1):
         entry = entries[idx]
         if entry.get("type") != "user" or entry.get("isMeta"):
             continue
-        msg = entry.get("message")
-        content = msg.get("content") if isinstance(msg, dict) else None
-        is_tool_result = isinstance(content, list) and all(
-            isinstance(item, dict) and item.get("type") == "tool_result" for item in content
-        )
-        if not is_tool_result:
+        if not _is_claude_tool_result_entry(entry):
             start_idx = idx
             break
     return entries[start_idx:]
 
 
+def _read_claude_turn_entries(transcript_path: str) -> list[dict[str, Any]]:
+    return _slice_claude_turn_entries(_read_claude_transcript_entries(transcript_path))
+
+
+def _is_channel_originated_claude(entries: list[dict[str, Any]]) -> bool:
+    for entry in reversed(entries):
+        if entry.get("type") != "user" or entry.get("isMeta"):
+            continue
+        if _is_claude_tool_result_entry(entry):
+            continue
+        text = _claude_entry_text(entry)
+        if not text or CLAUDE_TURN_CONTINUATION_RE.match(text):
+            continue
+        return bool(CHANNEL_PREFIX_RE.match(text))
+    return False
+
+
 def _claude_turn_flags(transcript_path: str) -> tuple[bool, bool, bool]:
-    entries = _read_claude_turn_entries(transcript_path)
+    all_entries = _read_claude_transcript_entries(transcript_path)
+    entries = _slice_claude_turn_entries(all_entries)
     tool_uses: list[tuple[str, str, dict[str, Any]]] = []
     tool_results: dict[str, tuple[bool, Any]] = {}
 
@@ -601,14 +647,9 @@ def _claude_turn_flags(transcript_path: str) -> tuple[bool, bool, bool]:
                             block_item.get("content"),
                         )
 
-    last_is_async = False
     has_clean_final_verify = False
     if tool_uses:
         last_tid, last_name, last_input = tool_uses[-1]
-        if last_name in ASYNC_HANDOFF_TOOLS or (
-            last_name == "Agent" and bool(last_input.get("run_in_background"))
-        ):
-            last_is_async = True
         last_leaf, last_args = _unwrap_tool(last_name, last_input)
         if _is_verify_claims_tool(last_leaf) and _has_all_verify_lenses(last_args):
             if last_tid and last_tid in tool_results:
@@ -624,13 +665,14 @@ def _claude_turn_flags(transcript_path: str) -> tuple[bool, bool, bool]:
                 has_succeeded_outbound = True
                 break
 
-    return last_is_async, has_succeeded_outbound, has_clean_final_verify
+    is_channel_originated = _is_channel_originated_claude(all_entries)
+    return has_succeeded_outbound, has_clean_final_verify, is_channel_originated
 
 
-def _agy_turn_state(raw: dict[str, Any]) -> tuple[str, bool, bool, bool]:
+def _agy_turn_state(raw: dict[str, Any]) -> tuple[str, bool, bool]:
     entries = read_agy_entries(raw)
     if not entries:
-        return "", False, False, False
+        return "", False, False
 
     start_idx = 0
     for idx in range(len(entries) - 1, -1, -1):
@@ -682,7 +724,6 @@ def _agy_turn_state(raw: dict[str, Any]) -> tuple[str, bool, bool, bool]:
                 last_tool_calls = batch
                 last_tc_generics = generics
 
-    last_is_async = any(name in ASYNC_HANDOFF_TOOLS for name, _ in last_tool_calls)
     has_clean_final_verify = False
     if last_tool_calls and last_tc_generics:
         last_name, last_args = last_tool_calls[-1]
@@ -710,16 +751,7 @@ def _agy_turn_state(raw: dict[str, Any]) -> tuple[str, bool, bool, bool]:
                             has_clean_final_verify = _is_verify_claims_result_clean(c)
                             break
 
-    return final_text, last_is_async, has_succeeded_outbound, has_clean_final_verify
-
-
-def _has_running_background_task(raw: dict[str, Any]) -> bool:
-    tasks = raw.get("background_tasks")
-    if not isinstance(tasks, list):
-        return False
-    return any(
-        isinstance(t, dict) and str(t.get("status") or "").lower() == "running" for t in tasks
-    )
+    return final_text, has_succeeded_outbound, has_clean_final_verify
 
 
 def handle_pre_tool_use(raw: dict[str, Any], client: str) -> dict[str, Any] | None:
@@ -791,10 +823,8 @@ def handle_stop(raw: dict[str, Any], client: str) -> dict[str, Any] | None:
         term = str(raw.get("terminationReason") or "").strip()
         if term and term != "NO_TOOL_CALL":
             return None
-        prose, last_is_async, has_succeeded_outbound, has_clean_verify = _agy_turn_state(raw)
-        if not prose:
-            return None
-        if last_is_async and raw.get("fullyIdle") is False:
+        prose, has_succeeded_outbound, has_clean_verify = _agy_turn_state(raw)
+        if not prose or not _TAG_RE.sub("", prose).strip():
             return None
         if has_succeeded_outbound or has_clean_verify:
             return None
@@ -805,13 +835,13 @@ def handle_stop(raw: dict[str, Any], client: str) -> dict[str, Any] | None:
             or raw.get("message")
             or ""
         ).strip()
-        if not prose:
+        if not prose or not _TAG_RE.sub("", prose).strip():
             return None
         transcript_path = str(raw.get("transcript_path") or raw.get("transcriptPath") or "")
-        last_is_async, has_succeeded_outbound, has_clean_verify = _claude_turn_flags(
+        has_succeeded_outbound, has_clean_verify, is_channel_originated = _claude_turn_flags(
             transcript_path
         )
-        if last_is_async and _has_running_background_task(raw):
+        if is_channel_originated:
             return None
         if has_succeeded_outbound or has_clean_verify:
             return None

@@ -20,8 +20,11 @@ if str(_HOOKS_DIR) not in sys.path:
 
 from _common import (
     AGY_USER_REQUEST_RE,
+    ANSI_ESCAPE_RE,
+    CHANNEL_PREFIX_RE,
     apply_plugin_options,
     cf_access_headers,
+    has_non_channel_wrapper,
     is_agy_subagent,
     is_interactive_session,
     is_session_start_or_harness_injection,
@@ -36,27 +39,12 @@ _MAX_QUERY_CHARS = 8192
 _DEFAULT_SEARCH_LIMIT = 5
 _DEFAULT_SEARCH_DETAIL = "snippet"
 
-_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
-_PEER_PREAMBLE_RE = re.compile(
-    r"^(?:Another Claude session sent a message:\s*)+",
-    re.IGNORECASE,
-)
-_NON_CHANNEL_WRAPPER_RE = re.compile(
-    r"^\s*<(?:"
-    r"(?:cross-session-message|teammate-message|task-notification|subagent-handback|"
-    r"agent-message|coordinator-relay|relay|handback|command-message|system-reminder|subagent_reminder|subagent-reminder)(?=[\s>/]|$)"
-    r"|local-command-"
-    r"|scheduled-"
-    r")",
-    re.IGNORECASE,
-)
 _CHANNEL_FULL_RE = re.compile(r"^\s*<channel\b[^>]*>(.*)</channel>\s*$", re.DOTALL | re.IGNORECASE)
 _CHANNEL_LEADING_RE = re.compile(
     r"^\s*<channel\b[^>]*>(.*?)</channel>\s*(.+)$",
     re.DOTALL | re.IGNORECASE,
 )
 _CHANNEL_OPEN_RE = re.compile(r"^\s*<channel\b[^>]*>(.*)$", re.DOTALL | re.IGNORECASE)
-_CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
 _CONTEXT_SUMMARY_PREFIX_RE = re.compile(
     r"^\s*<CONTEXT_SUMMARY\b[^>]*>.*?</CONTEXT_SUMMARY>\s*",
     re.DOTALL | re.IGNORECASE,
@@ -71,31 +59,27 @@ def _cap_output(out: str, limit: int = _MAX_INJECT_CHARS) -> str:
     return out[:cutoff].rstrip() + _TRUNCATION_MARKER
 
 
-def _has_non_channel_wrapper(text: str) -> bool:
-    return bool(_PEER_PREAMBLE_RE.match(text) or _NON_CHANNEL_WRAPPER_RE.match(text))
-
-
 def extract_prompt_query(prompt: str) -> str:
     """Extract searchable text from a real user prompt or outer `<channel>` envelope."""
     if not prompt:
         return ""
-    text = _ANSI_ESCAPE_RE.sub("", prompt).strip()
-    if not text or _has_non_channel_wrapper(text):
+    text = ANSI_ESCAPE_RE.sub("", prompt).strip()
+    if not text or has_non_channel_wrapper(text):
         return ""
 
     if m := _CHANNEL_FULL_RE.match(text):
         text = m.group(1)
     elif m := _CHANNEL_LEADING_RE.match(text):
-        inner = _ANSI_ESCAPE_RE.sub("", m.group(1)).strip()
-        trailing = _ANSI_ESCAPE_RE.sub("", m.group(2)).strip()
-        if _has_non_channel_wrapper(inner) or _has_non_channel_wrapper(trailing):
+        inner = ANSI_ESCAPE_RE.sub("", m.group(1)).strip()
+        trailing = ANSI_ESCAPE_RE.sub("", m.group(2)).strip()
+        if has_non_channel_wrapper(inner) or has_non_channel_wrapper(trailing):
             return ""
         text = f"{inner}\n{trailing}".strip() if inner else trailing
     elif m := _CHANNEL_OPEN_RE.match(text):
         text = m.group(1)
 
-    text = _ANSI_ESCAPE_RE.sub("", text).strip()
-    if not text or _has_non_channel_wrapper(text):
+    text = ANSI_ESCAPE_RE.sub("", text).strip()
+    if not text or has_non_channel_wrapper(text):
         return ""
 
     if text.startswith("/"):
@@ -180,7 +164,7 @@ def _parse_mcp_response(raw_body: str) -> str:
     if structured.get("reranker_degraded") and not structured.get("count"):
         raise RuntimeError("the PKB was too busy to rank this search and withheld its matches")
 
-    out = _ANSI_ESCAPE_RE.sub("", "\n".join(texts)).strip()
+    out = ANSI_ESCAPE_RE.sub("", "\n".join(texts)).strip()
     return _cap_output(out)
 
 
@@ -290,7 +274,7 @@ def _extract_claude_prompt(raw: dict[str, Any]) -> str:
     if isinstance(prompt, dict):
         prompt = prompt.get("text") or prompt.get("content") or ""
     prompt_str = str(prompt or "").strip()
-    if author == "system" and not _CHANNEL_PREFIX_RE.match(_ANSI_ESCAPE_RE.sub("", prompt_str)):
+    if author == "system" and not CHANNEL_PREFIX_RE.match(ANSI_ESCAPE_RE.sub("", prompt_str)):
         return ""
     return prompt_str
 
