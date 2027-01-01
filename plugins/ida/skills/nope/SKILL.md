@@ -20,7 +20,7 @@ The user doesn't trust or can't follow your last answer. Redo it from primary so
 3. **Verify `Summary` before delivery**:
    - **Console (non-Telegram)**: Pass **only your drafted `Summary`** (citing Step 2's handle; no ask wrapper or unfolded **Argument**) to `hearsay_verify_claims(claims=..., modules=["logic", "hearsay", "axioms", "summary"])`, retrying once on `[Check-Incomplete-*]`.
      - If Step 2's short-TTL handle expired, re-run Step 2 once, update the handle, and re-run Step 3.
-     - Deliver verbatim retaining both Step 2 and Step 3 `(hearsay-<8hex>)` handles with no subsequent tool call.
+     - Deliver only the passed **Summary** verbatim retaining Step 2's handle and adding Step 3's `(hearsay-<8hex>)` handle alongside it below the fold (or inline under a length limit), with no subsequent tool call.
    - **Telegram**: Pass exact Telegram tool arguments (**Summary** only, carrying Step 2's handle), the user's ask, and the checked **Argument** (+ handle) to `ida-telegram:telegram-ida` to check and post (do not hearsay-check its send acknowledgement).
    - **Rejections and outages**: On rejection, reload `ida:rewrite` fresh, revise against **Argument** (keeping Step 2's handle), and resubmit; stop and report exact unresolved defects verbatim (no clean handle; via `telegram-ida` on Telegram) if rounds fail to converge.
      - If Step 2 or Step 3 cannot run, verify ask coverage, sources, conciseness, and fairness by reading and deliver marked unchecked with the verbatim error (or no-tool notice) and no clean handle.

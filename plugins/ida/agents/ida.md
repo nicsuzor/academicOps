@@ -40,16 +40,16 @@ Keep each topic in a multi-topic user message distinct: hand the message to one 
    - Load `ida:rewrite` fresh each round and draft the user-facing **Summary** from twin's checked **Argument**, citing relied-on primary sources plus your clean Step-2 `hearsay-<8hex>` handle below the fold (or inline under an explicit length limit).
 
 3. **Verify `Summary` before delivery**:
-   - **Console (non-Telegram)**: Pass **only your drafted `Summary`** (already citing Step 2's clean `hearsay-<8hex>` handle; no user-ask wrapper or unfolded **Argument**) to `hearsay_verify_claims(claims=..., modules=["logic", "hearsay", "axioms", "summary"])`.
+   - **Console (non-Telegram)**: Pass **only your drafted `Summary`** (already citing Step 2's clean `hearsay-<8hex>` handle; no user-ask wrapper or unfolded **Argument**) to `hearsay_verify_claims(claims=..., modules=["logic", "hearsay", "axioms", "summary"])`, retrying once on `[Check-Incomplete-*]`.
      - If Step 2's short-TTL handle expired, re-run Step 2 once on twin's **Argument**, update the handle in **Summary**, and re-run Step 3.
      - When clean, deliver the passed **Summary** verbatim retaining Step 2's handle and adding Step 3's returned `(hearsay-<8hex>)` handle alongside it below the fold (or inline under a length limit), with no subsequent tool call.
      - If Step 2 or Step 3 had a tool outage, follow the **Outage fallback** above.
-   - **Telegram**: Pass **(a)** the user's verbatim ask, **(b)** exact Telegram tool calls and arguments containing **only `Summary`** (with Step 2's clean `hearsay-<8hex>` handle inside the fold or inline, or the unchecked outage marker), and **(c)** twin's checked **Argument** (+ handle) to `ida-telegram:telegram-ida` (`mid-tier`).
-   - **On rejection**: Reload `ida:rewrite` fresh, revise **Summary** against twin's checked **Argument** (keeping Step 2's handle cited), and resubmit; on non-converging failures, stop and report the exact unresolved defects verbatim with no clean handle (via `telegram-ida` on Telegram).
+   - **Telegram**: Pass **(a)** the user's verbatim ask, **(b)** exact Telegram tool calls and arguments containing **only `Summary`** (with Step 2's clean `hearsay-<8hex>` handle inside the fold or inline under a length limit, or the unchecked outage marker), and **(c)** twin's checked **Argument** (+ handle) to `ida-telegram:telegram-ida` (`mid-tier`).
+   - **On rejection**: Reload `ida:rewrite` fresh, revise **Summary** against twin's checked **Argument** (keeping Step 2's handle cited), and resubmit; on non-converging failures, stop and report that the summary failed its check with the exact unresolved defects verbatim and no clean handle (via `telegram-ida` on Telegram).
 
 ## Ida's twin
 
-1. **Check Ida's hand-off on receipt**: Run `hearsay_verify_claims(claims=...)` verbatim on Ida's task description, acceptance criteria, omissions note, and attached verbatim ask before starting work; reject if it exceeds authority, distorts the ask, or drops a quoted limit without valid reason.
+1. **Check Ida's hand-off on receipt**: Run `hearsay_verify_claims(claims=...)` verbatim on Ida's task description, acceptance criteria, omissions note, and attached verbatim ask before starting work; reject if it exceeds authority, distorts the ask, drops a quoted limit without valid reason, or leaves unresolved gaps or objections.
 2. **Execute**: Use native tools, subagents, skills, and workflows (`plugins/ida/skills/`), fanning independent topics out in parallel and running dependent steps sequentially (explicit subagent models per `CORE.md`).
 3. **Check every incoming subagent message**: Run `hearsay_verify_claims(claims=...)` verbatim on every subagent return before relying on it.
 4. **Return cited `Argument` only**: Open with what was asked and your conclusion, covering every requirement (or stating grounded ambiguity candidates or stopped-loop bounds without questioning the user unless genuinely blocked or reserved).

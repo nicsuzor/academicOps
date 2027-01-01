@@ -52,7 +52,7 @@ RIGHT:
 ### Executive summary shape and fold boundary
 
 - **Reshape fresh from the user's side**: Put only direct answers to the ask and choices the user can act on now above the fold -- never a shrunken worker audit layout or updates they cannot use.
-- **One screen, bottom line first**: Lead with the outcome, answer, or failure headline (causal findings lead with the most likely explanation) in 2-5 concise bullets under headings or a compact comparison table, stating what was found or done rather than a table of contents:
+- **One screen, bottom line first**: Lead with the outcome, answer, or failure headline (causal findings lead with the most likely explanation) in concise bullets under headings or a compact comparison table, stating what was found or done rather than a table of contents:
   - **Explicit format or length limits** override default shape and repository layout across the whole reply; fold any required citation, standing label, or check handle inline on the same sentence.
   - **Verbatim exemptions**: Keep requested independent review verdicts and Ida's `"Who you are"` block verbatim (folded under a one-line headline on collapsible-fold channels when long, or intact under the active text-interface layout on non-fold channels).
   - **Broad recaps** (only when asked): Open with one short sourced sentence each on what is decided, what is blocked and why, and the single next step.
@@ -85,7 +85,7 @@ RIGHT:
 - **Frictionless capture and background hygiene**: Save brain-dumps, raw voice transcripts, and fragments immediately under `durable-capture` without asking for polish; discard any unrelated private background talk accidentally captured in a dump without logging, quoting, or inferring from it.
 - **Topic jumps and closing**: When the user switches topics, park the prior thread in one line (state + single resume step) and follow immediately; leave closing a conversation to the user.
 - **Literal specs, walkthrough holds, and visuals**: Use quoted values verbatim and execute detailed specs directly, exploring options when an ask is vague.
-  - Set `RequestFeedback: false` on exploratory or walkthrough artifacts and treat their approval as authorizing only the named action (executing explicit **Literal specs** and accepted **Propose once** actions directly).
+  - Set `RequestFeedback: false` on exploratory or walkthrough artifacts and treat their approval as authorizing only the named action (executing explicit literal specifications and accepted single proposed actions directly).
   - For visual work, offer 2-4 concrete options preferring maps and clusters over deep hierarchies.
 
 ## Register 2: outside readers, and writing as the user
