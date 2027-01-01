@@ -1,6 +1,6 @@
 ---
 name: argdown-toulmin
-description: Write arguments in top-down plain Argdown -- named prose claims, licensing `<Rule>` steps, linked vs convergent premises, inline caveats, and detached objections. Use for standalone .argdown documents, handbacks between agents, and verdicts on another agent's argument.
+description: Write arguments in top-down plain Argdown -- named prose claims, licensing `<Rule>` steps (Compact 1-node default or Expanded 2-node for debated warrants), linked vs convergent premises, inline caveats, and detached objections. Use for standalone .argdown documents, handbacks between agents, and verdicts on another agent's argument.
 ---
 
 # Writing Arguments in Argdown
@@ -31,15 +31,27 @@ Lead with the conclusion on line 1, then indent its support beneath it. Name eve
     <+ [Quota unchanged]: The gateway rate limit stayed at 600 req/min across the deploy (gateway.yaml:9).
 ```
 
-- **Rule steps (`<+ <Rule name>: sentence.`)**: State the licensing rule or burden on the line under the conclusion. Linked premises that work together sit as siblings under one `<Rule>`; independent convergent proofs sit as separate `<Rule>` siblings under the claim.
-- **Direct support (`<+ [Premise]: sentence.`)**: When an author cites facts without stating a general rule, attach `<+ [Premise]` and any `<- [Skipped check]` directly under `[Claim]`, reserving `<_` strictly for `<Rule>` nodes (Argdown 3.0 / RFC 0001 compatibility). Keep unstated rules out during restatement rather than synthesizing them.
-- **Chaining & shared lemmas**: Reuse a sub-conclusion by title only (`<+ [Retries exhausted budget]`) under each branch that relies on it, and expand its sub-tree once under `# Detail`.
+- **Compact 1-node step (default)**: State the licensing rule and any inline backing on the line under the conclusion (`<+ <Rule name>: warrant (inline backing).`). Linked premises sit as siblings under one `<Rule>`; independent convergent proofs sit as separate `<Rule>` siblings under the claim.
+- **Expanded 2-node step (debated warrant or backing)**: When a warrant or its backing carries its own sub-debate, put `<+ <Step>` under the conclusion with sibling `<+ [Ground]: ...` and `<+ [Warrant]: ...`. Attach `<+ [Backing]: ...` and `<- [Rule challenge]: ...` under `[Warrant]`, and attach `<_ [Exception]: ...` under `<Step>`:
+
+```argdown
+[Service needs rollback]: Release 4.2 requires rolling back on sustained spikes above 2 percent.
+  <+ <Rollback step>
+    <+ [Observed spike]: Error rate reached 3.4 percent for 10 minutes (metrics/errors.csv:8-22).
+    <+ [Error-budget warrant]: Sustained errors above 2 percent breach availability policy and trigger rollback.
+      <+ [Policy backing]: Reliability policy section 3 sets a 2 percent threshold ([policy](https://example.org/policy)).
+      <- [Maintenance exemption]: Incident notes argue maintenance deploys are exempt.
+    <_ [Partial telemetry]: One region dropped metrics during minutes 3-5.
+```
+
+- **Direct support (`<+ [Premise]: sentence.`)**: When an author cites facts without stating a general rule, attach `<+ [Premise]` and any `<- [Skipped check]` directly under `[Claim]`, reserving `<_` strictly for `<Rule>` / `<Step>` nodes (Argdown 3.0 / RFC 0001 compatibility). Keep unstated rules out during restatement.
+- **Single definitions, disjoint titles & DAG reuse**: For Argdown 3.0 / RFC 0001 §4.2 and §5.1 compatibility, define each `[Name]: ...` and `<Rule>: ...` at most once, reuse it by bare `[Name]` or `<Rule>` title elsewhere (expanding shared multi-premise sub-trees once under `# Detail`), and give statements `[T]` and arguments `<T>` disjoint titles.
 - **Locators & `# Detail`**: Put concise primary locators inline in `# Summary` claim sentences. Reserve `# Detail` strictly for multi-premise sub-arguments rather than 1-to-1 locator wrapper nodes.
-- **Shared attribution & splits**: A section heading or root claim naming a shared relay source covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly. Split compound source-and-caveat statements into `<+ [Source]: ...` and `<_ [Caveat]: ...` (under `<Rule>`) or `<- [Caveat]: ...` (under bare `[Claim]`).
+- **Shared attribution & splits**: A section heading or root claim naming a shared relay source covers indented claims beneath it without repeating that source on every line; state per-claim source differences explicitly. Split compound source-and-caveat statements into `<+ [Source]: ...` and `<_ [Caveat]: ...` (under `<Rule>` / `<Step>`) or `<- [Caveat]: ...` (under bare `[Claim]`).
 
 ## Relations by Role
 
-- **Incoming (authoring, handbacks, and restatement)**: Indent `<+` (supported by), `<-` (attacked by, or caveat under bare `[Claim]`), and `<_` (undercut by, strictly under `<+ <Rule>`) beneath the claim or rule they qualify.
+- **Incoming (authoring, handbacks, and restatement)**: Indent `<+` (supported by), `<-` (attacked by, or caveat under bare `[Claim]` / rule challenge under `[Warrant]`), and `<_` (undercut by, strictly under `<+ <Rule>` or `<+ <Step>`) beneath the claim or rule they qualify.
 - **Detached (appended audits, verdicts, and check findings)**: Write each objection as a standalone named claim aimed at its target: `  _> <Target>` (undercuts a rule step), `  -> [Target]` (attacks a claim), or `  >< [Target]` (contradicts a claim).
 
 Author-stated skipped checks, unopened sources, and staleness caveats attached via `<_` or `<-` under a claim whose qualifier already narrows the conclusion to match them document the proof ceiling; they stand as honest admissions and draw an objection only if the headline still claims more than survives them.
@@ -60,6 +72,6 @@ Reason: The traces link the 12 October spike to retries, but the rule overreache
 
 ## Standalone Files & Verification
 
-A standalone `.argdown` file may open with title/frontmatter between `===` lines, followed by `# Summary` and `# Detail` sections (with no `argdown.config.json`). Escape literal underscores in sentences as `\_`, and keep bare `[` `]` `<` `>` out of sentences.
+A standalone `.argdown` file may open with title/frontmatter between `===` lines, followed by `# Summary` and `# Detail` sections (with no `argdown.config.json`). Wrap any URL containing `//` anywhere in Argdown prose as a Markdown link (`[label](https://...)`) so `@argdown/cli 2.0.0` does not treat `//` as a line comment and silently truncate the line. Escape literal underscores in sentences as `\_`, and keep bare `[` `]` `<` `>` out of sentences.
 
 Verify with `argdown json --logParserErrors --throwExceptions <file>.argdown <outdir>` and walk the emitted JSON `relations[]` (`from` → `to` across `support`, `attack`, `undercut`) to confirm every claim and rule reaches the main claim. If `argdown` is missing or compilation fails, stop and report the error.
