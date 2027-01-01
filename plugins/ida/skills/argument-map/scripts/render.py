@@ -661,10 +661,11 @@ def build_excalidraw_canvas(
                 w_desc = wa.get("description")
                 if not w_desc:
                     for m in wa.get("members", []):
-                        if m.get("text"):
-                            w_desc = m["text"]
+                        text = (m.get("text") or "").strip()
+                        if text:
+                            w_desc = text
                             break
-                w_desc = w_desc or ""
+                w_desc = (w_desc or "").strip()
                 wa_pcs = wa.get("pcs", [])
                 if wa_pcs:
                     w_pcs = [p.get("title") for p in wa_pcs if p.get("role") == "premise"]
