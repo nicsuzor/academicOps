@@ -138,8 +138,8 @@ def ensure_test_environment(monkeypatch, tmp_path, shared_uv_cache):
         if key.startswith("AOPS_GATE_FILE_") or key in scrub_keys:
             monkeypatch.delenv(key, raising=False)
 
-    # Isolate dispatch.normalize() from the outer container's /proc ancestor chain
+    # Isolate _common.resolve_agent_type() from the outer container's /proc ancestor chain
     # (e.g., `agy --agent james` in polecat containers) unless a test overrides it.
-    import dispatch
+    import _common
 
-    monkeypatch.setattr(dispatch, "_PROC_ROOT", tmp_path / "no-proc")
+    monkeypatch.setattr(_common, "_PROC_ROOT", tmp_path / "no-proc")

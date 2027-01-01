@@ -1,4 +1,4 @@
-"""Stateless MCP prompt hydration request shape and peer/subagent skipping."""
+"""Stateless MCP prompt hydration request shape, native output, and peer/subagent skipping."""
 
 from __future__ import annotations
 
@@ -12,18 +12,16 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKB_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
 
-if str(PKB_HOOKS) not in sys.path:
-    sys.path.insert(0, str(PKB_HOOKS))
+if str(IDA_HOOKS) not in sys.path:
+    sys.path.insert(0, str(IDA_HOOKS))
 
-handlers_spec = importlib.util.spec_from_file_location("pkb_handlers", PKB_HOOKS / "handlers.py")
-assert handlers_spec is not None and handlers_spec.loader is not None
-handlers = importlib.util.module_from_spec(handlers_spec)
-sys.modules["pkb_handlers"] = handlers
-handlers_spec.loader.exec_module(handlers)
-
-from dispatch import HookContext  # type: ignore[import-not-found]
+spec = importlib.util.spec_from_file_location("ida_hydrate", IDA_HOOKS / "hydrate.py")
+assert spec is not None and spec.loader is not None
+hydrate_mod = importlib.util.module_from_spec(spec)
+sys.modules["ida_hydrate"] = hydrate_mod
+spec.loader.exec_module(hydrate_mod)
 
 
 @pytest.fixture(autouse=True)
@@ -83,40 +81,28 @@ def http_mcp_server():
         server.server_close()
 
 
-def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_path: Path) -> None:
-    """Default tool name is 'pkb_search'; one stateless POST carries W3C trace/baggage and CF auth."""
-    tracer_dir = tmp_path / ".claude" / "tracer"
-    tracer_dir.mkdir(parents=True, exist_ok=True)
-    trace_id = "0123456789abcdef0123456789abcdef"
-    span_id = "0123456789abcdef"
-    (tracer_dir / "s123.json").write_text(
-        json.dumps({"current_trace": {"trace_id": trace_id, "root_span_id": span_id}}),
-        encoding="utf-8",
-    )
+def test_hydrate_sends_one_post_with_headers_and_no_tracer_coupling(
+    http_mcp_server, monkeypatch, tmp_path: Path
+) -> None:
+    """Default tool name is 'pkb_search'; one stateless POST carries CF auth and zero tracer state."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
     monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "wid")
     monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "wsec")
     monkeypatch.delenv("PKB_MCP_TOOL_PREFIX", raising=False)
 
-    ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s123",
-        raw={"prompt": "what are the axioms?"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="ida:ida",
+    msg = hydrate_mod.hydrate(
+        {"session_id": "s123", "prompt": "what are the axioms?", "agent_type": "ida:ida"},
+        "claude",
     )
-    res = handlers.hydrate(ctx)
-    assert res is not None
-    assert "<academicOps PKB search results>" in res.inject_text
+    assert msg is not None
+    assert "<academicOps PKB search results>" in msg
     assert len(http_mcp_server.requests) == 1
 
     req = http_mcp_server.requests[0]
     assert "x-session-id" not in req["headers"]
-    assert req["headers"]["traceparent"] == f"00-{trace_id}-{span_id}-01"
-    assert "session.id=s123" in req["headers"]["baggage"]
-    assert "prompt.id=" in req["headers"]["baggage"]
+    assert "traceparent" not in req["headers"]
+    assert "baggage" not in req["headers"]
     assert req["headers"]["cf-access-client-id"] == "wid"
     assert req["headers"]["cf-access-client-secret"] == "wsec"
     assert not req["headers"]["user-agent"].startswith("Python-urllib")
@@ -131,14 +117,20 @@ def test_hydrate_sends_one_post_with_headers(http_mcp_server, monkeypatch, tmp_p
     assert meta["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
     assert meta["io.modelcontextprotocol/clientCapabilities"] == {}
     assert meta["io.modelcontextprotocol/clientInfo"]["name"] == "academicOps"
-    assert meta["traceparent"] == f"00-{trace_id}-{span_id}-01"
-    assert meta["baggage"] == req["headers"]["baggage"]
     args = req["json"]["params"]["arguments"]
     assert args["query"] == "what are the axioms?"
     assert args["limit"] == 5
     assert args["detail"] == "snippet"
     assert "session_id" not in args
     assert "_session" not in args
+
+    assert hydrate_mod.render_hydrate(msg, "claude") == {
+        "hookSpecificOutput": {
+            "hookEventName": "UserPromptSubmit",
+            "additionalContext": msg,
+        }
+    }
+    assert hydrate_mod.render_hydrate(msg, "agy") == {"injectSteps": [{"ephemeralMessage": msg}]}
 
 
 def test_hydrate_skips_peer_envelopes_subagents_and_pull_commands(
@@ -148,35 +140,80 @@ def test_hydrate_skips_peer_envelopes_subagents_and_pull_commands(
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
 
-    peer_ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-peer",
-        raw={"prompt": '<agent-message from="worker">done</agent-message>'},
-        hooks_dir=PKB_HOOKS,
-        agent_type="ida:ida",
+    assert (
+        hydrate_mod.hydrate(
+            {
+                "session_id": "s-peer",
+                "prompt": '<agent-message from="worker">done</agent-message>',
+                "agent_type": "ida:ida",
+            },
+            "claude",
+        )
+        is None
     )
-    sub_ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-sub",
-        agent_id="sub-1",
-        raw={"prompt": "check the task list"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="ida:ida",
+    assert (
+        hydrate_mod.hydrate(
+            {
+                "session_id": "s-sub",
+                "agent_id": "sub-1",
+                "prompt": "check the task list",
+                "agent_type": "ida:ida",
+            },
+            "claude",
+        )
+        is None
     )
-    pull_ctx = HookContext(
-        client="claude",
-        event="UserPromptSubmit",
-        session_id="s-pull",
-        raw={"prompt": "/ida:pull some task"},
-        hooks_dir=PKB_HOOKS,
-        agent_type="ida:ida",
+    assert (
+        hydrate_mod.hydrate(
+            {
+                "session_id": "s-pull",
+                "prompt": "/ida:pull some task",
+                "agent_type": "ida:ida",
+            },
+            "claude",
+        )
+        is None
+    )
+    assert hydrate_mod.extract_prompt_query("/ida:pull") == ""
+    assert hydrate_mod.extract_prompt_query("/ida:pull --all") == ""
+    assert http_mcp_server.requests == []
+
+
+def test_hydrate_agy_extracts_user_request_and_skips_continuations(
+    http_mcp_server, monkeypatch, tmp_path: Path
+) -> None:
+    """agy PreInvocation hydrates USER_INPUT on invocationNum==0 and skips continuations."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PKB_MCP_URL", http_mcp_server.url)
+    tx = tmp_path / "agy.jsonl"
+    tx.write_text(
+        json.dumps(
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>Check prior axiom notes</USER_REQUEST>",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
     )
 
-    assert handlers.hydrate(peer_ctx) is None
-    assert handlers.hydrate(sub_ctx) is None
-    assert handlers.hydrate(pull_ctx) is None
-    assert handlers.extract_prompt_query("/ida:pull") == ""
-    assert handlers.extract_prompt_query("/ida:pull --all") == ""
+    assert (
+        hydrate_mod.hydrate(
+            {"conversationId": "c1", "invocationNum": 1, "transcriptPath": str(tx)},
+            "agy",
+        )
+        is None
+    )
     assert http_mcp_server.requests == []
+
+    msg = hydrate_mod.hydrate(
+        {"conversationId": "c1", "invocationNum": 0, "transcriptPath": str(tx)},
+        "agy",
+    )
+    assert msg is not None
+    assert "Match in PKB" in msg
+    assert (
+        http_mcp_server.requests[0]["json"]["params"]["arguments"]["query"]
+        == "Check prior axiom notes"
+    )

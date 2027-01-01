@@ -2,7 +2,7 @@
 """Measurement harness for the pkb `UserPromptSubmit` injection hook.
 
 Answers two questions with numbers, not impression, before anyone touches
-`plugins/ida/hooks/handlers.py`:
+`plugins/ida/hooks/hydrate.py`:
 
 1. **Backend search latency and payload size** — timed directly against the
    live PKB MCP server at `$PKB_MCP_URL`, the endpoint the hook searches.
@@ -139,38 +139,34 @@ def _resolve_session_id() -> str:
     )
 
 
-_IDA_HANDLERS_MOD: ModuleType | None = None
+_IDA_HYDRATE_MOD: ModuleType | None = None
 
 
-def _load_ida_handlers() -> ModuleType | None:
-    """Load `plugins/ida/hooks/handlers.py` once to reuse canonical MCP helpers."""
-    global _IDA_HANDLERS_MOD
-    if _IDA_HANDLERS_MOD is not None:
-        return _IDA_HANDLERS_MOD
+def _load_ida_hydrate() -> ModuleType | None:
+    """Load `plugins/ida/hooks/hydrate.py` once to reuse canonical MCP helpers."""
+    global _IDA_HYDRATE_MOD
+    if _IDA_HYDRATE_MOD is not None:
+        return _IDA_HYDRATE_MOD
     repo_root = Path(__file__).resolve().parent.parent
     hooks_dir = repo_root / "plugins" / "ida" / "hooks"
-    lib_hooks_dir = repo_root / "lib" / "hooks"
-    for p in (hooks_dir, lib_hooks_dir):
-        if str(p) not in sys.path:
-            sys.path.insert(0, str(p))
+    if str(hooks_dir) not in sys.path:
+        sys.path.insert(0, str(hooks_dir))
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("ida_pkb_handlers", hooks_dir / "handlers.py")
+    spec = importlib.util.spec_from_file_location("ida_pkb_hydrate", hooks_dir / "hydrate.py")
     if spec and spec.loader:
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        _IDA_HANDLERS_MOD = mod
+        _IDA_HYDRATE_MOD = mod
         return mod
     return None
 
 
 def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, arguments: dict) -> str:
-    ida_mod = _load_ida_handlers()
+    ida_mod = _load_ida_hydrate()
     if ida_mod is None:
-        raise RuntimeError("Could not load plugins/ida/hooks/handlers.py")
+        raise RuntimeError("Could not load plugins/ida/hooks/hydrate.py")
     target_url = ida_mod._with_codemode_off(url)
-    tp = ida_mod._resolve_tracer_traceparent(session_id)
-    baggage_val = ida_mod._format_w3c_baggage({"session.id": session_id})
     prefix = ida_mod._resolve_mcp_tool_prefix(url)
     tool_name = f"{prefix}search"
     req_headers = {
@@ -180,8 +176,6 @@ def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, argumen
         "MCP-Protocol-Version": "2026-07-28",
         "Mcp-Method": "tools/call",
         "Mcp-Name": tool_name,
-        "traceparent": tp,
-        "baggage": baggage_val,
         **headers,
     }
     payload = {
@@ -198,8 +192,6 @@ def _call_pkb_search(url: str, headers: dict[str, str], session_id: str, argumen
                     "name": "academicOps",
                     "version": "0.10",
                 },
-                "traceparent": tp,
-                "baggage": baggage_val,
             },
         },
     }
@@ -269,9 +261,9 @@ async def _one_search(
 
 def _resolve_mcp_headers() -> dict[str, str]:
     """Resolve MCP headers using the hook's own header resolution logic."""
-    mod = _load_ida_handlers()
-    if mod is not None and hasattr(mod, "_resolve_mcp_headers"):
-        return mod._resolve_mcp_headers()
+    mod = _load_ida_hydrate()
+    if mod is not None and hasattr(mod, "cf_access_headers"):
+        return mod.cf_access_headers()
     return {}
 
 

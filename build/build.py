@@ -104,6 +104,7 @@ def discover_plugins(
                 category=declared[directory]["category"],
                 source_dir=source_dir,
                 clients=tuple(declared[directory].get("clients", CLIENTS)),
+                passthrough=bool(declared[directory].get("passthrough", False)),
             )
         )
     return plugins
@@ -119,20 +120,8 @@ def _stage_plugin(plugin: Plugin, stage_dir: Path, version: str) -> None:
     flatten_rules(stage_dir / "rules", plugin.directory)
     validate_skills(stage_dir, plugin.directory)
 
-    repo_root = plugin.source_dir.parent.parent
     plugin_pyproject = plugin.source_dir / "pyproject.toml"
     plugin_uvlock = plugin.source_dir / "uv.lock"
-
-    # The OTel span pipeline and header helper are shared code (ida's lifecycle
-    # tracing, native OTel header emission, and premise-check verdict spans), so
-    # they live in lib/hooks/ and are injected like dispatch.py.
-    staged_hooks_dir = stage_dir / "hooks"
-    for hook_name in ("claude_code_tracer.py", "dispatch.py", "otel_headers_helper.py"):
-        shared_hook = repo_root / "lib" / "hooks" / hook_name
-        staged_hook = staged_hooks_dir / hook_name
-        uses_dispatch = (staged_hooks_dir / "handlers.py").is_file()
-        if uses_dispatch and shared_hook.is_file() and not staged_hook.exists():
-            shutil.copy2(shared_hook, staged_hook)
 
     if plugin_pyproject.exists():
         shutil.copy2(plugin_pyproject, stage_dir / "pyproject.toml")
@@ -209,16 +198,19 @@ def _build_plugin_client(
     version: str,
     owner: dict[str, Any],
 ) -> Path:
-    adapter = CLIENT_ADAPTERS[client]  # build_all has checked the client
-
     build_dir = dist_root / f"{plugin.marketplace_name}-{client}"
     if build_dir.exists():
         shutil.rmtree(build_dir)
-    shutil.copytree(stage_dir, build_dir, ignore=ignore())
 
-    manifests = _render_manifests(plugin, client, version, owner)  # stage 3
-    ctx = BuildContext(plugin=plugin, client=client, version=version, manifests=manifests)
-    adapter(build_dir, ctx)  # stage 4
+    if plugin.passthrough:
+        build_dir.mkdir(parents=True)
+        copytree_filtered(plugin.source_dir, build_dir)
+    else:
+        adapter = CLIENT_ADAPTERS[client]  # build_all has checked the client
+        shutil.copytree(stage_dir, build_dir, ignore=ignore())
+        manifests = _render_manifests(plugin, client, version, owner)  # stage 3
+        ctx = BuildContext(plugin=plugin, client=client, version=version, manifests=manifests)
+        adapter(build_dir, ctx)  # stage 4
 
     _prune_empty_dirs(build_dir)
     # A shipped `#!` file is an entry point; copy2 would otherwise ship it with
@@ -301,7 +293,8 @@ def build_all(
     try:
         for plugin in discover_plugins(project_root, decl, plugins):
             stage_dir = stage_root / plugin.directory
-            _stage_plugin(plugin, stage_dir, resolved_version)
+            if not plugin.passthrough:
+                _stage_plugin(plugin, stage_dir, resolved_version)
             for client in clients:
                 if client not in plugin.clients:
                     # A dist left from before the plugin dropped this client

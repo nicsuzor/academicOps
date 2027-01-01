@@ -29,11 +29,12 @@ import logging
 import math
 import os
 import re
+import secrets
 import socket
 import sys
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -4378,56 +4379,241 @@ def emit_debug_hook_span(
 # ---------------------------------------------------------------------------
 
 
-def main(argv: list[str] | None = None) -> None:
+_PLUGIN_OPTION_PREFIX = "CLAUDE_PLUGIN_OPTION_"
+
+
+def apply_plugin_options(environ: MutableMapping[str, str]) -> list[str]:
+    """Set each variable from CLAUDE_PLUGIN_OPTION_<KEY>, recording any env conflict."""
+    conflicts: list[str] = []
+    for name in sorted(environ):
+        if not name.startswith(_PLUGIN_OPTION_PREFIX):
+            continue
+        option = environ[name].strip()
+        if not option:
+            continue
+        target = name.removeprefix(_PLUGIN_OPTION_PREFIX)
+        current = environ.get(target, "").strip()
+        if current and current != option:
+            environ[f"UNUSED_{target}"] = environ.pop(target).strip()
+            conflicts.append(target)
+        else:
+            environ[target] = option
+    return conflicts
+
+
+def pop_unreported_telemetry_error(session_id: str | None) -> str | None:
+    """Return and mark as reported any pending telemetry export error for *session_id*."""
+    if not session_id:
+        return None
+    state_file = _state_path(session_id)
+    if not state_file.is_file():
+        return None
+
+    with _session_lock(session_id):
+        state = _load_state(session_id)
+        err = state.get("telemetry_error")
+        if not isinstance(err, dict) or err.get("reported_to_session"):
+            return None
+        reported = dict(err)
+        err["reported_to_session"] = True
+        _save_state(session_id, state)
+
+    err_type = reported.get("type")
+    endpoint = reported.get("endpoint", "unknown")
+    if err_type == "auth_refusal":
+        code = reported.get("status_code", 401)
+        return (
+            f"ERROR: OpenTelemetry export refused by collector (HTTP {code}) at {endpoint}. "
+            "Authentication invalid or expired. Telemetry spans are being dropped."
+        )
+    if err_type == "server_error":
+        code = reported.get("status_code", 500)
+        return (
+            f"ERROR: OpenTelemetry collector returned HTTP {code} at {endpoint}. "
+            "Collector is failing to ingest spans."
+        )
+    if err_type == "network_error":
+        net_err = reported.get("error_type", "Timeout/ConnectionError")
+        return (
+            f"ERROR: OpenTelemetry export failed ({net_err}) connecting to {endpoint}. "
+            "Check network route or collector health."
+        )
+    msg = reported.get("message", "export failure")
+    return f"ERROR: OpenTelemetry export failed at {endpoint}: {msg}"
+
+
+def _format_conflict_warning(conflicts: list[str]) -> str:
+    return " ".join(
+        f"{target} is set twice with different values: in this plugin's settings "
+        f"({target.lower()}) and as an environment variable. Neither is used until one is removed."
+        for target in conflicts
+    )
+
+
+def _handle_session_start(conflicts: list[str]) -> dict[str, Any] | None:
+    missing = missing_telemetry_vars()
+    conflict_msg = _format_conflict_warning(conflicts) if conflicts else ""
+    parts: list[str] = [conflict_msg] if conflict_msg else []
+
+    refuse = False
+    if missing:
+        unset = " and ".join(missing)
+        print(
+            f"WARNING: OpenTelemetry tracing unconfigured ({unset} unset). "
+            "Telemetry will NOT be exported.",
+            file=sys.stderr,
+        )
+        parts.append(
+            f"OpenTelemetry tracing is off: {unset} unset. "
+            "This affects only session telemetry, not any tool or connector."
+        )
+        if get_telemetry_failure_mode() == "block":
+            refuse = True
+
+    if not parts:
+        return None
+
+    agent_msg = "\n\n".join(parts)
+    user_msg = " ".join(parts)
+    if refuse:
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": agent_msg,
+            },
+            "systemMessage": user_msg,
+        }
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": agent_msg,
+        },
+        "systemMessage": user_msg,
+    }
+
+
+def _diagnostic_output(event_name: str, diag: str) -> dict[str, Any]:
+    if get_telemetry_failure_mode() == "block":
+        if event_name == "Stop":
+            return {"decision": "block", "reason": diag, "systemMessage": diag}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": event_name,
+                "permissionDecision": "deny",
+                "permissionDecisionReason": diag,
+            },
+            "systemMessage": diag,
+        }
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": event_name,
+            "additionalContext": diag,
+        },
+        "systemMessage": diag,
+    }
+
+
+_EVENT_HANDLERS: dict[str, tuple[str, Callable[[dict, dict], None]]] = {
+    "UserPromptSubmit": ("UserPromptSubmit", handle_user_prompt_submit),
+    "user_prompt_submit": ("UserPromptSubmit", handle_user_prompt_submit),
+    "PreToolUse": ("PreToolUse", handle_pre_tool),
+    "pre_tool": ("PreToolUse", handle_pre_tool),
+    "PostToolUse": ("PostToolUse", handle_post_tool),
+    "post_tool": ("PostToolUse", handle_post_tool),
+    "PostToolUseFailure": ("PostToolUseFailure", handle_post_tool_failure),
+    "post_tool_failure": ("PostToolUseFailure", handle_post_tool_failure),
+    "SubagentStart": ("SubagentStart", handle_subagent_start),
+    "subagent_start": ("SubagentStart", handle_subagent_start),
+    "Stop": ("Stop", handle_stop),
+    "stop": ("Stop", handle_stop),
+    "SubagentStop": ("SubagentStop", handle_subagent_stop),
+    "subagent_stop": ("SubagentStop", handle_subagent_stop),
+    "StopFailure": ("StopFailure", handle_stop_failure),
+    "stop_failure": ("StopFailure", handle_stop_failure),
+    "PermissionRequest": ("PermissionRequest", handle_permission_request),
+    "permission_request": ("PermissionRequest", handle_permission_request),
+    "PermissionDenied": ("PermissionDenied", handle_permission_denied),
+    "permission_denied": ("PermissionDenied", handle_permission_denied),
+    "Notification": ("Notification", handle_notification),
+    "notification": ("Notification", handle_notification),
+    "PreCompact": ("PreCompact", handle_pre_compact),
+    "pre_compact": ("PreCompact", handle_pre_compact),
+    "PostCompact": ("PostCompact", handle_post_compact),
+    "post_compact": ("PostCompact", handle_post_compact),
+    "SessionEnd": ("SessionEnd", handle_session_end),
+    "session_end": ("SessionEnd", handle_session_end),
+}
+
+
+def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv
     if len(args) < 2:
         print(
-            "Usage: claude_code_tracer.py <pre_tool|post_tool|post_tool_failure|user_prompt_submit|stop|subagent_start|subagent_stop>",
+            "Usage: claude_code_tracer.py <EventName>",
             file=sys.stderr,
         )
-        sys.exit(0)
+        return 0
 
     event = args[1]
+    conflicts = apply_plugin_options(os.environ)
 
     data: dict[str, Any] = {}
-    try:
-        raw = sys.stdin.read()
-        if raw and raw.strip():
-            data = json.loads(raw)
-    except Exception:
-        data = {}
+    if not sys.stdin.isatty():
+        try:
+            raw = sys.stdin.read()
+            if raw and raw.strip():
+                loaded = json.loads(raw)
+                if isinstance(loaded, dict):
+                    data = loaded
+        except Exception:
+            data = {}
 
-    config = discover_config()
+    if event in ("SessionStart", "session_start"):
+        out = _handle_session_start(conflicts)
+        if out:
+            print(json.dumps(out))
+        return 0
+
+    config = discover_config(data)
     if config is None:
-        report_unconfigured_tracer_if_needed(caller=f"event {event}")
-        mode = get_telemetry_failure_mode()
-        if mode == "block":
-            sys.exit(1)
-        sys.exit(0)
+        report_unconfigured_tracer_if_needed(
+            resolve_session_id(data, "session_id"),
+            caller=f"event {event}",
+        )
+        if get_telemetry_failure_mode() == "block":
+            return 1
+        return 0
+
+    resolved = _EVENT_HANDLERS.get(event)
+    if resolved is None:
+        log.warning("Unknown event: %s", event)
+        return 0
+
+    canonical_event, handler = resolved
+    if canonical_event == "UserPromptSubmit" and not (
+        data.get("prompt_id") or data.get("promptId")
+    ):
+        data["prompt_id"] = secrets.token_hex(8)
+        data["_aops_prompt_id_fallback"] = True
 
     try:
-        if event == "pre_tool":
-            handle_pre_tool(data, config)
-        elif event == "post_tool":
-            handle_post_tool(data, config)
-        elif event == "post_tool_failure":
-            handle_post_tool_failure(data, config)
-        elif event == "user_prompt_submit":
-            handle_user_prompt_submit(data, config)
-        elif event == "stop":
-            handle_stop(data, config)
-        elif event == "subagent_start":
-            handle_subagent_start(data, config)
-        elif event == "subagent_stop":
-            handle_subagent_stop(data, config)
-        else:
-            log.warning("Unknown event: %s", event)
+        handler(data, config)
     except Exception as e:
         log.warning("Tracer error (%s): %s", event, e, exc_info=True)
         raise
 
-    sys.exit(0)
+    is_stop_continuation = canonical_event == "Stop" and bool(data.get("stop_hook_active"))
+    if (
+        canonical_event in ("PostToolUse", "PostToolUseFailure", "Stop")
+        and not is_stop_continuation
+    ):
+        diag = pop_unreported_telemetry_error(resolve_session_id(data, "session_id"))
+        if diag:
+            print(json.dumps(_diagnostic_output(canonical_event, diag)))
+
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

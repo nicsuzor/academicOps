@@ -1,4 +1,4 @@
-"""Executable check for lib/hooks/otel_headers_helper.py auth header emission."""
+"""Executable check for plugins/tracing_claude/hooks/otel_headers_helper.py auth header emission."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HELPER = REPO_ROOT / "lib" / "hooks" / "otel_headers_helper.py"
+HELPER = REPO_ROOT / "plugins" / "tracing_claude" / "hooks" / "otel_headers_helper.py"
 
 
 def _run_helper(env: dict[str, str]) -> subprocess.CompletedProcess[str]:

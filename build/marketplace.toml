@@ -11,8 +11,24 @@ email = "nic@suzor.net"
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, OpenTelemetry session tracing, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
+description = "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
 category = "productivity"
+
+[[plugins]]
+directory = "tracing_agy"
+name = "tracing_agy"
+description = "OpenTelemetry / OpenInference session tracing for Antigravity (agy)."
+category = "productivity"
+clients = ["agy"]
+passthrough = true
+
+[[plugins]]
+directory = "tracing_claude"
+name = "tracing_claude"
+description = "OpenTelemetry / OpenInference session tracing for Claude Code."
+category = "productivity"
+clients = ["claude"]
+passthrough = true
 
 [[plugins]]
 directory = "ida-telegram"
