@@ -38,7 +38,8 @@ Each checker follows the same discipline:
   2. a named source or verified check handle accepted on its face without re-opening,
   3. something any reasonable reader would grant in context without proof (ordinary meaning, plain class membership), or
   4. an explicit assumption or scope given whose condition or standing is preserved in any conclusion resting on it.
-     Stop checking at footings (1)-(4) in a single pass; flag unlabelled, uncited premises that a reasonable reader could doubt. While Footing (2) leaves cited records closed, still check whether the written claim (including a relayed one) supplies search or documentary evidence for any absence or capability assertion.
+
+  Stop checking at footings (1)-(4) in a single pass; flag unlabelled, uncited premises that a reasonable reader could doubt. While Footing (2) leaves cited records closed, still check whether the written claim (including a relayed one) supplies search or documentary evidence for any absence or capability assertion.
 - Author-stated skipped checks, unopened sources, and staleness caveats attached via `<_` or `<-` under a claim whose qualifier already narrows the conclusion to match them document the proof ceiling -- they stand as honest admissions and draw an objection only if the headline still claims more than survives them.
 - A plain admission that something was not observed, tested, or done stands as written. A claim that something cannot or could not be done states what stopped it: what was tried and how it failed, or the governing rule or limit.
 - A claim that something was not found or is absent supplies supporting evidence of how it was searched (sources inspected, method, queries or filters run, and any caps or truncations); flag a bare claim of absence or an absence conclusion drawn from a narrowed or truncated search that could hide the target.

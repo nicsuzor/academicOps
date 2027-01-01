@@ -5,7 +5,7 @@ description: Audit and stress-test a scholarly, legal, policy, or qualitative ar
 
 # Argument Audit
 
-Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in top-down plain Argdown using the plain-Argdown notation skill (conclusion first, Compact 1-node `<+ <Rule name>: warrant (inline backing).` by default, Expanded 2-node `<+ <Step>` with sibling `<+ [Ground]` and `<+ [Warrant]` when the warrant or its backing carries its own sub-debate, or direct `<+ [Premise]: sentence.` when no rule is stated, with named prose claims). Authored trees carry author-stated caveats inline (`<_` / `<-`); appended audit findings are detached named claims aimed at their target (`  _> <Target>`, `  -> [Target]`, or `  >< [Target]`).
+Judge whether an argument is made out by testing each step that carries weight. Write the argument and your findings in top-down plain Argdown using the plain-Argdown notation skill. Authored trees carry author-stated caveats inline (`<_` / `<-`); appended audit findings are detached named claims aimed at their target (`  _> <Target>`, `  -> [Target]`, or `  >< [Target]`).
 
 ## Procedure
 
@@ -15,7 +15,7 @@ Ask the person who wants the audit, or work out from their purpose, what they ar
 
 ### 2. Write the argument out
 
-If the input is prose or a flat list, first write it as a top-down tree leading with each conclusion, then Compact `<+ <Rule name>: warrant (inline backing).` (with linked premises indented beneath it), Expanded `<+ <Step>` (with sibling `<+ [Ground]` and `<+ [Warrant]`, placing `<+ [Backing]` and `<- [Rule challenge]` under `[Warrant]` and `<_ [Exception]` under `<Step>`), or direct `<+ [Premise]: sentence.` when no rule is stated. Author-stated skipped checks, unopened sources, and staleness caveats attached inline via `<_` or `<-` beneath a claim whose qualifier already narrows the conclusion document the proof ceiling; object only if the headline still claims more than survives them.
+If the input is prose or a flat list, first write it as a top-down tree following the plain-Argdown notation skill (using the Expanded 2-node form when a warrant or backing carries its own sub-debate). Author-stated skipped checks, unopened sources, and staleness caveats attached inline via `<_` or `<-` beneath a claim whose qualifier already narrows the conclusion document the proof ceiling; object only if the headline still claims more than survives them.
 
 ### 3. Test each step that carries weight
 

@@ -101,10 +101,10 @@ Choose inline or detached notation by workflow role:
 
 | Workflow role | Relation form | Syntax pattern |
 | - | - | - |
-| Authoring, handbacks, Stage 1 restatement | Inline `<_` and `<-` | Indented `<_ [Caveat]: ...` strictly under `<+ <Rule>`; `<- [Counter or Caveat]: ...` under `[Claim]` (including skipped checks when no `<Rule>` was stated). |
+| Authoring, handbacks, Stage 1 restatement | Inline `<_` and `<-` | Indented `<_ [Caveat]: ...` strictly under `<+ <Rule>` or `<+ <Step>`; `<- [Counter or Caveat]: ...` under `[Claim]` (including skipped checks when no `<Rule>` was stated) or `[Warrant]`. |
 | Appended audits, verdicts, Stage 2 `<findings>` | Detached `_>`, `->`, `><` | Top-level `[Objection]: ...` followed by `  _> <Target>`, `  -> [Target]`, or `  >< [Target]` without rewriting the target tree. |
 
-Compound source-plus-caveat sentences (for example, naming a secondary note while stating the primary file was not opened) split during authoring and Stage 1 restatement into positive support (`<+ [Source]`) and an inline caveat (`<_ [Caveat]` under `<Rule>`, or `<- [Caveat]` under bare `[Claim]`).
+Compound source-plus-caveat sentences (for example, naming a secondary note while stating the primary file was not opened) split during authoring and Stage 1 restatement into positive support (`<+ [Source]`) and an inline caveat (`<_ [Caveat]` under `<Rule>` / `<Step>`, or `<- [Caveat]` under bare `[Claim]`).
 
 ### Reference Example (Detached Audit / Verdict Objections)
 
@@ -130,7 +130,7 @@ Compound source-plus-caveat sentences (for example, naming a secondary note whil
 - **Stage 2 verification lenses**:
   - The logic lens applies ceiling-caveat calibration (passing honestly narrowed ceilings and objecting when the headline overclaims) and checks unstated warrants against direct `<+` or stated `<Rule>` steps.
   - The attribution lens accepts section-heading or root-claim hoisted shared relay attribution inside `<argdown>`, requires explicit relay attribution in `<conclusion>`, and preserves per-claim source differences and observation-laundering detection.
-  - Stage 2 `<findings>` emit detached objections (`_>`, `->`, `><`) targeting named claims or `<Rule>` nodes.
+  - Stage 2 `<findings>` emit detached objections (`_>`, `->`, `><`) targeting named claims or `<Rule>` / `<Step>` nodes.
 
 ## `@argdown/cli 2.0.0` Parser Invariants
 
@@ -146,7 +146,7 @@ Compound source-plus-caveat sentences (for example, naming a secondary note whil
 
 [`plugins/ida/skills/argument-map/scripts/render.py`](../../plugins/ida/skills/argument-map/scripts/render.py) compiles extracted Argdown inside a temporary directory via `argdown json` and continues reading optional `===` YAML frontmatter (`title`, `author`, `job`, and tag legend) for standalone visual canvases.
 
-For top-down `<Rule>` arguments, `@argdown/cli 2.0.0` emits `pcs: []`, `description: null`, the rule text in `members[0]["text"]`, and all incident edges in `relations[]`. Per-section **Warrant Blocks** therefore uphold three invariants:
+For top-down `<Rule>` / `<Step>` arguments, `@argdown/cli 2.0.0` emits `pcs: []`, `description: null`, the rule text in `members[0]["text"]`, and all incident edges in `relations[]`. Per-section **Warrant Blocks** therefore uphold three invariants:
 
 1. **Section matching**: Include an argument in a filtered section when `a["section"] == filter_section`, when any `pcs` item belongs to `filter_section`, OR when any `relations[]` edge incident on the argument connects to a statement belonging to `filter_section`.
 2. **Rule text fallback**: Read the warrant description from `a["description"]`, falling back to `a["members"][0]["text"]` (stripped of surrounding whitespace so empty `<+ <Step>` headers leave no blank lines) when `description` is `None` or empty.
