@@ -172,9 +172,11 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 
 ### Outbound claim checks (ida)
 
+Set `HEARSAY_URL` on every surface that runs `ida` hooks (Claude Code local/cloud/containers and `agy`, including Telegram crew containers because `ida-telegram` delegates pre-send checking to `ida`'s `PreToolUse` hook). Outbound hooks do not run on surfaces without plugin hooks (`claude.ai` web/app, `gemini.google.com`, OpenClaw, and bare polecat workers).
+
 | Variable | Read at | Laptop / Host | Telegram | Core (ida) | Cloud workers | agy |
 | - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; enables session-wide outbound `PreToolUse` and root-only `Stop` calls to `POST ${HEARSAY_URL}/adjudicate` (sending `CF-Access-Client-Id`/`CF-Access-Client-Secret` only when both `CF_ACCESS_CLIENT_*` vars are set; root `Stop` skips when the current turn already records a clean 4-lens `verify_claims` with no later tool call; `SessionStart` emits a visible notice when unset; `ida-telegram` does not read it) | `plugins/ida/hooks/hearsay_gate.py`, `plugins/ida/hooks/session_start.py` | optional | optional | optional | optional | optional |
+| `HEARSAY_URL` -- base URL of the claim-checking service; enables session-wide outbound `PreToolUse` and root-only `Stop` calls to `POST ${HEARSAY_URL}/adjudicate` (sending `CF-Access-Client-Id`/`CF-Access-Client-Secret` only when both `CF_ACCESS_CLIENT_*` vars are set; root `Stop` skips when the current turn already records a clean 4-lens `verify_claims` with no later tool call; `SessionStart` emits a visible notice when unset; `ida-telegram` does not read it) | `plugins/ida/hooks/hearsay_gate.py`, `plugins/ida/hooks/session_start.py` | required | required | required | required | required |
 
 ### Telegram channel (ida-telegram)
 
