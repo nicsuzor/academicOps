@@ -22,6 +22,7 @@ class Plugin:
     category: str
     source_dir: Path  # plugins/<directory>
     clients: tuple[str, ...] = CLIENTS  # the clients this plugin ships for
+    passthrough: bool = False  # copy source_dir verbatim with no build transformation
 
 
 @dataclass

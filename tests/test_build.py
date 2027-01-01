@@ -237,3 +237,38 @@ def test_agy_plugin_install_uses_plugins_subdir(tmp_path: Path) -> None:
     assert (installed_alpha / "hooks.json").is_file()
     assert not (installed_alpha / ".claude-plugin").exists()
     assert not (installed_alpha / ".mcp.json").exists()
+
+
+@pytest.mark.integration
+def test_passthrough_plugins_copy_verbatim_into_dist(tmp_path: Path) -> None:
+    """Plugins marked passthrough=true copy verbatim without manifest or adapter transforms."""
+    dist_root = tmp_path / "dist"
+    build_all(
+        PROJECT_ROOT,
+        dist_root,
+        marketplace_path=PROJECT_ROOT / "build" / "marketplace.toml",
+        clients=("claude", "agy"),
+        plugins=["tracing_agy", "tracing_claude"],
+        version=VERSION,
+    )
+
+    agy_src = PROJECT_ROOT / "plugins" / "tracing_agy"
+    agy_dist = dist_root / "tracing_agy-agy"
+    assert (agy_dist / "plugin.json").read_text(encoding="utf-8") == (
+        agy_src / "plugin.json"
+    ).read_text(encoding="utf-8")
+    assert (agy_dist / "hooks.json").read_text(encoding="utf-8") == (
+        agy_src / "hooks.json"
+    ).read_text(encoding="utf-8")
+    assert (dist_root / "plugins" / "tracing_agy" / "hooks.json").is_file()
+    assert not (dist_root / "tracing_agy-claude").exists()
+
+    claude_src = PROJECT_ROOT / "plugins" / "tracing_claude"
+    claude_dist = dist_root / "tracing_claude-claude"
+    assert (claude_dist / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8") == (
+        claude_src / ".claude-plugin" / "plugin.json"
+    ).read_text(encoding="utf-8")
+    assert (claude_dist / "hooks" / "hooks.json").read_text(encoding="utf-8") == (
+        claude_src / "hooks" / "hooks.json"
+    ).read_text(encoding="utf-8")
+    assert not (dist_root / "tracing_claude-agy").exists()

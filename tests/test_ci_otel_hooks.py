@@ -115,3 +115,10 @@ def test_missing_access_pair_counts_as_unconfigured(tmp_path: Path) -> None:
     assert _settings(tmp_path) == {}
     assert not (tmp_path / "otel" / "hook.sh").exists()
     assert "CF_ACCESS_CLIENT_SECRET" in proc.stdout
+
+
+def test_ci_otel_hooks_copies_tracer_and_helper_from_tracing_claude(tmp_path: Path) -> None:
+    proc = _run(tmp_path, _CONFIGURED)
+    assert proc.returncode == 0, proc.stderr
+    assert (tmp_path / "otel" / "claude_code_tracer.py").is_file()
+    assert (tmp_path / "otel" / "otel_headers_helper.py").is_file()

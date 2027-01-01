@@ -17,9 +17,8 @@ dependencies = [
   "pdfminer-six>=20260107",
   "streamlit>=1.54.0",
   "claude-code-log>=1.5.0",
-  # OTel span emission, declared for every plugin in
-  # build/build.py (see lib/hooks/claude_code_tracer.py,
-  # plugins/ida/hooks/agy_tracer.py) —
+  # OTel span emission (see plugins/tracing_claude/hooks/claude_code_tracer.py,
+  # plugins/tracing_agy/hooks/agy_tracer.py) —
   # duplicated here, like every other plugin-scoped dependency, so the shared
   # dev venv basedpyright and pytest run under can resolve it too.
   "opentelemetry-sdk>=1.40.0",
@@ -211,8 +210,9 @@ exclude = [
 ignore = ["**/site-packages"]
 # Python path for internal imports
 extraPaths = [
-  "lib/hooks",
   "plugins/ida/hooks",
+  "plugins/tracing_claude/hooks",
+  "plugins/tracing_agy/hooks",
   "lib/py",
 ]
 # By default BasedPyright is very strict, so you almost certainly want to disable
@@ -262,7 +262,13 @@ reportUnusedImport = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = ["archived", "tests/archived"]
-pythonpath = [".", "lib/py", "lib/hooks"]
+pythonpath = [
+  ".",
+  "lib/py",
+  "plugins/tracing_claude/hooks",
+  "plugins/tracing_agy/hooks",
+  "plugins/ida/hooks",
+]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

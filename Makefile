@@ -59,9 +59,11 @@ build-cowork:
 # manifest error surfaces here instead of at install or first use.
 build-test: build
 	@for p in $(PLUGIN_NAMES); do \
-		command claude plugin validate "$(DIST)/$$p-claude" \
-			&& echo "✓ claude $$p validated" \
-			|| { echo "x claude $$p validate failed" >&2; exit 1; }; \
+		if [ -d "$(DIST)/$$p-claude" ]; then \
+			command claude plugin validate "$(DIST)/$$p-claude" \
+				&& echo "✓ claude $$p validated" \
+				|| { echo "x claude $$p validate failed" >&2; exit 1; }; \
+		fi; \
 		if [ -d "$(DIST)/cowork/$$p" ]; then \
 			command claude plugin validate "$(DIST)/cowork/$$p" \
 				&& echo "✓ cowork $$p validated" \

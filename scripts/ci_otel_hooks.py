@@ -4,7 +4,7 @@
 Writes a Claude Code settings file for claude-code-action's ``settings`` input.
 When tracing is configured, the settings enable full-text correlated native
 Claude Code OTel via ``settings["env"]`` and ``settings["otelHeadersHelper"]``,
-and register ``lib/hooks/claude_code_tracer.py`` as the hooks for every traced
+and register ``plugins/tracing_claude/hooks/claude_code_tracer.py`` as the hooks for every traced
 event (and nothing else from any plugin, so a CI agent is traced without
 inheriting plugin gates).
 
@@ -49,8 +49,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-TRACER_RELPATH = Path("lib") / "hooks" / "claude_code_tracer.py"
-HEADERS_HELPER_RELPATH = Path("lib") / "hooks" / "otel_headers_helper.py"
+TRACER_RELPATH = Path("plugins") / "tracing_claude" / "hooks" / "claude_code_tracer.py"
+HEADERS_HELPER_RELPATH = Path("plugins") / "tracing_claude" / "hooks" / "otel_headers_helper.py"
 DEFAULT_PROJECT = "academicOps"
 
 # Versions locked in uv.lock; the tracer needs nothing else.

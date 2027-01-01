@@ -1,10 +1,9 @@
-"""Execution, wiring parity, mode, and portability checks against the built dist/ tree.
+"""Execution, mode, and portability checks against the built dist/ tree.
 
 These tests build the real `plugins/` into a temporary directory, then execute
 every shipped hook command the way its client invokes it (through a shell, with
 `${CLAUDE_PLUGIN_ROOT}` expanded for Claude Code and cwd set to the plugin root
-for agy) and verify handler/config parity, executable `#!` bits, and portable
-`pyproject.toml` files.
+for agy) and verify executable `#!` bits and portable `pyproject.toml` files.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -25,18 +23,11 @@ from build.marketplace import load_marketplace_toml
 from build.tree import has_shebang
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_LIB_HOOKS = _REPO_ROOT / "lib" / "hooks"
 _MARKETPLACE = _REPO_ROOT / "build" / "marketplace.toml"
 _CLIENTS = ("claude", "agy")
 _VERSION = "0.0.0.dev0"
-_WILDCARD_EVENT = "*"
 _HOOKS_JSON_PATH = {"claude": Path("hooks/hooks.json"), "agy": Path("hooks.json")}
 _CLAUDE_PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
-
-if str(_LIB_HOOKS) not in sys.path:
-    sys.path.insert(0, str(_LIB_HOOKS))
-
-from dispatch import TO_CANONICAL
 
 _PAYLOADS: dict[str, dict] = {
     "SessionStart": {"hook_event_name": "SessionStart", "session_id": "test-session"},
@@ -45,41 +36,49 @@ _PAYLOADS: dict[str, dict] = {
         "session_id": "test-session",
         "prompt": "what did we decide about the build?",
     },
+    "PreInvocation": {
+        "hook_event_name": "PreInvocation",
+        "conversationId": "test-session",
+        "invocationNum": 0,
+    },
     "PreToolUse": {
         "hook_event_name": "PreToolUse",
         "session_id": "test-session",
         "tool_name": "Bash",
         "tool_input": {"command": "git commit -m x"},
     },
-    "PostToolBatch": {
-        "hook_event_name": "PostToolBatch",
+    "PostToolUse": {
+        "hook_event_name": "PostToolUse",
         "session_id": "test-session",
-        "tool_calls": [
-            {"tool_name": "Read", "tool_use_id": "a", "tool_input": {}, "tool_response": {}},
-            {"tool_name": "Agent", "tool_use_id": "b", "tool_input": {}, "tool_response": {}},
-        ],
+        "tool_name": "Bash",
+        "tool_input": {"command": "git commit -m x"},
+        "tool_response": {"stdout": "ok"},
+    },
+    "PostToolUseFailure": {
+        "hook_event_name": "PostToolUseFailure",
+        "session_id": "test-session",
+        "tool_name": "Bash",
+        "tool_input": {"command": "false"},
+        "error": "exit 1",
+    },
+    "SubagentStart": {
+        "hook_event_name": "SubagentStart",
+        "session_id": "test-session",
+        "agent_id": "sub-1",
+        "agent_type": "research",
     },
     "Stop": {"hook_event_name": "Stop", "session_id": "test-session"},
-    "SubagentStop": {"hook_event_name": "SubagentStop", "session_id": "test-session"},
+    "SubagentStop": {
+        "hook_event_name": "SubagentStop",
+        "session_id": "test-session",
+        "agent_id": "sub-1",
+    },
     "SessionEnd": {
         "hook_event_name": "SessionEnd",
         "session_id": "test-session",
         "transcript_path": "/nonexistent/test-session.jsonl",
     },
 }
-
-_READ_REGISTERED_EVENTS = (
-    "import importlib.util, json, sys\n"
-    "hooks_dir, client = sys.argv[1], sys.argv[2]\n"
-    "sys.path.insert(0, hooks_dir)\n"
-    "spec = importlib.util.spec_from_file_location('handlers', hooks_dir + '/handlers.py')\n"
-    "module = importlib.util.module_from_spec(spec)\n"
-    "spec.loader.exec_module(module)\n"
-    "runs = lambda h: getattr(h, 'only_on_clients', None) is None "
-    "or client in h.only_on_clients\n"
-    "events = [e for e, hs in module.HANDLERS.items() if any(runs(h) for h in hs)]\n"
-    "print(json.dumps(sorted(events)))\n"
-)
 
 
 def _build_real_plugins(root: Path) -> None:
@@ -189,24 +188,6 @@ def _run_shipped_hook(
     )
 
 
-def _registers_wildcard(hooks_dir: Path) -> bool:
-    handlers = hooks_dir / "handlers.py"
-    if not handlers.is_file():
-        return False
-    return f'"{_WILDCARD_EVENT}"' in handlers.read_text(encoding="utf-8")
-
-
-def _registered_events(hooks_dir: Path, client: str) -> set[str]:
-    proc = subprocess.run(
-        [sys.executable, "-c", _READ_REGISTERED_EVENTS, str(hooks_dir), client],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert proc.returncode == 0, f"{hooks_dir}: {proc.stderr}"
-    return set(json.loads(proc.stdout))
-
-
 def test_every_shipped_hook_command_runs(dist_root: Path) -> None:
     """Every command in built hooks.json exits 0 and emits valid JSON when non-empty."""
     ran = 0
@@ -215,8 +196,7 @@ def test_every_shipped_hook_command_runs(dist_root: Path) -> None:
         for wire_event, command in _hook_commands(client, build_dir):
             if client == "agy":
                 agy_commands += 1
-            canonical = TO_CANONICAL.get(client, {}).get(wire_event)
-            payload = _PAYLOADS.get(canonical or wire_event, {"hook_event_name": wire_event})
+            payload = _PAYLOADS.get(wire_event, {"hook_event_name": wire_event})
             proc = _run_shipped_hook(client, build_dir, command, payload)
             assert proc.returncode == 0, (
                 f"{name}-{client} {wire_event}: `{command}` exited {proc.returncode}\n"
@@ -227,34 +207,6 @@ def test_every_shipped_hook_command_runs(dist_root: Path) -> None:
             ran += 1
     assert ran > 0, "no shipped hook commands were found to run"
     assert agy_commands > 0, "no agy hook commands were found at all"
-
-
-def test_registered_handler_events_are_exactly_the_wired_events(dist_root: Path) -> None:
-    """Every canonical event registered in handlers.py matches hooks.json in both directions."""
-    checked = 0
-    for name, client, build_dir in _build_dirs(dist_root):
-        hooks_dir = build_dir / "hooks"
-        if not (hooks_dir / "handlers.py").is_file():
-            continue
-        if _registers_wildcard(hooks_dir):
-            continue
-
-        registered = _registered_events(hooks_dir, client)
-        assert registered, f"{name}-{client}: handlers.py registers nothing"
-
-        expected = {
-            wire
-            for wire, canonical in TO_CANONICAL.get(client, {}).items()
-            if canonical in registered
-        }
-        wired = {wire for wire, _ in _hook_commands(client, build_dir)}
-
-        assert wired == expected, (
-            f"{name}-{client}: handlers register {sorted(registered)}; "
-            f"this client fires {sorted(expected)}; hooks.json wires {sorted(wired)}"
-        )
-        checked += 1
-    assert checked > 0, "no hook-bearing plugins were checked"
 
 
 def test_every_shipped_shebang_file_is_executable(pristine_dist: Path) -> None:

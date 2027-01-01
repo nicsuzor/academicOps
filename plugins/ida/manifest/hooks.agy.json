@@ -3,13 +3,13 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "uv run --project . python hooks/dispatch.py agy SessionStart"
+        "command": "uv run --project . python hooks/session_start.py agy"
       }
     ],
     "PreInvocation": [
       {
         "type": "command",
-        "command": "uv run --project . python hooks/dispatch.py agy PreInvocation"
+        "command": "uv run --project . python hooks/hydrate.py agy"
       }
     ],
     "PreToolUse": [
@@ -18,19 +18,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --project . python hooks/dispatch.py agy PreToolUse",
+            "command": "uv run --project . python hooks/hearsay_gate.py agy PreToolUse",
             "timeout": 130
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --project . python hooks/dispatch.py agy PostToolUse"
           }
         ]
       }
@@ -38,7 +27,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "uv run --project . python hooks/dispatch.py agy Stop",
+        "command": "uv run --project . python hooks/hearsay_gate.py agy Stop",
         "timeout": 130
       }
     ]

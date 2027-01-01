@@ -2,8 +2,8 @@
 """
 agy_tracer.py — OpenInference tracer for Antigravity (agy) hooks.
 
-Uses the same OpenTelemetry core as claude_code_tracer but maps
-agy's native hook lifecycle (PreInvocation, PreToolUse, PostToolUse, Stop) to traces.
+Direct native agy hook entry point mapping agy's hook lifecycle
+(SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop) to traces.
 """
 
 from __future__ import annotations
@@ -12,12 +12,17 @@ import hashlib
 import json
 import logging
 import os
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-log = logging.getLogger("orchestrate.agy_tracer")
+_HOOKS_DIR = Path(__file__).resolve().parent
+if str(_HOOKS_DIR) not in sys.path:
+    sys.path.insert(0, str(_HOOKS_DIR))
+
+log = logging.getLogger("tracing_agy.agy_tracer")
 
 try:
     from token_extractor import resolve_gemini_model, resolve_gemini_tokens
@@ -28,7 +33,7 @@ except ImportError:
         resolve_gemini_tokens = None
         resolve_gemini_model = None
 
-from claude_code_tracer import (
+from otel_core import (
     _build_and_export_spans,
     _build_tool_span_record,
     _delete_state,
@@ -41,12 +46,16 @@ from claude_code_tracer import (
     _session_lock,
     _truncate,
     classify_prompt_origin,
+    discover_config,
+    get_telemetry_failure_mode,
+    missing_telemetry_vars,
+    pop_unreported_telemetry_error,
     report_unconfigured_tracer_if_needed,
     resolve_agent_name,
     resolve_client_agent_name,
+    resolve_cwd,
     resolve_session_id,
 )
-from claude_code_tracer import discover_config as discover_config  # re-exported for handlers.py
 
 # Maximum input messages attached as llm.input_messages.{i}.* on a single LLM span.
 # OpenTelemetry's BoundedAttributes defaults to maxlen=128 with FIFO eviction;
@@ -136,10 +145,7 @@ def _find_pending_tool_entry_for_agy(
 def _extract_tool_output_from_transcript_agy(
     transcript_path: str,
 ) -> tuple[Any, bool, str]:
-    """Extract the latest tool execution output from transcript.jsonl.
-
-    Returns (tool_response, is_failure, error_msg).
-    """
+    """Extract the latest tool execution output from transcript.jsonl."""
     entries = _read_transcript_entries_agy(transcript_path)
     for entry in reversed(entries):
         if entry.get("type") == "GENERIC":
@@ -155,13 +161,7 @@ def _extract_tool_output_for_call_agy(
     transcript_path: str,
     expected_generic_ordinal: int | None,
 ) -> tuple[bool, Any, bool, str]:
-    """Extract the specific GENERIC entry for a tool call by its 0-based ordinal.
-
-    agy fires PostToolUse before appending the tool's GENERIC entry to
-    transcript.jsonl. Matching by ``expected_generic_ordinal`` ensures a tool
-    span never reads the previous tool call's GENERIC entry when its own entry
-    has not been flushed yet.
-    """
+    """Extract the specific GENERIC entry for a tool call by its 0-based ordinal."""
     if not transcript_path or not os.path.exists(transcript_path):
         return False, {}, False, ""
     entries = _read_transcript_entries_agy(transcript_path)
@@ -320,8 +320,6 @@ def _extract_llm_spans_for_turn_agy(
         in_turn = False
         seen_turn_opener = False
 
-        # Track input for the next LLM call in the turn (reset after each PLANNER_RESPONSE
-        # so attribute count stays bounded well under OpenTelemetry's 128-attribute cap).
         last_input_value = ""
         last_input_mime = "text/plain"
         last_input_content = ""
@@ -349,7 +347,7 @@ def _extract_llm_spans_for_turn_agy(
                             step_input_messages.append({"role": role, "content": opener_text})
                             continue
                     elif _is_human_message_agy(entry) and seen_turn_opener:
-                        break  # Next turn started
+                        break
                     elif _is_human_message_agy(entry) and not seen_turn_opener:
                         seen_turn_opener = True
                         human_text = entry.get("content", "")
@@ -372,7 +370,7 @@ def _extract_llm_spans_for_turn_agy(
                             last_input_content = _truncate(human_text)
                             step_input_messages = [{"role": "user", "content": human_text}]
                         elif in_turn:
-                            break  # Next turn started
+                            break
                         continue
 
                 if not in_turn:
@@ -486,7 +484,7 @@ def _extract_llm_spans_for_turn_agy(
                             "name": "LLM",
                             "kind": None,
                             "start_ns": start_ns,
-                            "end_ns": start_ns + 1_000_000,  # Fake 1ms duration
+                            "end_ns": start_ns + 1_000_000,
                             "trace_id_hex": trace_id_hex,
                             "span_id_hex": _new_span_id(),
                             "parent_span_id_hex": root_span_id_hex,
@@ -519,7 +517,9 @@ def _init_turn_state_agy(
     )
     state["session_start_ns"] = state.get("session_start_ns") or now_ns
     state["username"] = os.environ.get("USER") or os.environ.get("USERNAME") or None
-    state["cwd"] = data.get("cwd") or state.get("cwd") or os.getcwd()
+    resolved_cwd = resolve_cwd(data, state)
+    if resolved_cwd:
+        state["cwd"] = resolved_cwd
     client_agent = resolve_client_agent_name(data)
     if client_agent:
         state["agent_name"] = client_agent
@@ -561,7 +561,6 @@ def _init_turn_state_agy(
             pass
         state["phoenix_session_id"] = root_phx
 
-    # Anchor turn at the latest USER_INPUT or SYSTEM_MESSAGE entry in transcript.jsonl
     start_line_index = len(entries)
     turn_prompt = ""
     turn_opener_is_system = False
@@ -603,7 +602,6 @@ def _init_turn_state_agy(
         prompt_origin = "system" if turn_opener_is_system else "user"
     context_attrs = _extract_payload_context_attrs(data, state)
 
-    # Count GENERIC entries before this turn (or before the latest PLANNER_RESPONSE if mid-turn)
     if from_mid_turn and entries:
         last_pr_idx = None
         for idx in range(len(entries) - 1, -1, -1):
@@ -730,7 +728,6 @@ def handle_pre_invocation(data: dict, config: dict | None) -> None:
                 flush_unmatched=False,
             )
 
-        # Turn boundary: invocationNum == 0 or no active trace
         if invocation_num == 0 or not state.get("current_trace"):
             _init_turn_state_agy(state, data, session_id, now_ns, from_mid_turn=False)
         _save_state(session_id, state)
@@ -778,13 +775,10 @@ def handle_pre_tool(data: dict, config: dict) -> None:
         trace_id = state["current_trace"]["trace_id"]
         root_span_id = state["current_trace"]["root_span_id"]
 
-        # Assign the 0-based GENERIC ordinal this tool call will occupy in transcript.jsonl
         expected_generic_ordinal = state.get("next_generic_ordinal", 0)
         if transcript_path:
             entries = _read_transcript_entries_agy(transcript_path)
             if entries:
-                # If the latest entry is a PLANNER_RESPONSE (live agy execution), ensure
-                # next_generic_ordinal is at least the count of GENERIC entries before it.
                 last_pr_idx = None
                 for idx in range(len(entries) - 1, -1, -1):
                     if (
@@ -869,7 +863,13 @@ def handle_post_tool(data: dict, config: dict) -> None:
         pt.pop(pending_key, None)
         pt.pop(tool_name, None)
 
-        tool_call_id = data.get("tool_call_id") or data.get("id") or data.get("tool_use_id")
+        tool_call_id = (
+            data.get("tool_call_id")
+            or data.get("id")
+            or data.get("tool_use_id")
+            or tool_call.get("id")
+            or tool_call.get("toolUseId")
+        )
         tool_record = {
             "tool_name": tool_name,
             "tool_input": current_tool.get("tool_input", tool_input),
@@ -952,7 +952,6 @@ def handle_stop(data: dict, config: dict) -> None:
             _delete_state(session_id)
             return
 
-        # Flush any tool spans whose GENERIC output was written after PostToolUse
         _flush_deferred_tool_spans(
             state,
             transcript_path,
@@ -981,7 +980,6 @@ def handle_stop(data: dict, config: dict) -> None:
             if step_idx is not None and step_idx not in emitted_steps:
                 emitted_steps.append(step_idx)
 
-        # Find the user prompt to set as CHAIN input.value
         first_llm_attrs = llm_spans[0].get("attributes", {}) if llm_spans else {}
         turn_input_text = (
             ct.get("turn_prompt")
@@ -1042,9 +1040,6 @@ def handle_stop(data: dict, config: dict) -> None:
         if agent_name:
             chain_attrs["agent.name"] = agent_name
 
-        # Token counts stay on the LLM spans only: Phoenix's cumulative counts
-        # add a span's own tokens to its descendants', so totals on the CHAIN
-        # root would count every turn twice.
         other_records: list[dict[str, Any]] = list(llm_spans)
         for sp in other_records:
             sp_attrs = sp.setdefault("attributes", {})
@@ -1054,7 +1049,6 @@ def handle_stop(data: dict, config: dict) -> None:
             if ct.get("background_task_id"):
                 sp_attrs["agent.task_id"] = ct["background_task_id"]
 
-        # Emit CHAIN span
         chain_span = {
             "name": "agy-turn",
             "kind": None,
@@ -1082,3 +1076,107 @@ def handle_stop(data: dict, config: dict) -> None:
         )
 
         _end_turn_agy(session_id, state)
+
+
+def _normalize_agy_payload(raw: dict[str, Any]) -> dict[str, Any]:
+    data = dict(raw)
+    if not data.get("cwd"):
+        wp = data.get("workspacePaths") or data.get("workspace_paths")
+        if isinstance(wp, (list, tuple)) and wp:
+            data["cwd"] = str(wp[0]).strip()
+        elif isinstance(wp, str) and wp.strip():
+            data["cwd"] = wp.strip()
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict):
+        if not data.get("tool_use_id"):
+            tuid = tool_call.get("id") or tool_call.get("toolUseId")
+            if tuid:
+                data["tool_use_id"] = tuid
+    return data
+
+
+def _handle_session_start() -> dict[str, Any] | None:
+    missing = missing_telemetry_vars()
+    if not missing:
+        return None
+    unset = " and ".join(missing)
+    print(
+        f"WARNING: OpenTelemetry tracing unconfigured ({unset} unset). Telemetry will NOT be exported.",
+        file=sys.stderr,
+    )
+    ctx_msg = (
+        f"OpenTelemetry tracing is off: {unset} unset. "
+        "This affects only session telemetry, not any tool or connector."
+    )
+    if get_telemetry_failure_mode() == "block":
+        return {"decision": "deny", "reason": ctx_msg}
+    return {"injectSteps": [{"systemMessage": {"systemMessage": ctx_msg}}]}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = argv if argv is not None else sys.argv
+    if len(args) < 2:
+        print(
+            "Usage: agy_tracer.py <SessionStart|PreInvocation|PreToolUse|PostToolUse|Stop>",
+            file=sys.stderr,
+        )
+        return 1
+
+    event = args[1]
+    raw: dict[str, Any] = {}
+    if not sys.stdin.isatty():
+        try:
+            raw = json.load(sys.stdin)
+            if not isinstance(raw, dict):
+                raw = {}
+        except Exception:
+            raw = {}
+
+    if event == "SessionStart":
+        out = _handle_session_start()
+        if out:
+            print(json.dumps(out))
+        return 0
+
+    data = _normalize_agy_payload(raw)
+    config = discover_config(data)
+    if config is None:
+        session_id = resolve_session_id(data, "conversationId")
+        report_unconfigured_tracer_if_needed(session_id, caller=f"agy_tracer {event}")
+        return 0
+
+    try:
+        if event == "PreInvocation":
+            handle_pre_invocation(data, config)
+        elif event == "PreToolUse":
+            handle_pre_tool(data, config)
+        elif event == "PostToolUse":
+            handle_post_tool(data, config)
+            session_id = resolve_session_id(data, "conversationId")
+            diag = pop_unreported_telemetry_error(session_id)
+            if diag:
+                if get_telemetry_failure_mode() == "block":
+                    print(json.dumps({"decision": "deny", "reason": diag}))
+                else:
+                    print(
+                        json.dumps(
+                            {
+                                "injectSteps": [
+                                    {"systemMessage": {"systemMessage": diag}},
+                                    {"ephemeralMessage": diag},
+                                ]
+                            }
+                        )
+                    )
+        elif event == "Stop":
+            if not data.get("continuationActive"):
+                handle_stop(data, config)
+        else:
+            log.warning("Unknown agy event: %s", event)
+    except Exception as exc:
+        log.warning("agy_tracer %s failed: %s", event, exc, exc_info=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

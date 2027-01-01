@@ -1,0 +1,9 @@
+{
+  "name": "tracing_agy",
+  "description": "OpenTelemetry / OpenInference session tracing for Antigravity (agy).",
+  "version": "2.2.0",
+  "author": {
+    "name": "Nicolas Suzor"
+  },
+  "license": "MIT"
+}

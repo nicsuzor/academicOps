@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-IDA_HOOKS = REPO_ROOT / "plugins" / "ida" / "hooks"
+SESSION_START_SCRIPT = REPO_ROOT / "plugins" / "ida" / "hooks" / "session_start.py"
 SESSION_START = {"hook_event_name": "SessionStart", "session_id": "test-session"}
 
 _STRIP_PREFIXES = (
@@ -40,17 +40,6 @@ _STRIP_KEYS = {
     "GIT_ASKPASS",
     "SSH_ASKPASS",
 }
-
-
-def _staged_dispatch(tmp_path: Path) -> Path:
-    hooks = tmp_path / "staged_hooks"
-    shutil.copytree(IDA_HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copy2(REPO_ROOT / "lib" / "hooks" / "dispatch.py", hooks / "dispatch.py")
-    shutil.copy2(
-        REPO_ROOT / "lib" / "hooks" / "claude_code_tracer.py",
-        hooks / "claude_code_tracer.py",
-    )
-    return hooks / "dispatch.py"
 
 
 def _hook_env(tmp_path: Path, extra: dict[str, str]) -> dict[str, str]:
@@ -119,7 +108,7 @@ def test_session_start_resolves_gh_and_git_without_token_in_env_file(tmp_path: P
         },
     )
     proc = subprocess.run(
-        [sys.executable, str(_staged_dispatch(tmp_path)), "claude", "SessionStart"],
+        [sys.executable, str(SESSION_START_SCRIPT), "claude"],
         input=json.dumps(SESSION_START),
         text=True,
         capture_output=True,
@@ -177,7 +166,7 @@ def test_no_bot_token_leaves_gh_alone(tmp_path: Path) -> None:
     env_file = tmp_path / "env"
     env = _hook_env(tmp_path, {"CLAUDE_ENV_FILE": str(env_file)})
     proc = subprocess.run(
-        [sys.executable, str(_staged_dispatch(tmp_path)), "claude", "SessionStart"],
+        [sys.executable, str(SESSION_START_SCRIPT), "claude"],
         input=json.dumps(SESSION_START),
         text=True,
         capture_output=True,

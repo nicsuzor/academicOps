@@ -1,8 +1,8 @@
 # ida
 
-`ida` is the single universal academicOps plugin. It combines an **always-on base layer** (universal axioms, trimmed `CORE.md`, 27 on-demand skills, cold-readable reply rules, root-only turn hooks, passive OTel tracing, and optional `HEARSAY_URL` outbound claim-check hooks) with the additive **Serious persona** (`agents/ida.md`), enabled per session via `--agent ida:ida` on Claude Code or `--agent ida` on Antigravity (`agy`).
+`ida` is the single universal academicOps plugin. It combines an **always-on base layer** (universal axioms, trimmed `CORE.md`, 27 on-demand skills, cold-readable reply rules, root-only turn hooks, and optional `HEARSAY_URL` outbound claim-check hooks) with the additive **Serious persona** (`agents/ida.md`), enabled per session via `--agent ida:ida` on Claude Code or `--agent ida` on Antigravity (`agy`).
 
-Claude-only Telegram transports (`ida-telegram` and `telegram-group-channel`) remain separate plugins.
+Session tracing (`tracing_claude` / `tracing_agy`) and Claude-only Telegram transports (`ida-telegram` and `telegram-group-channel`) ship as separate plugins.
 
 ## Always-on base layer
 
@@ -12,15 +12,14 @@ Claude-only Telegram transports (`ida-telegram` and `telegram-group-channel`) re
   - On **Claude Code**, `output-styles/talking-to-the-user.md` (`force-for-plugin: true`, `keep-coding-instructions: true`) appends `skills/rewrite/SKILL.md#Register 1: the user` at build time and reaches every main session without leaking into subagents. `build/clients/claude.py` excludes `rules/talking-to-the-user.md` from `dist/ida-claude/rules/`.
   - On **`agy` and OpenClaw**, `rules/talking-to-the-user.md` delivers the same user-reply register and exploratory-artifact hold (`RequestFeedback: false`; approval authorizes only the named action) because those adapters drop `output-styles/`.
 - **27 on-demand skills** (`skills/*/SKILL.md`): covers `/rewrite`, `/nope`, `/pull`, `/hearsay`, `/reify`, `/dump`, `/q`, `/decompose`, `/strategize`, `/argdown-toulmin`, `/argument-audit`, `/argument-extraction`, `/argument-map`, `/analyst`, `/craft`, `/dbt`, `/deep-research`, `/diagram`, `/library`, `/madr`, `/new-project`, `/pdf`, `/peer-review`, `/phoenix`, `/python-viz`, `/streamlit`, and `/style`.
-- **Hooks & tracing** (`hooks/handlers.py`, `hooks/agy_tracer.py`, `hooks/token_extractor.py`, plus shared `lib/hooks/dispatch.py`, `lib/hooks/claude_code_tracer.py`, and `lib/hooks/otel_headers_helper.py`):
-  - `SessionStart`: injects trimmed `CORE.md`, session metadata, workspace `.agents/CORE.md` (when present), `GH_CONFIG_DIR` credential isolation, baked-image staleness warnings, and visible unset notices for `PKB_MCP_URL`, tracing, and `HEARSAY_URL`.
-  - **Root-only `hydrate`** (`UserPromptSubmit` on Claude Code; `PreInvocation` on `agy`): searches `PKB_MCP_URL` `1x/turn` on root user prompts only, skipping subagents and tool continuations.
-  - **Passive OTel tracers**: `claude_code_tracer.py` (all 15 Claude Code events) and `agy_tracer.py` (`agy` events).
-  - **Outbound claim-check hooks** (active when `HEARSAY_URL` is set; zero hooks ship to OpenClaw because no OpenClaw hooks manifest is provided):
+- **Hooks** (`hooks/_common.py`, `hooks/session_start.py`, `hooks/hydrate.py`, `hooks/hearsay_gate.py`):
+  - `SessionStart` (`hooks/session_start.py`): injects trimmed `CORE.md`, session metadata, workspace `.agents/CORE.md` (when present), `GH_CONFIG_DIR` credential isolation, baked-image staleness warnings, and visible unset notices for `PKB_MCP_URL` and `HEARSAY_URL`.
+  - **Root-only `hydrate`** (`hooks/hydrate.py`; `UserPromptSubmit` on Claude Code, `PreInvocation` on `agy`): runs one single-query stateless `PKB_MCP_URL` search per root user prompt, skipping subagents, non-user wrappers, and `agy` continuations.
+  - **Outbound claim-check hooks** (`hooks/hearsay_gate.py`; active when `HEARSAY_URL` is set; zero hooks ship to OpenClaw because no OpenClaw hooks manifest is provided):
     - Session-wide `PreToolUse` on known prose-bearing user-facing send tools calls `POST ${HEARSAY_URL}/adjudicate` (1 refusal cap per turn).
     - Root-only `Stop` calls `POST ${HEARSAY_URL}/adjudicate` (1 block cap per turn via `stop_hook_active` / `continuationActive`), skipping subagents, non-`NO_TOOL_CALL` `agy` exits, active async handoff waits, succeeded gated outbound send tools, **and turns whose transcript already records a clean 4-lens (`logic`, `hearsay`, `axioms`, `summary`) `verify_claims` result with no subsequent tool call**.
     - `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers are attached strictly when both `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` are set (zero defaults or fallback names).
-- **Merged `userConfig`** (`manifest/plugin.json`, Claude client section): `pkb_mcp_url` (`PKB_MCP_URL`), `cf_access_client_id` (`CF_ACCESS_CLIENT_ID`), `cf_access_client_secret` (`CF_ACCESS_CLIENT_SECRET`), `genai_engine_trace_endpoint` (`GENAI_ENGINE_TRACE_ENDPOINT`), `genai_engine_trace_protocol` (`GENAI_ENGINE_TRACE_PROTOCOL`), and `hearsay_url` (`HEARSAY_URL`). `CF_ACCESS_*` covers PKB, claim checker, and tracing.
+- **Merged `userConfig`** (`manifest/plugin.json`, Claude client section): `pkb_mcp_url` (`PKB_MCP_URL`), `cf_access_client_id` (`CF_ACCESS_CLIENT_ID`), `cf_access_client_secret` (`CF_ACCESS_CLIENT_SECRET`), and `hearsay_url` (`HEARSAY_URL`). `CF_ACCESS_*` covers PKB and claim checker; tracing settings live on `plugins/tracing_claude`.
 
 ```mermaid
 flowchart LR
