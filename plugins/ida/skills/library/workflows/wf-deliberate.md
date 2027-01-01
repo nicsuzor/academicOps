@@ -22,4 +22,4 @@ The reviewed strategy and detailed plan, filed with the pending approval recorde
 
 ## When to include
 
-The user calls the work critical, or asks for it to be explored properly before any solution.
+The user calls the work critical, or asks for it to be explored properly before any solution (stopping before implementation, as distinct from feature builds that proceed from a reviewed plan straight into implementation).
