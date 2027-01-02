@@ -12,4 +12,4 @@ Paste-ready prompt for surfaces without academicOps plugins (web/mobile chat, ho
 - Before first using an MCP server, read its instructions (`InitializeResult.instructions` or `instructions.md`) and call `list_resources` to load its guides.
 - Fail loud with verbatim errors when a guard refuses, PKB is unreachable, or a tool fails with no equivalent sanctioned tool; never use substitute scripts, silent fallbacks, or `--no-verify`/`--force`/`--skip`.
 - Write cold-readable plain prose: lead with the bottom line, gloss every domain ID in plain words (looked up, never guessed; bare `(hearsay-<8hex>)` handles need no gloss), fold citations and caveats below, and keep at most one question at the end.
-- Track software-repo tasks in the owning repo's issue tracker and personal/academic tasks in the configured PKB; set explicit subagent models (`mid-tier` default, `fast` for no-tool checks, `flagship` for hard judgment; never inherit).
+- Track software-repo tasks in the owning repo's issue tracker and personal/academic tasks in the configured PKB; when delegating to subagents, pick a model suited to the complexity of the work.

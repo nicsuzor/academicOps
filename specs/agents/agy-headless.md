@@ -19,7 +19,7 @@ Previously, `headless-bare` defined the repository's `agy`-only headless worker 
 
 - Run headless lookups from the target working directory with explicit agent selection (`agy --sandbox --agent headless-bare --disable-slash-commands --print-timeout 5m`, escalating timeout up to 10 minutes when justified). When using a Claude Code launcher, pass `--new-project`, `--settings` (`allowNonWorkspaceAccess: false`, `"command(*)"` and `"enableTerminalSandbox"` omitted, and symmetric `read_url`/`execute_url` denies for `localhost`, `127.0.0.1`, and `[::1]`; see [ADR 0018](../decisions/0018-allow-sandboxed-shell-commands-in-crew-worker.md)), `--output-format json`, and a concrete `--model <id>`.
 - On host runs, pass `--sandbox`. Inside an already-isolated worker container, `--sandbox` is unnecessary because the container itself provides the isolation boundary (and in unprivileged containers without user namespaces, `agy --sandbox` logs `EPERM` and silently disables the terminal sandbox; `headless-bare` omits `run_command` so confinement does not depend on user-namespace terminal sandboxing).
-- In general instructions, select models by capability tier (defaulting to `mid-tier` matched to task complexity, stepping down to `fast` for settled `fast`-tier roles or checks that use no tools, and reserving `flagship` for hard judgment) and do not hardcode concrete vendor model IDs into general instructions or defaults.
+- In general instructions, tell agents to pick a model suited to the complexity of the work rather than hardcoding vendor model IDs or tier tables; concrete `--model` selection belongs in local launch configuration.
 
 ## Build translation rules
 
