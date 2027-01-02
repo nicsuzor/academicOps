@@ -5,7 +5,16 @@ description: "Assemble workflows (`type: workflow`) into high-level ordered step
 
 # /reify -- Compose Dispatchable Workflow
 
-Run `/reify` to assemble workflows for multi-step or structured asks, or to answer workflow questions from the workflow store. No workflow is needed -- execute directly -- for a single lookup or question about the subject, a specific action the user's words direct for the session, or a request the user worded as urgent for work supervised in-session (a placed task is composed unless it is a single lookup or a specific directed action); a general request for a kind of work ("cut a release", "review this", "catch me up", "check whether finished work meets its criteria") is composed, even in session, unless the user worded it as urgent there. A run that costs real money or cannot be undone, or making the files it works from, is always composed, however specific or urgent the wording. The same assembly rules apply to in-session asks and tracked tasks: select the fitting workflows and emit a concise list of high-level steps and bullet-point acceptance criteria. For in-session asks, follow or return them without writing to the task graph; for a tracked task, write the composed sections onto the task once it is placed.
+The process for assembling modular workflows is designed to ensure safe and trustworthy agent execution. Failing to follow the approved workflow is an integrity violation that may have serious consequences for the user, even for routine tasks.
+
+Follow the full composition procedure for every multi-step or structured ask, including in-session asks and placed tasks, unless an exception applies (execute directly).
+
+These assembly rules apply to in-session asks and tracked tasks: select the fitting workflows and emit a concise list of high-level steps and bullet-point acceptance criteria. For in-session asks, follow or return them without writing to the task graph; for a tracked task, write the composed sections onto the task once it is placed.
+
+**Exceptions**: No workflow is needed for:
+
+- a direct question that involves absolutely no writes or edits and zero external communications beyond our private systems.
+- A fully specified, straightforward request that the user worded as urgent for work supervised in-session. This exception does not apply toany more complex request, any prompt that involves some ambiguity, or any action that costs real money or cannot be undone. In these cases, commposing the workflow _is_ the appropriate and expected procedure for achieving an urgent result.
 
 ## Composition Rules
 
@@ -22,7 +31,7 @@ Run `/reify` to assemble workflows for multi-step or structured asks, or to answ
 
 ## Task Body Contract (Tracked Tasks)
 
-Write these sections onto the placed task or issue:
+Write these sections onto the placed task issue:
 
 - `## Acceptance`: keep the outcomes placement wrote intact, with any outcome a parent's acceptance requires, and add, as bullet points (`- ...`), the observable criteria the selected workflows require, bounded to executor deliverables.
 - `## Instructions`: short numbered list of high-level steps from selected workflows (one concise line per step, no micro-management).

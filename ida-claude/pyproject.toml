@@ -1,6 +1,6 @@
 [project]
 name = "ida"
-version = "3.0.0-beta.5"
+version = "3.0.0-beta.6"
 description = "Single universal academicOps plugin: universal axioms, all 24 research/workflow/orchestration skills (including /rewrite, /nope, /hearsay, /reify, /dump), Ida's Serious persona and built-in AuDHD executive-summary reply accommodations, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
 requires-python = ">=3.11"
 dependencies = [

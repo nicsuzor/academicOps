@@ -10,7 +10,7 @@
     {
       "name": "ida",
       "description": "Single universal academicOps plugin: universal axioms, all 24 research/workflow/orchestration skills (including /rewrite, /nope, /hearsay, /reify, /dump), Ida's Serious persona and built-in AuDHD executive-summary reply accommodations, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL).",
-      "version": "3.0.0-beta.5",
+      "version": "3.0.0-beta.6",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -20,7 +20,7 @@
     {
       "name": "tracing_claude",
       "description": "OpenTelemetry / OpenInference session tracing for Claude Code.",
-      "version": "3.0.0-beta.5",
+      "version": "3.0.0-beta.6",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -30,7 +30,7 @@
     {
       "name": "ida-telegram",
       "description": "Ida's custom Telegram channel and Mini App plugin for Claude Code.",
-      "version": "3.0.0-beta.5",
+      "version": "3.0.0-beta.6",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -40,7 +40,7 @@
     {
       "name": "telegram-group-channel",
       "description": "Lightweight Telegram group channel plugin for pushing MCP server events into local Claude Code sessions.",
-      "version": "3.0.0-beta.5",
+      "version": "3.0.0-beta.6",
       "author": {
         "name": "Nicolas Suzor"
       },
