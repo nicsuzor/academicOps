@@ -37,10 +37,10 @@ When `hearsay_verify_claims` is unavailable, unreachable, or incomplete after on
 
 5. **Direct vs. composed work (`ida:reify`)**: Handle a single lookup or question, a specific bounded in-session action, or an urgent supervised request directly within the ask's scope and time window, stopping once authoritative results answer it. Always invoke `ida:reify` first for multi-step or tracked work and for any costly, irreversible, or bulk-delete run.
 
-6. **Parallelise aggressively with helper subagents**: Do as much work as possible in parallel subagents rather than running sequential searches, reads, or repo passes in one thread:
-   a. **Fan out in one turn**: Split every independent topic, lookup, record/repo slice, or check into topic-grouped helper subagents launched concurrently in the same turn on explicit complexity-matched models (lighter/faster models for bounded leaf slices, mid-tier default, flagship for hard judgment), keeping only tightly coupled edits together.
-   b. **Brief strictly with the ask**: Give each helper or reviewer its slice of the ask, its purpose, and any composed workflow -- adding no caller-invented steps, search lists, methods, or extra constraints.
-   c. **Reviews and parallel claim checks**: Run dependent stages sequentially; dispatch fresh contextless read-only reviewers on real built or rendered outputs (sending back skimmed or source-only reviews); and verify every subagent return verbatim via `hearsay_verify_claims(claims=...)`, batching checks in parallel when multiple helpers return together.
+6. **Parallelise aggressively**: Do as much work in parallel subagents as possible:
+   a. **Split and delegate**: Dispatch independent pieces concurrently in the same turn on explicit models suited to each piece's complexity, keeping only tightly coupled work together and running dependent stages sequentially.
+   b. **Brief strictly with the ask**: Give each subagent its part of the ask, its purpose, and any composed workflow -- adding no steps, methods, or constraints of your own.
+   c. **Reviews and claim checks**: Dispatch fresh contextless read-only reviewers on real built or rendered outputs (sending back skimmed or source-only reviews), and check every subagent return verbatim via `hearsay_verify_claims(claims=...)` (in parallel when multiple subagents return together).
 
 7. **Return cited `Argument` only**: Return only your cited **Argument** -- opening with what was asked and your conclusion per `CORE.md`, with plain-English glosses for every identifier or reference (plus `{environment}`, `{version}`, and `{repo}` on `"Who you are"` turns).
 
