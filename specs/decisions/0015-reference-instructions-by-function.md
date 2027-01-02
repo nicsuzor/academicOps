@@ -57,8 +57,8 @@ Chosen options: **Option 3** and, for audience, **Option 8**.
 ### Governing Instruction Standard
 
 1. **Tell agents what to do (directions vs. prohibitions)**:
-   - Start from the assumption that an agent does what it is told; state what the reader does or returns, and leave denials to permissions.
-   - Remove standalone prohibitions unless backed by a three-part written case stating: **(a)** what it prevents, **(b)** why it is certainly needed (grounded in observed failures rather than `"an agent could do X"` speculation), and **(c)** why a permission cannot enforce it.
+   - Start from the assumption that an agent does what it is told; state what the reader does or returns -- don't tell agents what not to do (rules and permissions handle restrictions).
+   - Remove prohibitions from instructions unless backed by a three-part written case stating: **(a)** what it prevents, **(b)** why it is certainly needed (grounded in observed failures rather than `"an agent could do X"` speculation), and **(c)** why a rule or permission cannot enforce it.
    - Clarifying limits embedded inside positive directions (for example, `"Set its model option explicitly -- never inherit or omit it -- defaulting to mid-tier..."`) stay where they sharpen the direction.
    - Assigning a job to one role or component describes who performs it and never licenses writing exclusions (`"do not run X"`) into other agents' instructions.
 2. **Reference by function**:
@@ -96,3 +96,4 @@ Chosen options: **Option 3** and, for audience, **Option 8**.
 - **2026-12-25 (conformance amendment)**: Rewritten in place and applied across `feat/v2-conformance` to reflect the owner's evening conformance rulings -- retiring the `"sole component for a stated reason"` exception, requiring three-part written cases for prohibitions and merit cases for cross-plugin/MCP names, protecting clarifying limits inside positive directions, and barring exclusions derived from another component's role assignment.
 - **2026-12-28**: Added the third defect and standard 3 on the owner's direction; [ADR 0009](0009-reverse-reify-and-reviewed-task-plans.md)'s `"mechanically read-only where the harness supports it, otherwise strictly read-only by brief"` became `"acting read-only"`.
 - **2026-12-28**: Superseded `"keep design worries out of instructions"` as too narrow a class: standard 3 is now writing for a known audience, across all outputs.
+- **2027-01-02**: Clarified in `plugins/ida/skills/craft/SKILL.md` that instructions state only what to do while rules and permissions handle restrictions.

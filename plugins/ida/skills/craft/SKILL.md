@@ -7,7 +7,7 @@ description: Authoring standard and quality checklist for agent-facing instructi
 
 ## Rule
 
-- **Tell agents what to do**: Start from the assumption that an agent does what it is told. State what the reader does or returns by function, leave restrictions to permissions (removing disallowed tools or capabilities from the agent's surface rather than forbidding them in prose), and keep clarifying limits inside positive directions. Include a prohibition only with a three-part written case stating what it prevents, why it is certainly needed, and why a permission cannot enforce it.
+- **Tell agents what to do**: Start from the assumption that an agent does what it is told. State what the reader does or returns by function -- don't tell agents what not to do (rules and permissions handle restrictions; remove disallowed tools or capabilities from the agent's surface rather than forbidding them in prose). Include a prohibition in an instruction only with a three-part written case stating what it prevents, why it is certainly needed, and why a rule or permission cannot enforce it.
 - **Role assignments stay local**: Naming which component performs a job describes who does it and never licenses adding exclusions on other roles.
 - **Reference by function**: Rewrite cross-plugin and MCP-server references by function unless justified by a written case on the merits; keep concrete names only in a component's own definition, manifest, or binding adapter, or where the component is the subject of the text.
 - **Specify outcomes**: Name the required outcome, leaving the method to the agent.
