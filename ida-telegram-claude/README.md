@@ -60,7 +60,7 @@ Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dash
 
 | Kind | Name | Purpose |
 | :- | :- | :- |
-| Agent | `telegram-ida` | Non-Ida Telegram summary checker and sender: receives exact Telegram tool arguments for the user-facing Summary, the user's ask, and twin's checked verdict (`Argument`); checks send authorization, conciseness and fairness given the ask and checked verdict internally via `/hearsay` and `/rewrite`, formatting/routing, and collapsed `<details>` folds against `telegram://instructions`, then posts **only the message**, and **only if it passes** (its returned send acknowledgement is a tool call result, not hearsay-checked). |
+| Agent | `telegram-ida` | Telegram summary verifier and sender: receives exact Telegram tool arguments for the user-facing `Summary`, the user's ask, and supporting `Argument`, sources, or receipt handles (which may arrive unchecked); verifies authorization, claims and fairness via `ida:hearsay`, user accommodations via `ida:rewrite`, and formatting and closed `<details>` folds against `telegram://instructions`, then posts the message when every check passes. |
 | Skill | `telegram` | Guides message-kind selection across Rich Messages, streaming Rich drafts, HTML Widgets, interactive buttons, reactions, threads, voice, and bot commands. |
 | Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
 | Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |

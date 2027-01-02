@@ -1,0 +1,33 @@
+{
+  "name": "tracing_claude",
+  "description": "OpenTelemetry / OpenInference session tracing for Claude Code.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Nicolas Suzor"
+  },
+  "license": "MIT",
+  "userConfig": {
+    "genai_engine_trace_endpoint": {
+      "type": "string",
+      "title": "Trace endpoint",
+      "description": "Full OTLP traces URL for session traces, used exactly as given. Tracing needs this and the trace protocol; leave both empty to turn it off."
+    },
+    "genai_engine_trace_protocol": {
+      "type": "string",
+      "title": "Trace protocol",
+      "description": "OTLP transport for session traces: http/protobuf or grpc."
+    },
+    "cf_access_client_id": {
+      "type": "string",
+      "title": "Access client ID",
+      "description": "Cloudflare Access client ID for the tracing endpoint, if it needs one.",
+      "sensitive": true
+    },
+    "cf_access_client_secret": {
+      "type": "string",
+      "title": "Access client secret",
+      "description": "Cloudflare Access client secret for the tracing endpoint, if it needs one.",
+      "sensitive": true
+    }
+  }
+}

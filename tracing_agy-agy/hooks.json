@@ -1,0 +1,44 @@
+{
+  "tracing_agy": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --project . python hooks/agy_tracer.py SessionStart"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "uv run --project . python hooks/agy_tracer.py PreInvocation"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --project . python hooks/agy_tracer.py PreToolUse"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --project . python hooks/agy_tracer.py PostToolUse"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "uv run --project . python hooks/agy_tracer.py Stop"
+      }
+    ]
+  }
+}

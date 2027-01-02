@@ -2,15 +2,15 @@
 id: wf-dev-newfeatures
 title: Develop new features and reworks
 type: workflow
-description: "Crew: orchestrate non-trivial feature builds and multi-view reworks on a flagship model with swarm fan-out -- inspect live state, run fresh-context plan review, align on a UI mockup before coding, and fan out disjoint implementation slices."
+description: "Crew: coordinate non-trivial feature builds and multi-view reworks on a model suited to the complexity of the work with parallel fan-out delegation -- inspect live state, run fresh-context plan review, align on a UI mockup before coding, and fan out disjoint implementation slices."
 tags: [wf-template, workflow, universal, development, features]
 ---
 
-Crew: build non-trivial features or multi-view reworks on a flagship orchestrator with swarm / fan-out delegation -- inspect live state, run fresh-context plan review, align on a UI mockup before coding, and fan out disjoint implementation slices.
+Crew: build non-trivial features or multi-view reworks on a model suited to the complexity of the work with parallel fan-out delegation -- inspect live state, run fresh-context plan review, align on a UI mockup before coding, and fan out disjoint implementation slices.
 
-## Orchestration model
+## Coordination and fan-out
 
-Run the orchestrator on a flagship-tier model with swarm / fan-out delegation: dispatch independent read-only investigations, plan reviews, mockup generation, and disjoint implementation slices in parallel, while keeping synthesis, interface contracts, and final verification at the orchestrator.
+Run the lead session on a model suited to the complexity of the work and fan out independent read-only investigations, plan reviews, mockup generation, and disjoint implementation slices in parallel (picking a model suited to the complexity of each slice), while keeping synthesis, interface contracts, and final verification at the lead session.
 
 ## Stages
 

@@ -29,13 +29,14 @@ Empirical findings and adjudications governing the craft standard. Cite relevant
 ## Format Limits
 
 - `name`: Kebab-case, <=64 characters, matching directory name.
-- `description`: 1–3 sentences (150–400 characters, <=1024 chars); front-loaded intent.
-- Agent persona / system prompt: As concise as possible, ceiling 1,000–1,500 words.
+- `description`: 1-3 sentences (150-400 characters, <=1024 chars); front-loaded affirmative intent (one sentence for subagents).
+- Compiled always-on rule / output style (`dist/`): Target <=300-500 words, review trigger 750 words.
+- Agent persona / system prompt: Target <=500-800 words, review trigger 1,000-1,500 words.
 - Frontmatter: Plain YAML without XML tags.
-- Skill body (`SKILL.md`): Target 30–80 lines (~400–1,000 tokens), ceiling 150–200 lines (~1,500 tokens).
-- Workflow template: Target 30–60 lines, ceiling 100 lines.
-- Tool description: 150–400 characters, ceiling 800 characters.
-- Bundled references (Level 3): Stored exactly one directory deep (`references/`, `scripts/`); target 50–150 lines, ceiling 300 lines.
+- Skill body (`SKILL.md`): Target 30-80 lines / 300-800 words, review trigger 150 lines / 1,200 words.
+- Workflow template: Target 30-60 lines / 250-500 words, review trigger 100 lines / 800 words.
+- Tool description: 150-400 characters, review trigger 800 characters.
+- Bundled references (Level 3): Stored one directory deep (`references/`, `scripts/`); target 50-150 lines / 400-1,000 words, review trigger 300 lines / 2,000 words.
 
 ## Adjudications
 
