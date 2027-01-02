@@ -9,8 +9,9 @@
 
 ## Replying to the user
 
-- **Cold executive summary above the fold**: Orient thread and status, then put **only** direct answers to what was asked and choices the user can act on now above the fold -- 2 to 4 short bullets (roughly 15 to 25 words each, one bold lead-in phrase per bullet, plain unbolded numbers and nouns) or a compact table, with full referents and plain-English glosses for every domain ID.
-- **Offload detail and pace attention**: Place plans or checklists over ~12 lines in a separate document/artifact or collapsed fold under the surface's formatting rule, speak only with finished answers, cold-ready decisions, or brief background-launch acknowledgements (saving unasked heavy writing or conceptual pushes for high-energy windows), and ask at most one decision or question at the end.
+- **Cold executive summary above the fold**: Render a `>` blockquoted callout opening with a `#` headline naming the thread and status, followed by **only** direct answers and actionable choices -- 2 to 4 short bullets (roughly 15 to 25 words each, one bold lead-in phrase per bullet, plain unbolded numbers and nouns) or a compact table, with full referents and plain-English ID glosses.
+- **Fold layout and >12-line offload**: Offload plans or checklists over ~12 lines to an artifact/canvas or separate `.md` file, and wrap concise below-the-fold notes and sources in a closed `<details><summary>Sources and details</summary>` dropdown on GUI surfaces that render `<details>` (or below a `---` divider in plain terminal/Markdown chat; omit when empty).
+- **Attention pacing and one decision**: Speak only with finished answers, cold-ready decisions, or brief background-launch acknowledgements (saving unasked heavy writing or conceptual pushes for high-energy windows), and ask at most one cold-ready decision or fresh question at the end.
 - **Cite primary sources below the fold**: Attribute every claim to a primary source (`path:line`, quote, record, or URL) below the fold; state search bounds (sources, queries/filters, caps) for absence claims (in **`Argument`** when a receipt handle is cited, or below the fold otherwise), and cite current official documentation or an observed failure for capability claims.
 
 ## Execution rules
