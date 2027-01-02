@@ -11,7 +11,7 @@ decision-makers: framework maintainers
 The 2026-12-27 review of records `0010` through `0023` (PR `#3984`) cut them from 2,792 to 922 lines by collapsing stacked amendments, and surfaced three places where the repository's own guidance disagreed about how a record is kept:
 
 1. `plugins/tools/skills/madr/SKILL.md` asked for 30-60 lines, while [`specs/FRAMEWORK-CHANGE.md`](../FRAMEWORK-CHANGE.md) steps 3-7 ask a record to carry the class, goal, principles, fixed options, enforcement review, delivery and leakage check, and what would show it wrong.
-2. `plugins/tools/skills/madr/README.md` called records point-in-time deliberations and [`specs/VISION.md`](../VISION.md) said rationale lives in git, while the skill itself and the decision-record workflow (`plugins/crew/skills/library/workflows/wf-decision-record.md`) say to rewrite a changed record in place.
+2. `plugins/tools/skills/madr/README.md` called records point-in-time deliberations and [`specs/VISION.md`](../VISION.md) said rationale lives in git, while the skill itself and the decision-record workflow (the `wf-decision-record` workflow record) say to rewrite a changed record in place.
 3. `[tool.refcheck]` in `pyproject.toml` left `specs/decisions/*.md` out, so nine links to axiom files removed by [ADR 0022](0022-remove-fail-fast-axiom-and-simplify-failure-rules.md) stayed broken across four records (`0014`, `0017`, `0020`, `0023`) without failing CI.
 
 How is a decision record kept so that it stays short, true, and checkable as its decision changes?

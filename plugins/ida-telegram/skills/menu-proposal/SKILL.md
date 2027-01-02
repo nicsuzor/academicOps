@@ -13,7 +13,7 @@ Review, customize, and allocate the shared native Telegram command menu for inte
 
 1. **Sample recent invocations**: Query execution telemetry spans for skill runs and menu taps.
 2. **Discover candidate skills and workflows**:
-   - Enumerate installed plugin skills and workflow templates.
+   - Enumerate installed plugin skills and the workflow store's templates.
    - Include interactive coordination skills.
    - Exclude reserved platform commands (`start`, `help`, `status`) and headless worker lifecycle commands.
 3. **Inspect current allocations**: Check whether `TELEGRAM_BOT_COMMANDS` is set in `$STATE_DIR/.env`.

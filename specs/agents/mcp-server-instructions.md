@@ -11,7 +11,7 @@ Governs **owned MCP servers** (`polecat`, `pkb`, and `hearsay`). Third-party ser
 
 An owned MCP server's instructions and resources hold **only** information tightly coupled to that server's own API, data model, CRUD/search semantics, and server-enforced behavior--such that an instruction change corresponds to a server functionality change.
 
-- **Workflows stay out of MCP servers**: Workflow templates live in the configured workflow store or plugin skills, never compiled into server binaries or intercepting vault lookups.
+- **Workflows stay out of MCP servers**: Workflow templates live in the configured workflow store, never compiled into server binaries or intercepting vault lookups.
 - **Generic domain skills stay in plugins**: Reusable authoring or domain skills (such as argument-structuring skills) live in `plugins/*/skills/`, never in MCP servers.
 - **Universal axioms live in `plugins/ida/rules/`**: See [axioms-ownership.md](../enforcement/axioms-ownership.md).
 
@@ -27,7 +27,7 @@ An owned MCP server's instructions and resources hold **only** information tight
 
 **Explicitly excluded namespaces:**
 
-- **`<scheme>://workflows/*`**: Excluded. Workflows live in the configured workflow store or plugin skills, never in server binaries.
+- **`<scheme>://workflows/*`**: Excluded. Workflows live in the configured workflow store, never in server binaries.
 - **`<scheme>://skills/*`** for generic skills: Excluded. Only a server-specific protocol tightly coupled to a server tool belongs on that server, under `<scheme>://guides/<slug>` or `<scheme>://instructions`.
 
 ## Strict Build Validation (No Fallbacks)

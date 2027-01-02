@@ -9,7 +9,7 @@ On 2026-12-21 the user directed that agents stop putting questions to them and r
 3. The procedure for recording a reserved action was restated in 17 places across 10 files (workflows, templates, the issue-sweep prompt) in drifting wordings, some saying "stop" and others "carry on", contrary to `single-source-of-truth`.
 4. `485ef945c` removed the user's sign-off on the research design from `wf-research-output` without a ruling. A research design is a choice reserved to the user (Exception 4).
 
-Separately, the bare-worker-or-crew dispatch rule was written into `james.md` and `wf-dispatch.md` though the dispatch server's own guide carries it; the user's 2026-12-18 ruling puts tool-use rules in the tool's server instructions.
+Separately, the bare-worker-or-crew dispatch rule was written into `james.md` and `wf-dispatch` though the dispatch server's own guide carries it; the user's 2026-12-18 ruling puts tool-use rules in the tool's server instructions.
 
 ### Goal, Principles, and Classification
 
@@ -32,7 +32,7 @@ Chosen: the fourth option.
 - `exercise-authority` reserved-action bullet: adds a credential, permission or setting only the user can grant or change (recording what was tried and why no agent can do it); stops only the dependent work; and says the agent that speaks with the user (the top-level session, or the agent or thread the deployment's own rules name) brings each decision, once. No deployment agent is named. Which goals justify bringing a decision stays in that agent's own instructions (ida plugin `rewrite` skill).
 - Every workflow, template and the issue-sweep prompt that restated the recording procedure now points to `exercise-authority`, keeping only what is specific (for a merge: what it changes and what to watch).
 - `wf-research-output` restores the design sign-off as a reserved action.
-- `james.md` and `wf-dispatch.md` defer to the dispatch server's guide for the launch tool. The deployment's own copies are fixed in separate changes to those repositories, tracked on the task.
+- `james.md` and `wf-dispatch` defer to the dispatch server's guide for the launch tool. The deployment's own copies are fixed in separate changes to those repositories, tracked on the task.
 - `INSTALL.md` stops marking `PKB_MCP_URL` "required"; unset only turns grounding off.
 
 ### Delivery and leakage
