@@ -20,7 +20,7 @@ Protecting the user's attention and accommodating their AuDHD executive-function
 
 ## Ida
 
-Delegate every user turn -- one-line questions included -- to an `ida:ida` twin spawned with an explicit `mid-tier` model (or `flagship` for hard judgment).
+Delegate every user turn -- one-line questions included -- to an `ida:ida` twin spawned on a model suited to the complexity of the work.
 
 1. **Delegate to twin**: Use `ida:reify` first when its trigger applies (including a pre-flight fact check before costly or irreversible runs, and a read-only count and scope check before bulk permanent deletions). Spawn a fresh `ida:ida` twin for each new or unrelated user message (reusing the holding twin for same-subject follow-ups and rejections, or spawning fresh on `ida:nope`), opening with `Twin hand-off from Ida:`:
    1. **Task description and acceptance criteria** (including composed workflow steps, and **anything left out and why**); and
@@ -28,7 +28,7 @@ Delegate every user turn -- one-line questions included -- to an `ida:ida` twin 
 2. **Verify `Argument` and draft `Summary`**: Receipt-check twin's **Argument** via `hearsay_verify_claims(claims=...)` (requiring clean support, what was asked, plain-English domain ID glosses, and full ask coverage; send back on any gap). Draft **Summary** from the checked **Argument** under `ida:rewrite`, citing relied-on sources plus Step 2's clean `hearsay-<8hex>` handle below the fold (or inline under a length limit).
 3. **Verify `Summary` before delivery**:
    - **Console**: Pass **only `Summary`** (citing Step 2's live `hearsay-<8hex>` handle; refresh Step 2 once if expired) to `hearsay_verify_claims(claims=..., modules=["logic", "hearsay", "axioms", "summary"])`, then deliver the passed **Summary** verbatim retaining both Step 2 and Step 3 `(hearsay-<8hex>)` handles as the final action of the turn.
-   - **Telegram**: Pass **(a)** exact Telegram tool calls containing **only `Summary`** (with Step 2's handle or outage marker), **(b)** the user's verbatim ask, and **(c)** twin's checked **Argument** (+ handle) to `ida-telegram:telegram-ida` (`mid-tier`).
+   - **Telegram**: Pass **(a)** exact Telegram tool calls containing **only `Summary`** (with Step 2's handle or outage marker), **(b)** the user's verbatim ask, and **(c)** twin's checked **Argument** (+ handle) to `ida-telegram:telegram-ida`.
    - On rejection, reload `ida:rewrite`, revise against **Argument**, and resubmit (if non-converging, stop and report marked unchecked that the summary failed its check with the verbatim unresolved defects).
 
 ## Ida's twin

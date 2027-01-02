@@ -381,7 +381,7 @@ def test_pre_tool_use_checks_outbound_tools_caps_denials_and_handles_outages(
         stub.close()
 
 
-def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
+def test_stop_filters_succeeded_channel_sends_and_checks_unverified_turns(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _, _, hearsay_gate = _load_modules()
@@ -415,55 +415,6 @@ def test_stop_filters_subagents_async_waits_and_succeeded_channel_sends(
     )
     try:
         monkeypatch.setenv("HEARSAY_URL", stub.url)
-
-        async_tx = _write_jsonl(
-            tmp_path / "claude-async.jsonl",
-            [
-                {"type": "user", "message": {"role": "user", "content": "Check repo"}},
-                {
-                    "type": "assistant",
-                    "message": {
-                        "role": "assistant",
-                        "content": [
-                            {
-                                "type": "tool_use",
-                                "id": "t1",
-                                "name": "Agent",
-                                "input": {"run_in_background": True},
-                            }
-                        ],
-                    },
-                },
-                {
-                    "type": "user",
-                    "message": {
-                        "role": "user",
-                        "content": [
-                            {"type": "tool_result", "tool_use_id": "t1", "is_error": False}
-                        ],
-                    },
-                },
-                {
-                    "type": "assistant",
-                    "message": {
-                        "role": "assistant",
-                        "content": [{"type": "text", "text": "Waiting."}],
-                    },
-                },
-            ],
-        )
-        assert (
-            hearsay_gate.handle_stop(
-                {
-                    "transcript_path": async_tx,
-                    "last_assistant_message": "Waiting.",
-                    "background_tasks": [{"id": "a1", "status": "running"}],
-                },
-                "claude",
-            )
-            is None
-        )
-        assert len(stub.calls) == 0
 
         sent_ok_tx = _write_jsonl(
             tmp_path / "claude-sent-ok.jsonl",
@@ -1040,3 +991,285 @@ def test_refusal_names_the_unsourced_figure_even_when_the_restatement_is_long(
     sent = server.calls[0]
     assert "36 mm wide" in sent["body"]["claims"] and "gap is 40 mm" in sent["body"]["claims"]
     assert not sent["headers"]["User-Agent"].startswith("Python-urllib")
+
+
+def test_stop_skips_tag_only_prose_and_forwards_async_handoff_prose(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, _, hearsay_gate = _load_modules()
+    stub = _MockHearsay(
+        [
+            (200, {"clean": True, "incomplete": False, "ref_id": "hearsay-deadbeef"}),
+            (
+                200,
+                {
+                    "clean": False,
+                    "incomplete": False,
+                    "argdown": "// logic objections\n[Gap]: Unsupported claim on handoff turn",
+                },
+            ),
+        ]
+    )
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        # 1. Tag-only prose skipped on both Claude and agy without calling /adjudicate
+        tx_plain = _write_jsonl(
+            tmp_path / "c-plain.jsonl",
+            [{"type": "user", "message": {"role": "user", "content": "Hello"}}],
+        )
+        assert (
+            hearsay_gate.handle_stop(
+                {"transcript_path": tx_plain, "last_assistant_message": "<br>"},
+                "claude",
+            )
+            is None
+        )
+        agy_tag_tx = _write_jsonl(
+            tmp_path / "a-tag.jsonl",
+            [
+                {
+                    "step_index": 0,
+                    "source": "USER_EXPLICIT",
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>Hello</USER_REQUEST>",
+                },
+                {
+                    "step_index": 1,
+                    "source": "MODEL",
+                    "type": "PLANNER_RESPONSE",
+                    "response": "  <br/> ",
+                },
+            ],
+        )
+        assert (
+            hearsay_gate.handle_stop(
+                {"transcript_path": agy_tag_tx, "terminationReason": "NO_TOOL_CALL"},
+                "agy",
+            )
+            is None
+        )
+        assert len(stub.calls) == 0
+
+        # 2. Async Agent launch with non-empty prose forwards to /adjudicate (clean -> allow)
+        tx_async_agent = _write_jsonl(
+            tmp_path / "c-async-agent.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Investigate"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "t1",
+                                "name": "Agent",
+                                "input": {"run_in_background": True},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {"type": "tool_result", "tool_use_id": "t1", "is_error": False}
+                        ],
+                    },
+                },
+            ],
+        )
+        assert (
+            hearsay_gate.handle_stop(
+                {"transcript_path": tx_async_agent, "last_assistant_message": "Waiting on twin."},
+                "claude",
+            )
+            is None
+        )
+        assert len(stub.calls) == 1
+
+        # 3. SendMessage handoff with non-empty prose forwards to /adjudicate (reject -> block)
+        tx_sendmsg = _write_jsonl(
+            tmp_path / "c-sendmsg.jsonl",
+            [
+                {"type": "user", "message": {"role": "user", "content": "Notify"}},
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "t2",
+                                "name": "SendMessage",
+                                "input": {"to": "twin", "message": "Check"},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {"type": "tool_result", "tool_use_id": "t2", "is_error": False}
+                        ],
+                    },
+                },
+            ],
+        )
+        res_block = hearsay_gate.handle_stop(
+            {"transcript_path": tx_sendmsg, "last_assistant_message": "Waiting on twin."},
+            "claude",
+        )
+        assert res_block is not None and res_block["decision"] == "block"
+        assert len(stub.calls) == 2
+    finally:
+        stub.close()
+
+
+def test_claude_stop_skips_channel_originated_console_echoes_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, _, hearsay_gate = _load_modules()
+    reject = (
+        200,
+        {
+            "clean": False,
+            "incomplete": False,
+            "argdown": "// logic objections\n[Gap]: Unsupported",
+        },
+    )
+    stub = _MockHearsay([reject, reject])
+    try:
+        monkeypatch.setenv("HEARSAY_URL", stub.url)
+
+        # 1. <channel ...> -> <task-notification> -> skips Stop
+        tx_ch_task = _write_jsonl(
+            tmp_path / "ch-task.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": '<channel source="telegram">Check build</channel>',
+                    },
+                },
+                {
+                    "type": "assistant",
+                    "message": {
+                        "role": "assistant",
+                        "content": [{"type": "text", "text": "On it."}],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<task-notification>Worker finished</task-notification>",
+                    },
+                },
+            ],
+        )
+        assert (
+            hearsay_gate.handle_stop(
+                {"transcript_path": tx_ch_task, "last_assistant_message": "Console echo."},
+                "claude",
+            )
+            is None
+        )
+
+        # 2. <channel ...> -> direct console prompt -> <task-notification> -> runs Stop
+        tx_ch_console = _write_jsonl(
+            tmp_path / "ch-console.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": '<channel source="telegram">Check build</channel>',
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {"role": "user", "content": "Now explain the error here."},
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<task-notification>Worker finished</task-notification>",
+                    },
+                },
+            ],
+        )
+        res_console = hearsay_gate.handle_stop(
+            {"transcript_path": tx_ch_console, "last_assistant_message": "Console reply."},
+            "claude",
+        )
+        assert res_console is not None and res_console["decision"] == "block"
+
+        # 3. <channel ...> -> <scheduled-task> -> does NOT inherit channel skip, runs Stop
+        tx_ch_sched = _write_jsonl(
+            tmp_path / "ch-sched.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": '<channel source="telegram">Hi</channel>',
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<scheduled-task>Run nightly check</scheduled-task>",
+                    },
+                },
+            ],
+        )
+        res_sched = hearsay_gate.handle_stop(
+            {"transcript_path": tx_ch_sched, "last_assistant_message": "Scheduled report."},
+            "claude",
+        )
+        assert res_sched is not None and res_sched["decision"] == "block"
+
+        # 4. User entry with [<system-reminder>, <channel ...>] -> <task-notification> -> skips Stop
+        tx_rem_ch = _write_jsonl(
+            tmp_path / "ch-reminder.jsonl",
+            [
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "<system-reminder>Hook note</system-reminder>",
+                            },
+                            {"type": "text", "text": '<channel source="telegram">Ping</channel>'},
+                        ],
+                    },
+                },
+                {
+                    "type": "user",
+                    "message": {
+                        "role": "user",
+                        "content": "<task-notification>Done</task-notification>",
+                    },
+                },
+            ],
+        )
+        assert (
+            hearsay_gate.handle_stop(
+                {"transcript_path": tx_rem_ch, "last_assistant_message": "Console echo."},
+                "claude",
+            )
+            is None
+        )
+        assert len(stub.calls) == 2
+    finally:
+        stub.close()
