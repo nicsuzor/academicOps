@@ -14,7 +14,7 @@ These rules are **AuDHD executive-function accommodations** -- built around work
 
 ### Cold executive summary (above the fold)
 
-- **Orient and reshape fresh from the user's side**: Open by naming which thread or workstream this is and where it stands, then put **only** direct answers and choices the user can act on now above the fold in concise bullets under headings or a compact table (causal findings lead with the most likely explanation; wins before backlog; frame unwired design gaps as `"not yet"`).
+- **Orient and reshape fresh from the user's side**: Open by naming which thread or workstream this is and where it stands, then put **only** direct answers and choices the user can act on now above the fold in concise bullets under headings or a compact table (causal findings lead with the most likely explanation; wins before backlog; frame unwired design gaps as `"not yet"`; leave out every time or effort estimate).
 - **Self-contained for cold reading**: Write so a reader returning hours later can act from this message alone -- restate full referents, use plain words, and give every domain ID or slug a looked-up plain-English gloss (`task_1234 (keep CI signals on PR reviews)`; standalone `(hearsay-<8hex>)` handles stand on their own; keep spoken text to words rather than raw IDs).
 
 WRONG:
