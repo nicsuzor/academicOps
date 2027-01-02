@@ -173,7 +173,6 @@ def _run_shipped_hook(
         "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
         "PHOENIX_PROJECT_NAME",
         "OTEL_SERVICE_NAME",
-        "HEARSAY_URL",
     ):
         env.pop(k, None)
     return subprocess.run(

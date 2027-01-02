@@ -24,7 +24,7 @@ if str(TRACING_CLAUDE_HOOKS) not in sys.path:
 import _common  # type: ignore[import-not-found]
 import claude_code_tracer  # type: ignore[import-not-found]
 
-OPTION = "CLAUDE_PLUGIN_OPTION_HEARSAY_URL"
+OPTION = "CLAUDE_PLUGIN_OPTION_PKB_MCP_URL"
 
 
 def _load_mod(name: str, path: Path):
@@ -39,13 +39,13 @@ def _load_mod(name: str, path: Path):
     ("env", "expected", "conflicts"),
     [
         ({OPTION: "https://a.example"}, "https://a.example", []),
-        ({"HEARSAY_URL": "https://a.example"}, "https://a.example", []),
+        ({"PKB_MCP_URL": "https://a.example"}, "https://a.example", []),
         (
-            {OPTION: "https://a.example", "HEARSAY_URL": "https://a.example"},
+            {OPTION: "https://a.example", "PKB_MCP_URL": "https://a.example"},
             "https://a.example",
             [],
         ),
-        ({OPTION: "https://a.example", "HEARSAY_URL": "https://b.example"}, None, ["HEARSAY_URL"]),
+        ({OPTION: "https://a.example", "PKB_MCP_URL": "https://b.example"}, None, ["PKB_MCP_URL"]),
         ({OPTION: "  "}, None, []),
     ],
     ids=["setting", "environment", "same-value", "conflict", "blank"],
@@ -54,17 +54,17 @@ def test_setting_and_environment_never_outrank_each_other(env, expected, conflic
     for mod in (_common, claude_code_tracer):
         case_env = dict(env)
         assert mod.apply_plugin_options(case_env) == conflicts
-        assert case_env.get("HEARSAY_URL") == expected
+        assert case_env.get("PKB_MCP_URL") == expected
 
 
 def test_session_start_names_a_conflict_without_its_values(monkeypatch, capsys):
     session_start = _load_mod("ida_session_start_opts", IDA_HOOKS / "session_start.py")
     monkeypatch.setenv(OPTION, "secret-a")
-    monkeypatch.setenv("HEARSAY_URL", "secret-b")
+    monkeypatch.setenv("PKB_MCP_URL", "secret-b")
     monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
     assert session_start.main(["session_start.py", "claude"]) == 0
     message = json.loads(capsys.readouterr().out)["systemMessage"]
-    assert "HEARSAY_URL is set twice" in message
+    assert "PKB_MCP_URL is set twice" in message
     assert "secret" not in message
 
 

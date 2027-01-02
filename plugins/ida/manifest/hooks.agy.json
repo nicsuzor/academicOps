@@ -11,25 +11,6 @@
         "type": "command",
         "command": "uv run --project . python hooks/hydrate.py agy"
       }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --project . python hooks/hearsay_gate.py agy PreToolUse",
-            "timeout": 130
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "uv run --project . python hooks/hearsay_gate.py agy Stop",
-        "timeout": 130
-      }
     ]
   }
 }

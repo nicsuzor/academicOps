@@ -54,12 +54,11 @@ the client is launched from (the shell, launchd, the container, or the cloud
 environment's settings), never the agent's own shell. Set each variable there.
 On local Claude Code, `ida`'s plugin settings (`userConfig` in
 [`plugins/ida/manifest/plugin.json`](plugins/ida/manifest/plugin.json)) expose
-PKB, gateway, and claim-checker settings:
+PKB and gateway settings:
 
 - `PKB_MCP_URL` (`pkb_mcp_url`)
-- `CF_ACCESS_CLIENT_ID` (`cf_access_client_id`, sensitive -- covers PKB and claim checker)
-- `CF_ACCESS_CLIENT_SECRET` (`cf_access_client_secret`, sensitive -- covers PKB and claim checker)
-- `HEARSAY_URL` (`hearsay_url`)
+- `CF_ACCESS_CLIENT_ID` (`cf_access_client_id`, sensitive -- covers PKB)
+- `CF_ACCESS_CLIENT_SECRET` (`cf_access_client_secret`, sensitive -- covers PKB)
 
 And `tracing_claude`'s plugin settings (`userConfig` in
 [`plugins/tracing_claude/.claude-plugin/plugin.json`](plugins/tracing_claude/.claude-plugin/plugin.json))
@@ -80,7 +79,7 @@ is given here; every one is the installer's choice.
 - _Cloud workers_ (**Cloud workers**): Claude Code cloud and Projects cloud threads; set variables in the cloud environment. (**Web & mobile chat / orchestrators** such as Duet have no column because vendor hook env-var passing is undocumented.)
 - _`agy`_ (**Crew containers & local apps**): an interactive Antigravity session (Antigravity App default, CLI, or crew container).
 
-When PKB, tracing, or `HEARSAY_URL` variables are unset, `SessionStart` reports what is off and the hooks exit cleanly.
+When PKB or tracing variables are unset, `SessionStart` reports what is off and the hooks exit cleanly.
 
 **Cells.** _required_: the hook refuses, fails or loses its purpose on that
 surface without it. _optional_: read if set; behaviour changes or feature turns off cleanly
@@ -119,7 +118,7 @@ Hook tracing needs both `GENAI_ENGINE_TRACE_ENDPOINT` and `GENAI_ENGINE_TRACE_PR
 | `GENAI_ENGINE_TRACE_ENDPOINT` ([`claude_code_tracer.py`](plugins/tracing_claude/hooks/claude_code_tracer.py) `discover_config`; [`otel_core.py`](plugins/tracing_agy/hooks/otel_core.py)) -- hook tracing: full OTLP traces URL, used exactly as given (for example `https://collector.example.com/v1/traces`) | optional | required | required | required | optional |
 | `GENAI_ENGINE_TRACE_PROTOCOL` ([`claude_code_tracer.py`](plugins/tracing_claude/hooks/claude_code_tracer.py) `discover_config`; [`otel_core.py`](plugins/tracing_agy/hooks/otel_core.py)) -- hook tracing: `http/protobuf` or `grpc` | optional | required | required | required | optional |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` ([`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py)) -- native Claude Code OTel only: collector base URL (no `/v1/traces`) and protocol | optional | optional | optional | optional | not set |
-| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` ([`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py) `build_headers`; [`claude_code_tracer.py`](plugins/tracing_claude/hooks/claude_code_tracer.py); [`_common.py`](plugins/ida/hooks/_common.py)) -- Cloudflare Access pair for PKB, claim checker (`HEARSAY_URL`), and OTLP tracing (sent only when both are set; zero defaults) | required | required | required | optional | required |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` ([`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py) `build_headers`; [`claude_code_tracer.py`](plugins/tracing_claude/hooks/claude_code_tracer.py); [`_common.py`](plugins/ida/hooks/_common.py)) -- Cloudflare Access pair for PKB and OTLP tracing (sent only when both are set; zero defaults) | required | required | required | optional | required |
 | `CLAUDE_CODE_ENABLE_TELEMETRY`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`, `OTEL_METRICS_EXPORTER` (Claude Code env; [`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py)) -- native OTel opt-in and exporters | optional | optional | optional | optional | not set |
 | `CLAUDE_CODE_PROPAGATE_TRACEPARENT`, `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`, `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` (Claude Code env; [`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py)) -- trace context, 512 KiB caps, plus content logging below. In a cloud session without native span export the hooks ignore `TRACEPARENT`, which there belongs to the platform | optional | optional | optional | optional | not set |
 | `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_RESOURCE_INCLUDE_HOST` (Claude Code env; [`otel_headers_helper.py`](plugins/tracing_claude/hooks/otel_headers_helper.py)) -- resource attrs, plus metrics, interval, and timeout vars below | optional | optional | optional | optional | not set |
@@ -170,14 +169,6 @@ Point managed settings (`managed-settings.json` or `managed-settings.d/*.json`) 
 | `AOPS_SESSION_POINTER_DIR` | `plugins/ida/hooks/session_start.py` `_session_pointer_dir` | optional | optional | optional | optional | optional |
 | `AOPS_SESSION_ID` -- written by `SessionStart` into `CLAUDE_ENV_FILE` | `plugins/ida/hooks/session_start.py` `_export_session_id`; read by `plugins/tracing_claude/hooks/claude_code_tracer.py` `resolve_session_id` | not set | not set | not set | not set | not set |
 
-### Outbound claim checks (ida)
-
-Set `HEARSAY_URL` on every surface that runs `ida` hooks (Claude Code local/cloud/containers and `agy`, including Telegram crew containers because `ida-telegram` delegates pre-send checking to `ida`'s `PreToolUse` hook). Outbound hooks do not run on surfaces without plugin hooks (`claude.ai` web/app, `gemini.google.com`, OpenClaw, and bare polecat workers).
-
-| Variable | Read at | Laptop / Host | Telegram | Core (ida) | Cloud workers | agy |
-| - | - | - | - | - | - | - |
-| `HEARSAY_URL` -- base URL of the claim-checking service; enables session-wide outbound `PreToolUse` and root-only `Stop` calls to `POST ${HEARSAY_URL}/adjudicate` (sending `CF-Access-Client-Id`/`CF-Access-Client-Secret` only when both `CF_ACCESS_CLIENT_*` vars are set; root `Stop` skips when the current turn already records a clean 4-lens `verify_claims` with no later tool call; `SessionStart` emits a visible notice when unset; `ida-telegram` does not read it) | `plugins/ida/hooks/hearsay_gate.py`, `plugins/ida/hooks/session_start.py` | required | required | required | required | required |
-
 ### Telegram channel (ida-telegram)
 
 Read by `plugins/ida-telegram/src/config.ts` `loadConfig` (from the process
@@ -218,18 +209,16 @@ the client holds for its own `pkb` connection, so it needs its own credential in
 the environment the client is launched from (the container or launchd
 environment, not the agent's shell).
 
-The hook, the outbound claim-check hook (`HEARSAY_URL`), the tracer, and the
-rest of the runtime read one Cloudflare Access service-token pair, named after
-the HTTP headers it becomes:
+The hydration hook, the tracer, and the rest of the runtime read one Cloudflare
+Access service-token pair, named after the HTTP headers it becomes:
 
 - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` -- sent as
-  `CF-Access-Client-Id` and `CF-Access-Client-Secret` on PKB/MCP calls,
-  `POST ${HEARSAY_URL}/adjudicate` (only when both are set; zero defaults or
-  fallback names), and OTLP trace export. The launching context (interactive
-  shell, core container, launchd, CI) decides which stored service token fills
-  the pair; least privilege is the launcher's job. Nothing reads the token from
-  `OTEL_EXPORTER_OTLP_HEADERS`, which every OTel SDK in the process tree would
-  pick up.
+  `CF-Access-Client-Id` and `CF-Access-Client-Secret` on PKB/MCP calls (only
+  when both are set; zero defaults or fallback names) and OTLP trace export. The
+  launching context (interactive shell, core container, launchd, CI) decides
+  which stored service token fills the pair; least privilege is the launcher's
+  job. Nothing reads the token from `OTEL_EXPORTER_OTLP_HEADERS`, which every
+  OTel SDK in the process tree would pick up.
 
 **Check it is working.** A grounded turn carries
 `<academicOps PKB search results>` in its hook context, with a

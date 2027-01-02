@@ -4,7 +4,7 @@
   "clients": {
     "__base__": {
       "name": "ida",
-      "description": "Single universal academicOps plugin: universal axioms, all 24 research/workflow/orchestration skills (including /rewrite, /nope, /hearsay, /reify, /dump), Ida's Serious persona and built-in AuDHD executive-summary reply accommodations, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL).",
+      "description": "Single universal academicOps plugin: universal axioms, all 24 research/workflow/orchestration skills (including /rewrite, /nope, /hearsay, /reify, /dump), Ida's Serious persona and built-in AuDHD executive-summary reply accommodations, and PKB prompt grounding.",
       "author": {
         "name": "Nicolas Suzor"
       },
@@ -33,19 +33,14 @@
         "cf_access_client_id": {
           "type": "string",
           "title": "Access client ID",
-          "description": "Cloudflare Access client ID for the PKB and claim checker endpoints, if they need one.",
+          "description": "Cloudflare Access client ID for the PKB endpoint, if it needs one.",
           "sensitive": true
         },
         "cf_access_client_secret": {
           "type": "string",
           "title": "Access client secret",
-          "description": "Cloudflare Access client secret for the PKB and claim checker endpoints, if they need one.",
+          "description": "Cloudflare Access client secret for the PKB endpoint, if it needs one.",
           "sensitive": true
-        },
-        "hearsay_url": {
-          "type": "string",
-          "title": "Claim checker URL",
-          "description": "Base URL of the claim-checking service. Leave empty to turn outbound claim checks off."
         }
       }
     },
