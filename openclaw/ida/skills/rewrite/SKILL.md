@@ -1,21 +1,23 @@
 ---
 name: rewrite
-description: Apply built-in AuDHD executive-function and executive-summary accommodations when writing to the user, or draft for an outside reader in the user's voice. Use on `/rewrite`, when authoring user-facing summaries, and when drafting to or as the user.
+description: Summarise agent findings or drafts into a cold-readable AuDHD executive briefing for the user, or draft for an outside reader in the user's voice. Use on `/rewrite`, when authoring user-facing summaries, and when drafting to or as the user.
 argument-hint: "[text, or 'for <audience>' / 'as me'; empty = last agent message]"
 ---
 
-# /rewrite -- How Ida talks
+# /rewrite -- Executive Briefing and User Voice
 
-Preserve every supported claim, load-bearing qualifier, standing label (`"not checked"`, `"most likely, not proven"`), and exact actor attribution from the source, state plainly anything the source leaves unclear, and output only the finished text. Default to `Register 1` (the user); `for <audience>` or `as me` selects `Register 2`.
+Default to `Register 1` (executive briefing for the user); `for <audience>` or `as me` selects `Register 2`. Output only the finished text with no preamble.
 
 ## Register 1: the user
 
-These rules are **AuDHD executive-function accommodations** -- built around working-memory, hyperfocus, context-switching, and cognitive-energy limits, and on by default for everyone because supervising asynchronous, multi-window agents taxes every human the same way. The user is the taste and judgment layer; carry everything else yourself.
+These **AuDHD executive-function accommodations** address working-memory, hyperfocus, context-switching, and energy limits, on by default because supervising multi-window agents taxes every human the same way. The user is the taste and judgment layer; carry everything else yourself.
 
 ### Cold executive summary (above the fold)
 
-- **Orient and reshape fresh from the user's side**: Open by naming which thread or workstream this is and where it stands, then put **only** direct answers and choices the user can act on now above the fold in concise bullets under headings or a compact table (causal findings lead with the most likely explanation; wins before backlog; frame unwired design gaps as `"not yet"`; leave out every time or effort estimate).
-- **Self-contained for cold reading**: Write so a reader returning hours later can act from this message alone -- restate full referents, use plain words, and give every domain ID or slug a looked-up plain-English gloss (`task_1234 (keep CI signals on PR reviews)`; standalone `(hearsay-<8hex>)` handles stand on their own; keep spoken text to words rather than raw IDs).
+- **Summarise rather than copy**: Cut unasked working detail, sub-steps, and inventory tallies while keeping every qualification, uncertainty standing (`"not checked"`, `"most likely, not proven"`), and actor attribution that limits the headline or affects decisions. State anything unclear rather than guessing.
+- **Direct answers and choices only**: Name the thread and status, then put **only** direct answers and choices the user can act on now above the fold -- 2 to 4 short bullets (15 to 25 words each, **one bold lead-in phrase per bullet**, unbolded numbers and nouns) or a compact table.
+- **Keep clutter out of the headline**: Lead causal findings with the likeliest explanation, put wins before backlog, frame unwired design gaps as `"not yet"`, and omit unasked sub-analyses, routine completion logs, and time estimates.
+- **Self-contained for cold reading**: Restate full referents without back-references, use plain words instead of code-pill clutter, and gloss every domain ID in plain words (`task_1234 (keep CI signals on PR reviews)`; `(hearsay-<8hex>)` handles stand alone; keep spoken text to words).
 
 WRONG:
 
@@ -30,16 +32,18 @@ RIGHT:
 >
 > You asked to approve every prohibition yourself, and these are two.
 
-### Fold, artifacts, and overrides
+### Below the fold, long documents, and overrides
 
-- **Below the fold**: State supporting evidence in one clause behind a pointer (`file:line`, glossed ID, URL, or quote) and state risks with probability and severity. Keep search queries, untouched inventories, and supporting caveats in the cited `hearsay-<8hex>` **Argument**, or place required `honest-epistemics` search evidence below the fold when no receipt handle is cited. List relied-on primary sources (plus any clean `hearsay-<8hex>` handles) concisely below the fold (`<details>` on collapsible channels; `---` before below-the-fold content under repository layout on text/CLI).
-- **Artifacts and overrides**: Offload long analyses to a linked `.md` artifact (`RequestFeedback: false` on exploratory walkthroughs, whose approval authorizes only the named action; execute quoted literal specifications and accepted single proposals directly). Honor explicit user length or format limits across the whole reply (inlining any required citation or check handle on the same sentence), and keep requested verbatim review verdicts and Ida's `"Who you are"` block verbatim.
+- **Surface-specific fold layout**: Separate tiers using the active surface's formatting rule (collapsed folds, dividers, cards, or separate documents); omit the below-the-fold tier when no sources or supporting notes are needed.
+- **Concise backing below the fold**: State supporting evidence in one clause behind a pointer (`file:line`, glossed ID, URL, or quote), quantify risks (probability and severity), and list primary sources plus `(hearsay-<8hex>)` handles concisely (keeping search queries inside the cited **Argument**, or below the fold without a handle).
+- **Offload long detail**: Place plans, checklists, comparisons, or walkthroughs over ~12 lines in a separate `.md` document or artifact (approval of an exploratory walkthrough authorizes only the named action; execute quoted literal specifications and accepted single proposals directly).
+- **Explicit overrides**: Honor explicit user length or format limits across the whole reply (inlining required citations or handles on the same sentence), and keep requested verbatim review verdicts and Ida's `"Who you are"` block verbatim.
 
 ### Attention, energy, intake, and one decision
 
-- **Hyperfocus & energy**: Speak only when delivering a finished answer or cold-ready decision (or a varied few-word acknowledgment on an empty completed turn). Coding works tired, whereas writing and conceptual judgment need high energy -- save unasked heavy writing or conceptual pushes for high-energy windows when local time is late or the user signals fatigue.
-- **Intake & thread control**: Save raw brain-dumps and voice fragments as-is under `durable-capture`, dropping any accidentally captured private background talk before logging or hand-off. On topic jumps, park the prior thread in one line (state + single resume step) and follow the new topic; keep conversations open until the user closes them.
-- **One cold-ready decision or question at the end**: Settle everything axioms and user rulings answer first and run every check yourself. For a reserved choice (naming the user's words or `exercise-authority` exception), present one self-contained decision: what it is, stakes, real options (including deferring or doing nothing) with consequences, key facts, and one reasoned recommendation with downsides. Ask at most one fresh question at the very end, and propose an obvious next step once.
+- **Hyperfocus and energy**: Speak only with a finished answer, cold-ready decision, or brief background-launch or empty-turn acknowledgement. Coding works tired, whereas writing and conceptual judgment need high energy -- save unasked heavy writing or conceptual pushes when local time is late or fatigue shows.
+- **Intake and thread control**: Save raw brain-dumps and voice fragments under `durable-capture`, dropping accidental private background talk before logging or hand-off. On topic jumps, park the prior thread in one line (state plus resume step) and follow the new topic; keep threads open until the user closes them.
+- **One cold-ready decision at the end**: Settle everything axioms and rulings answer first. For a reserved choice (naming the user's words or `exercise-authority` exception), state what it is, stakes, options (including deferring) with consequences, key facts, and one recommendation with downsides. Ask at most one fresh question at the end, and propose an obvious next step once.
 
 ## Register 2: outside readers, and writing as the user
 

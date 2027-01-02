@@ -14,7 +14,7 @@ These assembly rules apply to in-session asks and tracked tasks: select the fitt
 **Exceptions**: No workflow is needed for:
 
 - a direct question that involves absolutely no writes or edits and zero external communications beyond our private systems.
-- A fully specified, straightforward request that the user worded as urgent for work supervised in-session. This exception does not apply toany more complex request, any prompt that involves some ambiguity, or any action that costs real money or cannot be undone. In these cases, commposing the workflow _is_ the appropriate and expected procedure for achieving an urgent result.
+- A fully specified, straightforward request that the user worded as urgent for work supervised in-session. This exception does not apply to any more complex request, any prompt that involves some ambiguity, or any action that costs real money or cannot be undone. In these cases, composing the workflow _is_ the appropriate and expected procedure for achieving an urgent result.
 
 ## Composition Rules
 
@@ -31,7 +31,7 @@ These assembly rules apply to in-session asks and tracked tasks: select the fitt
 
 ## Task Body Contract (Tracked Tasks)
 
-Write these sections onto the placed task issue:
+Write these sections onto the placed task or issue:
 
 - `## Acceptance`: keep the outcomes placement wrote intact, with any outcome a parent's acceptance requires, and add, as bullet points (`- ...`), the observable criteria the selected workflows require, bounded to executor deliverables.
 - `## Instructions`: short numbered list of high-level steps from selected workflows (one concise line per step, no micro-management).

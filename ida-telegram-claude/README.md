@@ -20,14 +20,10 @@ flowchart TD
         Poller["Auth Guard, Poller, Store"] -->|"Emit claude/channel event"| Main
     end
 
-    subgraph S3["3. Permissions and Telegram-Ida"]
+    subgraph S3["3. Permissions and Verified Outbound Delivery"]
         Claude <-->|"Permission request / decision"| Perm["PermissionRelay"]
-        Main -.->|"Optional: load telegram & rewrite skills"| Main
-        Main -.->|"Instructed: message args + request + justification (Argument)"| TIda["Subagent telegram-ida"]
-        TIda -.->|"Check fairness, succinctness, auth, formatting & folds"| TIda
-        TIda -.->|"Fail: return defects without posting"| Main
-        TIda -.->|"Pass: post only message via Telegram MCP tool"| ToolExec["Tool Executor"]
-        Main -.->|"Unblocked if instruction skipped"| ToolExec
+        Main -.->|"Draft Summary (/rewrite + telegram://instructions) -> 4-lens verify_claims"| Main
+        Main -.->|"Post verified Summary via Telegram MCP tool"| ToolExec["Tool Executor"]
     end
 
     subgraph S4["4. Pre-Send Gate and Delivery"]
@@ -60,11 +56,10 @@ Solid arrows (`-->`) mark mechanical stdio MCP, HTTP, or Bot API execution; dash
 
 | Kind | Name | Purpose |
 | :- | :- | :- |
-| Agent | `telegram-ida` | Telegram summary verifier and sender: receives exact Telegram tool arguments for the user-facing `Summary`, the user's ask, and supporting `Argument`, sources, or receipt handles (which may arrive unchecked); verifies authorization, claims and fairness via `ida:hearsay`, user accommodations via `ida:rewrite`, and formatting and closed `<details>` folds against `telegram://instructions`, then posts the message when every check passes. |
 | Skill | `telegram` | Guides message-kind selection across Rich Messages, streaming Rich drafts, HTML Widgets, interactive buttons, reactions, threads, voice, and bot commands. |
 | Skill | `menu-proposal` | Reviews telemetry and available skills to propose and configure the native Telegram bot command menu. |
 | Skill | `refresh-questions` | Sweeps pending Mini App questions against external state, closes settled items with cited reasons, and checks recommendation context. |
-| Instructions | `instructions/instructions.md` | Served as MCP `InitializeResult.instructions` and `telegram://` resources (`resources/list`, `resources/read`). |
+| Instructions | `instructions/instructions.md` | Telegram surface rules (authority, 4-lens summary check before sending, Rich Markdown above the fold, and closed `<details>` folds below the fold), served as MCP `InitializeResult.instructions` and `telegram://` resources (`resources/list`, `resources/read`). |
 | MCP Server | `ida-telegram` | Exposes outbound messaging, Rich Message, HTML Widget, media, poll, thread, reaction, and question (`ask_user`, `list_questions`, `close_question`) tools alongside `notifications/claude/channel` inbound events and permission relays. |
 | HTTP API | Mini App backend (`/api/app/*`) | Loopback server backing Details pages, tool permission approvals, PR diff review actions, interactive Question settlements, Anchor status, and session stop signals via SSE. |
 
