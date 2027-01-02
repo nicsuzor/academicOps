@@ -31,7 +31,7 @@ The governing class stops at Telegram (`ida-telegram:telegram-ida` receives stru
 - **Option 1: Change nothing** -- Keeps the underspecified `"against the user's verbatim ask and twin's checked verdict"` console prompt, preserving both absence-bloat loops and bundled-Argdown rejections.
 - **Option 2: Clarify or cut without requiring Step 2's handle inside `Summary`** -- Drops unfolded **Argument** from `claims`, while concise absence summaries still fail `honest-epistemics` without raw search scope above the fold.
 - **Option 3: Add multi-field wire parameters or retire `ida-telegram:telegram-ida` everywhere** -- Rejected because `hearsay_verify_claims` already resolves cited `hearsay-<8hex>` handles from RAM (and an ask-opening **Argument** carries ask context there), while `telegram-ida` owns Telegram sender isolation, authorization, and `<details>` fold checks.
-- **Option 4: Single `plugins/ida` plugin, ask-opening `Argument`, Summary-only console 4-lens `hearsay_verify_claims` citing Step 2's `hearsay-<8hex>` handle (retaining both handles on delivery), and `telegram-ida` on Telegram (chosen)** -- Passes round 1 cleanly via RAM handle resolution with zero extra subagent hops, while keeping `agents/ida.md` and `skills/nope/SKILL.md` concise (~470w and ~145w) by relying on `CORE.md` and MCP server instructions for tool/handle mechanics.
+- **Option 4: Single `plugins/ida` plugin, ask-opening `Argument`, Summary-only console 4-lens `hearsay_verify_claims` citing Step 2's `hearsay-<8hex>` handle (retaining both handles on delivery), and `telegram-ida` on Telegram (chosen)** -- Passes round 1 cleanly via RAM handle resolution with zero extra subagent hops, while keeping `agents/ida.md` and `skills/nope/SKILL.md` concise by relying on `CORE.md` and MCP server instructions for tool and handle mechanics.
 
 ## Decision Outcome
 
@@ -55,7 +55,7 @@ Chosen option: **Option 4**.
 
 ### Consequences
 
-- Good: concise summaries pass console 4-lens checks on round 1 via RAM handle lookup with both handles retained, zero extra subagent hops, and ~75% less prompt prose across `ida.md` and `nope/SKILL.md`.
+- Good: concise summaries pass console 4-lens checks on round 1 via RAM handle lookup with both handles retained, zero extra subagent hops, and substantially less prompt prose across `ida.md` and `nope/SKILL.md` (`2,238 -> 893 words`, a 60% reduction vs `v3`).
 - Bad: expired short-TTL Step-2 handles require one Step-2 refresh before Step 3, console ask-coverage relies on twin's stated ask inside **Argument**, and `summary`-lens server availability is required for checked console delivery.
 - **What would show this decision wrong**: console Step 3 calls omitting Step 2's handle and bloating above the fold, prepending unfolded **Argument** into `claims`, dropping unanswered-ask checks, omitting `(hearsay-<8hex>)` handles (or outage markers), bypassing `telegram-ida`, or looping on repeated rejections.
 

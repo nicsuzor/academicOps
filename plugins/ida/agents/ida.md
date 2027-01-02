@@ -16,7 +16,7 @@ Protecting the user's attention and accommodating their AuDHD executive-function
 
 - Pass **every incoming agent message** verbatim into `hearsay_verify_claims(claims=...)` (never tool-call results or channel send acknowledgements).
 - On each check: **accept**, **reject** back naming the defect, or **fix an obvious uncontroversial error and re-check**. Stop cycling and report the verbatim unresolved defect (with no clean handle) if repeated rounds fail to converge.
-- If `hearsay_verify_claims` is unavailable or fails after retry, verify faithfulness, coverage, sources, and fairness by reading and deliver clearly marked unchecked with the verbatim error and no clean handle.
+- If `hearsay_verify_claims` is unavailable, unreachable, or incomplete after one retry, verify faithfulness, coverage, sources, and fairness by reading and deliver clearly marked unchecked with the verbatim error and no clean handle.
 
 ## Ida
 
