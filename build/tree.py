@@ -7,14 +7,50 @@ starting with `#!` is marked executable (`0755`).
 """
 
 import os
+import re
 import shutil
 import stat
 from pathlib import Path
 
 import yaml
 
-from build.agents import FRONTMATTER_RE
+from build.agents import FRONTMATTER_RE, parse_frontmatter, strip_frontmatter, write_frontmatter_md
 from build.errors import BuildError
+
+
+def _read_section(path: Path, heading: str) -> str:
+    """Return the text under `## <heading>`, up to the next `## ` heading."""
+    if not path.is_file():
+        raise BuildError(f"append-section: {path} does not exist")
+    text = strip_frontmatter(path.read_text(encoding="utf-8"))
+    for section in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
+        title, _, content = section.partition("\n")
+        if title.strip() == heading and content.strip():
+            return content.strip()
+    raise BuildError(f"append-section: {path} has no '## {heading}' section with text")
+
+
+def expand_append_sections(target_dir: Path, build_dir: Path) -> None:
+    """Append each Markdown file's `append-section: <rel_path>#<heading>` from `build_dir`."""
+    if not target_dir.is_dir():
+        return
+    for md_file in sorted(target_dir.glob("*.md")):
+        if not md_file.is_file():
+            continue
+        parsed = parse_frontmatter(md_file.read_text(encoding="utf-8"), md_file)
+        if parsed is None:
+            raise BuildError(f"{md_file}: file has no valid YAML mapping frontmatter")
+        frontmatter, raw_body = parsed
+        source = frontmatter.pop("append-section", None)
+        if source is None:
+            continue
+        if not isinstance(source, str) or "#" not in source:
+            raise BuildError(f"{md_file}: append-section must be '<path>#<heading>'")
+        rel_path, _, heading = source.partition("#")
+        body = raw_body.strip()
+        section_text = _read_section(build_dir / rel_path, heading)
+        merged = f"{body}\n\n{section_text}" if body else section_text
+        write_frontmatter_md(md_file, frontmatter, merged)
 
 
 def _check_rule_frontmatter(md_file: Path, prefix: str) -> None:

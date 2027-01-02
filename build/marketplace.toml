@@ -11,7 +11,7 @@ email = "nic@suzor.net"
 [[plugins]]
 directory = "ida"
 name = "ida"
-description = "Single universal academicOps plugin: universal axioms, all 27 research/workflow/orchestration skills (including /rewrite, /nope, /pull, /hearsay, /reify, /dump), Ida's Serious persona and self-contained reply style, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
+description = "Single universal academicOps plugin: universal axioms, all 24 research/workflow/orchestration skills (including /rewrite, /nope, /hearsay, /reify, /dump), Ida's Serious persona and built-in AuDHD executive-summary reply accommodations, PKB prompt grounding, and outbound claim-check hooks (POST /adjudicate via HEARSAY_URL)."
 category = "productivity"
 
 [[plugins]]
