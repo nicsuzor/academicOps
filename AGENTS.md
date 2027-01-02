@@ -1,14 +1,11 @@
-# Framework Agent Instructions
+# academicOps Repository Instructions
 
-Repository overview and plugins: [README.md](README.md). Layout, plugin boundaries and contributor rules: [.agents/CORE.md](.agents/CORE.md). Specifications and decision records: [specs/README.md](specs/README.md).
+Repository overview and plugin architecture: [README.md](README.md). Workspace layout, plugin boundaries, and contributor rules: [.agents/CORE.md](.agents/CORE.md). Specifications and architectural decision records: [specs/README.md](specs/README.md).
 
-Universal operational invariants:
+## Working in this repository
 
-- **Axioms**: Universal axioms form the baseline governing all operations; project rules narrow but never weaken them. Never set a rule aside on your own judgment; if a rule looks wrong, follow [specs/FRAMEWORK-CHANGE.md](specs/FRAMEWORK-CHANGE.md) to trace and correct it at its source.
-- **Authority**: Operate strictly within delegated authority and jurisdiction (never _ultra vires_), executing direct user instructions as given.
-- **Fail-Fast**: Stop immediately on tool failures, missing dependencies, or conflicting instructions; custom workarounds, bypasses, and silent fallbacks are prohibited. Another available tool that does the same job under the same authority, identity, and safeguards is not a workaround unless a stated reason limits the route (still report and fix or track the broken tool to done).
-- **Intake**: Verify required inputs, derivation from `## Ask`, and target artifacts on Turn 1; if missing, ask the supervisor to clarify or supply them directly without declining the task, and record deliverables as an acceptance checklist before work starts.
-- **Inspection & Edits**: Read full target files before editing and use native file tools rather than shell scripts or heredocs.
-- **Subagents**: Match subagent capability to task complexity, risk, and cost without coupling instructions to specific model variants.
-- **Truth & Traceability**: Track software-repository tasks in the owning repository's issue tracker (using its native task-graph edges as the single canonical write path) and persist personal/academic work and durable knowledge state in the configured personal knowledge base (per [ADR 0009](specs/decisions/0009-reverse-reify-and-reviewed-task-plans.md)); query session traces via the configured trace store rather than local log files.
-- **Research Data**: Raw research data and evaluation artifacts are immutable.
+- **Change workflow**: Take any change to an agent instruction, rule, hook, or mechanism through [specs/FRAMEWORK-CHANGE.md](specs/FRAMEWORK-CHANGE.md), keeping specifications and decision records in current-state form. Universal axioms under `plugins/ida/rules/` change only on explicit owner direction.
+- **Source vs build output**: Edit tracked source files under `plugins/`, `lib/`, `build/`, `scripts/`, `specs/`, and `tests/`. Never hand-edit generated `dist/` output or a client's installed plugin directory (`~/.claude/plugins/`, `~/.gemini/config/plugins/`). Shared code used across plugins lives in `lib/` (injected at build time).
+- **Branches**: `dev` (or the active release branch such as `v3` when directed) holds source; `main` holds only the automated release distribution.
+- **Configuration hygiene**: Read each setting from one named environment variable with no built-in default values, aliases, or fallback variables ([.agents/rules/no-fallbacks.md](.agents/rules/no-fallbacks.md)), and never hardcode private endpoints, hostnames, credentials, or knowledge-base/task/session IDs in this public repository.
+- **Checks before commit**: Run `make build`, `make test`, `make lint` (`ruff check`, `scripts/check_refs.py`, `basedpyright`, `gitleaks`), and `make format` (`ruff format`, `dprint fmt`). Use ASCII `--` rather than Unicode em-dashes in Markdown files, and add unit tests only where [.agents/rules/tests-verify-behaviour.md](.agents/rules/tests-verify-behaviour.md) requires them.
