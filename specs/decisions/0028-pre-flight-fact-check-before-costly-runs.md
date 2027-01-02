@@ -10,7 +10,7 @@ decision-makers: framework maintainers
 
 An agent invented a part's width, named the manufacturer's product page as its source, and stored it on a task as a fact. Later agents designed to it and ordered machined parts. The page gives no width. The error surfaced when the parts arrived.
 
-The class is wider than one part. Any run that costs real money or cannot be undone (manufacturing files and orders, large batch model runs, bulk sends, long compute jobs) multiplies a wrong input into waste. Two things let one through:
+The class is wider than one part. Any run that costs real money or cannot be undone (manufacturing orders, large batch model runs, bulk sends, long compute jobs) multiplies a wrong input into waste. Two things let one through:
 
 1. **The claim check reads an argument on its face.** It catches a figure that names no source. It cannot catch a figure that names a source which does not say it. Six live checks on 2026-12-28 put the same design argument to the checker. With the figure unsourced it objected to the figure three times in three (`hearsay-dfcce71e`, `hearsay-4fa13516`, `hearsay-d3d6e0cd`). With the false source named it never did (`hearsay-14abe1ef`, `hearsay-ddde70d3`, `hearsay-58a37854`). Handles expire within 12 hours; the pull request keeps the texts so the checks can be repeated.
 2. **Nothing between preparing a run and starting it asks anyone to open the source or measure the part.** The approval rule for costly operations asks for scope and volume, not whether the facts behind the run are true.
@@ -36,23 +36,23 @@ The owner directed on 2026-12-28: "as part of the checks before expensive runs (
 
 Chosen option: **Option 5**.
 
-1. **A universal workflow, "Pre-flight fact check"** (seed `plugins/crew/skills/library/workflows/wf-preflight.md`, with a matching record in the workflow store). It lists the facts a run depends on, has someone who did not supply them confirm each at its origin or by measurement, records them in an audit table kept in the run's project, and holds the run until every row is confirmed or the user has decided on that fact by name.
+1. **A universal workflow, "Pre-flight fact check"** (a record in the workflow store). It lists the facts a run depends on, has someone who did not supply them confirm each at its origin or by measurement, records them in an audit table kept in the run's project, and holds the run until every row is confirmed or the user has decided on that fact by name.
 2. **A line that sends the session there**, including for a run the user directed, in the three texts a session acts from: `plugins/crew/CORE.md`, `plugins/ida/agents/ida.md`, and `plugins/crew/skills/pull/SKILL.md`.
 3. **A narrower exemption** in the texts that let a specific directed action skip composition (`plugins/crew/skills/reify/SKILL.md`, `plugins/crew/agents/bayard.md`, `plugins/crew/agents/james.md`): the exemption no longer covers a costly or irreversible run.
 
 The table's columns are fixed (fact, value, source, how checked, result). Which facts matter, and what counts as costly, stay with the agent's judgment.
 
-**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it, with the files it works from. It says that the user directed the check and cites the workflow, because the claim check reads a reply on its face and otherwise objects that waiting on the user breaches `exercise-authority`. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
+**When a fact cannot be confirmed.** The agent first resolves it: finds the origin, has it measured, or changes the design so the run no longer depends on it. What is left is a user-directed hold (`exercise-authority`, Exception 4), reserved by the owner's words above: the facts are checked before the run. The agent names the fact and holds only the run that rests on it. It says that the user directed the check and cites the workflow, because the claim check reads a reply on its face and otherwise objects that waiting on the user breaches `exercise-authority`. A worker with no user to speak to records the reserved decision on its task and carries on with the rest.
 
 ### Delivery, Leakage, and Placement
 
-- **Audience**: every session that starts such a run, or makes the files it runs from.
+- **Audience**: every session that starts such a run.
 - **Delivery**:
   - `CORE.md` reaches interactive sessions with crew's hooks at session start (observed on Claude Code in a cloud Project thread; read for the rest in `_is_interactive_session`, `plugins/crew/hooks/handlers.py`).
   - `ida.md` reaches Ida's twin, whom `CORE.md` does not reach (read: ADR 0024).
   - `pull` reaches a session that claims a task, whatever steps the task already carries (read).
   - Composed steps reach dispatched workers, now including tasks that hold one directed action (read: `reify`, `bayard`).
-- **Not reached**: a session without these plugins, such as a chat in a vendor's own app. No text in this repository reaches it; the server that makes the run's files is the place that would. Also a dispatched worker whose task was composed before this change and who does not enter through `pull`, and a named subagent whose brief leaves the check out.
+- **Not reached**: a session without these plugins, such as a chat in a vendor's own app. No text in this repository reaches it; the server that starts the run is the place that would. Also a dispatched worker whose task was composed before this change and who does not enter through `pull`, and a named subagent whose brief leaves the check out.
 - **Leakage**: sessions that never start a costly run carry one extra line, and Ida herself carries it twice (`CORE.md` and `ida.md`).
 - **Placement**: a `rules/` file would reach every agent with the plugin, but those files are axioms reserved to the owner. A project rule would reach only this repository.
 
