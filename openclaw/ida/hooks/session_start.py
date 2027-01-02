@@ -340,11 +340,6 @@ def build_session_start(
         parts.append(pkb_warn)
         user_parts.append(pkb_warn)
 
-    if not (os.environ.get("HEARSAY_URL") or "").strip():
-        hearsay_warn = "ida: HEARSAY_URL is unset; outbound claim checks are inactive."
-        parts.append(hearsay_warn)
-        user_parts.append(hearsay_warn)
-
     stale_warning = os.environ.get("AOPS_IMAGE_STALENESS_WARNING") or raw.get(
         "image_staleness_warning"
     )

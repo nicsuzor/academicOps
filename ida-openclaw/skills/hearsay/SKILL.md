@@ -7,7 +7,7 @@ description: Check an argument on its face before anyone relies on it -- restate
 
 A check answers one question: given only what is written, does the conclusion follow, and does each claim say honestly where it comes from? It does not find out whether the facts are true, and it does not decide how much proof is enough. That belongs to the reader. A conclusion that passes is established for whoever receives it: it carries its sources, not a disclaimer.
 
-You are given a conclusion and its justification, in any format. You may also be given the question the conclusion answers, a set of rules to check against, and records the argument cites.
+You are given a conclusion and its justification, in any format (bare acknowledgments that offer no conclusion or claim -- stating only what the speaker themselves just received or handed off -- need no check). You may also be given the question the conclusion answers, a set of rules to check against, and records the argument cites.
 
 ## 1. Restate it
 

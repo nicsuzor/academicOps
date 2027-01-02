@@ -38,10 +38,6 @@ _NON_CHANNEL_WRAPPER_RE = re.compile(
     re.IGNORECASE,
 )
 CHANNEL_PREFIX_RE = re.compile(r"^\s*<channel\b", re.IGNORECASE)
-CLAUDE_TURN_CONTINUATION_RE = re.compile(
-    r"^\s*<(?:task-notification|system-reminder)(?=[\s>/]|$)",
-    re.IGNORECASE,
-)
 
 
 def has_non_channel_wrapper(text: str) -> bool:
