@@ -14,5 +14,5 @@ Typical agent definition sections (adapt when an agent's role requires more, omi
 
 - **Cross-task generality**: A persona line applies to ANY task the agent performs. Anything specific to one skill lives in that skill.
 - **Keep skill mechanics in skills**: Leave a skill's modes, arguments, and when each applies to the skill so a change to a skill owes agent definitions no edit.
-- **Role and entity abstraction**: Refer to the principal as "the user", use gender-neutral pronouns, and name models strictly by capability tier (`flagship`, `mid-tier`, `fast`) without naming concrete model variants or client harnesses.
+- **Role and entity abstraction**: Refer to the principal as "the user", use gender-neutral pronouns, and direct agents to pick a model suited to the complexity of the work without naming concrete model variants, tier tables, or client harnesses.
 - **Portable frontmatter and tool surfaces**: Keep frontmatter portable (or stripped by client build adapters) so harness-specific `model:` keys or `plugin:` prefixes do not silently drop an agent or break skill resolution on another client. Omit `tools:` on general agents when the client defers unloaded MCP tools, and remember that tool-list omissions enforce capability boundaries only on clients that filter the tool surface.

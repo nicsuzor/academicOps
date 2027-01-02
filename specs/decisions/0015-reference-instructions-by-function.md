@@ -59,7 +59,7 @@ Chosen options: **Option 3** and, for audience, **Option 8**.
 1. **Tell agents what to do (directions vs. prohibitions)**:
    - Start from the assumption that an agent does what it is told; state what the reader does or returns, and leave denials to permissions.
    - Remove standalone prohibitions unless backed by a three-part written case stating: **(a)** what it prevents, **(b)** why it is certainly needed (grounded in observed failures rather than `"an agent could do X"` speculation), and **(c)** why a permission cannot enforce it.
-   - Clarifying limits embedded inside positive directions (for example, `"Set its model option explicitly -- never inherit or omit it -- defaulting to mid-tier..."`) stay where they sharpen the direction.
+   - Clarifying limits embedded inside positive directions (for example, `"Pick a model suited to the complexity of the work, leaving concrete model identifiers to local launch configuration"`) stay where they sharpen the direction.
    - Assigning a job to one role or component describes who performs it and never licenses writing exclusions (`"do not run X"`) into other agents' instructions.
 2. **Reference by function**:
    - Refer to tools, skills, agents, workflows, commands, servers, plugins, and models by function (for example, `"the task tracker"`, `"the trace store"`, `"the workflow organiser"`), so any authorized component filling that function may perform the job.
